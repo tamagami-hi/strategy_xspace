@@ -2,6 +2,7 @@ use crate::config::Secret;
 use crate::live::settings::LiveSettings;
 use futures_util::{SinkExt, StreamExt};
 use reqwest::Url;
+use serde::Deserialize;
 use serde_json::json;
 use std::time::Duration as Wait;
 use tokio::net::TcpStream;
@@ -17,7 +18,9 @@ const SENT_WITHIN: Wait = Wait::from_secs(5);
 const MOST_MESSAGE_BYTES: usize = 4 * 1024 * 1024;
 const VERSION_HEADER: &str = "X-Kite-Version";
 const VERSION: &str = "3";
-const ERROR: &str = "\"error\"";
+const ERROR: &str = "error";
+const HIDDEN: &str = "…";
+const LONGEST_TEXT: usize = 200;
 const REFUSED: [u16; 3] = [400, 401, 403];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -32,12 +35,22 @@ pub enum Lost {
     Silent,
 }
 
-pub struct Wire(WebSocketStream<MaybeTlsStream<TcpStream>>);
+pub struct Wire {
+    socket: WebSocketStream<MaybeTlsStream<TcpStream>>,
+    secrets: [Secret; 2],
+}
+
+#[derive(Deserialize)]
+struct Notice {
+    #[serde(rename = "type")]
+    kind: String,
+    data: serde_json::Value,
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Said {
     Packets(Bytes),
-    Fault,
+    Fault(String),
     Else,
 }
 
@@ -58,7 +71,10 @@ impl Wire {
             .max_frame_size(Some(MOST_MESSAGE_BYTES));
         let opening = connect_async_with_config(request, Some(limits), true);
         match timeout(OPENED_WITHIN, opening).await {
-            Ok(Ok((socket, _))) => Ok(Self(socket)),
+            Ok(Ok((socket, _))) => Ok(Self {
+                socket,
+                secrets: [settings.api_key.clone(), token.clone()],
+            }),
             Ok(Err(Error::Http(answer))) if REFUSED.contains(&answer.status().as_u16()) => {
                 Err(Lost::Refused(answer.status().as_u16()))
             }
@@ -68,7 +84,7 @@ impl Wire {
 
     async fn send(&mut self, request: serde_json::Value) -> Result<(), Lost> {
         let message = Message::text(request.to_string());
-        match timeout(SENT_WITHIN, self.0.send(message)).await {
+        match timeout(SENT_WITHIN, self.socket.send(message)).await {
             Ok(Ok(())) => Ok(()),
             _ => Err(Lost::Closed),
         }
@@ -89,17 +105,32 @@ impl Wire {
         }
     }
 
+    fn fault(&self, text: &str) -> Said {
+        let notice = serde_json::from_str::<Notice>(text);
+        let Some(notice) = notice.ok().filter(|notice| notice.kind == ERROR) else {
+            return Said::Else;
+        };
+        let told = match notice.data {
+            serde_json::Value::String(told) => told,
+            other => other.to_string(),
+        };
+        let hidden = |told: String, secret: &Secret| told.replace(&secret.0, HIDDEN);
+        let told = self.secrets.iter().fold(told, hidden);
+        let plain = told.chars().filter(|letter| !letter.is_control());
+        Said::Fault(plain.take(LONGEST_TEXT).collect())
+    }
+
     pub async fn next(&mut self) -> Result<Said, Lost> {
-        match self.0.next().await {
+        match self.socket.next().await {
             Some(Ok(Message::Binary(bytes))) => Ok(Said::Packets(bytes)),
             Some(Ok(Message::Close(_)) | Err(_)) | None => Err(Lost::Closed),
-            Some(Ok(Message::Text(text))) if text.contains(ERROR) => Ok(Said::Fault),
+            Some(Ok(Message::Text(text))) => Ok(self.fault(&text)),
             Some(Ok(_)) => Ok(Said::Else),
         }
     }
 
     pub async fn close(mut self) {
-        if timeout(SENT_WITHIN, self.0.close(None)).await.is_err() {
+        if timeout(SENT_WITHIN, self.socket.close(None)).await.is_err() {
             tracing::debug!("live: the line did not take its close in time");
         }
     }

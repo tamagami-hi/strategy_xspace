@@ -83,31 +83,42 @@ fn an_index_that_the_lists_do_not_name_is_refused_by_name() {
 }
 
 #[test]
-fn a_list_that_cannot_be_read_names_itself_and_the_place() {
-    let odd = listed(&[
-        option(21, "NIFTY", "2026-12-29", "24500", "CE"),
+fn a_row_that_cannot_be_used_is_skipped_and_counted() {
+    let good = option(21, "NIFTY", "2026-12-29", "24500", "CE");
+    let odd = [
         option(22, "NIFTY", "29-12-2026", "24500", "PE"),
-    ]);
-    let refused = ListError::BadCell {
-        list: "NFO",
-        line: 3,
-        column: "expiry",
-    };
-    assert_eq!(Lists::read("NFO", &odd), Err(refused));
-    for strike in ["0", "-5", "NaN", ""] {
-        let odd = listed(&[option(21, "NIFTY", "2026-12-29", strike, "CE")]);
-        let refused = Lists::read("NFO", &odd).unwrap_err();
-        assert!(
-            refused.to_string().contains("strike"),
-            "{strike}: {refused}"
-        );
-    }
-    let answer = b"<html>,try,again\n";
-    let refused = Lists::read("NSE", answer);
+        option(23, "NIFTY", "2026-12-29", "0", "CE"),
+        option(23, "NIFTY", "2026-12-29", "NaN", "CE"),
+        option(23, "NIFTY", "2026-12-29", "", "CE"),
+        option(23, "NIFTY", "2026-12-29", "24600", "CE").replacen("23", "-23", 1),
+        "1,1,NIFTY,NIFTY,0,2026".to_string(),
+    ];
+    let read = |rows: &[String]| Lists::read("NFO", &listed(rows));
+    let lists = read(&[&odd[..], std::slice::from_ref(&good)].concat()).unwrap();
+    assert_eq!(lists.skipped(), 5);
+    let mut bytes = listed(&[good.clone(), good]);
+    let at = bytes.len() - 30;
+    bytes[at] = 0xff;
+    assert_eq!(Lists::read("NFO", &bytes).unwrap().skipped(), 1);
+    let whole = spots().with(lists);
+    assert_eq!(
+        (
+            whole.skipped(),
+            whole.of("NIFTY", TODAY).unwrap().strikes.len()
+        ),
+        (5, 1)
+    );
+    assert_eq!(read(&odd), Err(ListError::Nothing("NFO", 5)));
+}
+
+#[test]
+fn a_list_that_is_none_names_itself() {
+    let refused = Lists::read("NSE", b"<html>,try,again\n");
     assert_eq!(refused, Err(ListError::NoColumn("NSE", "instrument_token")));
-    let torn = format!("{HEADER}\n1,2,3\n");
-    let refused = Lists::read("BFO", torn.as_bytes()).unwrap_err();
-    assert!(matches!(refused, ListError::Unread("BFO", _)), "{refused}");
+    assert_eq!(
+        Lists::read("BFO", &listed(&[])),
+        Err(ListError::Nothing("BFO", 0))
+    );
 }
 
 #[test]

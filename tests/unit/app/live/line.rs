@@ -1,7 +1,8 @@
 use super::*;
+use crate::live::desk::Reader;
 use crate::live::hours::Today;
 use crate::live::hours::tests::monday;
-use crate::live::lists::tests::{HEADER, leg_token, nfo, nse};
+use crate::live::lists::tests::{leg_token, nfo, nse};
 use crate::live::settings::LiveSetup;
 use crate::live::standing::{Standing, State};
 use serde_json::json;
@@ -32,11 +33,25 @@ fn book(nfo: &str) -> (Arc<Live>, Book) {
     (live, book)
 }
 
-fn index(last: i64, close: i64) -> Heard {
+fn heard(token: u32, last: i64, close: i64, at: u64) -> Heard {
     Heard::Index {
-        token: NIFTY,
+        token,
         last,
         close,
+        at,
+    }
+}
+
+fn hear(book: &mut Book, last: i64, close: i64, second: u64) -> Told {
+    book.hear(heard(NIFTY, last, close, second), second)
+}
+
+fn leg(side: usize, last: i64, volume: u64, at: u64) -> Heard {
+    Heard::Leg {
+        token: leg_token(2_450_000, side),
+        last,
+        volume,
+        at,
     }
 }
 
@@ -48,7 +63,7 @@ fn at(seconds: i64) -> u64 {
 fn until_an_index_is_turned_on_only_the_indices_are_asked_for() {
     let (live, mut book) = book(&nfo(&strikes(2_300_000, 200)));
     assert_eq!(book.tokens(), [NIFTY, VIX]);
-    assert!(book.hear(index(2_800_000, 0), at(-100)));
+    assert_eq!(hear(&mut book, 2_800_000, 0, at(-100)), Told::Price);
     book.keep_what_is_turned_on(at(-99));
     assert_eq!(book.asks(), Asks::default());
     assert!(!book.has_legs());
@@ -75,57 +90,134 @@ fn before_the_first_price_the_money_is_the_close_before_and_then_the_strikes_fol
     live.turn_on(named("NIFTY")).unwrap();
     book.keep_what_is_turned_on(at(-100));
     assert_eq!(book.asks(), Asks::default());
-    book.hear(index(0, 2_800_000), at(-99));
+    hear(&mut book, 0, 2_800_000, at(-99));
     assert_eq!(book.asks().subscribe.len(), 202);
-    book.hear(index(2_800_000 + 9 * STEP, 2_800_000), at(1));
+    hear(&mut book, 2_800_000 + 9 * STEP, 2_800_000, at(1));
     assert_eq!(book.asks(), Asks::default());
-    book.hear(index(2_800_000 + 10 * STEP, 2_800_000), at(2));
+    hear(&mut book, 2_800_000 + 10 * STEP, 2_800_000, at(2));
     let asks = book.asks();
     assert_eq!((asks.subscribe.len(), asks.unsubscribe.len()), (20, 0));
 }
 
-#[test]
-fn a_minute_of_an_index_that_is_on_is_handed_over_with_its_legs() {
+fn a_minute(told: impl Fn(u64) -> Vec<Heard>) -> (Arc<Live>, Book, Vec<Told>) {
     let (live, mut book) = book(&nfo(&[2_450_000]));
     live.turn_on(named("NIFTY")).unwrap();
     book.keep_what_is_turned_on(at(-20));
-    let leg = |side, last, volume| Heard::Leg {
-        token: leg_token(2_450_000, side),
-        last,
-        volume,
-    };
-    let vix = Heard::Index {
-        token: VIX,
-        last: 1_250,
-        close: 1_240,
-    };
+    let mut said = Vec::new();
     for second in -10..=60 {
-        for heard in [
-            vix,
-            index(2_451_000, 1),
-            leg(0, 9_000, 75),
-            leg(1, 8_000, 0),
-        ] {
-            assert!(book.hear(heard, at(second)));
+        for heard in told(at(second)) {
+            said.push(book.hear(heard, at(second)));
         }
         book.turn(at(second));
     }
+    (live, book, said)
+}
+
+#[test]
+fn a_minute_of_an_index_that_is_on_is_handed_over_with_its_legs() {
+    let (live, mut book, said) = a_minute(|now| {
+        vec![
+            heard(VIX, 1_250, 1_240, now),
+            heard(NIFTY, 2_451_000, 1, now),
+            leg(0, 9_000, 75, now),
+            leg(1, 8_000, 0, now),
+        ]
+    });
+    assert_eq!(
+        said[..4],
+        [Told::Price, Told::Nothing, Told::Price, Told::Price]
+    );
+    assert_eq!(
+        said[4..8],
+        [Told::Nothing, Told::Nothing, Told::Price, Told::Price]
+    );
     let (of, minutes) = live.handed(named("NIFTY")).unwrap();
     assert_eq!(of.expiry.to_string(), "2026-12-29");
     assert_eq!(minutes.len(), 1);
     let minute = &minutes[0];
     assert_eq!((minute.index, minute.vix), (Some(2_451_000), Some(1_250)));
-    assert_eq!(
-        (&minute.calls[..], &minute.puts[..]),
-        (&[Some(9_000)][..], &[None][..])
-    );
+    assert_eq!(minute.calls, [Some(9_000)]);
+    assert_eq!(minute.puts, [None]);
     assert!(live.handed(named("NIFTY")).is_none());
-    let stranger = Heard::Leg {
-        token: 77,
-        last: 1,
-        volume: 1,
-    };
-    assert!(!book.hear(stranger, at(61)));
+    let stranger = heard(77, 1, 1, at(61));
+    assert_eq!(book.hear(stranger, at(61)), Told::Nothing);
+}
+
+#[test]
+fn an_index_whose_options_say_nothing_hands_over_nothing_and_is_no_price() {
+    let (live, book, said) = a_minute(|now| vec![heard(NIFTY, 2_451_000, 1, now)]);
+    assert!(live.handed(named("NIFTY")).is_none());
+    assert!(book.has_legs());
+    assert!(said.iter().all(|told| *told == Told::Nothing));
+}
+
+#[test]
+fn a_feed_that_repeats_an_old_time_hands_over_nothing_and_is_no_price() {
+    let frozen = at(-30);
+    let (live, _, said) = a_minute(|_| {
+        vec![
+            heard(NIFTY, 2_451_000, 1, frozen),
+            leg(0, 9_000, 75, frozen),
+            leg(1, 8_000, 75, frozen),
+        ]
+    });
+    assert!(live.handed(named("NIFTY")).is_none());
+    assert!(said.iter().all(|told| *told == Told::Old));
+}
+
+#[test]
+fn a_packet_counts_as_heard_from_ten_seconds_ago_to_five_ahead() {
+    let (_, mut book) = book(&nfo(&[2_450_000]));
+    let now = at(100);
+    let given = [
+        (now - 11, Told::Old),
+        (now - 10, Told::Price),
+        (now + 5, Told::Price),
+        (now + 6, Told::Old),
+        (0, Told::Old),
+    ];
+    for (of, expected) in given {
+        assert_eq!(book.hear(heard(NIFTY, 5, 5, of), now), expected, "{of}");
+    }
+}
+
+#[test]
+fn yesterdays_prices_place_the_strikes_and_are_no_price_of_today() {
+    let yesterday = at(-86_400);
+    let (live, book, _) = a_minute(|now| {
+        let (index_at, legs_at) = match now < at(0) {
+            true => (yesterday, yesterday),
+            false => (now, now),
+        };
+        let mut told = vec![heard(NIFTY, 2_451_000, 1, index_at)];
+        let volume = if now < at(0) { 9_999 } else { 75 };
+        told.push(leg(0, 9_000, volume, legs_at));
+        if now < at(0) {
+            told.extend([
+                leg(1, 8_000, 9_999, yesterday),
+                heard(VIX, 1_250, 1, yesterday),
+            ]);
+        }
+        told
+    });
+    assert!(book.has_legs());
+    assert!(live.handed(named("NIFTY")).is_none());
+    let kept = &book.kept[&named("NIFTY")];
+    assert_eq!(
+        (book.vix, kept.keeper.newest().unwrap().closes.vix),
+        (None, None)
+    );
+    let (live, _, _) = a_minute(|now| {
+        let legs_at = if now < at(0) { yesterday } else { now };
+        vec![
+            heard(NIFTY, 2_451_000, 1, now),
+            leg(0, 9_000, 9_999, legs_at),
+            leg(1, 8_000, 9_999, yesterday),
+        ]
+    });
+    let (_, minutes) = live.handed(named("NIFTY")).unwrap();
+    assert_eq!(minutes[0].calls, [Some(9_000)]);
+    assert_eq!(minutes[0].puts, [None]);
 }
 
 #[test]
@@ -134,7 +226,7 @@ fn an_index_that_the_lists_do_not_name_and_one_too_wide_are_refused_by_name() {
     live.turn_on(named("BANKNIFTY")).unwrap();
     book.keep_what_is_turned_on(at(1));
     book.keep_what_is_turned_on(at(2));
-    let warnings = |live: &Live| live.view(monday().open)["warnings"].clone();
+    let warnings = |live: &Live| live.view(Reader::Admin, monday().open)["warnings"].clone();
     let refused = json!([{"name": "not_listed", "of": "BANKNIFTY"}]);
     assert_eq!(warnings(&live), refused);
     let (listed, held) = (strikes(100_000, 3_000), Around::default());
@@ -167,7 +259,7 @@ fn an_index_that_the_lists_do_not_name_and_one_too_wide_are_refused_by_name() {
     );
     book.kept.insert(named("FINNIFTY"), other);
     live.turn_on(named("NIFTY")).unwrap();
-    book.hear(index(2_800_000, 0), at(3));
+    hear(&mut book, 2_800_000, 0, at(3));
     book.keep_what_is_turned_on(at(4));
     assert_eq!(book.asks(), Asks::default());
     let names = warnings(&live);
@@ -177,18 +269,14 @@ fn an_index_that_the_lists_do_not_name_and_one_too_wide_are_refused_by_name() {
 
 #[test]
 fn the_vix_that_was_heard_before_is_known_to_an_index_turned_on_later() {
-    assert!(HEADER.starts_with("instrument_token"));
     let (live, mut book) = book(&nfo(&[2_450_000]));
-    let vix = Heard::Index {
-        token: VIX,
-        last: 1_250,
-        close: 0,
-    };
-    book.hear(vix, at(-30));
+    book.hear(heard(VIX, 1_250, 0, at(-30)), at(-30));
     live.turn_on(named("NIFTY")).unwrap();
     book.keep_what_is_turned_on(at(-20));
     for second in -10..=60 {
-        book.hear(index(2_451_000, 0), at(second));
+        hear(&mut book, 2_451_000, 0, at(second));
+        book.hear(leg(0, 9_000, 75, at(second)), at(second));
+        book.hear(leg(1, 8_000, 75, at(second)), at(second));
         book.turn(at(second));
     }
     let (_, minutes) = live.handed(named("NIFTY")).unwrap();

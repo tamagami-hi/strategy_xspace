@@ -1,5 +1,6 @@
 use crate::config::Secret;
 use crate::live::code::next_step;
+use crate::live::hours::Hours;
 use crate::live::settings::LiveSettings;
 use reqwest::header::{ACCEPT, ACCEPT_ENCODING, CONTENT_TYPE, HeaderValue};
 use reqwest::redirect::Policy;
@@ -26,7 +27,10 @@ const KNOWN_ERRORS: [&str; 7] = [
     NO_TOKEN_YET,
     "not_configured",
 ];
-const ASKED_AGAIN_AFTER: Duration = Duration::minutes(1);
+const BEFORE_THE_OPEN: Duration = Duration::minutes(1);
+pub const SLOWLY: Duration = Duration::minutes(5);
+const BEHIND_THE_EDGE: [u16; 2] = [502, 504];
+const OF_THE_EDGE: std::ops::RangeInclusive<u16> = 520..=530;
 const MOST_SPENT_CODES: u8 = 3;
 const MOST_UNANSWERED: u8 = 2;
 
@@ -81,11 +85,13 @@ fn with_the_next_code(is_allowed: bool, now: OffsetDateTime) -> Next {
 }
 
 impl Asking {
-    pub fn after(&mut self, refusal: Refusal, now: OffsetDateTime, until: OffsetDateTime) -> Next {
+    pub fn after(&mut self, refusal: Refusal, now: OffsetDateTime, hours: &Hours) -> Next {
+        let again = match now + BEFORE_THE_OPEN <= hours.open {
+            true => now + BEFORE_THE_OPEN,
+            false => now + SLOWLY,
+        };
         match refusal {
-            Refusal::NotYet | Refusal::Unreached if now + ASKED_AGAIN_AFTER <= until => {
-                Next::At(now + ASKED_AGAIN_AFTER)
-            }
+            Refusal::NotYet | Refusal::Unreached if again < hours.close => Next::At(again),
             Refusal::CodeSpent => {
                 self.spent += 1;
                 with_the_next_code(self.spent < MOST_SPENT_CODES, now)
@@ -143,7 +149,11 @@ async fn bounded(mut response: Response) -> Result<Vec<u8>, Refusal> {
 fn refused(status: StatusCode, body: &[u8]) -> Refusal {
     let told = serde_json::from_slice::<Told>(body);
     let error = told.map_or("unknown", |told| known(&told.error));
+    let is_down = BEHIND_THE_EDGE.contains(&status.as_u16())
+        || OF_THE_EDGE.contains(&status.as_u16())
+        || (status == StatusCode::SERVICE_UNAVAILABLE && error == "unknown");
     match (status, error) {
+        _ if is_down => Refusal::Unreached,
         (StatusCode::SERVICE_UNAVAILABLE, NO_TOKEN_YET) => Refusal::NotYet,
         (StatusCode::CONFLICT, CODE_USED) => Refusal::CodeSpent,
         _ => Refusal::Refused {

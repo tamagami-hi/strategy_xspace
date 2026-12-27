@@ -27,7 +27,7 @@ fn without_a_setting_and_without_the_folder_live_is_off_whatever_the_day() {
         has_a_source: false,
         ..facts(NOON, Line::NotSetUp, Some(NOON))
     };
-    assert_eq!(said(facts.standing()), ("off", None, None));
+    assert_eq!(said(facts.standing()), ("off", None, Some("not_set_up")));
 }
 
 #[test]
@@ -150,4 +150,21 @@ fn a_line_whose_last_price_is_old_gives_way_to_the_file_and_is_called_lost() {
         said(facts(NOON, fresh, None).standing()),
         ("live", None, None)
     );
+}
+
+#[test]
+fn everybody_reads_where_the_prices_come_from_and_not_what_the_token_service_said() {
+    let shown = [
+        "not_set_up",
+        "no_file",
+        "line_lost",
+        "line_refused",
+        "no_list",
+    ];
+    for reason in shown.into_iter().chain(["no_session", "hours_unknown"]) {
+        assert_eq!(for_everybody(reason), reason);
+    }
+    for reason in ["locked", "unauthorized", "no_token_yet", "another_account"] {
+        assert_eq!(for_everybody(reason), "line_lost");
+    }
 }

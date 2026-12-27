@@ -1,14 +1,16 @@
+use crate::jobs::hold::at_ist;
 use crate::live::desk::Live;
 use crate::live::hours::Hours;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::live::around::{Around, instruments};
 use ssp_core::live::day::DayOf;
-use ssp_core::live::keeper::Keeper;
+use ssp_core::live::keeper::{Keeper, When};
 use ssp_core::live::lists::{ListError, Listed, Lists};
 use ssp_core::live::packet::Heard;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+use time::Time;
 
 pub const MOST_INSTRUMENTS: usize = 2_900;
 pub const INDICES: [&str; 6] = [
@@ -22,6 +24,9 @@ pub const INDICES: [&str; 6] = [
 const SIDES: [Side; 2] = [Side::Call, Side::Put];
 const TOO_MANY: &str = "too_many_instruments";
 const NOT_LISTED: &str = "not_listed";
+const DAY: u64 = 86_400;
+const OLDEST: u64 = 10;
+const AHEAD: u64 = 5;
 
 #[derive(Debug, Clone, Copy)]
 enum What {
@@ -42,6 +47,13 @@ pub struct Asks {
     pub unsubscribe: Vec<u32>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Told {
+    Price,
+    Old,
+    Nothing,
+}
+
 pub struct Book {
     live: Arc<Live>,
     lists: Lists,
@@ -49,6 +61,7 @@ pub struct Book {
     what: BTreeMap<u32, What>,
     money: BTreeMap<Underlying, i64>,
     vix: Option<i64>,
+    began: u64,
     kept: BTreeMap<Underlying, Kept>,
     refused: BTreeSet<Underlying>,
     asks: Asks,
@@ -64,6 +77,10 @@ impl Book {
             let token = lists.index(underlying.name()).ok()?;
             Some((token, What::Index(*underlying)))
         };
+        let days = hours
+            .values()
+            .map(|hours| at_ist(hours.date, Time::MIDNIGHT));
+        let began = days.min().map_or(0, unix);
         let mut what: BTreeMap<u32, What> = hours.keys().filter_map(index).collect();
         what.extend(lists.vix().ok().map(|token| (token, What::Vix)));
         Self {
@@ -73,6 +90,7 @@ impl Book {
             what,
             money: BTreeMap::new(),
             vix: None,
+            began,
             kept: BTreeMap::new(),
             refused: BTreeSet::new(),
             asks: Asks::default(),
@@ -84,7 +102,9 @@ impl Book {
     }
 
     pub fn has_legs(&self) -> bool {
-        !self.kept.is_empty()
+        self.kept
+            .values()
+            .any(|kept| !kept.around.held().is_empty())
     }
 
     pub fn asks(&mut self) -> Asks {
@@ -103,8 +123,12 @@ impl Book {
             open: unix(hours.open),
             close: unix(hours.close),
         });
+        let when = When {
+            second,
+            is_fresh: false,
+        };
         if let Some(vix) = self.vix {
-            keeper.hear_vix(vix, second);
+            keeper.hear_vix(vix, when);
         }
         let around = Around::default();
         let kept = Kept {
@@ -172,35 +196,46 @@ impl Book {
         }
     }
 
-    pub fn hear(&mut self, heard: Heard, second: u64) -> bool {
-        let token = match heard {
-            Heard::Index { token, .. } | Heard::Leg { token, .. } => token,
+    pub fn hear(&mut self, heard: Heard, second: u64) -> Told {
+        let (token, at) = (heard.token(), heard.at());
+        let when = When {
+            second,
+            is_fresh: at + OLDEST >= second && at <= second + AHEAD,
         };
-        match (self.what.get(&token).copied(), heard) {
-            (Some(What::Vix), Heard::Index { last, .. }) => {
+        let is_of_today = (self.began..self.began + DAY).contains(&at);
+        let Some(what) = self.what.get(&token).copied() else {
+            return Told::Nothing;
+        };
+        let is_a_leg = matches!(what, What::Leg(..));
+        match (what, heard) {
+            (What::Vix, Heard::Index { last, .. }) if is_of_today => {
                 self.vix = Some(last);
                 let keepers = self.kept.values_mut();
-                keepers.for_each(|kept| kept.keeper.hear_vix(last, second));
-                true
+                keepers.for_each(|kept| kept.keeper.hear_vix(last, when));
             }
-            (Some(What::Index(underlying)), Heard::Index { last, close, .. }) => {
-                let money = [last, close].into_iter().find(|price| *price > 0);
-                if let Some(kept) = self.kept.get_mut(&underlying) {
-                    kept.keeper.hear_index(last, second);
+            (What::Index(underlying), Heard::Index { last, close, .. }) => {
+                if let Some(kept) = self.kept.get_mut(&underlying)
+                    && is_of_today
+                {
+                    kept.keeper.hear_index(last, when);
                 }
-                if let Some(money) = money {
+                if let Some(money) = [last, close].into_iter().find(|price| *price > 0) {
                     self.money.insert(underlying, money);
                     self.follow(underlying, money, second);
                 }
-                true
             }
-            (Some(What::Leg(underlying, strike, side)), Heard::Leg { last, volume, .. }) => {
+            (What::Leg(underlying, strike, side), Heard::Leg { last, volume, .. }) => {
+                let cell = if is_of_today { (last, volume) } else { (0, 0) };
                 if let Some(kept) = self.kept.get_mut(&underlying) {
-                    kept.keeper.hear_leg((strike, side), (last, volume), second);
+                    kept.keeper.hear_leg((strike, side), cell, when);
                 }
-                true
             }
-            _ => false,
+            _ => {}
+        }
+        match when.is_fresh {
+            true if is_a_leg || !self.has_legs() => Told::Price,
+            true => Told::Nothing,
+            false => Told::Old,
         }
     }
 

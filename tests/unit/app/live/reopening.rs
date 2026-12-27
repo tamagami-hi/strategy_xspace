@@ -8,16 +8,16 @@ fn the_pauses_grow_to_a_minute_and_start_again_after_a_line_that_stood() {
     let mut reopening = Reopening::default();
     let mut now = NOW;
     let mut pauses = Vec::new();
-    for _ in 0..8 {
+    for _ in 0..5 {
         reopening.opens(now);
         let again = reopening.after_a_loss(now);
         pauses.push((again - now).whole_seconds());
         now = again;
     }
-    assert_eq!(pauses, [1, 2, 4, 8, 16, 32, 60, 60]);
+    assert_eq!(pauses, [8, 16, 32, 60, 60]);
     reopening.opens(now);
     let later = now + Duration::minutes(1);
-    assert_eq!(reopening.after_a_loss(later), later + Duration::seconds(1));
+    assert_eq!(reopening.after_a_loss(later), later + Duration::seconds(8));
 }
 
 #[test]

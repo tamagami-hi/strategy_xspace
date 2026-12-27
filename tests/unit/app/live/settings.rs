@@ -4,7 +4,7 @@ use std::collections::HashMap;
 pub(crate) const MADE_UP: [(&str, &str); 7] = [
     (
         "SSP_LIVE_TOKEN_URL",
-        "https://token.example.test/api/v1/token",
+        "https://made-up.beonedge.in/api/v1/token",
     ),
     ("SSP_LIVE_TOKEN_CF_CLIENT_ID", "made-up-id.access"),
     ("SSP_LIVE_TOKEN_CF_CLIENT_SECRET", "made-up-access-word"),
@@ -67,28 +67,64 @@ fn one_name_unset_leaves_everything_off_and_is_the_only_one_named() {
 
 #[test]
 fn the_whole_set_is_read_and_goes_to_zerodha_only() {
-    let settings = made_up("https://token.example.test/api/v1/token");
+    let settings = made_up("https://made-up.beonedge.in/api/v1/token");
     assert_eq!(settings.user_id.0, "MU0001");
     assert_eq!(settings.ticker_url, "wss://ws.kite.trade");
     assert_eq!(settings.lists_url, "https://api.kite.trade/instruments");
 }
 
 #[test]
-fn a_token_address_is_https_and_nothing_but_a_host_and_a_path() {
+fn the_token_address_is_the_operators_own_service_and_nothing_else() {
     let name = "SSP_LIVE_TOKEN_URL";
     let refused = |value| unusable(name, value)[0].why;
-    assert_eq!(
-        refused("http://token.example.test/api"),
-        "it does not begin with https://"
-    );
-    assert_eq!(refused("token.example.test"), "it is not an address");
-    for held in [
-        "https://me:word@token.example.test/api",
-        "https://token.example.test/api?key=1",
-        "https://token.example.test/api#here",
-    ] {
-        assert_eq!(refused(held), "it holds more than a host and a path");
+    let given = [
+        ("made-up.beonedge.in", "it is not an address"),
+        (
+            "http://made-up.beonedge.in/api/v1/token",
+            "it does not begin with https://",
+        ),
+        (
+            "https://me:word@made-up.beonedge.in/api/v1/token",
+            "it holds more than a host and a path",
+        ),
+        (
+            "https://made-up.beonedge.in/api/v1/token?key=1",
+            "it holds more than a host and a path",
+        ),
+        (
+            "https://made-up.beonedge.in/api/v1/token#here",
+            "it holds more than a host and a path",
+        ),
+        (
+            "https://made-up.beonedge.com/api/v1/token",
+            "its host does not end in .beonedge.in",
+        ),
+        (
+            "https://beonedge.in.example.test/api/v1/token",
+            "its host does not end in .beonedge.in",
+        ),
+        (
+            "https://made-upbeonedge.in/api/v1/token",
+            "its host does not end in .beonedge.in",
+        ),
+        (
+            "https://made-up.beonedge.in:8443/api/v1/token",
+            "it names a port of its own",
+        ),
+        (
+            "https://made-up.beonedge.in/api/v1/tokens",
+            "its path is not /api/v1/token",
+        ),
+        (
+            "https://made-up.beonedge.in/",
+            "its path is not /api/v1/token",
+        ),
+    ];
+    for (address, why) in given {
+        assert_eq!(refused(address), why, "{address}");
     }
+    let set = read(&[(name, Some("https://Made-Up.beonedge.in:443/api/v1/token"))]);
+    assert!(matches!(set, LiveSetup::On(_)), "{set:?}");
 }
 
 #[test]

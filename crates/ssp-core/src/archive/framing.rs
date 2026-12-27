@@ -28,14 +28,20 @@ pub struct Framer<R> {
     reader: R,
     payload: Vec<u8>,
     consumed: u64,
+    longest: u32,
 }
 
 impl<R: Read> Framer<R> {
     pub fn new(reader: R) -> Self {
+        Self::of_records_up_to(u32::MAX, reader)
+    }
+
+    pub fn of_records_up_to(longest: u32, reader: R) -> Self {
         Self {
             reader,
             payload: Vec::new(),
             consumed: 0,
+            longest,
         }
     }
 
@@ -63,6 +69,13 @@ impl<R: Read> Framer<R> {
             }));
         }
         let declared = u32::from_le_bytes(prefix);
+        if declared > self.longest {
+            return Ok(Step::Torn(TornTail {
+                offset,
+                declared_len: Some(declared),
+                available: LENGTH_PREFIX as u64,
+            }));
+        }
         let got = self.fill_payload(declared as usize)?;
         self.consumed += got as u64;
         if got < declared as usize {

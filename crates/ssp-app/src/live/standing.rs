@@ -6,6 +6,24 @@ const FIRST_PRICE_WITHIN: Duration = Duration::minutes(1);
 pub const NOT_SET_UP: &str = "not_set_up";
 const NO_FILE: &str = "no_file";
 pub const LINE_LOST: &str = "line_lost";
+pub const LINE_REFUSED: &str = "line_refused";
+pub const NO_LIST: &str = "no_list";
+const NO_SESSION: &str = "no_session";
+const HOURS_UNKNOWN: &str = "hours_unknown";
+const FOR_EVERYBODY: [&str; 7] = [
+    NOT_SET_UP,
+    NO_FILE,
+    LINE_LOST,
+    LINE_REFUSED,
+    NO_LIST,
+    NO_SESSION,
+    HOURS_UNKNOWN,
+];
+
+pub fn for_everybody(reason: &str) -> &'static str {
+    let named = FOR_EVERYBODY.into_iter().find(|name| *name == reason);
+    named.unwrap_or(LINE_LOST)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -171,15 +189,18 @@ impl Facts {
 
     pub fn standing(&self) -> Standing {
         if !self.has_a_source {
-            return Standing::of(State::Off);
+            return Standing {
+                reason: Some(NOT_SET_UP),
+                ..Standing::of(State::Off)
+            };
         }
         let hours = match self.today {
             Today::Session(hours) => hours,
             Today::NoSession(_) | Today::HoursUnknown(_) => {
                 return Standing {
                     reason: Some(match self.today {
-                        Today::HoursUnknown(_) => "hours_unknown",
-                        _ => "no_session",
+                        Today::HoursUnknown(_) => HOURS_UNKNOWN,
+                        _ => NO_SESSION,
                     }),
                     ..Standing::of(State::NoSession)
                 };

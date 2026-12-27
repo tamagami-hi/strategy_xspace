@@ -2,8 +2,9 @@ use super::tests::running::{STRIKES, grow, write as write_raw};
 use super::tests::*;
 use super::*;
 use crate::live::desk::Live;
+use crate::live::desk::Reader;
 use crate::live::hours::tests::{MONDAY, monday};
-use crate::live::lists::tests::{leg_token, nfo, nse, write as write_lists};
+use crate::live::lists::tests::{bfo, leg_token, nfo, nse, write as write_lists};
 use crate::live::morning::tests::served::{TokenService, grant};
 use crate::live::morning::tests::ticker::Ticker;
 use crate::live::morning::tests::ticks::{index, leg, message};
@@ -28,13 +29,14 @@ struct World {
 
 fn ticks_before(row: i64) -> Vec<u8> {
     let last = (2_455_000 + row) as u32;
+    let now = (after(row - 1).unix_timestamp()) as u32;
     let mut packets = vec![
-        index(256_265, last, 2_440_000),
-        index(264_969, 1_250, 1_240),
+        index(256_265, last, 2_440_000, now),
+        index(264_969, 1_250, 1_240, now),
     ];
     for (at, strike) in STRIKES.into_iter().enumerate() {
         let (last, volume) = ((10_000 + at as i64 + row) as u32, (75 * (row + 1)) as u32);
-        packets.extend([0, 1].map(|side| leg(leg_token(strike, side), last, volume)));
+        packets.extend([0, 1].map(|side| leg(leg_token(strike, side), last, volume, now)));
     }
     message(&packets)
 }
@@ -71,7 +73,7 @@ impl World {
 
     async fn at(&mut self, now: OffsetDateTime) -> Value {
         self.hand.step(&self.live, &self.calendar, now).await;
-        self.live.view(now)
+        self.live.view(Reader::Admin, now)
     }
 
     async fn until(
@@ -87,7 +89,7 @@ impl World {
             }
             tokio::time::sleep(Wait::from_millis(2)).await;
         }
-        panic!("never {what}: {}", self.live.view(now));
+        panic!("never {what}: {}", self.live.view(Reader::Admin, now));
     }
 
     async fn second(&mut self, second: i64, line: bool) {
@@ -176,7 +178,7 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
         .await;
     assert_eq!(world.tokens.asked().len(), 1);
 
-    let listed = [("NSE", nse()), ("NFO", nfo(&STRIKES)), ("BFO", nfo(&[]))];
+    let listed = [("NSE", nse()), ("NFO", nfo(&STRIKES)), ("BFO", bfo())];
     write_lists(world.lists.path(), MONDAY, &listed);
     let line_from = monday().line_from();
     world
@@ -194,7 +196,7 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
     for second in 0..100 {
         world.second(second, true).await;
     }
-    let view = world.live.view(after(99));
+    let view = world.live.view(Reader::Admin, after(99));
     assert_eq!(
         (&view["state"], &view["reason"]),
         (&json!("live"), &Value::Null)
@@ -215,14 +217,16 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
             view["last_price"]["from"] == "file"
         })
         .await;
-    assert_eq!(world.live.view(after(249))["reason"], "line_lost");
-    world
-        .until(after(250), "opened again", |world, _| {
-            world.ticker.heads().len() == 2
-        })
-        .await;
+    assert_eq!(
+        world.live.view(Reader::Admin, after(249))["reason"],
+        "line_lost"
+    );
     for second in 250..270 {
         world.second(second, false).await;
+        if second == 257 {
+            let is_open = |world: &World, _: &Value| world.ticker.heads().len() == 2;
+            world.until(after(257), "opened again", is_open).await;
+        }
         tokio::time::sleep(Wait::from_millis(8)).await;
     }
     for second in 270..400 {
@@ -251,7 +255,7 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
     let newest = world.live.newest(nifty()).unwrap();
     assert_eq!(newest.second, unix(after(606)));
     assert_eq!(newest.closes.index, Some(24_556.06));
-    let view = world.live.view(after(606));
+    let view = world.live.view(Reader::Admin, after(606));
     assert_eq!(view["underlyings"][0]["missing_minutes"], json!([]));
     assert_eq!(view["warnings"], json!([]));
 

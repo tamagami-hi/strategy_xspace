@@ -270,3 +270,20 @@ fn the_recorders_own_days_of_the_fixtures_give_the_archives_minutes() {
     }
     assert!(seen > 0);
 }
+
+#[test]
+fn a_file_that_stops_being_records_is_named_once_and_the_next_one_goes_on() {
+    let running = Running::empty();
+    let mut recorder = Recorder::of(running.path().to_path_buf(), asked());
+    let mut raw = raw_of(&every_second(0, 61), EXPIRY);
+    raw.extend(u32::MAX.to_le_bytes());
+    raw.extend([0; 64]);
+    running.write(1, &raw);
+    let refused = recorder.read_on(open() + 61).unwrap_err();
+    assert_eq!(refused.name(), "not_a_record");
+    let frames = |from, until| raw_of(&every_second(from, until), EXPIRY);
+    running.write(2, &frames(61, 122));
+    let minutes = recorder.read_on(open() + 122).unwrap();
+    let ends: Vec<u64> = minutes.iter().map(|minute| minute.ends).collect();
+    assert_eq!(ends, [after(1), after(2)]);
+}

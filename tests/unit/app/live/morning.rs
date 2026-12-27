@@ -1,14 +1,16 @@
 use super::*;
+use crate::live::desk::Reader;
 use crate::live::hours::Today;
 use crate::live::hours::tests::{MONDAY, monday};
-use crate::live::lists::tests::{nfo, nse, write};
+use crate::live::lists::tests::{bfo, nfo, nse, write};
 use crate::live::settings::LiveSetup;
 use crate::live::settings::tests::made_up;
-use crate::live::standing::Line;
+use crate::live::standing::{Line, Standing, State};
 use served::{TokenService, grant, refusal};
 use std::sync::Mutex;
 use ticker::Ticker;
 use ticks::{index, message};
+use tokio_tungstenite::tungstenite::Message;
 
 #[path = "../../../integration/support/live_token.rs"]
 pub(crate) mod served;
@@ -44,11 +46,7 @@ impl Made {
         let live = Arc::new(Live::of(&LiveSetup::from_lookup(|_| None), None));
         live.begin(Today::Session(monday()));
         let folder = tempfile::tempdir().unwrap();
-        let lists = [
-            ("NSE", nse()),
-            ("NFO", nfo(&[2_450_000])),
-            ("BFO", nfo(&[])),
-        ];
+        let lists = [("NSE", nse()), ("NFO", nfo(&[2_450_000])), ("BFO", bfo())];
         write(folder.path(), MONDAY, &lists);
         Self {
             live,
@@ -92,8 +90,13 @@ impl Made {
     }
 }
 
-fn price() -> Vec<u8> {
-    message(&[index(256_265, 2_451_000, 2_440_000)])
+fn price(now: OffsetDateTime) -> Vec<u8> {
+    message(&[index(
+        256_265,
+        2_451_000,
+        2_440_000,
+        now.unix_timestamp() as u32,
+    )])
 }
 
 fn granted() -> Vec<(u16, String)> {
@@ -157,20 +160,115 @@ async fn the_line_opens_five_minutes_before_the_open_with_key_token_and_every_in
         asked[1],
         serde_json::json!({"a": "mode", "v": ["full", tokens]})
     );
-    made.ticker.say(price());
+    made.ticker.say(price(line_from));
     made.says(Line::Delivers { last: line_from }).await;
 }
 
 #[tokio::test]
-async fn a_refused_token_is_not_fought() {
-    let made = Made::at(after(10), granted()).await;
-    made.ticker.refuse(403);
+async fn a_refused_token_is_not_fought_and_another_one_opens_the_line() {
+    let another = "another-made-up-token";
+    let answers = [
+        granted(),
+        granted(),
+        vec![(502, "<html>".to_string()), grant(another)],
+    ];
+    let made = Made::at(after(10), answers.concat()).await;
+    made.ticker.refuse(Some(403));
     made.begins();
-    let reason = "line_refused";
-    made.says(Line::Stopped { reason }).await;
-    made.clock.set(after(4_000));
+    let waits = |at, reason| Line::Waiting {
+        what: For::Token,
+        expected: Some(at),
+        reason: Some(reason),
+    };
+    let minutes = |count: i64| after(10 + 300 * count);
+    made.says(waits(minutes(1), "line_refused")).await;
+    assert_eq!(
+        (made.tokens.asked().len(), made.ticker.heads().len()),
+        (1, 1)
+    );
+    made.clock.set(minutes(1));
+    made.says(waits(minutes(2), "line_refused")).await;
+    assert_eq!(
+        (made.tokens.asked().len(), made.ticker.heads().len()),
+        (2, 1)
+    );
+    made.clock.set(minutes(2));
+    made.says(waits(minutes(3), "unreached")).await;
+    made.ticker.refuse(None);
+    made.clock.set(minutes(3));
+    made.until("open", |made| made.ticker.asked().len() == 2)
+        .await;
+    assert!(made.ticker.heads()[1].contains(another));
+}
+
+#[tokio::test]
+async fn at_the_close_a_token_is_no_longer_waited_for() {
+    let made = Made::at(after(10), granted()).await;
+    made.ticker.refuse(Some(401));
+    made.begins();
+    made.until("refused", |made| made.ticker.heads().len() == 1)
+        .await;
+    sleep(Wait::from_millis(30)).await;
+    made.clock.set(monday().close);
     sleep(Wait::from_millis(50)).await;
-    assert_eq!(made.ticker.heads().len(), 1);
+    assert_eq!(made.tokens.asked().len(), 1);
+}
+
+#[tokio::test]
+async fn what_the_broker_says_of_an_error_is_told_to_the_admin_without_a_secret() {
+    let made = Made::at(after(10), granted()).await;
+    made.begins();
+    made.until("open", |made| made.ticker.asked().len() == 2)
+        .await;
+    let warnings = |made: &Made, reader| made.live.view(reader, after(10))["warnings"].clone();
+    let texts = [
+        r#"{"type": "order", "data": {"id": "1"}}"#,
+        r#"{"type": "error", "data": "Too many a-made-up-token of\n madeupapikey"}"#,
+    ];
+    for text in texts {
+        made.ticker.send(Message::text(text));
+    }
+    made.until("told", |made| {
+        warnings(made, Reader::Admin) != serde_json::json!([])
+    })
+    .await;
+    let told = serde_json::json!([{"name": "line_error", "of": "Too many … of …"}]);
+    assert_eq!(warnings(&made, Reader::Admin), told);
+    assert_eq!(warnings(&made, Reader::Others), serde_json::json!([]));
+}
+
+#[tokio::test]
+async fn options_that_say_nothing_for_half_a_minute_are_a_line_lost() {
+    let made = Made::at(after(10), granted()).await;
+    made.begins();
+    made.until("open", |made| made.ticker.asked().len() == 2)
+        .await;
+    made.live.stand(Standing {
+        state: State::Live,
+        ..Standing::UNKNOWN
+    });
+    made.live
+        .turn_on(Underlying::from_name("NIFTY").unwrap())
+        .unwrap();
+    made.ticker.say(price(after(10)));
+    made.until("the options asked for", |made| {
+        made.ticker.asked().len() == 4
+    })
+    .await;
+    for second in 11..=40 {
+        made.clock.set(after(second));
+        made.ticker.say(price(after(second)));
+        sleep(Wait::from_millis(15)).await;
+    }
+    assert_eq!(made.live.line(), Line::Delivers { last: after(10) });
+    made.clock.set(after(41));
+    made.ticker.say(price(after(41)));
+    let lost = Line::Waiting {
+        what: For::Line,
+        expected: Some(after(49)),
+        reason: Some("line_lost"),
+    };
+    made.says(lost).await;
 }
 
 #[tokio::test]
@@ -179,7 +277,7 @@ async fn a_line_that_is_cut_or_falls_silent_is_opened_again_after_its_pause() {
     made.begins();
     made.until("open", |made| made.ticker.asked().len() == 2)
         .await;
-    made.ticker.say(price());
+    made.ticker.say(price(after(10)));
     made.says(Line::Delivers { last: after(10) }).await;
     made.ticker.drop_the_lines();
     let lost = |at| Line::Waiting {
@@ -187,21 +285,21 @@ async fn a_line_that_is_cut_or_falls_silent_is_opened_again_after_its_pause() {
         expected: Some(at),
         reason: Some("line_lost"),
     };
-    made.says(lost(after(11))).await;
+    made.says(lost(after(18))).await;
     assert_eq!(made.ticker.heads().len(), 1);
-    made.clock.set(after(11));
+    made.clock.set(after(18));
     made.until("open again", |made| made.ticker.asked().len() == 4)
         .await;
-    made.clock.set(after(16));
+    made.clock.set(after(23));
     sleep(Wait::from_millis(30)).await;
     assert_eq!(made.ticker.heads().len(), 2);
     made.ticker.say(vec![0]);
     sleep(Wait::from_millis(30)).await;
-    made.clock.set(after(21));
+    made.clock.set(after(28));
     sleep(Wait::from_millis(30)).await;
     assert_eq!(made.ticker.heads().len(), 2);
-    made.clock.set(after(22));
-    made.says(lost(after(24))).await;
+    made.clock.set(after(29));
+    made.says(lost(after(45))).await;
 }
 
 #[tokio::test]
@@ -213,7 +311,7 @@ async fn before_the_open_silence_is_no_loss_and_at_the_close_the_line_ends() {
     made.clock.set(after(-1));
     sleep(Wait::from_millis(30)).await;
     assert_eq!(made.ticker.heads().len(), 1);
-    made.ticker.say(price());
+    made.ticker.say(price(after(-1)));
     made.says(Line::Delivers { last: after(-1) }).await;
     made.clock.set(monday().close);
     sleep(Wait::from_millis(50)).await;
@@ -235,7 +333,7 @@ async fn lists_that_do_not_come_by_a_minute_before_the_open_end_in_no_list() {
     made.says(waits).await;
     made.clock.set(after(-60));
     made.says(Line::Stopped { reason: "no_list" }).await;
-    let warnings = made.live.view(after(-60))["warnings"].clone();
+    let warnings = made.live.view(Reader::Admin, after(-60))["warnings"].clone();
     let missing = ["BFO", "NFO", "NSE"];
     let named = missing.map(|list| serde_json::json!({"name": "list_missing", "of": list}));
     assert_eq!(warnings, serde_json::json!(named));

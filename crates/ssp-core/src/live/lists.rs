@@ -46,12 +46,8 @@ pub enum ListError {
     Unread(&'static str, String),
     #[error("the {0} list has no {1} column")]
     NoColumn(&'static str, &'static str),
-    #[error("line {line} of the {list} list has no usable {column}")]
-    BadCell {
-        list: &'static str,
-        line: u64,
-        column: &'static str,
-    },
+    #[error("the {0} list names nothing that is asked for ({1} rows cannot be used)")]
+    Nothing(&'static str, u64),
     #[error("the lists name no index {0}")]
     NoIndex(String),
     #[error("the lists name no option of {0} that has not expired")]
@@ -69,12 +65,12 @@ pub struct Listed {
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Lists {
+    skipped: u64,
     indices: BTreeMap<String, u32>,
     options: BTreeMap<(String, Date), BTreeMap<i64, Tokens>>,
 }
 
 struct Line<'a> {
-    list: &'static str,
     at: [usize; COLUMNS.len()],
     record: &'a StringRecord,
 }
@@ -85,12 +81,8 @@ impl Line<'_> {
         cell.unwrap_or_default().trim()
     }
 
-    fn read<T>(&self, column: usize, read: impl Fn(&str) -> Option<T>) -> Result<T, ListError> {
-        read(self.text(column)).ok_or_else(|| ListError::BadCell {
-            list: self.list,
-            line: self.record.position().map_or(0, csv::Position::line),
-            column: COLUMNS[column],
-        })
+    fn token(&self) -> Option<u32> {
+        self.text(TOKEN).parse().ok()
     }
 }
 
@@ -118,7 +110,7 @@ pub fn list_of(underlying: &str) -> Option<&'static str> {
 impl Lists {
     pub fn read(list: &'static str, bytes: &[u8]) -> Result<Self, ListError> {
         let unread = |error: csv::Error| ListError::Unread(list, error.to_string());
-        let mut reader = ReaderBuilder::new().from_reader(bytes);
+        let mut reader = ReaderBuilder::new().flexible(true).from_reader(bytes);
         let header = reader.headers().map_err(unread)?.clone();
         let mut at = [0; COLUMNS.len()];
         for (place, name) in at.iter_mut().zip(COLUMNS) {
@@ -127,40 +119,56 @@ impl Lists {
         }
         let mut lists = Self::default();
         let mut record = StringRecord::new();
-        while reader.read_record(&mut record).map_err(unread)? {
-            let record = &record;
-            lists.hold(&Line { list, at, record })?;
+        loop {
+            let is_usable = match reader.read_record(&mut record) {
+                Ok(true) => lists.hold(&Line {
+                    at,
+                    record: &record,
+                }),
+                Ok(false) => break,
+                Err(error) if error.is_io_error() => return Err(unread(error)),
+                Err(_) => None,
+            };
+            lists.skipped += u64::from(is_usable.is_none());
         }
-        Ok(lists)
+        match lists.indices.is_empty() && lists.options.is_empty() {
+            true => Err(ListError::Nothing(list, lists.skipped)),
+            false => Ok(lists),
+        }
     }
 
     pub fn with(mut self, other: Self) -> Self {
+        self.skipped += other.skipped;
         self.indices.extend(other.indices);
         self.options.extend(other.options);
         self
     }
 
-    fn hold(&mut self, line: &Line<'_>) -> Result<(), ListError> {
-        let token = || line.read(TOKEN, |text| text.parse().ok());
+    pub fn skipped(&self) -> u64 {
+        self.skipped
+    }
+
+    fn hold(&mut self, line: &Line<'_>) -> Option<()> {
         if line.text(SEGMENT) == INDICES {
-            self.indices.insert(line.text(SYMBOL).to_string(), token()?);
-            return Ok(());
+            let symbol = line.text(SYMBOL).to_string();
+            self.indices.insert(symbol, line.token()?);
+            return Some(());
         }
         let side = match line.text(KIND) {
             "CE" => 0,
             "PE" => 1,
-            _ => return Ok(()),
+            _ => return Some(()),
         };
         let name = line.text(NAME);
         if !INDEX_ROWS.iter().any(|(index, _)| *index == name) {
-            return Ok(());
+            return Some(());
         }
-        let key = (name.to_string(), line.read(EXPIRY, date)?);
-        let strike = line.read(STRIKE, paise)?;
-        let token = token()?;
+        let key = (name.to_string(), date(line.text(EXPIRY))?);
+        let strike = paise(line.text(STRIKE))?;
+        let token = line.token()?;
         let strikes = self.options.entry(key).or_default();
         strikes.entry(strike).or_default()[side] = Some(token);
-        Ok(())
+        Some(())
     }
 
     pub fn vix(&self) -> Result<u32, ListError> {

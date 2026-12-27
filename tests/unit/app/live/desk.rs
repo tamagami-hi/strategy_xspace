@@ -35,7 +35,7 @@ fn open_desk() -> Live {
 #[test]
 fn every_field_of_the_contract_is_there_before_anything_is_known() {
     let now = monday().open;
-    let view = Live::of(&off(), None).view(now);
+    let view = Live::of(&off(), None).view(Reader::Admin, now);
     let expected = json!({
         "now_ts": millis(now),
         "date": "2026-12-28",
@@ -71,7 +71,7 @@ fn what_stands_is_told_in_the_contracts_words() {
             from: From::File,
         }),
     });
-    let view = live.view(hours.open + Duration::seconds(9));
+    let view = live.view(Reader::Admin, hours.open + Duration::seconds(9));
     assert_eq!(view["opens_ts"], 1_798_429_500_000_i64);
     assert_eq!(view["closes_ts"], millis(hours.close));
     assert_eq!(view["state"], "live");
@@ -100,7 +100,7 @@ fn an_index_is_turned_on_only_while_the_day_is_open() {
         assert_eq!(live.turn_on(nifty), Ok(()));
     }
     assert_eq!(live.turned_on(), [nifty]);
-    let view = live.view(monday().open);
+    let view = live.view(Reader::Admin, monday().open);
     let expected = json!([{"underlying": "NIFTY", "expiry": null, "minutes": 0,
         "missing_minutes": [], "refused": null}]);
     assert_eq!(view["underlyings"], expected);
@@ -149,4 +149,34 @@ fn the_newest_second_is_the_one_farther_on_whoever_told_it() {
     }
     live.begin(Today::NoSession(MONDAY.next_day().unwrap()));
     assert_eq!(live.newest(nifty), None);
+}
+
+#[test]
+fn the_names_and_the_token_services_words_are_for_the_admin_alone() {
+    let live = open_desk();
+    live.stand(Standing {
+        reason: Some("locked"),
+        ..standing(State::Live)
+    });
+    live.warn(LINE_ERROR, "the broker's own words");
+    live.warn("list_downloaded", "NFO");
+    let now = monday().open;
+    let admins = live.view(Reader::Admin, now);
+    assert_eq!(admins["reason"], "locked");
+    assert_eq!(admins["missing_settings"], json!(["SSP_LIVE_TOKEN_URL"]));
+    assert_eq!(admins["warnings"].as_array().unwrap().len(), 2);
+    let others = live.view(Reader::Others, now);
+    assert_eq!(others["reason"], "line_lost");
+    assert_eq!(
+        (&others["missing_settings"], &others["unusable_settings"]),
+        (&json!([]), &json!([]))
+    );
+    assert_eq!(
+        others["warnings"],
+        json!([{"name": "list_downloaded", "of": "NFO"}])
+    );
+    assert_eq!(
+        others.as_object().unwrap().len(),
+        admins.as_object().unwrap().len()
+    );
 }

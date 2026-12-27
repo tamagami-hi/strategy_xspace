@@ -1,13 +1,13 @@
 use crate::clock::Clock;
 use crate::config::Secret;
-use crate::live::desk::Live;
+use crate::live::desk::{LINE_ERROR, Live};
 use crate::live::hours::Hours;
-use crate::live::line::Book;
+use crate::live::line::{Book, Told};
 use crate::live::lists::Read;
 use crate::live::reopening::Reopening;
 use crate::live::settings::LiveSettings;
-use crate::live::standing::{For, LINE_LOST, Line};
-use crate::live::token::{self, Asking, Next};
+use crate::live::standing::{For, LINE_LOST, LINE_REFUSED, Line, NO_LIST};
+use crate::live::token::{self, Asking, Next, SLOWLY};
 use crate::live::wire::{Lost, Said, Wire};
 use reqwest::Client;
 use ssp_core::archive::layout::Underlying;
@@ -21,8 +21,6 @@ use tokio::time::{sleep, timeout};
 
 const SILENT_AFTER: Duration = Duration::seconds(5);
 const NO_PRICE_AFTER: Duration = Duration::seconds(30);
-const NO_LIST: &str = "no_list";
-const LINE_REFUSED: &str = "line_refused";
 const LIST_DOWNLOADED: &str = "list_downloaded";
 const LIST_MISSING: &str = "list_missing";
 
@@ -35,10 +33,28 @@ pub struct Morning {
     pub pause: Wait,
 }
 
-struct Standing {
+struct Heard {
     opened: OffsetDateTime,
     spoke: OffsetDateTime,
     price: Option<OffsetDateTime>,
+    cut_short: u64,
+    faults: u64,
+    old: u64,
+    newest: u64,
+}
+
+impl Heard {
+    fn from(now: OffsetDateTime) -> Self {
+        Self {
+            opened: now,
+            spoke: now,
+            price: None,
+            cut_short: 0,
+            faults: 0,
+            old: 0,
+            newest: 0,
+        }
+    }
 }
 
 fn unix(at: OffsetDateTime) -> u64 {
@@ -64,19 +80,31 @@ impl Morning {
         }
     }
 
-    async fn token(&self, client: &Client) -> Option<Secret> {
+    async fn token(&self, client: &Client, refused: Option<&Secret>) -> Option<Secret> {
+        let slowly = || (self.clock.now() + SLOWLY, Some(LINE_REFUSED));
         let mut asking = Asking::default();
-        let (mut at, mut reason) = (self.hours.token_from(), None);
+        let (mut at, mut reason) = match refused {
+            Some(_) => slowly(),
+            None => (self.hours.token_from(), None),
+        };
         loop {
             self.waits(For::Token, at, reason);
-            self.until(at).await;
+            self.until(at.min(self.hours.close)).await;
             let now = self.clock.now();
+            if now >= self.hours.close {
+                return None;
+            }
             let refusal = match token::ask(client, &self.settings, now).await {
+                Ok(token) if refused == Some(&token) => {
+                    (at, reason) = slowly();
+                    asking = Asking::default();
+                    continue;
+                }
                 Ok(token) => return Some(token),
                 Err(refusal) => refusal,
             };
             tracing::warn!("live: no access token: {refusal}");
-            match asking.after(refusal, self.clock.now(), self.hours.open) {
+            match asking.after(refusal, self.clock.now(), &self.hours) {
                 Next::At(next) => (at, reason) = (next, Some(refusal.name())),
                 Next::Never => {
                     self.stops(refusal.name());
@@ -92,14 +120,15 @@ impl Morning {
         self.waits(For::List, self.hours.line_from(), None);
         let refused = loop {
             let refused = read.from_the_folder(folder, self.hours.date).await;
+            let new = refused.iter().filter(|error| error.is_new());
+            new.for_each(|error| tracing::warn!("live: {error}"));
             if refused.is_empty() || self.clock.now() >= self.hours.list_missed_at() {
                 break refused;
             }
             sleep(self.pause).await;
         };
-        for error in refused {
-            tracing::warn!("live: {error}");
-        }
+        let gone = refused.iter().filter(|error| !error.is_new());
+        gone.for_each(|error| tracing::warn!("live: {error}"));
         for list in read.missing() {
             match read.download(client, &self.settings.lists_url, list).await {
                 Ok(()) => drop(self.live.warn(LIST_DOWNLOADED, list)),
@@ -116,22 +145,21 @@ impl Morning {
         Some(read.whole())
     }
 
-    async fn follow(&self, wire: &mut Wire, book: &mut Book) -> Result<(), Lost> {
-        let now = self.clock.now();
-        let mut standing = Standing {
-            opened: now,
-            spoke: now,
-            price: None,
-        };
+    async fn follow(
+        &self,
+        wire: &mut Wire,
+        book: &mut Book,
+        heard: &mut Heard,
+    ) -> Result<(), Lost> {
         wire.subscribe(&book.tokens()).await?;
         book.asks();
         loop {
             let said = timeout(self.pause, wire.next()).await;
             let now = self.clock.now();
             if let Ok(said) = said {
-                self.take(said?, book, &mut standing, now);
+                self.take(said?, book, heard, now);
             }
-            self.is_heard(&standing, book.has_legs(), now)?;
+            self.is_heard(heard, book.has_legs(), now)?;
             book.keep_what_is_turned_on(unix(now));
             book.turn(unix(now));
             let asks = book.asks();
@@ -143,40 +171,39 @@ impl Morning {
         }
     }
 
-    fn take(&self, said: Said, book: &mut Book, standing: &mut Standing, now: OffsetDateTime) {
-        standing.spoke = now;
+    fn take(&self, said: Said, book: &mut Book, heard: &mut Heard, now: OffsetDateTime) {
+        heard.spoke = now;
         let bytes = match said {
             Said::Packets(bytes) => bytes,
-            Said::Fault => return tracing::warn!("live: the line sent a message of an error"),
-            Said::Else => return,
-        };
-        let message = match read_message(&bytes) {
-            Ok(message) => message,
-            Err(error) => {
-                tracing::warn!("live: {error}");
+            Said::Fault(text) => {
+                heard.faults += 1;
+                self.live.warn(LINE_ERROR, text);
                 return;
             }
+            Said::Else => return,
+        };
+        let Ok(message) = read_message(&bytes) else {
+            heard.cut_short += 1;
+            return;
         };
         let mut is_a_price = false;
-        for heard in message.heard {
-            is_a_price |= book.hear(heard, unix(now));
+        for packet in message.heard {
+            heard.newest = heard.newest.max(packet.at());
+            let told = book.hear(packet, unix(now));
+            is_a_price |= told == Told::Price;
+            heard.old += u64::from(told == Told::Old && self.hours.hold(now));
         }
         if is_a_price {
-            standing.price = Some(now);
+            heard.price = Some(now);
             self.live.say(Line::Delivers { last: now });
         }
     }
 
-    fn is_heard(
-        &self,
-        standing: &Standing,
-        has_legs: bool,
-        now: OffsetDateTime,
-    ) -> Result<(), Lost> {
+    fn is_heard(&self, heard: &Heard, has_legs: bool, now: OffsetDateTime) -> Result<(), Lost> {
         let is_open = self.hours.hold(now);
         let from = |at: OffsetDateTime| at.max(self.hours.open);
-        let price = from(standing.price.unwrap_or(standing.opened));
-        let is_silent = is_open && now - from(standing.spoke) > SILENT_AFTER;
+        let price = from(heard.price.unwrap_or(heard.opened));
+        let is_silent = is_open && now - from(heard.spoke) > SILENT_AFTER;
         let has_no_price = is_open && has_legs && now - price > NO_PRICE_AFTER;
         match is_silent || has_no_price {
             true => Err(Lost::Silent),
@@ -184,22 +211,42 @@ impl Morning {
         }
     }
 
-    async fn line(&self, token: &Secret, mut book: Book) {
+    async fn stands(&self, token: &Secret, book: &mut Book) -> Result<(), Lost> {
+        let mut wire = Wire::open(&self.settings, token).await?;
+        let mut heard = Heard::from(self.clock.now());
+        let ended = self.follow(&mut wire, book, &mut heard).await;
+        if heard.cut_short + heard.faults + heard.old > 0 {
+            tracing::warn!(
+                "live: in this opening {} messages ended early, {} said an error, {} packets were \
+                 not of now; the newest packet's own time is {} seconds ago",
+                heard.cut_short,
+                heard.faults,
+                heard.old,
+                unix(self.clock.now()).saturating_sub(heard.newest)
+            );
+        }
+        if ended.is_ok() {
+            wire.close().await;
+        }
+        ended
+    }
+
+    async fn line(&self, client: &Client, mut token: Secret, mut book: Book) {
         let mut reopening = Reopening::default();
         self.waits(For::Line, self.hours.line_from(), None);
         self.until(self.hours.line_from()).await;
         while self.clock.now() < self.hours.close {
             reopening.opens(self.clock.now());
-            let lost = match Wire::open(&self.settings, token).await {
-                Ok(mut wire) => match self.follow(&mut wire, &mut book).await {
-                    Ok(()) => return wire.close().await,
-                    Err(lost) => lost,
-                },
-                Err(lost) => lost,
+            let Err(lost) = self.stands(&token, &mut book).await else {
+                return;
             };
             tracing::warn!("live: {lost}");
             if let Lost::Refused(_) = lost {
-                return self.stops(LINE_REFUSED);
+                let Some(another) = self.token(client, Some(&token)).await else {
+                    return;
+                };
+                token = another;
+                continue;
             }
             let again = reopening.after_a_loss(self.clock.now());
             self.waits(For::Line, again, Some(LINE_LOST));
@@ -215,14 +262,14 @@ impl Morning {
                 return self.stops(token::Refusal::Unreached.name());
             }
         };
-        let Some(token) = self.token(&client).await else {
+        let Some(token) = self.token(&client, None).await else {
             return;
         };
         let Some(lists) = self.lists(&client).await else {
             return;
         };
         let book = Book::of(self.live.clone(), lists, self.each.clone());
-        self.line(&token, book).await;
+        self.line(&client, token, book).await;
     }
 }
 

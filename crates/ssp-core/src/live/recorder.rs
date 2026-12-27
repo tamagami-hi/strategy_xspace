@@ -112,11 +112,12 @@ impl Recorder {
             open,
             close,
         } = self.asked;
+        let mut trouble = None;
         for tail in &mut self.tails {
             let segment = tail.file().segment;
             let (of, cutting, axis) = (&mut self.of, &mut self.cutting, &mut self.axis);
             let mut other = None;
-            tail.read_on(&mut |entry, payload, header| {
+            let read = tail.read_on(&mut |entry, payload, header| {
                 let day = of.get_or_insert(DayOf {
                     underlying,
                     date,
@@ -136,10 +137,14 @@ impl Recorder {
                 *axis = Some(Arc::clone(&row.strikes));
                 let order = (entry.timestamp_ms, segment, entry.offset);
                 cutting.take(day, order, row);
-            })?;
+            });
+            match read {
+                Err(error @ TailError::NotARecord { .. }) => trouble = Some(error),
+                read => read?,
+            }
             other.map_or(Ok(()), Err)?;
         }
-        Ok(())
+        trouble.map_or(Ok(()), |error| Err(error.into()))
     }
 
     pub fn read_on(&mut self, now: u64) -> Result<Vec<Minute>, RecorderError> {

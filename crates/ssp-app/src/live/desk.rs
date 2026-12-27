@@ -1,6 +1,6 @@
 use crate::live::hours::{Hours, Today};
 use crate::live::settings::{LiveSettings, LiveSetup, Unusable};
-use crate::live::standing::{For, From, Line, Standing, State};
+use crate::live::standing::{For, From, Line, Standing, State, for_everybody};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::Underlying;
@@ -22,6 +22,14 @@ pub enum NotTurnedOn {
     NotOpen(State),
     #[error("live prices are kept for indices only")]
     NotAnIndex,
+}
+
+pub const LINE_ERROR: &str = "line_error";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reader {
+    Admin,
+    Others,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -198,8 +206,16 @@ impl Live {
         }
     }
 
-    pub fn view(&self, now: OffsetDateTime) -> Value {
+    pub fn view(&self, reader: Reader, now: OffsetDateTime) -> Value {
         let held = self.held();
+        let is_admin = reader == Reader::Admin;
+        let names = |is_shown: bool| {
+            if is_shown {
+                self.missing.as_slice()
+            } else {
+                &[]
+            }
+        };
         let hours = held.today.as_ref().and_then(Today::hours);
         let ts = |pick: fn(&Hours) -> OffsetDateTime| hours.map(|hours| millis(pick(hours)));
         let standing = &held.standing;
@@ -210,20 +226,20 @@ impl Live {
             })
         });
         let days = held.days.iter();
-        let unusable = self.unusable.iter();
+        let unusable = self.unusable.iter().filter(|_| is_admin);
         json!({
             "now_ts": millis(now),
             "date": now.to_offset(IST).date().to_string(),
             "state": standing.state.name(),
             "opens_ts": ts(|hours| hours.open),
             "closes_ts": ts(|hours| hours.close),
-            "missing_settings": self.missing,
+            "missing_settings": names(is_admin),
             "unusable_settings": unusable
                 .map(|held| json!({"name": held.name, "why": held.why}))
                 .collect::<Vec<_>>(),
             "waiting_for": standing.waiting_for.map(|what| what.name()),
             "expected_ts": standing.expected.map(millis),
-            "reason": standing.reason,
+            "reason": standing.reason.map(|reason| if is_admin { reason } else { for_everybody(reason) }),
             "since_ts": standing.since.map(millis),
             "last_price": price,
             "underlyings": days
@@ -231,6 +247,7 @@ impl Live {
                 .collect::<Vec<_>>(),
             "snapshots": [],
             "warnings": held.warnings.iter()
+                .filter(|warning| is_admin || warning.name != LINE_ERROR)
                 .map(|warning| json!({"name": warning.name, "of": warning.of}))
                 .collect::<Vec<_>>(),
         })

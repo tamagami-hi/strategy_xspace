@@ -216,3 +216,18 @@ fn each_fixture_file_has_the_manifest_records_and_torn_tail() {
         }
     }
 }
+
+#[test]
+fn a_record_longer_than_the_longest_is_not_read_at_all() {
+    let bytes = [record(&[7; 9]), record(&[8; 10])].concat();
+    let mut reader = bytes.as_slice();
+    let mut framer = Framer::of_records_up_to(9, &mut reader);
+    assert!(matches!(framer.next_step(), Ok(Step::Record(_))));
+    let torn = TornTail {
+        offset: 13,
+        declared_len: Some(10),
+        available: 4,
+    };
+    assert_eq!(framer.next_step().unwrap(), Step::Torn(torn));
+    assert_eq!(reader.len(), 10);
+}

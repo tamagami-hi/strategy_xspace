@@ -1,5 +1,5 @@
 use crate::archive::chain::columns::Side;
-use crate::live::cutting::Cutting;
+use crate::live::cutting::{Cutting, HEARD_WITHIN};
 use crate::live::day::DayOf;
 use crate::live::minute::{Minute, Source};
 use crate::live::rows::{Cell, Newest, Row};
@@ -7,6 +7,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 const MILLIS: u64 = 1_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct When {
+    pub second: u64,
+    pub is_fresh: bool,
+}
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Pair {
@@ -27,6 +33,7 @@ pub struct Keeper {
     vix: Option<i64>,
     pairs: BTreeMap<i64, Pair>,
     axis: Arc<[i64]>,
+    index_heard_in: Option<u64>,
     heard_in: Option<u64>,
     turned: Option<u64>,
     cutting: Cutting,
@@ -44,6 +51,7 @@ impl Keeper {
             vix: None,
             pairs: BTreeMap::new(),
             axis: Arc::new([]),
+            index_heard_in: None,
             heard_in: None,
             turned: None,
             cutting: Cutting::of(Source::Line),
@@ -64,23 +72,27 @@ impl Keeper {
         self.pairs.remove(&strike);
     }
 
-    pub fn hear_index(&mut self, last: i64, second: u64) {
-        self.turn(second);
+    pub fn hear_index(&mut self, last: i64, when: When) {
+        self.turn(when.second);
         self.spot = known(last);
-        self.heard_in = Some(second);
+        if when.is_fresh {
+            self.index_heard_in = Some(when.second);
+        }
     }
 
-    pub fn hear_vix(&mut self, last: i64, second: u64) {
-        self.turn(second);
+    pub fn hear_vix(&mut self, last: i64, when: When) {
+        self.turn(when.second);
         self.vix = known(last);
     }
 
-    pub fn hear_leg(&mut self, (strike, side): (i64, Side), cell: (i64, u64), second: u64) {
-        self.turn(second);
+    pub fn hear_leg(&mut self, (strike, side): (i64, Side), cell: (i64, u64), when: When) {
+        self.turn(when.second);
         if let Some(pair) = self.pairs.get_mut(&strike) {
             let (last, volume) = (known(cell.0), cell.1);
             pair.heard[side as usize] = Some(Cell { last, volume });
-            self.heard_in = Some(second);
+            if when.is_fresh {
+                self.heard_in = Some(when.second);
+            }
         }
     }
 
@@ -97,9 +109,13 @@ impl Keeper {
         if !strikes.clone().eq(self.axis.iter().copied()) {
             self.axis = strikes.collect();
         }
+        let is_of_now = |heard: u64| second - heard <= HEARD_WITHIN;
+        let spot = self
+            .spot
+            .filter(|_| self.index_heard_in.is_some_and(is_of_now));
         Row {
             timestamp_ms: second * MILLIS,
-            spot: self.spot,
+            spot,
             vix: self.vix,
             strikes: Arc::clone(&self.axis),
             calls,

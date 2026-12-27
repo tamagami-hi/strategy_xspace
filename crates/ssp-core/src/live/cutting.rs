@@ -5,7 +5,7 @@ use crate::whatif::spot::MINUTE;
 use std::collections::BTreeMap;
 
 const OUT_OF_ORDER: u64 = MINUTE;
-const HEARD_WITHIN: u64 = 5;
+pub(super) const HEARD_WITHIN: u64 = 5;
 
 pub(super) type Order = (u64, u32, u64);
 
@@ -27,12 +27,16 @@ fn was_heard_throughout(of: &DayOf, ends: u64, before: Option<&Row>, rows: &[Row
             _ => return false,
         },
     };
-    let is_there = rows
-        .first()
-        .is_some_and(|row| row.second() - from <= first_within);
+    let is_there = rows.first().is_some_and(|row| {
+        row.second() - from <= first_within && (begins != of.open || row.spot.is_some())
+    });
+    let is_priced = rows
+        .last()
+        .is_some_and(|row| row.spot.is_some() && !row.strikes.is_empty());
     let after = rows.iter().skip(1).map(Row::second).chain([ends]);
     let seconds = rows.iter().map(Row::second);
     is_there
+        && is_priced
         && seconds
             .zip(after)
             .all(|(one, next)| next - one <= HEARD_WITHIN)

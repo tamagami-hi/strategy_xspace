@@ -28,6 +28,7 @@ pub struct Tail<F: Format> {
     header: Option<F::Header>,
     inode: Option<u64>,
     offset: u64,
+    is_given_up: bool,
     refusals: BTreeMap<FrameRefusal, u64>,
 }
 
@@ -39,6 +40,7 @@ impl<F: Format> Tail<F> {
             header: None,
             inode: None,
             offset: 0,
+            is_given_up: false,
             refusals: BTreeMap::new(),
         }
     }
@@ -115,7 +117,11 @@ impl<F: Format> Tail<F> {
         &mut self,
         visit: &mut impl FnMut(&FrameEntry, &[u8], &F::Header),
     ) -> Result<(), TailError> {
-        let mut framer = Framer::new(self.new_part()?);
+        let new = self.new_part()?;
+        if self.is_given_up {
+            return Ok(());
+        }
+        let mut framer = Framer::of_records_up_to(LONGEST_RECORD, new);
         loop {
             match framer.next_step().map_err(|error| self.unread(&error))? {
                 Step::Record(record) => {
@@ -123,6 +129,7 @@ impl<F: Format> Tail<F> {
                     self.offset += (LENGTH_PREFIX + record.payload.len()) as u64;
                 }
                 Step::Torn(tail) if tail.declared_len > Some(LONGEST_RECORD) => {
+                    self.is_given_up = true;
                     return Err(TailError::NotARecord {
                         file: self.name(),
                         offset: self.offset,

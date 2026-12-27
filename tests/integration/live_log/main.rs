@@ -58,7 +58,7 @@ fn settings(tokens: &TokenService, ticker: &Ticker, folder: &Path) -> LiveSettin
     let folder = folder.display().to_string();
     let setup = LiveSetup::from_lookup(|name| {
         let value = match name {
-            "SSP_LIVE_TOKEN_URL" => "https://token.example.test/api/v1/token",
+            "SSP_LIVE_TOKEN_URL" => "https://made-up.beonedge.in/api/v1/token",
             "SSP_LIVE_TOKEN_CF_CLIENT_ID" => ACCESS_ID,
             "SSP_LIVE_TOKEN_CF_CLIENT_SECRET" => ACCESS_WORD,
             "SSP_LIVE_TOKEN_TOTP_SEED" => SEED,
@@ -136,19 +136,22 @@ async fn a_full_trace_of_a_morning_names_no_secret_and_nothing_of_the_lines_libr
     };
     tokio::spawn(morning.run());
     until("subscribed", || ticker.asked().len() == 2).await;
-    ticker.say(message(&[
-        index(256_265, 2_451_000, 2_440_000),
-        leg(2, 9_000, 75),
-    ]));
+    tracing::trace!("a line of this test at the finest level");
+    let at = OPEN.unix_timestamp() as u32;
+    let packets = [
+        index(256_265, 2_451_000, 2_440_000, at),
+        leg(2, 9_000, 75, at),
+    ];
+    ticker.say(message(&packets));
     until("a price", || live.line() == Line::Delivers { last: OPEN }).await;
-    ticker.refuse(403);
+    ticker.refuse(Some(403));
     ticker.drop_the_lines();
     until("a loss", || matches!(live.line(), Line::Waiting { .. })).await;
     let head = ticker.heads().remove(0);
     assert!(head.contains(TOKEN) && head.contains(KEY), "{head}");
     assert_eq!(tokens.asked()[0].body["totp"], code);
     let written = String::from_utf8(written.0.lock().unwrap().clone()).unwrap();
-    assert!(written.contains("TRACE"), "{written}");
+    assert!(written.contains("at the finest level"), "{written}");
     assert!(written.contains("live: the line was closed"), "{written}");
     for secret in [
         TOKEN,
@@ -161,5 +164,13 @@ async fn a_full_trace_of_a_morning_names_no_secret_and_nothing_of_the_lines_libr
     ] {
         assert!(!written.contains(secret), "{secret}: {written}");
     }
-    assert!(!written.contains("tungstenite"), "{written}");
+    for library in [
+        "tungstenite",
+        "hyper",
+        "TRACE reqwest",
+        "DEBUG reqwest",
+        "DEBUG rustls",
+    ] {
+        assert!(!written.contains(library), "{library}: {written}");
+    }
 }

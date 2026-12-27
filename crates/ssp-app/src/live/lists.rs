@@ -4,6 +4,7 @@ use ssp_core::live::lists::{ListError, Lists, lists_wanted};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration as Wait;
+use std::time::SystemTime;
 use time::Date;
 
 const MOST_LIST_BYTES: usize = 32 * 1024 * 1024;
@@ -15,15 +16,41 @@ pub enum NoList {
     NotThere(&'static str),
     #[error("the {0} list of the day cannot be read: {1}")]
     Unread(&'static str, String),
+    #[error("the {0} list of the day is the one that could not be read")]
+    AsBefore(&'static str),
     #[error(transparent)]
     Refused(#[from] ListError),
     #[error("the {0} list was not downloaded: {1}")]
     NotDownloaded(&'static str, &'static str),
 }
 
+impl NoList {
+    pub fn is_new(&self) -> bool {
+        !matches!(self, Self::NotThere(_) | Self::AsBefore(_))
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Read {
     held: BTreeMap<&'static str, Lists>,
+    looked_at: BTreeMap<&'static str, (u64, Option<SystemTime>)>,
+}
+
+async fn parsed(list: &'static str, bytes: Vec<u8>) -> Result<Lists, NoList> {
+    let read = tokio::task::spawn_blocking(move || Lists::read(list, &bytes));
+    let read = read
+        .await
+        .map_err(|error| NoList::Unread(list, error.to_string()))??;
+    if read.skipped() > 0 {
+        let rows = read.skipped();
+        tracing::warn!("live: {rows} rows of the {list} list cannot be used");
+    }
+    Ok(read)
+}
+
+async fn seen(path: &Path) -> std::io::Result<(u64, Option<SystemTime>)> {
+    let held = tokio::fs::metadata(path).await?;
+    Ok((held.len(), held.modified().ok()))
 }
 
 impl Read {
@@ -46,8 +73,15 @@ impl Read {
         let mut refused = Vec::new();
         for list in self.missing() {
             let path = folder.join(today.to_string()).join(format!("{list}.csv"));
+            let stands = seen(&path).await;
+            if let Ok(stands) = &stands
+                && self.looked_at.insert(list, *stands) == Some(*stands)
+            {
+                refused.push(NoList::AsBefore(list));
+                continue;
+            }
             let read = match tokio::fs::read(path).await {
-                Ok(bytes) => Lists::read(list, &bytes).map_err(NoList::from),
+                Ok(bytes) => parsed(list, bytes).await,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                     Err(NoList::NotThere(list))
                 }
@@ -81,7 +115,7 @@ impl Read {
                 return Err(not("it does not end"));
             }
         }
-        self.held.insert(list, Lists::read(list, &bytes)?);
+        self.held.insert(list, parsed(list, bytes).await?);
         Ok(())
     }
 }

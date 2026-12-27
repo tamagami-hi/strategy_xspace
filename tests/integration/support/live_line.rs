@@ -99,8 +99,8 @@ impl Ticker {
         self.held.lock().unwrap().asked.clone()
     }
 
-    pub fn refuse(&self, status: u16) {
-        self.held.lock().unwrap().refuses = Some(status);
+    pub fn refuse(&self, status: Option<u16>) {
+        self.held.lock().unwrap().refuses = status;
     }
 
     pub fn say(&self, bytes: Vec<u8>) {

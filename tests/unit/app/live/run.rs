@@ -1,5 +1,6 @@
 use super::*;
 use crate::live::desk::NotTurnedOn;
+use crate::live::desk::Reader;
 use crate::live::hours::tests::{MONDAY, monday};
 use crate::live::settings::LiveSetup;
 use crate::live::standing::State;
@@ -90,7 +91,7 @@ pub(super) fn nifty() -> Underlying {
 }
 
 fn minutes(live: &Live, now: OffsetDateTime) -> Value {
-    live.view(now)["underlyings"].clone()
+    live.view(Reader::Admin, now)["underlyings"].clone()
 }
 
 #[tokio::test]
@@ -100,7 +101,7 @@ async fn with_no_setting_at_all_the_recorders_file_carries_the_day_minute_by_min
     let (mut following, calendar) = (Hand::new(), calendar());
     recorded(root.path(), 130);
     following.step(&live, &calendar, after(131)).await;
-    let view = live.view(after(131));
+    let view = live.view(Reader::Admin, after(131));
     assert_eq!(
         (&view["state"], &view["reason"]),
         (&json!("live"), &json!("not_set_up"))
@@ -181,7 +182,7 @@ async fn the_next_day_starts_without_the_days_before() {
     following.step(&live, &calendar, tomorrow).await;
     assert!(following.following.days.is_empty() && live.day(nifty()).is_none());
     assert_eq!(
-        live.view(tomorrow)["date"],
+        live.view(Reader::Admin, tomorrow)["date"],
         MONDAY.next_day().unwrap().to_string()
     );
 }
@@ -195,11 +196,11 @@ async fn an_expiry_in_a_year_whose_holidays_are_not_known_is_named_once() {
     let over_new_year = (NAMES.0, NAMES.1, "2027-01-05");
     write(root.path(), over_new_year, (open, 70), open + 70);
     following.step(&live, &calendar, after(70)).await;
-    assert_eq!(live.view(after(70))["warnings"], json!([]));
+    assert_eq!(live.view(Reader::Admin, after(70))["warnings"], json!([]));
     live.turn_on(nifty()).unwrap();
     for second in [71, 72] {
         following.step(&live, &calendar, after(second)).await;
     }
     let warned = json!([{"name": "no_holidays", "of": "2027"}]);
-    assert_eq!(live.view(after(72))["warnings"], warned);
+    assert_eq!(live.view(Reader::Admin, after(72))["warnings"], warned);
 }

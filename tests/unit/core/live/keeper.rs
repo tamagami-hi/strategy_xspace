@@ -4,6 +4,7 @@ use crate::whatif::spot::MINUTE;
 use time::macros::date;
 
 const STEP_UP: i64 = 5_000;
+const LOW: i64 = 2_000_000;
 
 pub(crate) fn of_the_day() -> DayOf {
     let asked = asked();
@@ -13,6 +14,13 @@ pub(crate) fn of_the_day() -> DayOf {
         expiry: date!(2026 - 11 - 03),
         open: asked.open,
         close: asked.close,
+    }
+}
+
+pub(crate) fn fresh(second: u64) -> When {
+    When {
+        second,
+        is_fresh: true,
     }
 }
 
@@ -26,12 +34,16 @@ pub(crate) fn hear(keeper: &mut Keeper, before: u64) {
         }
     }
     let (spot, vix) = indices_at(second, 0);
-    keeper.hear_vix(vix, heard_in);
-    keeper.hear_index(spot, heard_in);
+    keeper.hear_vix(vix, fresh(heard_in));
+    keeper.hear_index(spot, fresh(heard_in));
     for (strike, call, put) in legs {
         keeper.join(strike, [true, true], heard_in);
         for (side, cell) in [(Side::Call, call), (Side::Put, put)] {
-            keeper.hear_leg((strike, side), (cell.ltp, cell.volume as u64), heard_in);
+            keeper.hear_leg(
+                (strike, side),
+                (cell.ltp, cell.volume as u64),
+                fresh(heard_in),
+            );
         }
     }
 }
@@ -99,7 +111,7 @@ fn a_minute_is_handed_over_the_second_it_is_over_and_not_before() {
 #[test]
 fn the_newest_second_is_told_from_the_first_on_and_across_the_minutes() {
     let mut keeper = Keeper::of(of_the_day());
-    keeper.hear_index(2_440_000, open() - 30);
+    keeper.hear_index(2_440_000, fresh(open() - 30));
     assert_eq!(keeper.newest(), None);
     for second in [0, 30, 59, 60, 61] {
         hear(&mut keeper, open() + second);
@@ -139,47 +151,83 @@ fn a_silence_of_more_than_five_seconds_leaves_its_minutes_to_the_recorder() {
     assert_eq!(with_a_gap(100, 130), [1, 4, 5]);
 }
 
-#[test]
-fn before_the_open_nothing_is_kept_but_what_stands_at_the_open() {
+fn from_the_open_on(quiet_before: u64, index_until: u64, legs_from: u64) -> Vec<Minute> {
     let mut keeper = Keeper::of(of_the_day());
-    keeper.hear_index(2_400_000, open() - 200);
-    keeper.turn(open() - 100);
-    keeper.hear_index(2_455_555, open() + 2);
-    for second in 3..60 {
-        keeper.hear_index(2_455_555 + second, open() + second as u64);
+    keeper.hear_index(2_400_000, fresh(open() - quiet_before));
+    keeper.join(2_450_000, [true, false], open() - 1);
+    for heard_in in open()..after(3) {
+        if heard_in < open() + index_until {
+            keeper.hear_index(2_455_555, fresh(heard_in));
+        }
+        if heard_in >= open() + legs_from {
+            let volume = heard_in - open();
+            keeper.hear_leg((2_450_000, Side::Call), (500, volume), fresh(heard_in));
+        }
     }
-    keeper.turn(after(1));
-    let made = keeper.made();
-    assert_eq!(ends(&made), [1]);
+    keeper.turn(after(3));
+    keeper.made()
+}
+
+#[test]
+fn the_first_minute_opens_with_what_stood_at_the_open_when_that_was_of_then() {
+    let made = from_the_open_on(4, 180, 0);
+    assert_eq!(ends(&made), [1, 2, 3]);
     assert_eq!(made[0].opened, Some(2_400_000));
-    assert_eq!(made[0].index, Some(2_455_555 + 58));
+    assert_eq!(made[0].index, Some(2_455_555));
+    assert_eq!(ends(&from_the_open_on(6, 180, 0)), [2, 3]);
+}
+
+#[test]
+fn a_minute_without_options_or_without_the_index_is_left_to_the_file() {
+    assert_eq!(ends(&from_the_open_on(4, 180, 180)), [0; 0]);
+    assert_eq!(ends(&from_the_open_on(4, 180, 70)), [3]);
+    assert_eq!(ends(&from_the_open_on(4, 100, 0)), [1]);
+}
+
+#[test]
+fn what_is_not_of_now_is_known_and_makes_no_minute() {
+    let day = |is_fresh: bool| {
+        let mut keeper = Keeper::of(of_the_day());
+        keeper.join(2_450_000, [true, false], open() - 1);
+        for second in open() - 1..=after(1) {
+            let when = When { second, is_fresh };
+            keeper.hear_index(2_455_555, when);
+            keeper.hear_leg((2_450_000, Side::Call), (500, 75), when);
+        }
+        (ends(&keeper.made()), keeper.spot)
+    };
+    assert_eq!(day(true), (vec![1], Some(2_455_555)));
+    assert_eq!(day(false), (vec![], Some(2_455_555)));
 }
 
 #[test]
 fn a_strike_joins_with_both_its_sides_and_without_a_price_in_its_first_minute() {
     let new = 2_500_000;
     let mut keeper = Keeper::of(of_the_day());
-    keeper.hear_index(2_455_000, open() - 1);
+    keeper.hear_index(2_455_000, fresh(open() - 1));
+    keeper.join(LOW, [false, true], open() - 1);
     keeper.join(new, [true, true], open() - 1);
     keeper.join(new + STEP_UP, [true, false], open() - 1);
     for second in 0..240 {
         let heard_in = open() + second;
-        keeper.hear_index(2_455_000, heard_in);
+        keeper.hear_index(2_455_000, fresh(heard_in));
+        keeper.hear_leg((LOW, Side::Put), (100, 0), fresh(heard_in));
         if second >= 70 {
-            keeper.hear_leg((new, Side::Call), (500, second), heard_in);
-            keeper.hear_leg((new + STEP_UP, Side::Call), (300, second), heard_in);
+            keeper.hear_leg((new, Side::Call), (500, second), fresh(heard_in));
+            keeper.hear_leg((new + STEP_UP, Side::Call), (300, second), fresh(heard_in));
         }
         if second >= 130 {
-            keeper.hear_leg((new, Side::Put), (700, second), heard_in);
+            keeper.hear_leg((new, Side::Put), (700, second), fresh(heard_in));
         }
     }
     keeper.turn(after(4));
     let made = keeper.made();
     let strikes = |at: usize| made[at].strikes.to_vec();
-    assert_eq!(strikes(1), [new + STEP_UP]);
-    assert_eq!(made[1].calls, [None]);
-    assert_eq!(strikes(2), [new, new + STEP_UP]);
-    assert_eq!(made[2].calls, [None, Some(300)]);
-    assert_eq!(made[3].calls, [Some(500), Some(300)]);
-    assert_eq!(made[3].puts, [Some(700), None]);
+    assert_eq!(strikes(0), [LOW]);
+    assert_eq!(strikes(1), [LOW, new + STEP_UP]);
+    assert_eq!(made[1].calls, [None, None]);
+    assert_eq!(strikes(2), [LOW, new, new + STEP_UP]);
+    assert_eq!(made[2].calls, [None, None, Some(300)]);
+    assert_eq!(made[3].calls, [None, Some(500), Some(300)]);
+    assert_eq!(made[3].puts, [None, Some(700), None]);
 }

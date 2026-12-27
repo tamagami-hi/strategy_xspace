@@ -2,7 +2,9 @@ use std::collections::VecDeque;
 use time::{Duration, OffsetDateTime};
 
 const MOST_AN_HOUR: usize = 10;
+const FIRST_PAUSE: i64 = 8;
 const LONGEST_PAUSE: Duration = Duration::minutes(1);
+const MOST_DOUBLINGS: u32 = 3;
 const STOOD_WELL: Duration = Duration::minutes(1);
 
 #[derive(Debug, Default)]
@@ -24,8 +26,8 @@ impl Reopening {
             true => 1,
             false => self.lost.saturating_add(1),
         };
-        let doubled = 1_i64.checked_shl(self.lost - 1).unwrap_or(i64::MAX);
-        let pause = Duration::seconds(doubled.clamp(1, LONGEST_PAUSE.whole_seconds()));
+        let doubled = FIRST_PAUSE << (self.lost - 1).min(MOST_DOUBLINGS);
+        let pause = Duration::seconds(doubled).min(LONGEST_PAUSE);
         let tenth = self.opened.iter().rev().nth(MOST_AN_HOUR - 1);
         let room = tenth.map_or(now, |opened| *opened + Duration::hours(1));
         room.max(now + pause)

@@ -6,6 +6,8 @@ use std::path::PathBuf;
 pub const TICKER_URL: &str = "wss://ws.kite.trade";
 pub const LISTS_URL: &str = "https://api.kite.trade/instruments";
 
+const TOKEN_HOSTS: &str = ".beonedge.in";
+const TOKEN_PATH: &str = "/api/v1/token";
 const TOKEN_URL: &str = "SSP_LIVE_TOKEN_URL";
 const ACCESS_ID: &str = "SSP_LIVE_TOKEN_CF_CLIENT_ID";
 const ACCESS_SECRET: &str = "SSP_LIVE_TOKEN_CF_CLIENT_SECRET";
@@ -58,9 +60,15 @@ fn token_url(text: &str) -> Result<Secret, &'static str> {
         && url.password().is_none()
         && url.query().is_none()
         && url.fragment().is_none();
+    let is_ours = url
+        .host_str()
+        .is_some_and(|host| host.ends_with(TOKEN_HOSTS));
     match url.scheme() {
-        "https" if is_plain && url.has_host() => Ok(Secret(text.to_string())),
-        "https" => Err("it holds more than a host and a path"),
+        "https" if !is_plain => Err("it holds more than a host and a path"),
+        "https" if !is_ours => Err("its host does not end in .beonedge.in"),
+        "https" if url.port().is_some() => Err("it names a port of its own"),
+        "https" if url.path() != TOKEN_PATH => Err("its path is not /api/v1/token"),
+        "https" => Ok(Secret(text.to_string())),
         _ => Err("it does not begin with https://"),
     }
 }

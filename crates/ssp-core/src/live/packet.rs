@@ -1,16 +1,42 @@
 use crate::archive::wire::array;
 
 const LONGEST_HEARTBEAT: usize = 1;
-const INDEX_LENGTHS: [usize; 2] = [28, 32];
-const LEG_LENGTHS: [usize; 2] = [44, 184];
+const INDEX_LENGTH: usize = 32;
+const LEG_LENGTH: usize = 184;
 const LAST_AT: usize = 4;
 const VOLUME_AT: usize = 16;
 const CLOSE_AT: usize = 20;
+const INDEX_TIME_AT: usize = 28;
+const LEG_TIME_AT: usize = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Heard {
-    Index { token: u32, last: i64, close: i64 },
-    Leg { token: u32, last: i64, volume: u64 },
+    Index {
+        token: u32,
+        last: i64,
+        close: i64,
+        at: u64,
+    },
+    Leg {
+        token: u32,
+        last: i64,
+        volume: u64,
+        at: u64,
+    },
+}
+
+impl Heard {
+    pub fn token(&self) -> u32 {
+        match self {
+            Self::Index { token, .. } | Self::Leg { token, .. } => *token,
+        }
+    }
+
+    pub fn at(&self) -> u64 {
+        match self {
+            Self::Index { at, .. } | Self::Leg { at, .. } => *at,
+        }
+    }
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -30,15 +56,17 @@ fn word(packet: &[u8], at: usize) -> u32 {
 fn read_packet(packet: &[u8]) -> Option<Heard> {
     let paise = |at| i64::from(word(packet, at));
     match packet.len() {
-        length if INDEX_LENGTHS.contains(&length) => Some(Heard::Index {
+        INDEX_LENGTH => Some(Heard::Index {
             token: word(packet, 0),
             last: paise(LAST_AT),
             close: paise(CLOSE_AT),
+            at: u64::from(word(packet, INDEX_TIME_AT)),
         }),
-        length if LEG_LENGTHS.contains(&length) => Some(Heard::Leg {
+        LEG_LENGTH => Some(Heard::Leg {
             token: word(packet, 0),
             last: paise(LAST_AT),
             volume: u64::from(word(packet, VOLUME_AT)),
+            at: u64::from(word(packet, LEG_TIME_AT)),
         }),
         _ => None,
     }

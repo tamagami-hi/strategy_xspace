@@ -1,10 +1,10 @@
 use super::*;
+use crate::live::hours::tests::monday;
 use crate::live::morning::tests::served::{TokenService, grant, refusal};
 use crate::live::settings::tests::made_up;
 use time::macros::datetime;
 
 const NOW: OffsetDateTime = datetime!(2026-12-28 08:32:07 +05:30);
-const OPEN: OffsetDateTime = datetime!(2026-12-28 09:15 +05:30);
 const TOKEN: &str = "a-made-up-token";
 
 async fn answered(answer: (u16, String)) -> (Result<Secret, Refusal>, TokenService) {
@@ -59,9 +59,9 @@ async fn each_refusal_of_the_service_keeps_its_own_name() {
             },
         ),
         (
-            (502, "<html>".to_string()),
+            (500, "<html>".to_string()),
             Refusal::Refused {
-                status: 502,
+                status: 500,
                 error: "unknown",
             },
         ),
@@ -107,24 +107,55 @@ async fn a_service_that_is_not_there_is_named_so() {
 }
 
 #[test]
-fn no_token_yet_is_asked_again_a_minute_later_until_the_open() {
-    let mut asking = Asking::default();
-    let next = asking.after(Refusal::NotYet, NOW, OPEN);
-    assert_eq!(next, Next::At(NOW + Duration::minutes(1)));
-    let last = OPEN - Duration::minutes(1);
-    assert_eq!(asking.after(Refusal::NotYet, last, OPEN), Next::At(OPEN));
-    let late = last + Duration::seconds(1);
-    assert_eq!(asking.after(Refusal::NotYet, late, OPEN), Next::Never);
+fn no_token_yet_and_a_service_out_of_reach_are_asked_again_until_the_close() {
+    let hours = monday();
+    for refusal in [Refusal::NotYet, Refusal::Unreached] {
+        let after = |now| Asking::default().after(refusal, now, &hours);
+        let minute = Duration::minutes(1);
+        assert_eq!(after(NOW), Next::At(NOW + minute));
+        assert_eq!(after(hours.open - minute), Next::At(hours.open));
+        let late = hours.open - minute + Duration::seconds(1);
+        assert_eq!(after(late), Next::At(late + SLOWLY));
+        let last = hours.close - SLOWLY - Duration::seconds(1);
+        assert_eq!(after(last), Next::At(last + SLOWLY));
+        assert_eq!(after(hours.close - SLOWLY), Next::Never);
+    }
+}
+
+#[tokio::test]
+async fn a_service_that_is_down_behind_its_edge_counts_as_not_reached() {
+    let page = || "<html>".to_string();
+    let down = [502, 504, 520, 522, 530, 503].map(|status| (status, page()));
+    for answer in down {
+        let status = answer.0;
+        assert_eq!(
+            answered(answer).await.0,
+            Err(Refusal::Unreached),
+            "{status}"
+        );
+    }
+    for answer in [
+        (500, page()),
+        (531, page()),
+        (519, page()),
+        refusal(503, "locked"),
+    ] {
+        let refused = answered(answer).await.0.unwrap_err();
+        assert!(matches!(refused, Refusal::Refused { .. }), "{refused:?}");
+    }
 }
 
 #[test]
 fn a_spent_code_waits_for_the_next_step_and_the_third_one_ends_it() {
     let mut asking = Asking::default();
     for _ in 0..2 {
-        let next = asking.after(Refusal::CodeSpent, NOW, OPEN);
+        let next = asking.after(Refusal::CodeSpent, NOW, &monday());
         assert_eq!(next, Next::At(next_step(NOW)));
     }
-    assert_eq!(asking.after(Refusal::CodeSpent, NOW, OPEN), Next::Never);
+    assert_eq!(
+        asking.after(Refusal::CodeSpent, NOW, &monday()),
+        Next::Never
+    );
 }
 
 #[test]
@@ -140,7 +171,7 @@ fn every_other_refusal_is_final() {
     ];
     for refusal in others {
         assert_eq!(
-            Asking::default().after(refusal, NOW, OPEN),
+            Asking::default().after(refusal, NOW, &monday()),
             Next::Never,
             "{refusal}"
         );
@@ -148,23 +179,14 @@ fn every_other_refusal_is_final() {
 }
 
 #[test]
-fn a_connection_that_was_never_made_is_tried_again_each_minute_until_the_open() {
-    let mut asking = Asking::default();
-    for minutes in 0..42 {
-        let now = NOW + Duration::minutes(minutes);
-        let next = asking.after(Refusal::Unreached, now, OPEN);
-        assert_eq!(next, Next::At(now + Duration::minutes(1)), "{minutes}");
-    }
-    let last = NOW + Duration::minutes(42);
-    assert_eq!(asking.after(Refusal::Unreached, last, OPEN), Next::Never);
-}
-
-#[test]
 fn a_code_that_was_sent_and_not_answered_has_one_more_try_with_the_next_one() {
     let mut asking = Asking::default();
-    let next = asking.after(Refusal::Unanswered, NOW, OPEN);
+    let next = asking.after(Refusal::Unanswered, NOW, &monday());
     assert_eq!(next, Next::At(next_step(NOW)));
-    assert_eq!(asking.after(Refusal::Unanswered, NOW, OPEN), Next::Never);
+    assert_eq!(
+        asking.after(Refusal::Unanswered, NOW, &monday()),
+        Next::Never
+    );
 }
 
 #[tokio::test]

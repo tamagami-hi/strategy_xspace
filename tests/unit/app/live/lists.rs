@@ -26,6 +26,10 @@ pub(crate) fn nfo(strikes: &[i64]) -> String {
     format!("{HEADER}\n{}", rows.collect::<String>())
 }
 
+pub(crate) fn bfo() -> String {
+    format!("{HEADER}\n7,1,S,SENSEX,0,2026-12-31,80000,0.05,20,CE,BFO-OPT,BFO\n")
+}
+
 pub(crate) fn leg_token(strike: i64, side: usize) -> u32 {
     (strike / 100) as u32 * 512 + side as u32 * 256 + 2
 }
@@ -123,4 +127,18 @@ async fn a_download_that_is_refused_not_answered_or_endless_gives_no_list() {
         }
         assert!(read.is_empty());
     }
+}
+
+#[tokio::test]
+async fn a_file_that_could_not_be_read_is_read_again_only_when_it_is_another() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut read = Read::default();
+    write(folder.path(), TODAY, &[("NSE", "odd\n1\n".to_string())]);
+    let new = |refused: &[NoList]| refused.iter().filter(|error| error.is_new()).count();
+    assert_eq!(new(&read.from_the_folder(folder.path(), TODAY).await), 1);
+    let again = read.from_the_folder(folder.path(), TODAY).await;
+    assert_eq!((again.len(), new(&again)), (3, 0));
+    write(folder.path(), TODAY, &[("NSE", nse())]);
+    read.from_the_folder(folder.path(), TODAY).await;
+    assert_eq!(read.missing(), ["NFO", "BFO"]);
 }
