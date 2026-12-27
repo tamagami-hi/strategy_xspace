@@ -15504,14 +15504,36 @@
         {
           "id": "23 The what-if inside the replay session",
           "track": "whatifjoin",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "3398970",
+          "also": [
+            "5eceb6d"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "24 The routes",
           "track": "whatifjoin",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "e19f600",
+          "also": [
+            "01b88e0",
+            "0979cbe",
+            "2fd3896",
+            "30d492e",
+            "3228010",
+            "36790de",
+            "37a6a1f",
+            "5ac23fe",
+            "a21733e",
+            "a798dd3",
+            "ce2ddd7",
+            "d49f04a",
+            "e0d41f4"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "25 Checked against each new day by itself",
@@ -15765,11 +15787,17 @@
         {
           "id": "43 The peak of a fast move, and what it takes now",
           "track": "whatifjoin",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "e4017ac",
+          "also": [
+            "09349cd",
+            "175b4fd"
+          ],
           "cites": [
             "ENG-33"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "44 After a fast move, the premium against the rule",
@@ -16149,8 +16177,12 @@
         {
           "id": "63 The days of the trial are read by no test",
           "track": "whatifjoin",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "57d6c26",
+          "also": [
+            "2f27574",
+            "4d798ab"
+          ],
           "brief": "ENG-46: 28 December 2026 and 18 to 24 December are left out of every question on locked days, as 27 October and 22 December are",
           "paths": [
             "crates/ssp-core/src/whatif/days.rs",
@@ -16158,7 +16190,9 @@
           ],
           "cites": [
             "ENG-46"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "64 The paths ranked by how close the market runs to them, and the test of the ten closest",
@@ -16204,10 +16238,12 @@
         },
         {
           "id": "66 The warnings and notices explain their events",
-          "track": "whatif",
+          "track": "whatifjoin",
           "status": "landed",
-          "commit": "8c28352",
-          "also": [],
+          "commit": "088fa33",
+          "also": [
+            "8c28352"
+          ],
           "brief": "UI-36: what the event is, its minute, how many earlier days of its kind and how far they moved beside what the paths draw, what the paths do not know, the days to open; counted when the answer is made, nothing written into the code",
           "cites": [
             "UI-36",
@@ -16231,32 +16267,50 @@
         {
           "id": "68 Priced in, the expected size, and the table of moves against volatility",
           "track": "whatifjoin",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "abfe0fe",
+          "also": [
+            "075a6ea",
+            "2d15da4",
+            "5c19f5b",
+            "96770a2",
+            "9eb8d4c",
+            "ff7a4a3"
+          ],
           "brief": "the fields `priced_in`, `expected` and the table of moves of answers.md, in the engine beside steps.rs; the page shows them in T30",
           "cites": [
             "ENG-46"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "69 The added line",
           "track": "whatifjoin",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b206bc0",
           "also": [],
           "brief": "T18's last part: one line added to the three, of four kinds (an ordinary day, a target, a move by the close, a named extreme day), added.rs, with its bend",
           "cites": [
             "ENG-46"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "70 Spreads along a line",
           "track": "whatifjoin",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "2d4cd33",
+          "also": [
+            "c0c639b"
+          ],
           "brief": "T19's last part: the spread of a contract along a line from T11's table",
           "cites": [
             "ENG-46"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:57:04.193Z"
         },
         {
           "id": "71 Live prices: the day's token, the lists, one websocket, the running day collected",
