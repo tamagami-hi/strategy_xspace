@@ -57,6 +57,8 @@ dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
 
+[profile.dev.package.ssp-core]
+opt-level = 1
 [profile.dev.package.argon2]
 opt-level = 3
 [profile.dev.package.blake2]
