@@ -8860,6 +8860,27 @@
         "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
       ]
+    },
+    {
+      "id": "ENG-50",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The locked days are locked only while What if is being built; the released tool starts on every day** (2026-12-27). While it is built, 2024 and the days from 1 September to 24 December 2026 stay shut to everything but their one opening. Days that ran live, from 28 December 2026 on, are never judged (ENG-48), so they are free after their close: their kept pictures open and a new start is allowed. When the last judgement has been read and What if is released, no lock is left on any day.",
+      "since": "2026-12-27",
+      "status": "decided 2026-12-27, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-27T04:32:47.700Z",
+      "said": "\"The lock and open days are only during the building of this what if engine but on live it should run on all days.\", asked whether days that ran live, from 28 December on, may be opened again in What if after their close, both the kept pictures and new starts",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**"
+      ]
     }
   ],
   "replaced": [

@@ -15563,16 +15563,26 @@
         },
         {
           "id": "27 the page, its question and its clock",
-          "track": "whatif",
+          "track": "pagelive",
           "status": "landed",
-          "commit": "473b50a",
+          "commit": "fcf19c2",
           "also": [
+            "1536ee4",
             "16930af",
+            "21f500a",
+            "2a0c56b",
+            "2eb4d74",
             "45d21d4",
+            "473b50a",
+            "587f018",
             "72e03f3",
+            "88cbf85",
+            "8d1d988",
+            "baedbfd",
             "d506c0a",
             "d95cfbe",
-            "decf196"
+            "decf196",
+            "f99966c"
           ],
           "checked": "tip",
           "landedAt": "2026-12-27T01:15:29.857Z"
@@ -16355,28 +16365,42 @@
         {
           "id": "73 The switch between historical and live data, by the second or by the minute",
           "track": "pagelive",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "aa17527",
+          "also": [
+            "1a289f8",
+            "1bba993",
+            "563c4e7",
+            "a84e5de",
+            "d8c2e44"
+          ],
           "brief": "PRJ-29, the page's side",
           "cites": [
             "PRJ-29"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T05:18:22.517Z"
         },
         {
           "id": "74 The end of a running day: live off, the last picture kept, the replay offered",
           "track": "pagelive",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "2d3a27a",
+          "also": [
+            "167f6b8"
+          ],
           "brief": "PRJ-31: at the session's end live turns itself off and stays off that day; the page keeps its last picture, also over a restart of the app; when the day's compressed file is in the archive the page says that it is a snapshot and offers the replay, and the minutes that live used are compared with the archived ones",
           "cites": [
             "PRJ-31"
           ],
+          "checked": "tip",
           "accept": [
             "the switch is off after the session's end and refuses with a reason",
             "the last picture is there after a reload and after a restart of the app",
             "the notice appears once the archive holds the day, not before, and leads to its replay",
             "the number of minutes that differ from the archive is said"
-          ]
+          ],
+          "landedAt": "2026-12-27T05:18:22.517Z"
         },
         {
           "id": "75 Better forms of the price rule looked for on NIFTY",
