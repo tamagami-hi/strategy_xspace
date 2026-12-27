@@ -9,6 +9,10 @@ publish.workspace = true
 name = "ssp-app"
 path = "src/main.rs"
 
+[[example]]
+name = "whatif_day"
+path = "../../tests/support/whatif_day.rs"
+
 [[test]]
 name = "live_log"
 path = "../../tests/integration/live_log/main.rs"

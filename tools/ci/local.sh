@@ -251,7 +251,7 @@ job_e2e() {
     need cargo e2e
     need uv e2e
     need npm e2e
-    run cargo build --locked -p ssp-app
+    run cargo build --locked -p ssp-app --bin ssp-app --example whatif_day
     uv_sync
     npm_ci
     in_dir ui npm run build

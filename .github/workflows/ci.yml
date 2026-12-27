@@ -221,7 +221,7 @@ jobs:
       - if: steps.e2e.outputs.present == 'true'
         uses: Swatinem/rust-cache@v2
       - if: steps.e2e.outputs.present == 'true'
-        run: cargo build --locked -p ssp-app
+        run: cargo build --locked -p ssp-app --bin ssp-app --example whatif_day
       - if: steps.e2e.outputs.present == 'true'
         uses: astral-sh/setup-uv@v10.3.3
         with:
