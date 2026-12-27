@@ -18,6 +18,10 @@ export function sourcesOn({ days }: WhatIfOffer, date: string): DaySource[] {
   return [...(days.minutes.includes(date) ? (['candles'] as const) : []), ...(days.seconds.includes(date) ? (['seconds'] as const) : [])]
 }
 
+export function isLocked({ refused }: WhatIfOffer, date: string) {
+  return refused.some((each) => each.day === date && each.reason === 'locked')
+}
+
 export function whyRefused(offer: WhatIfOffer, date: string, source?: DaySource): string | null {
   const named = offer.refused.find((each) => each.day === date)
   if (named !== undefined) {

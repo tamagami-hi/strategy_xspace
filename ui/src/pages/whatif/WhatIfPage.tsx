@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { hasOptionChain, minutesOnly } from '../../api/catalogue'
@@ -23,6 +22,7 @@ import { LiveBefore } from './LiveBefore'
 import { LiveLine, SnapshotLine } from './LiveLine'
 import { QuestionForm } from './QuestionForm'
 import { WhatIfDesk } from './WhatIfDesk'
+import { whyRefused } from './startDays'
 import { useAddress } from './useAddress'
 import { useLiveDay } from './useLiveDay'
 import { useQuestion } from './useQuestion'
@@ -52,7 +52,6 @@ const TODAY = 'How the rest of today could go'
 export function WhatIfPage() {
   const address = useSearch({ from: '/signed/what-if' })
   const navigate = useNavigate()
-  const client = useQueryClient()
   const whatIf = useWhatIf()
   const { replay: kept } = useKeptReplay()
   const { session, begun, busy, start } = whatIf
@@ -67,10 +66,14 @@ export function WhatIfPage() {
   const toHistory = () => go(begun === null ? { underlying: question.underlying || undefined } : addressOf(begun.question, begun.setting.seed, begun.setting.rule_version))
   const toLive = (underlying: string) => go({ data: 'live', underlying: underlying || undefined })
   const toReplay = async () => {
-    const live = day.held?.whatIf
-    if (live !== undefined) {
-      await client.invalidateQueries({ queryKey: ['what-if', 'offer', day.underlying] })
-      go(addressOf(live.question))
+    const { held, snapshot, underlying } = day
+    const date = held?.date ?? snapshot?.date
+    const { data } = await day.offered.refetch()
+    const question = held?.whatIf?.question
+    if (question !== undefined && data !== undefined && whyRefused(data, question.date, 'seconds') === null) {
+      go(addressOf(question))
+    } else {
+      void navigate({ to: '/replay', search: { date, underlying } })
     }
   }
   const isReading = isFirstRead(catalogue) || (question.underlying !== '' && isFirstRead(offered))

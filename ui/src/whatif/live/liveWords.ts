@@ -6,6 +6,7 @@ export const FIRST_MINUTE_WAITS = 'The first picture comes when the first whole 
 export const NOT_KEPT = 'No live data is kept for an index yet.'
 export const BEGAN_ANEW =
   'The live what-if began anew, as after a restart of the app. Added lines and kept pictures of before are gone, and the paths are ranked from its first picture on.'
+export const OPENS_LATER = 'What if on this day opens after the last test of the paths.'
 export const UNREAD = 'Where the live data stands could not be read.'
 export const READING = 'Reading where the live data stands…'
 export const WHAT_LIVE_DOES =

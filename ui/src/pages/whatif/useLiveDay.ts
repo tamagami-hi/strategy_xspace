@@ -19,6 +19,9 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
   const mayRun = status === undefined ? !read.isError : isRunning(status)
   const isShown = isAsked && (mayRun || isHeld || date !== null)
   const offered = useWhatIfOffer(isShown && underlying !== '' ? underlying : null)
+  const { refetch: readOffer } = offered
+  const snapshot = snapshotOf(status, underlying)
+  const isArchived = snapshot !== null && snapshot.archive !== null
   const hasRule = (offered.data?.rule ?? null) !== null
   const closes = wouldClose(kept, null)
   const isOver = live !== null && status !== undefined && live.live?.snapshot === false && (status.date !== live.date || status.state === 'closed')
@@ -50,6 +53,11 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
     }
   })
   useEffect(() => {
+    if (isArchived && isShown) {
+      void readOffer({ cancelRefetch: false })
+    }
+  }, [isArchived, isShown, readOffer])
+  useEffect(() => {
     if (isOver) {
       replayStore.end(live.id)
     }
@@ -62,7 +70,7 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
     isRunning: isShown && mayRun,
     underlying,
     row: rowOf(status, underlying),
-    snapshot: snapshotOf(status, underlying),
+    snapshot,
     held: isHeld ? live : null,
     offered,
     closes: date === null ? null : closes,

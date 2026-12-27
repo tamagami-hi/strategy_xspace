@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LiveStatus } from '../../../src/api/types/live'
+import type { WhatIfOffer } from '../../../src/api/types/whatif'
 import { replayStore } from '../../../src/replay/replayStore'
 import { CLOSED, LIVE, NO_SESSION, TODAY, WAITING, at, snapshot } from '../../whatif/live/statuses'
 import { RANKED } from '../../whatif/madePicture'
@@ -14,6 +15,7 @@ vi.mock('../../../src/pages/whatif/parts', () => ({ PARTS: [] }))
 
 const SHUT = 'The market closed at 15:30. Live data is shut for today.'
 const ARCHIVED: LiveStatus = { ...CLOSED, snapshots: [snapshot({ archive: { minutes_compared: 375, minutes_differ: 2 } })] }
+const LOCKED_TODAY = { ...THE_OFFER, refused: [...THE_OFFER.refused, { day: TODAY, reason: 'locked' as const }] }
 const HELD_TODAY = { ...THE_OFFER, days: { minutes: ['2021-01-29'], seconds: ['2021-01-29', TODAY] } }
 
 beforeEach(() => {
@@ -101,6 +103,20 @@ describe('the end of a running day', () => {
       { date: TODAY, underlying: 'NIFTY' },
     ])
     expect(screen.queryByText(/This is a snapshot/)).not.toBeInTheDocument()
+  })
+
+  it('leads to the Replay page while What if keeps the day unseen, and says so beside the button', async () => {
+    const world: { offer: WhatIfOffer } = { offer: THE_OFFER }
+    const { sent, tell, router } = await startLive(LIVE, { 'GET /api/v1/what-if/offer?underlying=NIFTY': () => Response.json(world.offer) })
+    await tell(CLOSED)
+    expect(line().queryByText(/last test/)).not.toBeInTheDocument()
+    world.offer = LOCKED_TODAY
+    await tell(ARCHIVED)
+    expect(await line().findByText('What if on this day opens after the last test of the paths.')).toBeInTheDocument()
+    await userEvent.click(line().getByRole('button', { name: 'Open the replay' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+    expect(router.state.location.search).toEqual({ date: TODAY, underlying: 'NIFTY' })
+    expect(opens(sent)).toHaveLength(1)
   })
 
   it('gives way to another day that is started from beside it, and is offered again without one', async () => {

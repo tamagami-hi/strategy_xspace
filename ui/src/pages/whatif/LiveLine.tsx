@@ -5,8 +5,9 @@ import { istTime } from '../../format/time'
 import data from '../../styles/whatIfData.module.css'
 import styles from '../../styles/whatIf.module.css'
 import { rowOf } from '../../whatif/live/liveDay'
-import { READING, missingWords, notesCount, priceWords, settingsWaitedFor, settingsWords, snapshotWords, standWords, warningWords } from '../../whatif/live/liveWords'
+import { OPENS_LATER, READING, missingWords, notesCount, priceWords, settingsWaitedFor, settingsWords, snapshotWords, standWords, warningWords } from '../../whatif/live/liveWords'
 import { refusedWords } from '../../whatif/words'
+import { isLocked } from './startDays'
 import type { LiveDay } from './useLiveDay'
 
 function IndexField({ status, underlying, onUnderlying }: { status: LiveStatus | undefined; underlying: string; onUnderlying: (name: string) => void }) {
@@ -83,7 +84,7 @@ export function LiveNotes({ status }: { status: LiveStatus }) {
   )
 }
 
-export function SnapshotLine({ day: { held, snapshot }, onReplay }: { day: LiveDay; onReplay: () => void }) {
+export function SnapshotLine({ day: { held, snapshot, offered }, onReplay }: { day: LiveDay; onReplay: () => void }) {
   const date = held?.date ?? snapshot?.date
   if (date === undefined) {
     return null
@@ -99,6 +100,7 @@ export function SnapshotLine({ day: { held, snapshot }, onReplay }: { day: LiveD
           Open the replay
         </button>
       )}
+      {archive !== null && offered.data !== undefined && isLocked(offered.data, date) && <p>{OPENS_LATER}</p>}
     </div>
   )
 }
