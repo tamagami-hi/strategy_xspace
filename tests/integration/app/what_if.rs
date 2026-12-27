@@ -13,6 +13,7 @@ pub(crate) mod no_weighting;
 mod offer;
 mod reading;
 mod spread;
+mod told;
 mod unseen;
 
 const LATE: u64 = 345;
@@ -22,6 +23,8 @@ const BETWEEN_LOOKS: Duration = Duration::from_millis(100);
 const LARGEST_ANSWER: usize = 1024 * 1024;
 const ENTERS: &str = "01a18e00-0000-7000-8000-00000000000a";
 
+const UNPLANNED: &str = "a made-up decision (outside the schedule), 15:10";
+
 fn entered_first() -> String {
     let mut sql = format!(
         "insert into users (id, username, role, password_hash, must_change_password, active)
@@ -29,7 +32,8 @@ fn entered_first() -> String {
          insert into risk_free_rates (effective_from, rate_ppb, entered_at, source)
          values ('2020-01-01', 60000000, now(), 'rbi_import');
          insert into market_events (date, kind, description, source, entered_by, entered_at)
-         values ('{DAY}', 'budget', 'a made-up budget', 'a test', '{ENTERS}', now());"
+         values ('{DAY}', 'budget', 'a made-up budget', 'a test', '{ENTERS}', now()),
+                ('{DAY}', 'policy', '{UNPLANNED}', 'a test', '{ENTERS}', now());"
     );
     for row in holidays() {
         sql.push_str(&format!(

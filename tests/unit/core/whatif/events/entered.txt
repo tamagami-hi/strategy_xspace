@@ -17,8 +17,8 @@
 2019-12-05|policy|RBI policy decision, 11:45
 2020-02-01|budget|Union Budget 2020-21 (full), 11:00
 2020-02-06|policy|RBI policy decision, 11:45
-2020-03-27|policy|RBI policy decision (brought forward from 3 April), 10:00
-2020-05-22|policy|RBI policy decision (brought forward from 5 June), 10:00
+2020-03-27|policy|RBI policy decision (brought forward from 3 April, announced on the day), 10:00
+2020-05-22|policy|RBI policy decision (brought forward from 5 June, announced on the day), 10:00
 2020-08-06|policy|RBI policy decision, 12:00
 2020-10-09|policy|RBI policy decision (put off from 1 October), 10:00
 2020-12-04|policy|RBI policy decision, 10:00

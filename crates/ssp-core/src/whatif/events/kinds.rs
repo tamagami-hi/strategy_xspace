@@ -1,13 +1,15 @@
+use crate::whatif::clock::averaged_window;
+use crate::whatif::days::Index;
 use crate::whatif::events::went::DayBefore;
+use crate::whatif::monthly::is_monthly;
 use crate::whatif::past_day::NightKind;
 use serde::Serialize;
-use std::iter::successors;
-use time::macros::date;
-use time::{Date, Weekday};
+use time::Date;
 
 const LEAST_NIGHTS: usize = 10;
-const WEEK: i64 = 7;
-const TUESDAYS_FROM: Date = date!(2025 - 09 - 01);
+const LAST_HOUR: u16 = 14 * 60 + 30;
+const LAST_HALF_HOUR: u16 = 15 * 60;
+const UNPLANNED: [&str; 2] = ["outside the schedule", "announced on the day"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -76,13 +78,15 @@ impl Entered {
     }
 
     pub fn minute(&self) -> Option<u16> {
-        let parts = self
-            .words
-            .split(|letter: char| letter != ':' && !letter.is_ascii_digit());
-        let mut minutes = parts.filter_map(clock_time);
-        let first = minutes.next()?;
-        minutes.all(|minute| minute == first).then_some(first)
+        clock_time_in(&self.words)
     }
+}
+
+fn clock_time_in(words: &str) -> Option<u16> {
+    let parts = words.split(|letter: char| letter != ':' && !letter.is_ascii_digit());
+    let mut minutes = parts.filter_map(clock_time);
+    let first = minutes.next()?;
+    minutes.all(|minute| minute == first).then_some(first)
 }
 
 fn clock_time(part: &str) -> Option<u16> {
@@ -94,15 +98,20 @@ fn clock_time(part: &str) -> Option<u16> {
     (hours < 24 && minutes < 60).then_some(hours * 60 + minutes)
 }
 
-pub(super) fn is_monthly(expiry: Date) -> bool {
-    let settles_on = match expiry < TUESDAYS_FROM {
-        true => Weekday::Thursday,
-        false => Weekday::Tuesday,
-    };
-    let days = successors(Some(expiry), |day| day.next_day());
-    let left = days.take_while(|day| day.month() == expiry.month());
-    let last = left.filter(|day| day.weekday() == settles_on).last();
-    last.is_none_or(|last| (last - expiry).whole_days() < WEEK)
+pub(super) fn on_an_expiry((index, date): (Index, Date), now: u16) -> Vec<(Kind, u16)> {
+    let half = averaged_window(date).map(|_| LAST_HALF_HOUR);
+    if let Some(half) = half.filter(|half| now >= *half) {
+        return vec![(Kind::LastHalfHourOfExpiry, half)];
+    }
+    let month = half.filter(|_| is_monthly(index, date) == Some(true));
+    let month = month.map(|half| (Kind::MonthlyExpiry, half));
+    let hour = (now >= LAST_HOUR).then_some((Kind::LastHourOfExpiry, LAST_HOUR));
+    month.into_iter().chain(hour).collect()
+}
+
+pub fn is_told_by(now: u16, words: &str) -> bool {
+    let is_unplanned = UNPLANNED.iter().any(|mark| words.contains(mark));
+    !is_unplanned || clock_time_in(words).is_some_and(|minute| minute <= now)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]

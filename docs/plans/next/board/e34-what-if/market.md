@@ -91,7 +91,7 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 | 7 April 2025 | −5.0% | −2.9% | 13.7 |
 | 3 February 2026 | +4.9% | +2.5% | 13.8 |
 
-**Events.** The rows of `market_events` mark the day. On a Budget day the answer warns that its paths are too calm (a Budget day's range is 2.4 times an ordinary day's; nine are too few to draw from) and offers the earlier Budget days as named days. An RBI day (0.94 against 0.84, hardly wider) and a day of election results carry the warning alone. A year without any event entered says "events of 2021 not entered".
+**Events.** The rows of `market_events` mark the day. On a Budget day the answer warns that its paths are too calm (a Budget day's range is 2.4 times an ordinary day's; nine are too few to draw from) and offers the earlier Budget days as named days. An RBI day (0.94 against 0.84, hardly wider) and a day of election results carry the warning alone. A year without any event entered says "events of 2021 not entered". An event that nobody knew of before it came is told only from its own minute on: its description holds the words "outside the schedule" or "announced on the day", and its clock time behind them.
 
 ## The prices
 

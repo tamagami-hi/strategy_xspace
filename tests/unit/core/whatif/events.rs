@@ -157,6 +157,20 @@ fn a_decision_ahead_is_told_with_its_hour_its_days_and_how_far_they_went() {
 }
 
 #[test]
+fn a_decision_outside_the_schedule_is_told_from_its_own_minute_on() {
+    let scene = scene(1, 140, as_made);
+    let mut entered = decisions(&scene);
+    entered.pop();
+    entered.push(scene.event(140, "policy", "a decision (outside the schedule), 10:00"));
+    let is_told = |at: usize| {
+        let told = scene.told(&scene.drawn(at), &entered);
+        told.iter().any(|told| told.kind == Kind::Policy)
+    };
+    assert!(!is_told(30) && !is_told(TEN - 1));
+    assert!(is_told(TEN) && is_told(TEN + 20));
+}
+
+#[test]
 fn once_it_has_come_each_stretch_is_what_is_left_of_it_until_none_is() {
     let scene = scene(1, 140, as_made);
     let entered = decisions(&scene);

@@ -69,13 +69,13 @@ fn an_expiry_day_is_told_by_its_hour_and_by_its_sort() {
     assert_eq!(hour.stretches[0].from_ts, weekly.ts(320));
     let half = weekly.one(345, &[], Kind::LastHalfHourOfExpiry);
     assert_eq!(weekly.behind.alike().len(), 33);
-    assert_eq!(half.earlier.days, 22);
+    assert_eq!(half.earlier.days, 26);
     assert_eq!(
         monthly
             .one(345, &[], Kind::LastHalfHourOfExpiry)
             .earlier
             .days,
-        11
+        7
     );
 }
 

@@ -1,10 +1,10 @@
 use crate::whatif::alike::{COUNTS_FROM, days_alike};
 use crate::whatif::behind::Behind;
-use crate::whatif::days::Index;
-use crate::whatif::events::kinds::{Kind, Night, Nights, is_monthly};
+use crate::whatif::events::kinds::{Kind, Night, Nights, is_told_by, on_an_expiry};
 use crate::whatif::events::went::{DayBefore, Span, away, drawn};
 use crate::whatif::events::{DrawnFrom, Earlier, Entered, FEW_PAST_DAYS, Gap, rounded};
 use crate::whatif::known::Known;
+use crate::whatif::monthly::is_monthly;
 use crate::whatif::past::minute_of;
 use crate::whatif::past_day::NightKind;
 use crate::whatif::paths::Paths;
@@ -14,8 +14,6 @@ use time::Date;
 
 const LARGE_FROM: f64 = 1.5;
 const HALTS_FROM: f64 = 10.0;
-const LAST_HOUR: u16 = 14 * 60 + 30;
-const LAST_HALF_HOUR: u16 = 15 * 60;
 
 pub(super) struct Such<'a> {
     pub day: DayBefore<'a>,
@@ -149,6 +147,9 @@ impl<'a> Around<'a> {
         let events: BTreeMap<Date, &'a Entered> =
             of_its_kind.map(|event| (event.date, event)).collect();
         let today = events.get(&self.date)?;
+        if !is_told_by(self.now, &today.words) {
+            return None;
+        }
         let before = events.range(..self.date).count();
         let days = self.newest_first().filter_map(|day| {
             let event = events.get(&day.then.date())?;
@@ -202,27 +203,25 @@ impl<'a> Around<'a> {
     }
 
     fn expiry(&self) -> Vec<Case<'a>> {
-        if self.earlier.index != Index::Nifty || self.known.day().days_left > 0 {
+        let index = self.earlier.index;
+        let monthly = is_monthly(index, self.date);
+        if monthly.is_none() || self.known.day().days_left > 0 {
             return Vec::new();
         }
-        let monthly = is_monthly(self.date);
-        let of = |kind: Kind, at: u16| {
-            let settles = |day: &&DayBefore<'a>| {
-                day.then.days_left() == 0 && is_monthly(day.then.date()) == monthly
+        let of = |(kind, at): (Kind, u16)| {
+            let is_such = |day: &&DayBefore<'a>| {
+                let then = day.then;
+                then.days_left() == 0 && is_monthly(index, then.date()) == monthly
             };
-            let days = self.newest_first().filter(settles).map(Such::of);
+            let days = self.newest_first().filter(is_such).map(Such::of);
             Case {
                 at: Some(at),
-                is_monthly: Some(monthly),
+                is_monthly: monthly,
                 ..Case::of(kind, days.collect())
             }
         };
-        if self.now >= LAST_HALF_HOUR {
-            return vec![of(Kind::LastHalfHourOfExpiry, LAST_HALF_HOUR)];
-        }
-        let month = monthly.then(|| of(Kind::MonthlyExpiry, LAST_HALF_HOUR));
-        let hour = (self.now >= LAST_HOUR).then(|| of(Kind::LastHourOfExpiry, LAST_HOUR));
-        month.into_iter().chain(hour).collect()
+        let told = on_an_expiry((index, self.date), self.now);
+        told.into_iter().map(of).collect()
     }
 
     fn few_days(&self) -> Option<Case<'a>> {

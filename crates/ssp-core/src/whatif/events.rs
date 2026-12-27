@@ -2,7 +2,7 @@ mod cases;
 mod kinds;
 mod went;
 
-pub use kinds::{By, Entered, Kind};
+pub use kinds::{By, Entered, Kind, is_told_by};
 
 use crate::clock::unix_second;
 use crate::results::settings::iso_date;

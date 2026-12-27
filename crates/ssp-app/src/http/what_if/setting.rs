@@ -6,7 +6,7 @@ use crate::replay::whatif::engine::PATHS;
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::shelf::{Shelf, Shown};
 use serde_json::{Value, json};
-use ssp_core::whatif::events::FEW_PAST_DAYS;
+use ssp_core::whatif::events::{FEW_PAST_DAYS, is_told_by};
 use ssp_core::whatif::form::{After, Key, Way};
 use ssp_core::whatif::known::Known;
 use ssp_core::whatif::picture::at_the_money;
@@ -128,7 +128,8 @@ pub(super) async fn answer(
     let (day, date): (_, Date) = (known.day(), known.date());
     let pool = state.pool()?;
     let underlying = desk.installed.ground.index().name();
-    let events = market_events::of_day(pool, date, underlying).await?;
+    let mut events = market_events::of_day(pool, date, underlying).await?;
+    events.retain(|event| is_told_by(known.minute(), &event.description));
     let entered = market_events::has_year(pool, date.year()).await?;
     let told: Vec<Value> = events
         .iter()

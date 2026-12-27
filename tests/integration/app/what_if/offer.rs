@@ -28,7 +28,10 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
         ),
         (
             "named_days",
-            json!([{"day": day, "words": "a made-up budget"}]),
+            json!([
+                {"day": day, "words": "a made-up budget"},
+                {"day": day, "words": UNPLANNED},
+            ]),
         ),
         ("events_entered", json!({"2026": true})),
         ("spreads", json!({"days": {"fast_fall": 2, "fast_rise": 3}})),

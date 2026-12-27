@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::layout::parse_date;
 use crate::whatif::events::went::tests::{Made, days, table};
+use time::Weekday;
 use time::macros::date;
 
 const AS_ENTERED: &str = include_str!("entered.txt");
@@ -64,30 +65,44 @@ fn only_the_three_kinds_the_admin_enters_are_read() {
 }
 
 #[test]
-fn a_monthly_expiry_is_the_last_of_its_month_also_when_a_holiday_moves_it() {
-    let monthly = [
-        date!(2018 - 10 - 25),
-        date!(2019 - 07 - 24),
-        date!(2021 - 12 - 30),
-        date!(2023 - 03 - 29),
-        date!(2025 - 08 - 28),
-        date!(2025 - 09 - 30),
-        date!(2026 - 03 - 30),
-    ];
-    let weekly = [
-        date!(2019 - 07 - 18),
-        date!(2021 - 12 - 23),
-        date!(2025 - 08 - 21),
-        date!(2025 - 09 - 02),
-        date!(2025 - 09 - 23),
-        date!(2026 - 03 - 24),
-    ];
-    for expiry in monthly {
-        assert!(is_monthly(expiry), "{expiry}");
+fn an_expiry_day_tells_its_last_half_hour_only_where_the_settlement_is_a_mean() {
+    let of = |date: Date, now: u16| on_an_expiry((Index::Nifty, date), now);
+    let (month, hour) = (
+        (Kind::MonthlyExpiry, 15 * 60),
+        (Kind::LastHourOfExpiry, 14 * 60 + 30),
+    );
+    let monthly = date!(2026 - 12 - 29);
+    assert_eq!(of(monthly, 600), [month]);
+    assert_eq!(of(monthly, 870), [month, hour]);
+    assert_eq!(of(monthly, 900), [(Kind::LastHalfHourOfExpiry, 900)]);
+    let by_the_auction = date!(2026 - 08 - 25);
+    assert_eq!(is_monthly(Index::Nifty, by_the_auction), Some(true));
+    assert_eq!(of(by_the_auction, 600), []);
+    assert_eq!(of(by_the_auction, 900), [hour]);
+}
+
+#[test]
+fn a_weekly_expiry_moved_back_over_the_month_s_end_is_no_monthly_one() {
+    let of = |date: Date| on_an_expiry((Index::Nifty, date), 600);
+    assert_eq!(of(date!(2025 - 04 - 24)), [(Kind::MonthlyExpiry, 900)]);
+    assert_eq!(of(date!(2025 - 04 - 30)), []);
+}
+
+#[test]
+fn what_nobody_had_planned_is_told_from_its_own_minute_on() {
+    let unplanned = "RBI policy decision (outside the schedule), 14:00";
+    assert!(!is_told_by(839, unplanned) && is_told_by(840, unplanned));
+    assert!(!is_told_by(930, "a decision outside the schedule"));
+    for words in [
+        "a decision, 14:00",
+        "a decision (brought forward), 10:00",
+        "",
+    ] {
+        assert!(is_told_by(556, words), "{words}");
     }
-    for expiry in weekly {
-        assert!(!is_monthly(expiry), "{expiry}");
-    }
+    let kept_back = AS_ENTERED.lines().filter(|row| !is_told_by(556, row));
+    let kept_back: Vec<&str> = kept_back.map(|row| &row[..10]).collect();
+    assert_eq!(kept_back, ["2020-03-27", "2020-05-22", "2022-05-04"]);
 }
 
 #[test]
