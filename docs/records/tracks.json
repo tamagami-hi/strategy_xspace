@@ -4620,7 +4620,16 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:22:25.150Z"
+      "openedAt": "2026-12-26T18:22:25.150Z",
+      "closedAt": "2026-12-27T07:17:39.999Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-27T06:17:39.130Z",
+      "keptFolders": [
+        ".temp/closed/indices"
+      ]
     },
     {
       "name": "pagecloud",
@@ -4868,7 +4877,16 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T20:57:45.506Z"
+      "openedAt": "2026-12-26T20:57:45.506Z",
+      "closedAt": "2026-12-27T08:58:28.765Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-27T07:58:27.113Z",
+      "keptFolders": [
+        ".temp/closed/whatiflive"
+      ]
     },
     {
       "name": "pagelive",
@@ -4890,7 +4908,16 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-27T01:06:07.213Z"
+      "openedAt": "2026-12-27T01:06:07.213Z",
+      "closedAt": "2026-12-27T11:03:02.948Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-27T10:03:02.566Z",
+      "keptFolders": [
+        ".temp/closed/whatifrunning"
+      ]
     }
   ]
 }

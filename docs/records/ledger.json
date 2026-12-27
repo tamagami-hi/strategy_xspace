@@ -16449,6 +16449,36 @@
           ]
         },
         {
+          "id": "76 two studied days open on the page",
+          "track": "pagelive",
+          "status": "landed",
+          "commit": "f5fa993",
+          "also": [],
+          "brief": "27 October and 22 December 2026 can be started on the What if page, by the second and by the minute; 26 October lends its index and India VIX and leaves the judged days.",
+          "checked": "tip",
+          "landedAt": "2026-12-27T12:12:01.736Z"
+        },
+        {
+          "id": "77 charts of lines only and full screen",
+          "track": "pagelive",
+          "status": "landed",
+          "commit": "ff2bb6b",
+          "also": [],
+          "brief": "No text in a plot, no path over the minutes that have passed, solid extremes and edges, not tested yet said once above the charts, a full screen button.",
+          "checked": "tip",
+          "landedAt": "2026-12-27T12:12:01.736Z"
+        },
+        {
+          "id": "78 ranking in points and the terms explained",
+          "track": "pagelive",
+          "status": "landed",
+          "commit": "14fd4b9",
+          "also": [],
+          "brief": "The closest of the 2,000 paths by their average gap to the index in points, only those that stayed close; the terms explained on each tab; less on the page that a trader cannot use.",
+          "checked": "tip",
+          "landedAt": "2026-12-27T12:12:01.736Z"
+        },
+        {
           "id": "36 The close",
           "track": "main",
           "status": "planned",

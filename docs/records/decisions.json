@@ -8890,6 +8890,25 @@
         "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
       ]
+    },
+    {
+      "id": "UI-37",
+      "group": "engine",
+      "text": "**The What if page after the operator's look at it** (2026-12-27). 27 October and 22 December 2026, the two days already looked at, can be started on the page, by the second too; 26 October lends the index and India VIX of its close to the first of them and is judged by no test. A chart holds lines only: no names, ranks or notes in it, and no path over the minutes in which the market itself is drawn. The upper and the lower extreme are solid lines. That nothing is tested yet is said once, above the charts. The page has a full screen mode. The ranked paths are those of the 2,000 that have run closest to the real index so far, by their average gap in points, every minute counted the same; a path that has not stayed close is not listed, so there may be fewer than ten or none. The terms are explained on the page, and it shows only what a professional trader can use. This replaces UI-35 where it speaks of a score from 1 to 100, of the ten closest whatever their distance, and of names and ranks in the charts.",
+      "since": "2026-12-27",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-27T10:47:28.025Z",
+      "said": "\"ok allow the seconds data for the days it was checked like 2026-12-22 and the one from the october. also don make the 10 lines kept drawn for the time where market has moved and the actual movement is already on chart. dont make the extreme movements drawn as dotted lines keep them whole. also the chain says not tested yet, and as well as on the chart it also says not tested, basis also says not tested. for the time. in the chart no text, only lines. add a full screen mode as well.\" and \"and for ranking the paths, only include out of 2000 paths that have been so far closest to the real market. rework through the ranking mechanism. explain terminalogies. and only put informations that can be useful for a professional trader.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-27T11:31:17.203Z"
+      }
     }
   ],
   "replaced": [

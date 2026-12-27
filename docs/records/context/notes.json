@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 203,
+  "nextNumber": 206,
   "notes": [
     {
       "id": "note-1",
@@ -3549,6 +3549,48 @@
       "kind": "heads-up",
       "text": "track whatifjoin was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/whatifjoin. The temporary folder .temp/whatifjoin/tmp (commands.tmpdir) was left out.",
       "at": "2026-12-27T06:37:00.367Z",
+      "replies": []
+    },
+    {
+      "id": "note-203",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track indices was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/indices. The temporary folder .temp/indices/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-27T07:17:39.999Z",
+      "replies": []
+    },
+    {
+      "id": "note-204",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track whatiflive was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/whatiflive. The temporary folder .temp/whatiflive/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-27T08:58:28.765Z",
+      "replies": []
+    },
+    {
+      "id": "note-205",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track whatifrunning was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/whatifrunning. The temporary folder .temp/whatifrunning/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-27T11:03:02.948Z",
       "replies": []
     }
   ]
