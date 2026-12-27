@@ -2,6 +2,7 @@ use super::tests::{Scene, as_made, near, scene};
 use super::*;
 use crate::whatif::behind::tests::REMEMBERS;
 use crate::whatif::last_half::tests::month;
+use crate::whatif::monthly::is_monthly;
 use serde_json::json;
 use time::macros::date;
 
@@ -99,6 +100,20 @@ fn few_days_are_named_the_nearest_in_india_vix_first() {
     let many = scene(3, 160, as_made);
     assert!(many.behind.alike().len() >= FEW_PAST_DAYS);
     assert_eq!(many.told(&many.drawn(30), &[]), []);
+}
+
+#[test]
+fn the_last_half_hour_of_a_monthly_day_borrows_from_every_day_and_has_no_few() {
+    let has_few = |scene: &Scene, at: usize| {
+        let mut told = scene.told(&scene.drawn(at), &[]).into_iter();
+        told.any(|told| told.kind == Kind::FewDays)
+    };
+    let monthly = scene(0, 167, as_made);
+    assert_eq!(is_monthly(Index::Nifty, monthly.dates[167]), Some(true));
+    assert!(monthly.behind.alike().len() < FEW_PAST_DAYS);
+    assert!(has_few(&monthly, 344) && !has_few(&monthly, 345));
+    let weekly = scene(0, 160, as_made);
+    assert!(has_few(&weekly, 345));
 }
 
 #[test]

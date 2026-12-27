@@ -225,6 +225,10 @@ impl<'a> Around<'a> {
     }
 
     fn few_days(&self) -> Option<Case<'a>> {
+        let mut runs = self.paths.runs.iter();
+        if runs.all(|drawn| drawn.days >= FEW_PAST_DAYS) {
+            return None;
+        }
         let alike = days_alike(self.known, self.earlier.table, self.earlier.trading);
         let mut alike: Vec<(f64, Date)> = alike
             .filter(|then| then.weight >= COUNTS_FROM)
