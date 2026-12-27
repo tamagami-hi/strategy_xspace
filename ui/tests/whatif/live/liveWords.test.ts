@@ -29,6 +29,9 @@ describe('where the live data stands, in words', () => {
     expect(priceWords({ ...LIVE, now_ts: at('09:45:09'), last_price: { ts: at('09:45:08'), from: 'file' }, reason: 'line_lost' })).toBe(
       "Last price at 09:45:08, 1 second old, from the recorder's file: the connection to the exchange broke off.",
     )
+    expect(priceWords({ ...LIVE, last_price: { ts: at('09:45:08'), from: 'file' }, reason: 'line_late' })).toBe(
+      "Last price at 09:45:08, 2 seconds old, from the recorder's file: the prices that the line brings are too old to be used.",
+    )
     expect(priceWords({ ...LIVE, last_price: { ts: at('09:45:08'), from: 'file' } })).toBe("Last price at 09:45:08, 2 seconds old, from the recorder's file.")
     expect(priceWords({ ...LIVE, now_ts: at('09:48:20') })).toBe('Last price at 09:45:08, 3 minutes old, from the line.')
     expect(priceWords({ ...LIVE, now_ts: at('09:45:07') })).toBe('Last price at 09:45:08, 0 seconds old, from the line.')

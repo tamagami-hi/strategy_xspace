@@ -37,6 +37,7 @@ const REASONS: Readonly<Record<string, string>> = {
   no_list: "the day's list of contracts is not there",
   line_refused: 'the exchange refused the connection',
   line_lost: 'the connection to the exchange broke off',
+  line_late: 'the prices that the line brings are too old to be used',
   no_file: "the recorder's file is not there",
 }
 const NOT_SET_UP = 'not_set_up'

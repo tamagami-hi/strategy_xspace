@@ -187,7 +187,8 @@ On a day by the second, where the real price stands among the paths at this seco
     {"underlying": "SENSEX", "expiry": "2026-12-31", "minutes": 40, "missing_minutes": [1798430460000, 1798430520000], "refused": null},
     {"underlying": "BANKNIFTY", "expiry": "2026-12-29", "minutes": 42, "missing_minutes": [], "refused": "other_expiry"}
   ],
-  "snapshots": []
+  "snapshots": [],
+  "warnings": []
 }
 ```
 
@@ -195,15 +196,27 @@ Every field is always there. `date` is today in India, `opens_ts` and `closes_ts
 
 | `state` | When | What else is said |
 | --- | --- | --- |
-| `off` | a setting is missing or cannot be used, and the recorder's folder is not there either | `missing_settings`, the names alone, `["SSP_LIVE_TOKEN_URL"]`; `unusable_settings`, `[{"name": "SSP_LIVE_TOKEN_TOTP_SEED", "why": "it is not base32"}]`; never a value |
+| `off` | a setting is missing or cannot be used, and the recorder's folder is not there either | `missing_settings`, the names alone, `["SSP_LIVE_TOKEN_URL"]`; `unusable_settings`, `[{"name": "SSP_LIVE_TOKEN_TOTP_SEED", "why": "it is not base32"}]`; never a value; and `reason`: `not_set_up` |
 | `no_session` | no exchange holds a session today, or its hours are not known | `reason`: `no_session` or `hours_unknown` |
-| `waiting` | before the first price of the day | `waiting_for`: `token`, `list`, `line` or `open`; `expected_ts`, when it is due, or `null`; `reason`, why the last try failed, or `null` |
+| `waiting` | before the first price of the day, and after it while the line is being opened again and the file does not deliver either | `waiting_for`: `token`, `list`, `line` or `open`; `expected_ts`, when it is due, or `null`; `reason`, why the last try failed, or `null`. After the first price it is `line` with the reason `line_lost`, or `token` with `line_refused` while another token is asked for, and `last_price` keeps the last one there was |
 | `live` | prices come, from the line or from the recorder's file | `since_ts`, `last_price` with `from`: `line` or `file`; `reason`, why the line does not deliver, while they come from the file: `not_set_up` where a setting is missing or cannot be used, and the two lists of settings then name which |
 | `stopped` | neither delivers any more today | `reason`; `last_price`, the last one there was |
 | `closed` | the session has ended | `closes_ts`; not live again before the next session's day |
 
-- `reason` is a name: those of the token's service as the server has them (`no_token_yet`, `code_already_used`, `unauthorized`, `locked`, `rate_limited`, `not_configured`, `bad_request`, `unreadable_answer`, `another_account`, `unreached`, `unknown`), `not_set_up`, `no_list`, `line_refused`, `line_lost`, `no_file`. The page has words for each and writes one it does not know as it comes. It shows the names of settings to an admin alone.
+- `reason` is a name: those of the token's service as the server has them (`no_token_yet`, `code_already_used`, `unauthorized`, `locked`, `rate_limited`, `not_configured`, `bad_request`, `unreadable_answer`, `another_account`, `unreached`, `unknown`), `not_set_up`, `no_list`, `line_refused`, `line_lost`, `line_late` (the line stands, but for 10 seconds its index or its options have not been of now, so the prices come from the file; from 15:15 on, when the index stands still, that is the usual case), `no_file`. The page has words for each and writes one it does not know as it comes. It shows the names of settings to an admin alone.
+- **The admin reads more than the others.** For everybody else `missing_settings` and `unusable_settings` are empty, a reason of the token's service is told as `line_lost`, and `warnings` leaves out `line_error`. `state`, the times and all other fields are the same for all.
 - `underlyings` are the indices that live data is kept for, empty before the lists are read. `minutes` counts the whole minutes held, `missing_minutes` names those that ended without a price from either source. `refused` is a reason of [the offer](#the-offer) when no picture can be drawn for it.
+- `warnings` names what is worth knowing and stops nothing, `[{"name": "list_downloaded", "of": "NFO"}]`, in the order of the names, each once a day, empty again on the next day:
+
+| `name` | `of` | Meaning |
+| --- | --- | --- |
+| `list_downloaded` | `NFO`, `NSE` or `BFO` | the recorder's list of the day was not there a minute before the open, so the broker's public one is used |
+| `list_missing` | the same | neither was to be had: the indices of that exchange have no line, and their day comes from the file |
+| `not_listed` | an index | the day's lists do not name it or its options, so it has no line |
+| `too_many_instruments` | an index | its options would pass the 2,900 instruments that the app asks for at most |
+| `line_error` | the broker's own words, 200 letters at most | it sent an error over the line, for example a subscription it refused. For the admin alone |
+| `no_holidays` | a year | an expiry lies in a year of which the holidays are not entered, so the days to it are not sure |
+
 - `snapshots` holds the last picture of the last live day for each underlying that had one, whatever the state, also after a restart of the app, until a newer live day has a picture of its own:
 
 ```json
