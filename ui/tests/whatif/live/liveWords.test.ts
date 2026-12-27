@@ -13,6 +13,7 @@ describe('where the live data stands, in words', () => {
     [{ ...WAITING, expected_ts: null, reason: 'no_token_yet' }, "Waiting for the day's access token. The last try failed: the token service has no token yet."],
     [{ ...WAITING, waiting_for: 'list', expected_ts: null }, "Waiting for the day's list of contracts."],
     [{ ...WAITING, waiting_for: 'line', expected_ts: at('09:10') }, "Waiting for the connection to the exchange's prices, due at 09:10."],
+    [{ ...LIVE, state: 'waiting', waiting_for: 'line', reason: 'line_lost' }, "Waiting for the connection to the exchange's prices. The last try failed: the connection to the exchange broke off."],
     [{ ...WAITING, waiting_for: 'open', expected_ts: at('09:15') }, 'Connected. Waiting for the first price, due at 09:15.'],
     [LIVE, 'Live since 09:10.'],
     [STOPPED, 'Live data has stopped: the connection to the exchange broke off.'],
@@ -46,10 +47,11 @@ describe('where the live data stands, in words', () => {
 
   it.each([
     ['list_downloaded', 'NFO', "The recorder's list of NSE's options was not there in the morning, so Zerodha's own is used."],
-    ['list_missing', 'BFO', "No list of BSE's options was to be had, so the app's own line brings no prices for them."],
-    ['list_missing', 'NSE', "No list of NSE's indices was to be had, so the app's own line brings no prices for them."],
-    ['not_listed', 'SENSEX', "The day's lists do not name SENSEX or its options."],
+    ['list_missing', 'BFO', "No list of BSE's options was to be had, so their prices come from the recorder's file alone."],
+    ['list_missing', 'NSE', "No list of NSE's indices was to be had, so their prices come from the recorder's file alone."],
+    ['not_listed', 'SENSEX', "The day's lists do not name SENSEX or its options, so the app's own line does not bring them."],
     ['too_many_instruments', 'BANKNIFTY', "BANKNIFTY is left out of the app's own line: with it there would be more contracts than may be asked for."],
+    ['line_error', 'Unauthorized subscription', 'Zerodha sent an error over the line: Unauthorized subscription.'],
     ['no_holidays', '2027', 'No holidays of 2027 are entered, so the days left to an expiry in that year are not sure.'],
     ['a_new_one', 'NIFTY', 'A new one: NIFTY.'],
   ])('says what is worth knowing and stops nothing: %s of %s', (name, of, words) => {

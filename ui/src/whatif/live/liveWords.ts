@@ -43,9 +43,10 @@ const NOT_SET_UP = 'not_set_up'
 const LISTS: Readonly<Record<string, string>> = { NFO: "NSE's options", NSE: "NSE's indices", BFO: "BSE's options" }
 const WARNINGS: Readonly<Record<string, (of: string) => string>> = {
   list_downloaded: (of) => `The recorder's list of ${LISTS[of] ?? of} was not there in the morning, so Zerodha's own is used.`,
-  list_missing: (of) => `No list of ${LISTS[of] ?? of} was to be had, so the app's own line brings no prices for them.`,
-  not_listed: (of) => `The day's lists do not name ${of} or its options.`,
+  list_missing: (of) => `No list of ${LISTS[of] ?? of} was to be had, so their prices come from the recorder's file alone.`,
+  not_listed: (of) => `The day's lists do not name ${of} or its options, so the app's own line does not bring them.`,
   too_many_instruments: (of) => `${of} is left out of the app's own line: with it there would be more contracts than may be asked for.`,
+  line_error: (of) => `Zerodha sent an error over the line: ${of}.`,
   no_holidays: (of) => `No holidays of ${of} are entered, so the days left to an expiry in that year are not sure.`,
 }
 

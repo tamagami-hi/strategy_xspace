@@ -256,6 +256,16 @@ describe('the running day', () => {
     expect(calls(sent)[0]).toEqual(['DELETE', '/api/v1/replays/mine', undefined])
   })
 
+  it('keeps its last picture while the line is opened again, and goes on by itself', async () => {
+    const { sent, tell } = await startLive(LIVE)
+    await tell({ ...LIVE, state: 'waiting', waiting_for: 'line', reason: 'line_lost' })
+    expect(names()).toHaveLength(3)
+    expect(within(dataLine()).getByText('Last price at 09:45:08, 2 seconds old, from the line.')).toBeInTheDocument()
+    await tell({ ...LIVE, now_ts: at('09:46') })
+    expect(names()).toHaveLength(3)
+    expect(calls(sent)).toHaveLength(2)
+  })
+
   it('that cannot be opened says why and tries again on a press, not by itself', async () => {
     let isOpen = false
     const refuses = () => Response.json({ error: { code: 'live_not_open', message: 'live data waits for the line', details: [] } }, { status: 409 })
