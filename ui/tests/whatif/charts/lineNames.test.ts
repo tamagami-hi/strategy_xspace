@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apart, paintNames } from '../../../src/whatif/charts/lineNames'
+import { apart, paintNames, sideBySide } from '../../../src/whatif/charts/lineNames'
 import type { Scope } from '../../../src/whatif/charts/paint'
 import { THEME } from '../../charts/themes'
 import { recorder } from '../canvas'
@@ -22,6 +22,13 @@ describe("the names at the lines' right ends", () => {
 
   it('stay inside the chart, moving up when the lowest would fall out', () => {
     expect(ys([190, 196, 199]).map(({ y }) => y)).toEqual([165, 179, 193])
+  })
+
+  it('of the levels stay on their own lines, side by side where two lines run too close, and are left out where no room is', () => {
+    const name = (at: number, y: number) => ({ at, x: 4, y, wide: 60 })
+    const placed = (right: number) => sideBySide([name(0, 100), name(1, 104), name(2, 140), name(3, 97)], 11, right).map(({ at, x, y }) => [at, x, y])
+    expect(placed(400)).toEqual([[3, 4, 97], [0, 64, 100], [1, 124, 104], [2, 4, 140]])
+    expect(placed(130)).toEqual([[3, 4, 97], [0, 64, 100], [2, 4, 140]])
   })
 
   it('stand on a rim of the ground they are written on, so they are read over the cloud too', () => {

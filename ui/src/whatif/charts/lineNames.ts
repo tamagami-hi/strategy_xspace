@@ -13,7 +13,9 @@ const SMALL_GAP_REM = 0.25
 const APART_REM = 0.875
 const LEAST_WIDTH_REM = 24
 const READING_REM = 2.75
+const NOTES_REM = 2.25
 const BESIDE_READING = 0.6
+const LEVELS_END = 0.9
 const RANK = { rem: 0.6875, sample: 0.5, wide: 1.75 }
 const HALO_REM = 0.1875
 const STILL = 'Still'
@@ -53,6 +55,20 @@ function besides(y: number, taken: readonly number[], least: number, height: num
   const places = [y, ...taken.flatMap((each) => [each - least, each + least])]
   const near = places.filter((place) => isFree(place) && Math.abs(place - y) <= REACH * least)
   return near.toSorted((left, right) => Math.abs(left - y) - Math.abs(right - y)).at(0) ?? null
+}
+
+export function sideBySide<Named extends { x: number; y: number; wide: number }>(names: readonly Named[], least: number, right: number): Named[] {
+  const placed: Named[] = []
+  for (const name of names.toSorted((one, other) => one.y - other.y)) {
+    const near = placed.filter(({ y }) => Math.abs(y - name.y) < least)
+    const starts = [name.x, ...near.map(({ x, wide }) => x + wide)].filter((x) => x >= name.x && x + name.wide <= right)
+    const isFree = (x: number) => near.every((other) => x >= other.x + other.wide || x + name.wide <= other.x)
+    const x = starts.toSorted((one, other) => one - other).find(isFree)
+    if (x !== undefined) {
+      placed.push({ ...name, x })
+    }
+  }
+  return placed
 }
 
 function endInView({ minutes, levels }: TimedLevels, { x, y }: Place, width: number) {
@@ -153,14 +169,15 @@ function paintLevelWords(scope: Scope, { levels }: Shown, { x, y }: Place, theme
   if (mediaSize.width < LEAST_WIDTH_REM * root) {
     return
   }
-  const left = (top: number) => (top < READING_REM * root ? BESIDE_READING * mediaSize.width : SMALL_GAP_REM * root)
+  const isBesideWords = (top: number) => top < READING_REM * root || top > mediaSize.height - NOTES_REM * root
+  const left = (top: number) => (isBesideWords(top) ? BESIDE_READING * mediaSize.width : SMALL_GAP_REM * root)
+  context.font = `${LEVEL_REM}rem ${theme.body}`
   const across = levels.filter((level) => level.across).flatMap(({ words, minutes, levels: [level] }) => {
     const top = level === null ? null : y(level)
-    return top === null || top < 0 || top > mediaSize.height ? [] : [{ words, x: Math.max(left(top), x(minutes[0]) + SMALL_GAP_REM * root), y: top }]
+    return top === null || top < 0 || top > mediaSize.height ? [] : [{ words, x: Math.max(left(top), x(minutes[0]) + SMALL_GAP_REM * root), y: top, wide: context.measureText(words).width + GAP_REM * 2 * root }]
   })
-  context.font = `${LEVEL_REM}rem ${theme.body}`
   context.textBaseline = 'bottom'
-  apart(across, LEVEL_REM * root, mediaSize.height).forEach((name) => write(scope, name.words, name.x, name.y, theme))
+  sideBySide(across, LEVEL_REM * root, LEVELS_END * mediaSize.width).forEach((name) => write(scope, name.words, name.x, name.y, theme))
 }
 
 export function paintNames(scope: Scope, shown: Shown, place: Place, theme: ChartTheme) {
