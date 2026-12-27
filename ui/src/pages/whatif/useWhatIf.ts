@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ApiError } from '../../api/client'
 import { useReplayControl } from '../../api/queries/replay'
 import { usePutWhatIf } from '../../api/queries/whatif'
 import type { WhatIfAsked, WhatIfRefusedReason } from '../../api/types/whatif'
@@ -6,7 +7,7 @@ import { istTime } from '../../format/time'
 import { type KeptReplay, replayStore } from '../../replay/replayStore'
 import { type ReplaySession, useReplaySession } from '../../replay/useReplaySession'
 import { type Question, startOf } from '../../whatif/address'
-import { BEGAN_ANEW } from '../../whatif/live/liveWords'
+import { BEGAN_ANEW, CLOSED_TODAY } from '../../whatif/live/liveWords'
 import { isSaidByTheLines, refusalOf, refusedWords } from '../../whatif/words'
 
 function isOf(kept: KeptReplay | null, { date, underlying }: Question): kept is KeptReplay {
@@ -25,6 +26,11 @@ export function wouldClose(kept: KeptReplay | null, question: Question | null): 
   }
   const held = attached !== null ? ` with ${attached}` : legs > 0 ? ' with the trades you placed by hand' : ''
   return `Your replay of ${date}, ${underlying},${held} is open. Starting here closes it.`
+}
+
+function inWords(error: Error | null) {
+  const isClosed = error instanceof ApiError && error.code === 'live_not_open' && error.details.at(0)?.code === 'closed'
+  return isClosed ? new Error(CLOSED_TODAY) : error
 }
 
 function isOfTheDay(one: ReplaySession, other: ReplaySession) {
@@ -129,7 +135,7 @@ export function useWhatIf() {
     begun: replay.session?.whatIf ?? null,
     live: replay.live,
     note: replay.note,
-    problem: replay.problem ?? problem,
+    problem: inWords(replay.problem ?? problem),
     refused,
     busy: starting || replay.busy,
     asking: put.isPending && !starting,

@@ -14,7 +14,8 @@ export function Problems({
   if (!error) {
     return null
   }
-  const details = error instanceof ApiError ? error.details : []
+  const told = error instanceof ApiError ? error.details : []
+  const details = detailText === pathAndProblem ? told.filter(({ path }) => path !== undefined) : told
   return (
     <div role="alert">
       <p className={styles.problem}>{error.message}</p>

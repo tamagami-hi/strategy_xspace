@@ -84,6 +84,16 @@ describe('the end of a running day', () => {
     expect(opens(sent)[1]).toEqual({ date: '2021-02-08', underlying: 'NIFTY', source: 'live' })
   })
 
+  it('is not there when nobody looked before the index closed, and the page says that no picture comes any more', async () => {
+    const words = 'the running day is not open: closed'
+    const refuses = () => Response.json({ error: { code: 'live_not_open', message: words, details: [{ code: 'closed', words }] } }, { status: 409 })
+    const { tell } = visitLive({ ...LIVE, now_ts: at('15:31') }, { opens: refuses })
+    expect(await screen.findByText('The index has closed, so no new picture is drawn today.')).toBeInTheDocument()
+    await tell({ ...LIVE, now_ts: at('15:32'), underlyings: LIVE.underlyings.map((each) => ({ ...each, minutes: 377 })) })
+    expect(screen.queryByText(/undefined|not open|tried again/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
   it('is opened on the next morning too, before that day has a picture of its own', async () => {
     const { sent } = await startLive({ ...WAITING, date: '2021-02-08', now_ts: at('09:01'), snapshots: [snapshot()] }, { opens: liveOpened(THE_SETTING, true) })
     expect(opens(sent)).toEqual([{ date: TODAY, underlying: 'NIFTY', source: 'live' }])
