@@ -2,17 +2,20 @@ use crate::admin_rows::read_admin_rows;
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, base, charts, with_its_line};
 use crate::replay::whatif::installed::{Folders, Installed, Rows};
-use crate::replay::whatif::live_world::{nifty, recorded_on};
+use crate::replay::whatif::live_world::nifty;
 use crate::replay::whatif::shelf::Setting;
 use ssp_core::archive::layout::parse_date;
 use ssp_core::clock::unix_second;
+use ssp_core::live::archived::archived_day;
 use ssp_core::live::candles::RunningCandles;
 use ssp_core::whatif::picture::at_the_money;
+use ssp_core::whatif::spot::Hours;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 use time::macros::time;
 
+const LAST: u64 = 375;
 const MINUTES: [u64; 6] = [31, 61, 165, 285, 345, 372];
 
 fn named(name: &str) -> String {
@@ -62,26 +65,24 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
     };
     let date = parse_date(&named("SSP_TIMING_DAY")).unwrap();
     let open = unix_second(date, time!(9:15));
-    let hours = (date, open, unix_second(date, time!(15:45)));
+    let installed = timed("the rule and its table", || {
+        Installed::read(&folders, &rows)
+    });
+    let installed = installed.unwrap();
     let archive = folder("SSP_TIMING_ARCHIVE");
-    let installed = Installed::read(&folders, &rows);
-    let installed = timed("the rule and its table", || installed.unwrap());
-    let days = timed("the recorder's file", || recorded_on(&archive, hours));
-    let expiry = days[0].of().expiry;
+    let read = |close| archived_day(&archive, (nifty(), date), Hours { open, close });
+    let whole = timed("reading the whole day", || read(open + LAST * 60)).unwrap();
+    let expiry = whole.of().expiry;
     let start = timed("the start", || installed.start(&rows, date, expiry));
     let start = Arc::new(start.unwrap());
-    let mut candles = RunningCandles::default();
     for minute in MINUTES {
         let ends = open + minute * 60;
-        let newest = days.iter().find(|day| day.newest() == Some(ends));
-        let Some(day) = newest else {
-            println!("-- minute {minute} is not held");
-            continue;
-        };
+        let day = read(ends).unwrap();
         println!("-- minute {minute}, {} held", day.minutes().count());
-        let whole = timed("the candles", || candles.day(day, u64::MAX));
-        println!("the candles hold {} KiB", whole.heap_bytes() / 1_024);
-        let known = timed("the minute as it is known", || start.known(day, ends));
+        let mut candles = RunningCandles::default();
+        let whole = timed("its candles", || candles.day(&day, u64::MAX));
+        println!("they hold {} KiB", whole.heap_bytes() / 1_024);
+        let known = timed("the minute as it is known", || start.known(&day, ends));
         let known = match known {
             Ok(known) => Arc::new(known),
             Err(why) => {
@@ -90,7 +91,9 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
             }
         };
         let strike = (at_the_money(&known).unwrap() * 100.0).round() as i64;
+        let again = Arc::clone(&known);
         let drawn = timed("the paths", || base(&installed, (&start, 417), known));
+        let again = timed("the paths again", || base(&installed, (&start, 417), again));
         let mut setting = Setting {
             number: 1,
             seed: 417,
@@ -101,6 +104,15 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
         for asked in in_view(strike) {
             let name = format!("{} charts", asked.len());
             timed(&name, || charts(&installed, &setting, &picture, &asked));
+        }
+        let alone = with_its_line(&installed, &setting, Arc::new(again.unwrap()));
+        for asked in in_view(strike) {
+            let name = format!("{} charts, one after the other", asked.len());
+            timed(&name, || {
+                for of in asked.chunks(1) {
+                    charts(&installed, &setting, &alone, of);
+                }
+            });
         }
         setting.line = Some(AddedLine::Move { percent: 0.3 });
         let stands = Arc::clone(&picture.base);
