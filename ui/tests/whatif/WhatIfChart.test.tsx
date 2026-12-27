@@ -46,22 +46,19 @@ describe('a chart of What if', () => {
     expect(clouds()).toHaveLength(2)
   })
 
-  it('says that the paths are not tested yet wherever a picture is drawn, and nowhere else', () => {
+  it('says nothing of paths that are not judged, and of a failed test that it is not passed', () => {
     const { again } = shown()
-    expect(screen.getByText('Not tested yet')).toBeVisible()
-    again({}, null)
-    expect(screen.queryByText('Not tested yet')).toBeNull()
-    again({}, answer(), { trusted: null })
-    expect(screen.getByText('Not tested yet')).toBeVisible()
+    expect(screen.queryByText(/not tested yet/i)).toBeNull()
+    again({}, answer(), { trusted: false })
+    expect(screen.getByText('Test not passed')).toBeVisible()
     again({}, answer(), { trusted: true })
-    expect(screen.queryByText('Not tested yet')).toBeNull()
+    expect(screen.queryByText('Test not passed')).toBeNull()
   })
 
-  it('of a running day says that it is live, beside that it is not tested, and of an ended one that it is a snapshot', () => {
+  it('of a running day says that it is live, and of an ended one that it is a snapshot', () => {
     const live = { ...SESSION, source: undefined, live: { snapshot: false, what_if: null } }
     const { again } = shown({ session: live })
     expect(screen.getByText('Live')).toBeVisible()
-    expect(screen.getByText('Not tested yet')).toBeVisible()
     again({ session: live }, null)
     expect(screen.queryByText('Live')).toBeNull()
     again({ session: { ...live, live: { snapshot: true, what_if: null } } }, answer())

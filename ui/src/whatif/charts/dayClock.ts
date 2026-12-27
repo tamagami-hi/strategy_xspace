@@ -4,7 +4,7 @@ import { originOf } from '../../replay/charts/candles'
 import { daySlots } from '../../replay/charts/dayFrame'
 
 const SECOND_MS = 1000
-const ROOM_FOR_NAMES = 0.17
+const ROOM_AFTER_CLOSE = 0.02
 
 export interface DayClock {
   origin: number
@@ -24,7 +24,7 @@ export function dayClock({ first_ts, last_ts }: Pick<ReplayGrid, 'first_ts' | 'l
   const origin = originOf(first_ts)
   const day = daySlots(origin, last_ts, width)
   const last = day.at(-1) ?? origin
-  const room = Array.from({ length: Math.ceil(day.length * ROOM_FOR_NAMES) }, (_, at) => last + (at + 1) * width * SECOND_MS)
+  const room = Array.from({ length: Math.ceil(day.length * ROOM_AFTER_CLOSE) }, (_, at) => last + (at + 1) * width * SECOND_MS)
   return { origin, width, last, closes: last_ts, slots: [...day, ...room] }
 }
 

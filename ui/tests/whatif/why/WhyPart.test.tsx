@@ -8,7 +8,6 @@ import { MINUTE, PROVEN, THREE } from '../timeAnswers'
 import { PUT, openWhy } from './whyPage'
 
 const STRADDLE = 'atm_straddle'
-const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
 const lines = (asked: readonly { line: string }[]) => asked.map(({ line }) => line).toSorted()
 
 describe('the tab Why', () => {
@@ -55,15 +54,13 @@ describe('the tab Why', () => {
     await waitFor(() => expect(asked).toHaveLength(5))
   })
 
-  it('says "Not tested yet" until the paths and the prices have passed, on the real day as well, since the rule reads it', async () => {
+  it("says nothing of prices that are not judged, and that they failed their test where they have", async () => {
     const { show } = openWhy()
     await screen.findByRole('region', { name: 'The smile' })
-    expect(screen.getByText(NOT_TESTED)).toBeVisible()
-    await userEvent.click(screen.getByRole('radio', { name: 'Real' }))
-    expect(screen.getByText(NOT_TESTED)).toBeVisible()
-    expect(await screen.findByText('Not tested yet')).toBeVisible()
-    show({ offer: PROVEN })
-    expect(screen.queryByText(/Not tested yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/not tested yet/i)).not.toBeInTheDocument()
+    show({ offer: { ...PROVEN, marks: { ...PROVEN.marks, prices: false } } })
+    expect(screen.getByText("The rule's prices have not passed their test.")).toBeVisible()
+    expect(screen.getByText('Test not passed')).toBeVisible()
   })
 
   it('says why a part is not there', async () => {

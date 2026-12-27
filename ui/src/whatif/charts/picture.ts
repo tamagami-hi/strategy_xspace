@@ -19,7 +19,6 @@ export interface Counts {
 export interface DrawnLine {
   name: PathLineName
   words: string
-  short: string
   levels: readonly Level[]
 }
 
@@ -40,14 +39,13 @@ const COUNT = new Intl.NumberFormat('en-IN')
 const PRICED: readonly ChartSource['kind'][] = ['spot', 'atm_straddle', 'atm_iv', 'straddle', 'ce', 'pe', 'ce_iv', 'pe_iv']
 const SPELLED: Partial<Record<ChartSource['kind'], string>> = { ce_iv: 'iv:ce', pe_iv: 'iv:pe' }
 const NEEDED = ['values', 'edges', 'middle', 'lines', 'grid'] as const
-const LINE_WORDS: Record<PathLineName, readonly [string, string]> = {
-  lower: ['Lower extreme', 'Lower'],
-  normal: ['Normal', 'Normal'],
-  upper: ['Upper extreme', 'Upper'],
-  added: ['Added line', 'Added'],
+const LINE_WORDS: Record<PathLineName, string> = {
+  lower: 'Lower extreme',
+  normal: 'Normal',
+  upper: 'Upper extreme',
+  added: 'Added line',
 }
 const HALTS = ', trading halts'
-const NOT_TESTED = 'Not tested yet'
 const NOT_PASSED = 'Test not passed'
 const BEYOND_STRIKES = 'Beyond the last strike that traded at the start.'
 const NO_PATHS_OF_VIX =
@@ -115,6 +113,18 @@ function timedEdges(edges: PathEdges, first: number | null, step: number): Timed
   return first === null ? null : { minutes: minutesFrom(first, edges.lower.length, step), ...edgesIn(PAISE_PER_RUPEE, edges) }
 }
 
+export function placesPassed(since: number, minute: number, step: number) {
+  return Math.max(0, Math.round((minute - since) / step))
+}
+
+function edgesAhead(first: PictureAnswer['first'], minute: number, step: number): TimedEdges | null {
+  if (first === null) {
+    return null
+  }
+  const passed = placesPassed(first.minute_ts, minute, step)
+  return timedEdges({ lower: first.lower.slice(passed), upper: first.upper.slice(passed) }, minute, step)
+}
+
 export function drawingOf(answer: PictureAnswer, source: ChartSource): Drawing | null {
   const part = partOf(answer, source)
   const grid = part?.grid ?? null
@@ -131,12 +141,9 @@ export function drawingOf(answer: PictureAnswer, source: ChartSource): Drawing |
     middle: levelsIn(unit, part.middle),
     lines: part.lines
       .filter((line) => line !== null)
-      .map(({ line, values }) => {
-        const [words, short] = LINE_WORDS[line]
-        return { name: line, words: `${words}${values.at(-1) === null ? HALTS : ''}`, short, levels: levelsIn(unit, values) }
-      }),
+      .map(({ line, values }) => ({ name: line, words: `${LINE_WORDS[line]}${values.at(-1) === null ? HALTS : ''}`, levels: levelsIn(unit, values) })),
     grid: { from: grid.from / unit, step: grid.step / unit, counts: grid.counts, paths: answer.paths },
-    outline: isSpot && first !== null ? timedEdges(first, first.minute_ts, step) : null,
+    outline: isSpot ? edgesAhead(first, minute, step) : null,
     trace: isSpot ? timedEdges(ago, ago.from_ts, step) : null,
   }
 }
@@ -162,7 +169,7 @@ export function whyNotDrawn(answer: PictureAnswer | null, source: ChartSource): 
 }
 
 export function trustNote(trusted: Trusted | undefined) {
-  return trusted === true ? [] : [trusted === false ? NOT_PASSED : NOT_TESTED]
+  return trusted === false ? [NOT_PASSED] : []
 }
 
 export function notesOf(answer: PictureAnswer, source: ChartSource, trusted: Trusted | undefined): string[] {

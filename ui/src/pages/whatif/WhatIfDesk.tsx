@@ -6,6 +6,7 @@ import { rootFontPixels } from '../../charts/figures'
 import { FailedRead } from '../../components/FailedRead'
 import { Tabs } from '../../components/Tabs'
 import { Notice, useDismissal, useFading } from '../../replay/Afloat'
+import { FullScreen, RefusedNotice, useFullScreenRefusal } from '../../replay/FullScreen'
 import { LayoutPicker } from '../../replay/Strip'
 import { replayStore } from '../../replay/replayStore'
 import { LOST_GRACE_MS } from '../../replay/stream'
@@ -92,12 +93,14 @@ export function WhatIfDesk({
   offer,
   whatIf,
   question,
+  page,
 }: {
   session: ReplaySession
   begun: BegunWhatIf
   offer: WhatIfOffer
   whatIf: WhatIf
   question: ReactNode
+  page: RefObject<HTMLElement | null>
 }) {
   const { id, grid, underlying, date, chain, noChain = null, noSpot = null } = session
   const isLive = session.live !== undefined
@@ -116,6 +119,7 @@ export function WhatIfDesk({
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
   const hideNote = () => replayStore.say(null)
   useFading(whatIf.note, hideNote)
+  const refusal = useFullScreenRefusal()
   const older = useDismissal(begun.olderRule !== null)
   const list = useCharts()
   const seenBy = useSeen()
@@ -162,8 +166,9 @@ export function WhatIfDesk({
         {question}
         {!isLive && <ClockRow grid={grid} state={state} moves={moves} playRef={play} />}
         <LayoutPicker layout={list.layout} offered={BIG_LAYOUTS} onLayout={list.lay} />
+        <FullScreen of={page} onRefused={refusal.onRefused} isSmall />
       </div>
-      <StatusLine ts={position} state={state} noSpot={noSpot} live={live} picture={picture}>
+      <StatusLine ts={position} state={state} noSpot={noSpot} live={live} picture={picture} isTested={offer.marks.paths === true}>
         {!isEnded && <KeepPicture picture={picture} {...keeping} />}
       </StatusLine>
       <div ref={split} className={chartStyles.split} data-stacked={stacked} style={{ [SHARE_VARIABLE]: `${list.share}%` } as CSSProperties}>
@@ -191,6 +196,7 @@ export function WhatIfDesk({
           {older.open && begun.olderRule !== null && (
             <Notice name="the note on the rule" text={olderRuleWords(begun.olderRule, setting.rule_version)} after={after} onDismiss={older.dismiss} />
           )}
+          <RefusedNotice refusal={refusal} after={after} />
           {whatIf.note !== null && <Notice text={whatIf.note} name="the note" after={after} onDismiss={hideNote} />}
           {notKept !== null && <Notice text={notKept} name="why it was not kept" after={after} onDismiss={forget} />}
           {query.isError && (

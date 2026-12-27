@@ -8,7 +8,6 @@ import { CLOSE, ON_EXPIRY, PROVEN, partProps } from './timeAnswers'
 import { MANY, pictureOf } from './turnAnswers'
 
 const NOT_FORETOLD = 'Which of them comes is not foretold: these paths are picked by what they do later.'
-const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
 const FALLS = 'Fall hard and come back'
 const RISES = 'Rise hard and fall back'
 
@@ -170,15 +169,14 @@ describe('days that turn', () => {
     expect(screen.queryByText(/of 2,000/)).not.toBeInTheDocument()
   })
 
-  it('says beside the counts that the paths are not tested, until they are', () => {
+  it('says nothing beside the counts of paths that are not judged', () => {
     shown(MANY, { offer: OFFER })
-    expect(screen.getByText(NOT_TESTED)).toBeVisible()
+    expect(screen.queryByText(/not tested yet/i)).not.toBeInTheDocument()
   })
 
   it('does not call paths untested that have failed their test', () => {
     shown(MANY, { offer: { ...PROVEN, marks: { ...PROVEN.marks, paths: false } } })
     expect(screen.getByText('These paths have not passed their test.')).toBeVisible()
-    expect(screen.queryByText(NOT_TESTED)).not.toBeInTheDocument()
   })
 
   it('takes those words away once the paths have passed', () => {

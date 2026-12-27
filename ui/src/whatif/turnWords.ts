@@ -23,10 +23,7 @@ export const WAYS: readonly WayWords[] = [
 ]
 
 export function trustText({ marks }: WhatIfOffer) {
-  if (marks.paths === true) {
-    return null
-  }
-  return marks.paths === false ? 'These paths have not passed their test.' : 'Not tested yet: these paths have not been held against past days.'
+  return marks.paths === false ? 'These paths have not passed their test.' : null
 }
 
 export function countOf(count: number, of: number) {

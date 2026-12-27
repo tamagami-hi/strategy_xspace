@@ -71,11 +71,11 @@ describe('the size, the place and the parts of a chart of What if', () => {
     const { again, point } = shown({}, picture)
     const strokes = () => painted().filter((each) => each.kind === 'stroke').length
     const all = strokes()
-    expect(wordsPainted()).toEqual(['Lower extreme', 'Normal', 'Upper extreme'])
-    again({}, picture, { switches: { ...FIRST_SWITCHES, outline: false, trace: false } })
-    expect(strokes()).toBe(all - 4)
+    expect(wordsPainted()).toEqual([])
+    again({}, picture, { switches: { ...FIRST_SWITCHES, outline: false } })
+    expect(strokes()).toBe(all - 2)
     again({}, picture, { switches: { ...FIRST_SWITCHES, realDay: true } })
-    expect(wordsPainted()).toEqual(['Lower extreme', 'Normal', 'Upper extreme', 'The real day'])
+    expect(wordsPainted()).toEqual([])
     const real = painted().find((each) => each.kind === 'stroke' && each.wide === 3)
     expect(real).toMatchObject({ path: expect.arrayContaining([[374, 30_000 - 103.75]]) as unknown })
     point(closeOf(5))
@@ -103,9 +103,13 @@ describe('the size, the place and the parts of a chart of What if', () => {
     expect(thin()).toBe(0)
   })
 
-  it('draws the named levels it is given', () => {
-    shown({}, answer(), SPOT, { levels: [{ id: 'R1', words: 'R1', look: 'pivot', paise: 10_250 }] })
-    expect(wordsPainted()).toContain('R1')
+  it('draws the named levels it is given, with no words', () => {
+    const { again } = shown({}, answer())
+    const strokes = () => painted().filter((each) => each.kind === 'stroke').length
+    const without = strokes()
+    again({}, answer(), { levels: [{ id: 'R1', words: 'R1', look: 'pivot', paise: 10_250 }] })
+    expect(strokes()).toBe(without + 1)
+    expect(wordsPainted()).toEqual([])
   })
 
   it('reads the close alone and keeps its price marks to four where it is small, and takes both back when it grows', () => {

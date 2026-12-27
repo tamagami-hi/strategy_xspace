@@ -7,8 +7,11 @@ import { haltText } from '../events/blockWords'
 import { dayText } from '../lines/words'
 import { whyMissing } from '../reasonWords'
 
+const NOT_OPENED = 'not_opened_yet'
+const NOT_JUDGED: readonly string[] = ['not_judged_yet', 'paths_not_judged_yet']
+
 type Row = readonly [name: string, ...cells: string[]]
-export type Verdict = 'Passed' | 'Not passed' | 'Not tested yet'
+export type Verdict = 'Passed' | 'Not passed'
 
 export const RANGE = 'Of the values found when those days are drawn anew, 90 of 100 lie in the range.'
 
@@ -28,10 +31,7 @@ const NOT_BUILT_NAMES: Readonly<Record<string, string>> = {
   explained: "What is known of the day's events",
 }
 
-export function verdictOf(trusted: Trusted): Verdict {
-  if (trusted === null) {
-    return 'Not tested yet'
-  }
+function verdictOf(trusted: boolean): Verdict {
   return trusted ? 'Passed' : 'Not passed'
 }
 
@@ -103,20 +103,21 @@ function timeName({ days_left: left, from, to }: WhatIfOffer['marks']['time_alon
 }
 
 export function testedRows({ marks }: WhatIfOffer): (readonly [string, Verdict])[] {
-  const time: (readonly [string, Trusted])[] =
-    marks.time_alone.length === 0 ? [['What time takes', null]] : marks.time_alone.map((each) => [timeName(each), each.trusted])
   const all: (readonly [string, Trusted])[] = [
     ['The paths, against past days', marks.paths],
     ["The rule's prices, against real ones", marks.prices],
     ['What options are worth after a turn', marks.after_a_turn],
     ['What brings a peak back after a fast move', marks.after_a_fast_move],
-    ...time,
+    ...marks.time_alone.map((each) => [timeName(each), each.trusted] as const),
   ]
-  return all.map(([name, trusted]) => [name, verdictOf(trusted)])
+  return all.flatMap(([name, trusted]) => (trusted === null ? [] : [[name, verdictOf(trusted)] as const]))
 }
 
 export function recordText({ watch }: WhatIfOffer) {
   const { since, days, closed_outside: outside, reason } = watch
+  if (reason === NOT_OPENED) {
+    return null
+  }
   return reason === undefined
     ? `Since ${dayText(since)}: ${counted(days, 'days')}, the real price closed outside the edges on ${countText(outside)}.`
     : `Its own record since ${dayText(since)} is not known: ${whyMissing({ reason }, 'reason')}.`
@@ -130,14 +131,16 @@ function boundsText(below: number | null, before: number | null) {
 }
 
 export function groupRows({ vix_groups: groups }: WhatIfOffer, { vix_group: own }: WhatIfSetting): (readonly [string, string, Verdict])[] {
-  return groups.map(({ group, below_x100: below, trusted }, at) => [
-    `${GROUP_NAMES[group]}${group === own?.group ? ', this start' : ''}`,
-    boundsText(below, groups[at - 1]?.below_x100 ?? null),
-    verdictOf(trusted),
-  ])
+  return groups.flatMap(({ group, below_x100: below, trusted }, at) => {
+    const name = `${GROUP_NAMES[group]}${group === own?.group ? ', this start' : ''}`
+    return trusted === null ? [] : [[name, boundsText(below, groups[at - 1]?.below_x100 ?? null), verdictOf(trusted)] as const]
+  })
 }
 
 export function noGroupsText({ missing = {} }: WhatIfOffer) {
+  if (NOT_JUDGED.includes(missing.vix_groups ?? '')) {
+    return null
+  }
   return `${NOT_BUILT_NAMES.vix_groups} is ${UNKNOWN}: ${whyMissing(missing, 'vix_groups')}.`
 }
 

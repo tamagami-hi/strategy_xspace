@@ -3,7 +3,7 @@ import { rootFontPixels } from '../../charts/figures'
 import type { ChartSource } from '../../replay/charts/source'
 import type { TimedLevels } from './levels'
 import type { Place } from './paint'
-import { levelsIn, pictureKey, unitOf } from './picture'
+import { levelsIn, pictureKey, placesPassed, unitOf } from './picture'
 
 const SLOTS = 10
 const REACH_REM = 0.375
@@ -38,19 +38,21 @@ export function slotsOf(ranked: RankedPaths): Slots {
   return slots
 }
 
-export function closestLines({ ranked, charts, step_ms: step }: PictureAnswer, source: ChartSource): ClosestLine[] {
+export function closestLines({ ranked, charts, minute_ts: minute, step_ms: step }: PictureAnswer, source: ChartSource): ClosestLine[] {
   const lists = charts.find(({ of }) => of === pictureKey(source))?.ranked ?? []
   if (ranked === undefined || ranked === null) {
     return []
   }
   const slots = slotsOf(ranked)
+  const passed = placesPassed(ranked.since_ts, minute, step)
   return ranked.closest.flatMap(({ path, rank }, at) => {
     const values = lists[at]
     const slot = slots.get(path)
     if (values === undefined || slot === undefined) {
       return []
     }
-    return [{ path, rank, slot, minutes: values.map((_, each) => ranked.since_ts + each * step), levels: levelsIn(unitOf(source), values) }]
+    const ahead = values.slice(passed)
+    return [{ path, rank, slot, minutes: ahead.map((_, each) => minute + each * step), levels: levelsIn(unitOf(source), ahead) }]
   })
 }
 

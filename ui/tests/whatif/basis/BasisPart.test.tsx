@@ -6,7 +6,6 @@ import type { WhatIfPartProps } from '../../../src/whatif/part'
 import { OFFER, PICTURE, SETTING } from '../answers'
 import { MINUTE, PROVEN, THREE, partProps } from '../timeAnswers'
 
-const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
 
 function shown(changed: Partial<WhatIfPartProps> = {}) {
   return render(<BasisPart {...partProps(changed)} />)
@@ -125,30 +124,17 @@ describe('the rule', () => {
 })
 
 describe('what has been tested', () => {
-  it('says of every test that it has not been judged, until it has', () => {
+  it('has a row for a judged test alone, and says nothing of one that is not judged', () => {
     shown()
-    expect(screen.getByText(NOT_TESTED)).toBeVisible()
-    expect(rowsOf('What has been tested')).toEqual([
-      ['The paths, against past days', 'Not tested yet'],
-      ["The rule's prices, against real ones", 'Not tested yet'],
-      ['What options are worth after a turn', 'Not tested yet'],
-      ['What brings a peak back after a fast move', 'Not tested yet'],
-      ['What time takes, 1 day left, 09:30 to 12:00', 'Passed'],
-      ['What time takes, 1 day left, 12:00 to 15:30', 'Not tested yet'],
-    ])
+    expect(rowsOf('What has been tested')).toEqual([['What time takes, 1 day left, 09:30 to 12:00', 'Passed']])
+    expect(screen.queryByText(/not tested/i)).not.toBeInTheDocument()
   })
 
-  it('keeps passed, failed and not tested apart, test by test', () => {
+  it('keeps passed and failed apart, test by test', () => {
     const marks = { paths: true, prices: false, after_a_turn: null, after_a_fast_move: true, time_alone: [{ days_left: 0, from: '09:30', to: '12:00', trusted: false }] }
     shown(offerWith({ marks }))
-    expect(rowsOf('What has been tested').map(([, verdict]) => verdict)).toEqual(['Passed', 'Not passed', 'Not tested yet', 'Passed', 'Not passed'])
+    expect(rowsOf('What has been tested').map(([, verdict]) => verdict)).toEqual(['Passed', 'Not passed', 'Passed', 'Not passed'])
     expect(rowsOf('What has been tested').at(-1)?.[0]).toBe('What time takes, on the expiry day, 09:30 to 12:00')
-    expect(screen.queryByText(NOT_TESTED)).not.toBeInTheDocument()
-  })
-
-  it('has a row for time without any part of it judged', () => {
-    shown(offerWith({ marks: { ...OFFER.marks, time_alone: [] } }))
-    expect(rowsOf('What has been tested').at(-1)).toEqual(['What time takes', 'Not tested yet'])
   })
 
   it('does not call paths untested that have failed', () => {
@@ -158,7 +144,7 @@ describe('what has been tested', () => {
 
   it("tells the tool's own record with its days, or why there is none", () => {
     const view = shown()
-    expect(part('What has been tested')).toHaveTextContent('Its own record since 1 September 2026 is not known: those days are kept unseen until the tool has been tested on them.')
+    expect(part('What has been tested')).not.toHaveTextContent('Its own record')
     view.unmount()
     shown(offerWith({ watch: { since: '2026-09-01', days: 80, closed_outside: 1 } }))
     expect(part('What has been tested')).toHaveTextContent('Since 1 September 2026: 80 days, the real price closed outside the edges on 1.')
@@ -172,13 +158,15 @@ describe('the groups of India VIX', () => {
     expect(rowsOf('India VIX')).toEqual([
       ['Calm', 'below 12.00', 'Passed'],
       ['Middle, this start', '12.00 to 20.00', 'Not passed'],
-      ['Nervous', '20.00 and above', 'Not tested yet'],
     ])
   })
 
-  it('give their reason where there are none', () => {
-    shown(offerWith({ vix_groups: [], missing: { vix_groups: 'not_judged_yet' } }))
-    expect(part('India VIX')).toHaveTextContent('How the paths do on calm and on nervous days is unknown: it has not been held against past days yet.')
+  it('are not there until one is judged, and give their reason where the answer has another', () => {
+    const view = shown(offerWith({ vix_groups: [], missing: { vix_groups: 'not_judged_yet' } }))
+    expect(screen.queryByRole('heading', { name: 'India VIX' })).not.toBeInTheDocument()
+    view.unmount()
+    shown(offerWith({ vix_groups: [], missing: { vix_groups: 'unread' } }))
+    expect(part('India VIX')).toHaveTextContent('How the paths do on calm and on nervous days is unknown:')
     expect(within(part('India VIX')).queryByRole('table')).not.toBeInTheDocument()
   })
 

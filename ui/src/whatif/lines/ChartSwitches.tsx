@@ -10,7 +10,7 @@ const NAMES: readonly (readonly [keyof Switches, string])[] = [
   ['realDay', 'The whole real day'],
 ]
 
-export type SwitchNotes = Partial<Record<keyof Switches, string | null>>
+export type SwitchNotes = Partial<Record<keyof Switches, readonly string[] | string | null>>
 
 export function ChartSwitches({
   switches,
@@ -30,7 +30,11 @@ export function ChartSwitches({
             <input type="checkbox" checked={switches[key]} onChange={(event) => onSwitches({ ...switches, [key]: event.target.checked })} />
             {name}
           </label>
-          {(notes[key] ?? null) !== null && <p className={styles.note}>{notes[key]}</p>}
+          {[notes[key] ?? []].flat().map((note) => (
+            <p key={note} className={styles.note}>
+              {note}
+            </p>
+          ))}
         </div>
       ))}
     </fieldset>

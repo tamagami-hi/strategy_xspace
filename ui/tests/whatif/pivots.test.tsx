@@ -93,9 +93,9 @@ describe('the pivot levels as lines of the chart of the index', () => {
 })
 
 describe('what is said of the levels, once, at their switch', () => {
-  it('says that they are marks and no force, from which day they are, and why no count is there', () => {
+  it('says that they are marks and no force, from which day they are, and says nothing of a count not yet judged', () => {
     expect(pivotNote(withPivots(levels(HELD)), false)).toBe(
-      'Marks from 14 March 2023 alone, and no force: no path knows a level. How many paths reach each is not shown: not tested yet.',
+      'Marks from 14 March 2023 alone, and no force: no path knows a level.',
     )
   })
 

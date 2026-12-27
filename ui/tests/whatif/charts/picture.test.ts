@@ -8,7 +8,6 @@ import { MINUTE, SPOT_ANSWER, answer, closeOf, lineOf, spotWith } from '../madeP
 const SPOT: ChartSource = { kind: 'spot' }
 const PUT: ChartSource = { kind: 'pe', strike: 2_500_000 }
 const IV: ChartSource = { kind: 'atm_iv' }
-const NOT_TESTED = 'Not tested yet'
 
 describe("a chart's part of a picture", () => {
   it('is asked for by the word of its content, and nothing is asked for content no path prices', () => {
@@ -35,9 +34,9 @@ describe("a chart's part of a picture", () => {
     expect(drawn?.edges).toEqual({ lower: [100, 98, 97], upper: [100, 102, 103] })
     expect(drawn?.middle).toEqual([100, 100.1, 100.2])
     expect(drawn?.lines).toEqual([
-      { name: 'lower', words: 'Lower extreme', short: 'Lower', levels: [100, 98.1, 97.2] },
-      { name: 'normal', words: 'Normal', short: 'Normal', levels: [100, 100, 100.3] },
-      { name: 'upper', words: 'Upper extreme', short: 'Upper', levels: [100, 101.9, 103.1] },
+      { name: 'lower', words: 'Lower extreme', levels: [100, 98.1, 97.2] },
+      { name: 'normal', words: 'Normal', levels: [100, 100, 100.3] },
+      { name: 'upper', words: 'Upper extreme', levels: [100, 101.9, 103.1] },
     ])
     expect(drawn?.grid).toEqual({ from: 96, step: 2, counts: SPOT_ANSWER.grid.counts, paths: 8 })
   })
@@ -55,7 +54,7 @@ describe("a chart's part of a picture", () => {
 
   it("holds the day's first edges and those of an hour before on the spot alone, since the answer has them once", () => {
     const spot = drawingOf(answer(), SPOT)
-    expect(spot?.outline).toEqual({ minutes: [1, 2, 3, 4, 5].map(closeOf), lower: [99, 98, 97.5, 97, 96.5], upper: [101, 102, 102.5, 103, 103.5] })
+    expect(spot?.outline).toEqual({ minutes: [3, 4, 5].map(closeOf), lower: [97.5, 97, 96.5], upper: [102.5, 103, 103.5] })
     expect(spot?.trace).toEqual({ minutes: [2, 3].map(closeOf), lower: [98.5, 98.2], upper: [101.5, 101.8] })
     const put = drawingOf(answer(), PUT)
     expect(put?.lines.map((line) => line.name)).toEqual(['lower', 'normal', 'upper', 'added'])
@@ -72,7 +71,7 @@ describe("a chart's part of a picture", () => {
     const drawn = drawingOf(answer(), SPOT)
     const off = { cloud: false, outline: false, trace: false, closest: false, pivots: false, realDay: false }
     expect(drawn && switched(drawn, off)).toEqual({ ...drawn, grid: null, outline: null, trace: null })
-    expect(drawn && switched(drawn, FIRST_SWITCHES)).toEqual(drawn)
+    expect(drawn && switched(drawn, FIRST_SWITCHES)).toEqual({ ...drawn, trace: null })
   })
 
   it('has no first cloud before the first picture of the session is there', () => {
@@ -94,7 +93,7 @@ describe('an edge that is open for a part of the way', () => {
     expect(whyNotDrawn(one, SPOT)).toBeNull()
     expect(drawingOf(one, SPOT)?.edges.upper.at(-1)).toBeNull()
     expect(drawingOf(one, SPOT)?.edges.lower.at(-1)).not.toBeNull()
-    expect(notesOf(one, SPOT, null)).toEqual(['Not tested yet', 'The upper edge is not known all the way: one path at least has no price there.'])
+    expect(notesOf(one, SPOT, null)).toEqual(['The upper edge is not known all the way: one path at least has no price there.'])
   })
 
   it('is named together with others of the same reason', () => {
@@ -141,9 +140,9 @@ describe('why a chart has no paths', () => {
 })
 
 describe('what stands beside a picture', () => {
-  it("is that its paths are not tested yet, until the offer's mark of the paths says that they are trusted", () => {
-    expect(notesOf(answer(), SPOT, undefined)).toEqual([NOT_TESTED])
-    expect(notesOf(answer(), SPOT, null)).toEqual([NOT_TESTED])
+  it("is that its paths failed their test, and nothing while the offer's mark of them is not there", () => {
+    expect(notesOf(answer(), SPOT, undefined)).toEqual([])
+    expect(notesOf(answer(), SPOT, null)).toEqual([])
     expect(notesOf(answer(), SPOT, false)).toEqual(['Test not passed'])
     expect(notesOf(answer(), SPOT, true)).toEqual([])
   })
@@ -155,7 +154,7 @@ describe('what stands beside a picture', () => {
 
   it('is nothing where nothing is drawn', () => {
     expect(notesOf(answer(), { kind: 'ce', strike: 1 }, null)).toEqual([])
-    expect(notesOf(answer(), SPOT, null)).toHaveLength(1)
+    expect(notesOf(answer(), SPOT, false)).toHaveLength(1)
   })
 })
 

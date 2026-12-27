@@ -3,7 +3,7 @@ import { ReadFailure, failedFirst } from '../../components/ReadFailure'
 import { istTime } from '../../format/time'
 import styles from '../../styles/whatIfLines.module.css'
 import type { WhatIfPartProps } from '../part'
-import { pivotNote } from '../pivots'
+import { pivotNote, pivotsNamed } from '../pivots'
 import { AddLine } from './AddLine'
 import { closestNote } from './closestWords'
 import { ClosestPaths } from './ClosestPaths'
@@ -31,7 +31,7 @@ function notesFor({ picture, offer: { marks }, session: { live } }: WhatIfPartPr
     realDay: live?.snapshot === false ? NOT_YET : null,
     trace: picture !== null && picture.ago.from_ts === null ? NO_TRACE_YET : null,
     closest: closestNote(picture),
-    pivots: pivotNote(picture, marks.paths === true),
+    pivots: [pivotNote(picture, marks.paths === true), ...pivotsNamed(picture, marks.paths === true)].filter((note) => note !== null),
   }
 }
 

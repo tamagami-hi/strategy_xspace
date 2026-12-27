@@ -118,12 +118,12 @@ describe('a cloud on a chart', () => {
     const muted = { kind: 'stroke', colour: theme.muted, wide: 1, dash: [], alpha: 1, from: 0 }
     expect(under()).toEqual([
       { kind: 'image', from: START_X, box: [15, 60, 30, 80], image: { width: 3, height: 4, data: [...pixels.data] } },
-      { ...muted, alpha: 0.5, path: [[0, 110], [10, 120], [20, 125], [30, 130], [40, 135]] },
-      { ...muted, alpha: 0.5, path: [[0, 90], [10, 80], [20, 75], [30, 70], [40, 65]] },
+      { ...muted, alpha: 0.5, path: [[20, 125], [30, 130], [40, 135]] },
+      { ...muted, alpha: 0.5, path: [[20, 75], [30, 70], [40, 65]] },
       { ...muted, colour: theme.soft, path: [[10, 115], [20, 118]] },
       { ...muted, colour: theme.soft, path: [[10, 85], [20, 82]] },
-      { ...muted, from: START_X, dash: [4, 3], path: [[20, 100], [30, 120], [40, 130]] },
-      { ...muted, from: START_X, dash: [4, 3], path: [[20, 100], [30, 80], [40, 70]] },
+      { ...muted, from: START_X, path: [[20, 100], [30, 120], [40, 130]] },
+      { ...muted, from: START_X, path: [[20, 100], [30, 80], [40, 70]] },
       { ...muted, from: START_X, dash: [1, 3], path: [[20, 100], [30, 99], [40, 98]] },
       { ...muted, colour: theme.axis, path: [[20, 0], [20, 200]] },
     ])
@@ -132,42 +132,32 @@ describe('a cloud on a chart', () => {
   it.each([
     ['light', THEME],
     ['dark', OTHER_THEME],
-  ])('draws over the candles, in the %s theme: the three paths and their names at the right end', (_, theme) => {
+  ])('draws over the candles, in the %s theme: the three paths as whole lines, and no word', (_, theme) => {
     const { cloud, over } = cloudOn(theme)
     cloud.draw(drawn(answer()))
-    const lower = { kind: 'stroke', colour: theme.loss, wide: 2, dash: [8, 4], alpha: 1 }
-    const normal = { ...lower, colour: theme.text, dash: [] }
-    const upper = { ...lower, colour: theme.gain, dash: [12, 4] }
-    const text = { kind: 'text', colour: theme.text, base: 'middle' }
+    const lower = { kind: 'stroke', colour: theme.loss, wide: 2, dash: [], alpha: 1, from: START_X }
     expect(over()).toEqual([
-      { ...lower, from: START_X, path: [[20, 100], [30, 119], [40, 128]] },
-      { ...normal, from: START_X, path: [[20, 100], [30, 100], [40, 97]] },
-      { ...upper, from: START_X, path: [[20, 100], [30, 81], [40, 69]] },
-      { ...lower, from: 0, path: [[46, 128], [66, 128]] },
-      { ...text, words: 'Lower extreme', at: [70, 128] },
-      { ...normal, from: 0, path: [[46, 97], [66, 97]] },
-      { ...text, words: 'Normal', at: [70, 97] },
-      { ...upper, from: 0, path: [[46, 69], [66, 69]] },
-      { ...text, words: 'Upper extreme', at: [70, 69] },
+      { ...lower, path: [[20, 100], [30, 119], [40, 128]] },
+      { ...lower, colour: theme.text, path: [[20, 100], [30, 100], [40, 97]] },
+      { ...lower, colour: theme.gain, path: [[20, 100], [30, 81], [40, 69]] },
     ])
   })
 
-  it('draws nothing left of its minute but the first cloud of the day and the trace', () => {
+  it('draws nothing left of its minute but the trace of an hour before', () => {
     const { cloud, under, over } = cloudOn()
     cloud.draw(drawn(answer()))
     const left = [...under(), ...over()].filter((each) => leftmost(each) < START_X)
-    expect(left).toHaveLength(4)
-    expect(left).toEqual(strokes(under()).slice(0, 4))
-    expect(left.every((each) => each.kind === 'stroke' && each.dash.length === 0 && [THEME.muted, THEME.soft].includes(each.colour))).toBe(true)
+    expect(left).toEqual(strokes(under()).filter(({ colour }) => colour === THEME.soft))
+    expect(left).toHaveLength(2)
   })
 
-  it('tells its four lines apart by dash as well as by colour', () => {
+  it('tells the added line apart from the three by dash as well as by colour', () => {
     const { cloud, over } = cloudOn()
     cloud.draw(drawn(answer(), PUT))
     const lines = strokes(over()).slice(0, 4)
     expect(new Set(lines.map(({ colour }) => colour)).size).toBe(4)
-    expect(new Set(lines.map(({ dash }) => dash.join(' '))).size).toBe(4)
-    expect(words(over()).map((each) => each.words)).toEqual(['Lower extreme', 'Normal', 'Upper extreme', 'Added line'])
+    expect(lines.map(({ dash }) => dash.length > 0)).toEqual([false, false, false, true])
+    expect(words(over())).toEqual([])
   })
 
   it('never mixes two pictures: the next one replaces the whole of the last, on the same chart and the same minutes', () => {
@@ -205,43 +195,24 @@ describe('a cloud on a chart', () => {
     expect(canvas.made).toHaveLength(2)
   })
 
-  it('breaks a line where its level is unknown, and names a line that ends early where it ends', () => {
+  it('breaks a line where its level is unknown', () => {
     const { cloud, under, over } = cloudOn()
     const lines = [lineOf('lower', 10_000, 9_810, null), NORMAL, UPPER]
     cloud.draw(drawn(spotWith({ middle: [10_000, null, 10_020], lines })))
     expect(strokes(under()).find(({ dash }) => dash[0] === 1)?.path).toEqual([[20, 100], null, [40, 98]])
     expect(strokes(over())[0].path).toEqual([[20, 100], [30, 119]])
-    expect(words(over())[0]).toMatchObject({ words: 'Lower extreme, trading halts', at: [60, 119] })
   })
 
-  it('shortens the names all together to what fits right of the lines, and never lets one out of the chart', () => {
-    const { cloud, over } = cloudOn()
-    cloud.draw(drawn(answer()))
-    const at = (width: number) => ({ told: words(over({ width, height: 200 })).map((each) => [each.words, each.at[0]]), samples: strokes(over({ width, height: 200 })).length - 3 })
-    expect(at(148)).toEqual({ told: [['Lower extreme', 70], ['Normal', 70], ['Upper extreme', 70]], samples: 3 })
-    expect(at(147)).toEqual({ told: [['Lower', 70], ['Normal', 70], ['Upper', 70]], samples: 3 })
-    expect(at(105)).toEqual({ told: [['Lower', 46], ['Normal', 46], ['Upper', 46]], samples: 0 })
-    expect(at(70)).toEqual({ told: [['Lower', 40], ['Normal', 34], ['Upper', 40]], samples: 0 })
-  })
-
-  it('names a line where it leaves the view, when its end is not in it', () => {
-    const { cloud, over } = cloudOn()
-    cloud.draw(drawn(answer()))
-    expect(words(over({ width: 35, height: 200 })).map(({ at }) => at[1])).toEqual([119, 100, 81])
-    expect(words(over({ width: 15, height: 200 }))).toEqual([])
-  })
-
-  it('draws the rest of the real day over the paths, thicker than any of them and named, with or without a picture', () => {
+  it('draws the rest of the real day over the paths, thicker than any of them, with or without a picture', () => {
     const { cloud, over, range } = cloudOn()
     const real = { minutes: [3, 4, 5].map(closeOf), levels: [100, 104, 105] }
     cloud.draw({ ...drawn(answer()), real })
     const line = strokes(over()).find(({ path: points }) => points.length === 3 && points.at(-1)?.[1] === 50)
     expect(line).toMatchObject({ colour: THEME.series[0], wide: 3, dash: [], path: [[20, 100], [30, 60], [40, 50]] })
-    expect(words(over()).map((each) => each.words)).toEqual(['Lower extreme', 'Normal', 'Upper extreme', 'The real day'])
     expect(range(0, 10)?.priceRange.maxValue).toBe(105)
     cloud.draw({ ...EMPTY, real })
     expect(strokes(over())[0].path).toEqual([[20, 100], [30, 60], [40, 50]])
-    expect(words(over()).map((each) => each.words)).toEqual(['The real day'])
+    expect(words(over())).toEqual([])
   })
 
   it("draws the market's own line through its closes so far, in the colour the rest of the real day goes on in, under the paths", () => {
@@ -250,19 +221,11 @@ describe('a cloud on a chart', () => {
     expect(strokes(over())).toEqual([{ kind: 'stroke', colour: THEME.series[0], wide: 1.5, dash: [], alpha: 1, from: 0, path: [[0, 120], [10, 100]] }])
     cloud.draw(drawn(answer()))
     expect(strokes(over())[0].colour).toBe(THEME.series[0])
-    expect(words(over()).map((each) => each.words)).toEqual(['Lower extreme', 'Normal', 'Upper extreme'])
     cloud.setMarket(null)
     expect(strokes(over())[0].colour).toBe(THEME.loss)
   })
 
-  it('writes the words of a level near the top away from the reading that stands there', () => {
-    const { cloud, over } = cloudOn()
-    const across = (words: string, level: number): DrawnLevel => ({ words, look: 'pivot', minutes: [closeOf(1), closeOf(5)], levels: [level, level], across: true })
-    cloud.draw({ ...EMPTY, levels: [across('R2', 107), across('R1', 105)] })
-    expect(words(over()).map((each) => [each.words, each.at])).toEqual([['R2', [240, 30]], ['R1', [4, 50]]])
-  })
-
-  it('draws the named levels thin and apart by their dash, each with its words, and never stretches the scale for one', () => {
+  it('draws the named levels thin and apart by their dash, with no words, and never stretches the scale for one', () => {
     const { cloud, over, range } = cloudOn()
     const across = (look: DrawnLevel['look'], level: number): DrawnLevel => ({ words: look, look, minutes: [closeOf(2), closeOf(5)], levels: [level, level], across: true })
     const still: DrawnLevel = { words: 'If nothing moves', look: 'still', minutes: [3, 4, 5].map(closeOf), levels: [100, 98.8, null], across: false }
@@ -274,42 +237,8 @@ describe('a cloud on a chart', () => {
     expect([peak, pivot, dashed].map(({ wide, dash }) => [wide, dash])).toEqual([[1, []], [1, [2, 4]], [2, [2, 3]]])
     expect(peak.path).toEqual([[10, 10], [40, 10]])
     expect(dashed.path).toEqual([[20, 100], [30, 112]])
-    const named = words(over())
-    expect(named.filter(({ base }) => base === 'bottom').map((each) => [each.words, each.at])).toEqual([['peak', [240, 10]], ['pivot', [14, 150]]])
     expect(dashed.colour).toBe(THEME.soft)
-  })
-
-  it('calls the line of nothing moving Still, and takes that name away before it shortens or moves another', () => {
-    const { cloud, over } = cloudOn()
-    const still = (end: number): DrawnLevel => ({ words: 'If nothing moves', look: 'still', minutes: [3, 4, 5].map(closeOf), levels: [100, 100, end], across: false })
-    const named = (width = 400) => words(over({ width, height: 200 })).map((each) => [each.words, each.at[1]])
-    const others = [['Lower extreme', 128], ['Normal', 97], ['Upper extreme', 69]]
-    cloud.draw({ ...drawn(answer()), levels: [still(98.6)] })
-    expect(named()).toEqual([...others, ['Still', 114]])
-    cloud.draw({ ...drawn(answer()), levels: [still(100.4)] })
-    expect(named()).toEqual([...others, ['Still', 83]])
-    expect(named(148)).toEqual([...others, ['Still', 83]])
-    expect(named(147)).toEqual([['Lower', 128], ['Normal', 97], ['Upper', 69]])
-    cloud.draw({ ...EMPTY, levels: [still(98.6)] })
-    expect(named()).toEqual([['Still', 114]])
-  })
-
-  it('gives the line of nothing moving no name where every place near its end is taken', () => {
-    const { cloud, over } = cloudOn()
-    const picture = spotWith({ lines: [lineOf('lower', 10_000, 9_810, 9_880), lineOf('normal', 10_000, 10_000, 10_030), lineOf('upper', 10_000, 10_190, 10_180), null] })
-    const still: DrawnLevel = { words: 'If nothing moves', look: 'still', minutes: [3, 4, 5].map(closeOf), levels: [100, 100, 100.4], across: false }
-    cloud.draw({ ...drawn(picture), levels: [still] })
-    expect(words(over()).map((each) => each.words)).toEqual(['Lower extreme', 'Normal', 'Upper extreme'])
-  })
-
-  it('leaves the words of a level out of a small chart, and keeps its line', () => {
-    const { cloud, over } = cloudOn()
-    const levels: DrawnLevel[] = [{ words: 'R1', look: 'pivot', minutes: [closeOf(1), closeOf(5)], levels: [102.5, 102.5], across: true }]
-    cloud.draw({ ...drawn(answer()), levels })
-    const small = over({ width: 300, height: 150 })
-    expect(words(small).map((each) => each.words)).not.toContain('R1')
-    expect(strokes(small)[0].path).toEqual([[0, 75], [40, 75]])
-    expect(words(over()).map((each) => each.words)).toContain('R1')
+    expect(words(over())).toEqual([])
   })
 
   it('asks the scale for room for its edges and its lines in view, and for none when nothing of it is in view', () => {
@@ -320,7 +249,7 @@ describe('a cloud on a chart', () => {
     expect(range(START_SLOT, START_SLOT)?.priceRange).toEqual({ minValue: 100, maxValue: 100 })
     expect(range(0, 1)).toBeNull()
     cloud.draw(drawn(answer()))
-    expect(range(0, 1)?.priceRange).toEqual({ minValue: 98, maxValue: 102 })
+    expect(range(0, 1)?.priceRange).toEqual({ minValue: 98.5, maxValue: 101.5 })
   })
 
   it('holds one unseen level at the end of the day, so the chart has a scale wherever it is looked at', () => {
@@ -349,20 +278,15 @@ describe('a cloud on a chart', () => {
     expect(anchor()).toEqual([])
   })
 
-  it('draws the ten closest paths thin and solid, from the kept minute on, under the three lines, each with its rank at its end', () => {
+  it("draws the ten closest paths thin and solid, from the picture's minute on, under the three lines", () => {
     const { cloud, over, range } = cloudOn()
-    const closest = closestLines(rankedAnswer(), SPOT)
-    cloud.draw({ ...drawn(answer()), closest })
+    cloud.draw({ ...drawn(answer()), closest: closestLines(rankedAnswer(), SPOT) })
     const ten = strokes(over()).slice(0, 10)
     expect(ten.map(({ colour }) => colour).toSorted()).toEqual(THEME.closest.toSorted())
     expect(ten.every(({ wide, dash, alpha }) => wide === 1.25 && dash.length === 0 && alpha === 1)).toBe(true)
-    expect(ten[0].path).toEqual([[0, 100], [10, 100], [20, 99], [30, 98], [40, 70]])
+    expect(ten[0].path).toEqual([[20, 99], [30, 98], [40, 70]])
     expect(strokes(over())[10]).toMatchObject({ colour: THEME.loss, wide: 2 })
-    const named = words(over())
-    expect(named.slice(0, 10).map((each) => [each.words, each.at[0]])).toEqual(closest.map(({ rank }) => [String(rank), 54]))
-    const ys = named.slice(0, 10).map(({ at }) => at[1])
-    expect(ys.slice(1).every((y, at) => y - ys[at] >= 10.99)).toBe(true)
-    expect(named.slice(10).map((each) => [each.words, each.at[0]])).toEqual([['Lower extreme', 98], ['Normal', 98], ['Upper extreme', 98]])
+    expect(words(over())).toEqual([])
     expect(range(0, 10)?.priceRange.minValue).toBe(95.8)
   })
 
@@ -377,15 +301,6 @@ describe('a cloud on a chart', () => {
     expect(looks()).toEqual(closest.map(() => [1.25, 1]))
     expect(cloud.pathAt(40, 72)).toBe(closest[0].path)
     expect(cloud.pathAt(40, 63)).toBeNull()
-  })
-
-  it('leaves the ranks out of a chart too low or too narrow for them, and keeps the lines', () => {
-    const { cloud, over } = cloudOn()
-    cloud.draw({ ...drawn(answer()), closest: closestLines(rankedAnswer(), SPOT) })
-    for (const size of [{ width: 400, height: 100 }, { width: 100, height: 200 }]) {
-      expect(words(over(size)).map((each) => each.words)).not.toContain('1')
-      expect(strokes(over(size)).length).toBeGreaterThanOrEqual(13)
-    }
   })
 
   it('draws nothing while the chart has no place for the day', () => {

@@ -4,7 +4,7 @@ import type { PictureAnswer, WhatIfState } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
 import { Clock } from '../../replay/Strip'
 import styles from '../../styles/whatIf.module.css'
-import { WAITING, leftOutWords, nearWords, notDrawnWords } from '../../whatif/words'
+import { NOT_TESTED, NOT_TESTED_SHORT, WAITING, leftOutWords, nearWords, notDrawnWords } from '../../whatif/words'
 
 function pictureWords(picture: PictureAnswer | null, live: WhatIfState | null) {
   if (live?.refused) {
@@ -24,6 +24,7 @@ export function StatusLine({
   noSpot,
   live,
   picture,
+  isTested,
   children,
 }: {
   ts: number
@@ -31,6 +32,7 @@ export function StatusLine({
   noSpot: string | null
   live: WhatIfState | null
   picture: PictureAnswer | null
+  isTested: boolean
   children: ReactNode
 }) {
   const near = live?.near && picture && live.near.ts > picture.minute_ts ? `The real price is ${nearWords(live.near, picture.paths)}` : null
@@ -39,6 +41,11 @@ export function StatusLine({
       <Clock ts={ts} state={state} noSpot={noSpot} />
       <p className={styles.fact}>{pictureWords(picture, live)}</p>
       {children}
+      {!isTested && (
+        <p className={styles.untested} title={NOT_TESTED}>
+          {NOT_TESTED_SHORT}
+        </p>
+      )}
       {near !== null && <p className={styles.fact}>{near}</p>}
     </div>
   )

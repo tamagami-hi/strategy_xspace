@@ -1,6 +1,12 @@
 import { type RefObject, useLayoutEffect } from 'react'
 import { rootFontPixels } from '../charts/figures'
 
+function topOf(area: HTMLElement) {
+  const full = document.fullscreenElement
+  const above = full?.contains(area) ? full.scrollTop - full.getBoundingClientRect().top : window.scrollY
+  return area.getBoundingClientRect().top + above
+}
+
 export function useWorkTop(viewer: RefObject<HTMLElement | null>, work: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const root = viewer.current
@@ -9,7 +15,7 @@ export function useWorkTop(viewer: RefObject<HTMLElement | null>, work: RefObjec
       return undefined
     }
     const place = () => {
-      const top = area.getBoundingClientRect().top + window.scrollY
+      const top = topOf(area)
       root.style.setProperty('--work-top', `${top / rootFontPixels()}rem`)
     }
     place()
@@ -20,9 +26,11 @@ export function useWorkTop(viewer: RefObject<HTMLElement | null>, work: RefObjec
       }
     }
     window.addEventListener('resize', place)
+    document.addEventListener('fullscreenchange', place)
     return () => {
       watching?.disconnect()
       window.removeEventListener('resize', place)
+      document.removeEventListener('fullscreenchange', place)
     }
   }, [viewer, work])
 }

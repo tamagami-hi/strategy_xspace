@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react'
 import { hasOptionChain, minutesOnly } from '../../api/catalogue'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useUnderlyings } from '../../api/queries/strategies'
@@ -50,6 +50,7 @@ const PAST = 'How the rest of a past day could have gone'
 const TODAY = 'How the rest of today could go'
 
 export function WhatIfPage() {
+  const page = useRef<HTMLElement>(null)
   const address = useSearch({ from: '/signed/what-if' })
   const navigate = useNavigate()
   const whatIf = useWhatIf()
@@ -104,7 +105,7 @@ export function WhatIfPage() {
     />
   )
   return (
-    <section className={styles.page} aria-label="What if" data-watching={fills} data-fills-window={fills}>
+    <section ref={page} className={styles.page} aria-label="What if" data-watching={fills} data-fills-window={fills}>
       {fills ? (
         <h1 className={components.visuallyHidden}>What if</h1>
       ) : (
@@ -112,7 +113,7 @@ export function WhatIfPage() {
       )}
       {!day.isRunning && line(day.isShown && <SnapshotLine day={day} onReplay={() => void toReplay()} />)}
       {isOnDesk ? (
-        <WhatIfDesk key={open.id} session={open} begun={drawn} offer={from} whatIf={whatIf} question={form} />
+        <WhatIfDesk key={open.id} session={open} begun={drawn} offer={from} whatIf={whatIf} question={form} page={page} />
       ) : (
         <div className={styles.desk}>
           <div className={styles.row}>{form}</div>

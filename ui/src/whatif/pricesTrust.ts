@@ -6,5 +6,5 @@ export function pricesTrustText(offer: WhatIfOffer) {
   if (paths !== true || prices === true) {
     return trustText(offer)
   }
-  return prices === false ? "The rule's prices have not passed their test." : "Not tested yet: the rule's prices have not been held against real ones."
+  return prices === false ? "The rule's prices have not passed their test." : null
 }

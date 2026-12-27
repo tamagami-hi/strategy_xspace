@@ -11,7 +11,8 @@ describe("the day's clock of a chart", () => {
     const clock = dayClock(CANDLES, 60)
     expect([clock.origin, clock.width, clock.last]).toEqual([OPEN, 60, closeOf(374)])
     expect(clock.slots.slice(0, 375)).toEqual(Array.from({ length: 375 }, (_, at) => closeOf(at)))
-    expect(clock.slots.length).toBeGreaterThan(375 + 30)
+    expect(clock.slots.length).toBeGreaterThan(375)
+    expect(clock.slots.length).toBeLessThan(375 + 30)
     expect(clock.slots.every((slot, at) => at === 0 || slot - clock.slots[at - 1] === MINUTE)).toBe(true)
   })
 

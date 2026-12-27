@@ -9,7 +9,6 @@ import { CLOSE, MINUTE, PROVEN, THREE } from '../timeAnswers'
 import { chainAt, chainPath, openChain, priced } from './chainPage'
 
 const NORMAL = { [`GET ${chainPath('normal', THREE)}`]: chainAt('normal', THREE) }
-const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
 
 function heads() {
   return screen.getAllByRole('columnheader').map((each) => each.textContent)
@@ -179,20 +178,17 @@ describe('the tab Chain', () => {
     expect(body()).toHaveLength(21)
   })
 
-  it('says "Not tested yet" on every drawn line until the paths and the prices have passed, never on the real day', async () => {
+  it("says that the rule's prices failed their test, never that they are not tested, and nothing on the real day", async () => {
     const { show } = openChain({ ...NORMAL, [`GET ${chainPath('real', THREE)}`]: chainAt('real', THREE) })
     await screen.findByRole('table')
-    expect(screen.getByText(NOT_TESTED)).toBeVisible()
+    expect(screen.queryByText(/not tested yet/i)).not.toBeInTheDocument()
     show({ offer: { ...PROVEN, marks: { ...PROVEN.marks, prices: null } } })
-    expect(screen.getByText("Not tested yet: the rule's prices have not been held against real ones.")).toBeVisible()
+    expect(screen.queryByText(/not tested yet/i)).not.toBeInTheDocument()
     show({ offer: { ...PROVEN, marks: { ...PROVEN.marks, prices: false } } })
     expect(screen.getByText("The rule's prices have not passed their test.")).toBeVisible()
-    show({ offer: PROVEN })
-    expect(screen.queryByText(NOT_TESTED)).not.toBeInTheDocument()
-    show({})
     await userEvent.click(screen.getByRole('radio', { name: 'Real' }))
     await screen.findByRole('table', { name: 'Option chain on the real day' })
-    expect(screen.queryByText(NOT_TESTED)).not.toBeInTheDocument()
+    expect(screen.queryByText(/passed their test/)).not.toBeInTheDocument()
   })
 
   it('says when the index or the whole chain is not there', async () => {

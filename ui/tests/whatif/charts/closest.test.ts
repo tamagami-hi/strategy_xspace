@@ -26,13 +26,13 @@ describe('the colours of the ten closest paths', () => {
 })
 
 describe('the ten closest paths of a chart', () => {
-  it("run from the kept picture's minute on, in the answer's order, with the prices of the chart's own contract", () => {
+  it("run from the picture's minute on, in the answer's order, with the prices of the chart's own contract", () => {
     const spot = closestLines(rankedAnswer(), { kind: 'spot' })
     expect(spot.map(({ rank, path }) => [rank, path])).toEqual(RANKED.closest.map(({ rank, path }) => [rank, path]))
-    expect(spot[2]).toMatchObject({ minutes: [0, 1, 2, 3, 4].map((at) => closeOf(1) + at * MINUTE), levels: [100, 100.2, 100.1, 100.2, 101.4] })
+    expect(spot[2]).toMatchObject({ minutes: [0, 1, 2].map((at) => closeOf(3) + at * MINUTE), levels: [100.1, 100.2, 101.4] })
     const put = closestLines(rankedAnswer(), { kind: 'pe', strike: 2_500_000 })
     expect(put.map(({ path, slot }) => [path, slot])).toEqual(spot.map(({ path, slot }) => [path, slot]))
-    expect(put[2].levels[4]).toBe(50.7)
+    expect(put[2].levels[2]).toBe(50.7)
   })
 
   it('are none before the first fifteen minutes, without a ranking, and on a chart that has none', () => {

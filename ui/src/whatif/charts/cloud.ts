@@ -16,7 +16,6 @@ import { type ClosestLine, pathNear } from './closest'
 import { cloudImage, cloudPixels } from './cloudImage'
 import { type DayClock, NO_CLOCK, placeIn } from './dayClock'
 import type { DrawnLevel, TimedLevels } from './levels'
-import { paintNames } from './lineNames'
 import { HAIR_REM, type Look, type Place, SOLID, type Scope, closestLook, levelLook, lineLook, rightOf, stroke, strokeLevels } from './paint'
 import type { Counts, Drawing, Level, TimedEdges } from './picture'
 
@@ -24,7 +23,6 @@ const UNSEEN = { color: 'transparent', lastValueVisible: false, priceLineVisible
 const MINUTE_MS = 60_000
 const SECOND_MS = 1000
 const FIRST_CLOUD_ALPHA = 0.5
-const EDGE_DASH = [0.25, 0.1875]
 const MIDDLE_DASH = [0.0625, 0.1875]
 
 export interface Shown {
@@ -32,7 +30,6 @@ export interface Shown {
   real: TimedLevels | null
   levels: readonly DrawnLevel[]
   closest: readonly ClosestLine[]
-  hasLongNote?: boolean
 }
 
 export interface Cloud {
@@ -140,7 +137,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
     band(scope, outline, place, { ...hair, alpha: FIRST_CLOUD_ALPHA })
     band(scope, trace, place, { ...hair, colour: colours.soft })
     rightOf(scope, start, () => {
-      band(scope, { minutes, ...edges }, place, { ...hair, dash: EDGE_DASH })
+      band(scope, { minutes, ...edges }, place, hair)
       strokeLevels(scope, { minutes, levels: middle }, place, { ...hair, dash: MIDDLE_DASH })
     })
     stroke(scope, [{ x: start, y: 0 }, { x: start, y: scope.mediaSize.height }], { ...hair, colour: colours.axis })
@@ -162,7 +159,6 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
     if (real !== null) {
       strokeLevels(scope, real, place, lineLook('real', colours))
     }
-    paintNames(scope, shown, place, colours)
   }
 
   function view(order: PrimitivePaneViewZOrder, paint: (scope: Scope, place: Place) => void): IPrimitivePaneView {

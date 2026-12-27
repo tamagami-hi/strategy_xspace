@@ -7,6 +7,7 @@ import { NO_PICTURE_WORDS } from './reasonWords'
 export const NO_RULE = 'No rule is installed, so nothing can be drawn.'
 export const WAITING = 'Another picture is being drawn first. Yours comes next.'
 export const NOT_TESTED = 'Not tested yet: only to be looked at, on the test stack.'
+export const NOT_TESTED_SHORT = 'Not tested yet'
 export const WHAT_IT_DOES =
   'From any minute of a past day, What if draws 2,000 ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
 

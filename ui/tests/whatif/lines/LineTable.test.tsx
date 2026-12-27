@@ -43,7 +43,7 @@ describe('the table of the lines, on its side', () => {
     const dashes = screen.getAllByRole('columnheader').slice(0, 5).map((each) => each.querySelector('line')?.getAttribute('stroke-dasharray'))
     const looks = (['lower', 'normal', 'upper', 'added', 'real'] as const).map((name) => lineLook(name, theme))
     expect(dashes).toEqual(looks.map(({ dash }) => dash.join(' ')))
-    expect(new Set(dashes).size).toBeGreaterThan(3)
+    expect(dashes.slice(0, 3)).toEqual(['', '', ''])
   })
 
   it('has no column for an added line that is not there', () => {

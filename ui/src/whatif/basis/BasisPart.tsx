@@ -28,7 +28,7 @@ import {
   yearsText,
 } from './basisWords'
 
-const VERDICT_LOOKS: Record<Verdict, string> = { Passed: 'passed', 'Not passed': 'failed', 'Not tested yet': 'untested' }
+const VERDICT_LOOKS: Record<Verdict, string> = { Passed: 'passed', 'Not passed': 'failed' }
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -135,17 +135,24 @@ function Rule({ offer: { rule }, setting }: { offer: WhatIfOffer; setting: WhatI
 
 function Tested({ offer }: { offer: WhatIfOffer }) {
   const spreads = spreadsText(offer)
+  const record = recordText(offer)
+  const rows = testedRows(offer)
+  if (rows.length === 0 && record === null && spreads === null) {
+    return null
+  }
   return (
     <Block title="What has been tested">
-      <Table heads={['Test', 'Outcome']}>
-        {testedRows(offer).map(([name, verdict]) => (
-          <tr key={name}>
-            <th scope="row">{name}</th>
-            <Judged verdict={verdict} />
-          </tr>
-        ))}
-      </Table>
-      <p>{recordText(offer)}</p>
+      {rows.length > 0 && (
+        <Table heads={['Test', 'Outcome']}>
+          {rows.map(([name, verdict]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <Judged verdict={verdict} />
+            </tr>
+          ))}
+        </Table>
+      )}
+      {record !== null && <p>{record}</p>}
       {spreads !== null && <p>{spreads}</p>}
     </Block>
   )
@@ -153,12 +160,16 @@ function Tested({ offer }: { offer: WhatIfOffer }) {
 
 function VixGroups({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSetting }) {
   const groups = groupRows(offer, setting)
+  const none = offer.vix_groups.length === 0 ? noGroupsText(offer) : null
+  const warning = groupWarning(setting.vix_group)
+  if (groups.length === 0 && none === null && warning === null) {
+    return null
+  }
   return (
     <Block title="India VIX">
-      <Held words={groupWarning(setting.vix_group)} />
-      {groups.length === 0 ? (
-        <p>{noGroupsText(offer)}</p>
-      ) : (
+      <Held words={warning} />
+      {none !== null && <p>{none}</p>}
+      {groups.length > 0 && (
         <Table heads={['Days that began', 'India VIX', 'Outcome']}>
           {groups.map(([name, bounds, verdict]) => (
             <tr key={name}>

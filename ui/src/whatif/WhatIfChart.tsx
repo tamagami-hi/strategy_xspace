@@ -46,7 +46,7 @@ type DrawnProps = WhatIfChartProps & { seen: SeenHolder; style: Style }
 
 const NO_LEVELS: readonly NamedLevel[] = []
 
-function usePaths({ chart, picture, switches, levels = NO_LEVELS, said = null }: DrawnProps, series: ReturnType<typeof useDaySeries>['data']) {
+function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps, series: ReturnType<typeof useDaySeries>['data']) {
   const { session, source, look, position } = chart
   const { first_ts, last_ts, step_seconds: step = 1 } = session.grid
   const { cloud, outline, trace, closest: hasClosest, realDay: isRealShown } = switches
@@ -61,8 +61,7 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS, said = null }:
   const real = useMemo(() => (series === undefined || from === null ? null : realDay(series, from, clock)), [series, from, clock])
   const named = useMemo(() => drawnLevels(levels, source, picture?.minute_ts ?? null, clock), [levels, key, picture, clock])
   const closest = useMemo(() => (picture === null || !hasClosest ? [] : closestLines(picture, source)), [picture, key, hasClosest])
-  const hasLongNote = said !== null
-  const shown = useMemo(() => ({ drawing, real, levels: named, closest, hasLongNote }), [drawing, real, named, closest, hasLongNote])
+  const shown = useMemo(() => ({ drawing, real, levels: named, closest }), [drawing, real, named, closest])
   return { key, step, clock, shown }
 }
 
@@ -153,47 +152,45 @@ function DrawnChart(props: DrawnProps) {
   const warned = refused === null ? said : null
   return (
     <div className={styles.chart}>
-      <div
-        ref={box}
-        role="img"
-        aria-label={name}
-        tabIndex={0}
-        className={styles.canvas}
-        onPointerEnter={() => {
-          isInside.current = true
-        }}
-        onPointerLeave={() => {
-          isInside.current = false
-          send.current(null)
-          lifted.put(null)
-        }}
-        {...dragged}
-      />
-      <div className={styles.reading}>
-        <p>
+      <div className={styles.head}>
+        <p className={styles.reading}>
           <span ref={readout.when} className={styles.when} /> <span ref={readout.real} />
         </p>
-        <p ref={readout.paths} />
-        {refused !== null && <p className={styles.refused}>{refused}</p>}
+        {live !== null && <p className={styles.live}>{live}</p>}
+        {warned}
+        {!isWhole && (
+          <button type="button" onClick={() => setWhole(true)}>
+            Whole day
+          </button>
+        )}
       </div>
-      {(live !== null || notes.length > 0 || warned !== null || !isWhole) && (
-        <div className={styles.foot}>
-          {live !== null && <p className={styles.live}>{live}</p>}
-          {notes.map((note) => (
-            <p key={note} className={styles.note}>
-              {note}
-            </p>
-          ))}
-          {warned}
-          {!isWhole && (
-            <button type="button" onClick={() => setWhole(true)}>
-              Whole day
-            </button>
-          )}
-        </div>
-      )}
+      {refused !== null && <p className={styles.refused}>{refused}</p>}
+      {notes.map((note) => (
+        <p key={note} className={styles.note} title={note}>
+          {note}
+        </p>
+      ))}
       <ReadFailure what="The chart" query={day} />
-      {day.isPending && <p className={styles.waiting}>Reading the day…</p>}
+      <div className={styles.plot}>
+        <div
+          ref={box}
+          role="img"
+          aria-label={name}
+          tabIndex={0}
+          className={styles.canvas}
+          onPointerEnter={() => {
+            isInside.current = true
+          }}
+          onPointerLeave={() => {
+            isInside.current = false
+            send.current(null)
+            lifted.put(null)
+          }}
+          {...dragged}
+        />
+        <p ref={readout.paths} className={styles.paths} />
+        {day.isPending && <p className={styles.waiting}>Reading the day…</p>}
+      </div>
     </div>
   )
 }

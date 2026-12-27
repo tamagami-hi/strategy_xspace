@@ -13,7 +13,6 @@ import { type Shown, createCloud } from './cloud'
 import { type DayClock, NO_CLOCK, minuteOf, placeIn, tsOf } from './dayClock'
 import { closesSoFar } from './levels'
 import { lineLook } from './paint'
-import { REAL_DAY } from './lineNames'
 import { type NamedLine, type RealPrice, type Told, priceAt, toldAt } from './reading'
 
 const SMALL_REM = { width: 28, height: 15 }
@@ -24,6 +23,7 @@ const MARKS_APART = 2.5
 const WITH_SECONDS = 4
 const LEAST_BAR = 2
 const UNSEEN = 'transparent'
+const REAL_DAY = 'The real day'
 const HELD_IN_VIEW = { lockVisibleTimeRangeOnResize: true, allowShiftVisibleRangeOnWhitespaceReplacement: false }
 const PAGE_SCROLLS = { handleScroll: { mouseWheel: false, vertTouchDrag: false }, handleScale: { mouseWheel: false } }
 
@@ -126,7 +126,7 @@ export function createWhatIfPane(
 
   function beside(): NamedLine[] {
     const line = shown.closest.find(({ path }) => path === above)
-    return [...(line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }]), ...(shown.real === null ? [] : [{ ...shown.real, words: REAL_DAY.words }])]
+    return [...(line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }]), ...(shown.real === null ? [] : [{ ...shown.real, words: REAL_DAY }])]
   }
 
   function inView(): Seen | null {

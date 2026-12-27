@@ -25,7 +25,7 @@ const KEY = 'strategyspace.whatif'
 const FIRST_LOOK: ChartLook = { width: 60, style: 'candles' }
 const FIRST_LAYOUT: LayoutName = 'rows'
 const ONE_LARGE_TWO_SMALL = 3
-const ONLY_THIS_VISIT: keyof Switches = 'realDay'
+const ONLY_THIS_VISIT: readonly string[] = ['realDay', 'trace'] satisfies (keyof Switches)[]
 
 export const BIG_LAYOUTS = LAYOUTS.filter(([name]) => panesOf(name) !== ONE_LARGE_TWO_SMALL)
 
@@ -94,7 +94,7 @@ export function rememberView({ layout, share, charts }: RememberedView) {
 
 export function rememberedSwitches(): Switches {
   const held = (stored().switches ?? {}) as Partial<Record<string, unknown>>
-  const isKept = (name: string) => name !== ONLY_THIS_VISIT && typeof held[name] === 'boolean'
+  const isKept = (name: string) => !ONLY_THIS_VISIT.includes(name) && typeof held[name] === 'boolean'
   return Object.fromEntries(Object.entries(FIRST_SWITCHES).map(([name, first]) => [name, isKept(name) ? held[name] : first])) as unknown as Switches
 }
 

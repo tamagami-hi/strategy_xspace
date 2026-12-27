@@ -11,7 +11,7 @@ T26 to T32, T42, T46, T55, T58 and T65 of [the plan](README.md). **[p]** marks a
 (ENG-46, the operator, 26 December 2026.) The page and its routes may be written before gates B and C, to be looked at. Until both are passed:
 
 - they live **on a branch and on the test stack only;** nothing of them is on `main` or in a release;
-- **every picture says "Not tested yet",** the spot's and each chart's, in the picture itself and not only in a line above the page. The words come with the answer of the server and go only when the installed rule says that the paths have passed;
+- **"Not tested yet" is said once,** in the line above the charts, with the whole sentence as its title, until the installed rule says that the paths have passed. No chart and no tab says it again; a test that failed is still said wherever it matters.
 - no percentage, no count at a level and no premium after a turn is shown, as below;
 - no gate, no mark and no test falls away. If a gate fails, the page waits or changes with what comes back.
 
@@ -58,7 +58,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 It opens with two charts, **the spot above and the at-the-money straddle below;** the at-the-money IV follows as the first small one. Where the layout has more places than the list has charts, the empty place offers "Add a chart".
 
-**The spot.** The market as candles up to the picture's minute, with a thin blue line through the close of every minute (UI-35). From there the cloud, pale, darker where more paths run; the two edges and the middle; the three lines and the added one, each named at its right end; [the ten closest paths](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) of a picture that was kept, from its minute to the close, each with its rank at its right end; the first cloud of the day as a thin outline; the edges as drawn 60 minutes ago as a trace over the minutes that came since. At its foot stands its one line of [Words](#words). It is moved like any other chart and cannot be removed, nor turned into another, so it is always on the page, once.
+**The spot.** The market as candles up to the picture's minute, with a thin blue line through the close of every minute (UI-35). From there the cloud, pale, darker where more paths run; the two edges and the middle; the three lines and the added one; [the ten closest paths](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) of a picture that was kept, from the picture's minute to the close; the first cloud of the day as a thin outline from the picture's minute on; the edges as drawn 60 minutes ago as a trace over the minutes that came since. Nothing is written inside a chart: the reading, its live word and its warnings stand in one row above it, the paths' values show over it only while the pointer is on it, and the names and prices of the levels stand in the tab Lines. A button beside the layouts fills the screen with the page. It is moved like any other chart and cannot be removed, nor turned into another, so it is always on the page, once.
 
 **Every other chart,** big or small, has the same parts as the spot, for its contract: the same paths, in the same colours. What it shows is chosen in the chart itself.
 
@@ -68,11 +68,11 @@ It opens with two charts, **the spot above and the at-the-money straddle below;*
 | --- | --- | --- |
 | the market up to now | candles neutral; the line blue, the palette's first colour | candles from 2 dots a candle on, hollow when the price rose and filled when it fell, never green or red; through the closes a solid line, thinner than the three lines, and below 2 dots a candle the line alone |
 | the whole real day, when switched on | the same blue | a solid line, the widest of all |
-| Upper extreme | green, the palette's gain | dashed |
-| Lower extreme | red, the palette's loss | dashed in another way |
+| Upper extreme | green, the palette's gain | solid |
+| Lower extreme | red, the palette's loss | solid |
 | Normal | white, on the light theme the darkest neutral | solid |
-| the added line | a colour of the palette | dashed in a third way |
-| the ten closest | ten colours of their own, none near the green, the red or the market's blue | the thinnest, solid, the rank at the right end; while one is pointed at it is wide and the others pale |
+| the added line | a colour of the palette | dashed |
+| the ten closest | ten colours of their own, none near the green, the red or the market's blue | the thinnest, solid; while one is pointed at it is wide and the others pale |
 | all other paths | the pale cloud | never as single lines |
 
 ### The right column
@@ -114,7 +114,7 @@ The page's sentences, so that they are the same everywhere:
 
 | When | The page says |
 | --- | --- |
-| gates B and C are not passed, on every picture | "Not tested yet: these paths have not been held against past days." |
+| gates B and C are not passed | "Not tested yet", once, in the line above the charts |
 | always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
 | the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
 | the group has few days | "Few days: this rests on 93 past days." |
@@ -200,7 +200,7 @@ Read for this plan, under `ui/src/`:
 
 ### T26: a chart with a cloud
 
-`ui/src/whatif/charts/cloud.ts` (the primitive: cloud, edges, middle, lines, outline, trace, names at the right end), `WhatIfChart.tsx`, the two methods of `paneChart.ts`. Colours from the checked palette in both themes, each line with [its own look](#the-left-side); the lines differ by dash as well as by colour, and carry their names. The market's neutral candles and the ten closest come with T65. Tests: what is drawn for a given picture, against a recorded list of canvas calls; a picture of another version never mixes with the one shown; nothing is drawn left of the picture's minute but the market, outline and trace, and with T65 the ten closest. Control: draw the grid upside down.
+`ui/src/whatif/charts/cloud.ts` (the primitive: cloud, edges, middle, lines, outline, trace, and no word), `WhatIfChart.tsx`, the two methods of `paneChart.ts`. Colours from the checked palette in both themes, each line with [its own look](#the-left-side); the lines differ by dash as well as by colour, and carry their names. The market's neutral candles and the ten closest come with T65. Tests: what is drawn for a given picture, against a recorded list of canvas calls; a picture of another version never mixes with the one shown; nothing is drawn left of the picture's minute but the market, outline and trace, and with T65 the ten closest. Control: draw the grid upside down.
 
 ### T27: the page, its question and its clock
 
@@ -247,7 +247,7 @@ Tests: the lines and both ends of the central range by hand from one session, a 
 (UI-35, the operator, 27 December 2026: "Rank them with colors and scores with 1-100", the market "as candles with a line on it connecting the closing of every minute".) The score, the order and their test are the engine's, T64 in [market.md](market.md); the page takes all three from the answer and works out none of them.
 
 - **A picture that is kept.** The cloud is drawn anew at every minute, and on a new picture no path has yet been tried against the market. So one picture is kept and held against every minute since. At first it is the picture of the start; **"Keep this picture"** takes the present one in its place, and the count begins anew. The button stands in the line below the row on top. It sends the picture's version and reads the picture again, so the ten, their scores and their minute always come in one answer; a refusal says its reason. Going back before the kept minute gives the choice up, and the next picture drawn is kept. The page always says since when. The cloud, the edges and the three lines go on being those of the newest picture.
-- **The ten closest** are drawn on every chart from the kept minute to the close, so that one sees how they ran with the market until now. Each carries its rank at its right end. **A path keeps its colour as long as it is among the ten,** whatever its rank; one that comes in takes the colour of the one that left. So no line changes its colour from one minute to the next.
+- **The ten closest** are ranked from the kept minute on and drawn on every chart from the picture's minute to the close, never over the past. **A path keeps its colour as long as it is among the ten,** whatever its rank; one that comes in takes the colour of the one that left. So no line changes its colour from one minute to the next.
 - **The score** stands as "87", never "87%". It says how well a path has fitted so far and not how it ranks, so on a day that runs like none of the paths all ten are low, and the page says so. Before 15 minutes have passed there is no rank, no colour and no score, only [the words](#words) for it.
 - **Never "likely".** The words are "closest so far" until the test of T64 has passed. Whether it has comes with the answer, and without that word from the answer the page has no other sentence.
 - **The market** has the look that stands in the table of [the left side](#the-left-side), on every chart: neutral candles from 2 dots a candle on, and the thin blue line through the close of every minute whatever the width of the candles.

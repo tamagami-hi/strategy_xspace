@@ -2,6 +2,11 @@
   container-type: inline-size;
   min-width: 0;
 }
+.page:fullscreen {
+  padding: var(--space-snug);
+  overflow: auto;
+  background: var(--color-bg);
+}
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
