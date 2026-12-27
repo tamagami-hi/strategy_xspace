@@ -255,6 +255,18 @@ It is a replay like any other, so that every route above answers for it under it
 - `series` answers the day as far as it has gone. A minute without a price is left out of it. The page asks again when a minute has ended.
 - **At the close** the last picture stands, `playing` turns `false`, and nothing is drawn after it. The session is then the snapshot: `picture`, `chain` and `reading` go on answering, `PUT …/what-if` and `PUT …/what-if/kept` answer `409 live_not_open`.
 
+As the server has it (T72), beyond what stands above:
+
+- A new session answers `201`, the caller's own running one `200` with the same fields. `chain` is `null` until a whole minute is held; the answer waits for the first one only when one should be there.
+- Live is turned on by the server itself on every session day for the index that a rule is installed for, so `underlyings` names it before anybody asks. Its `refused` says why no start can be made, `no_rule` for every other index. A picture is drawn only while a session is open, once a minute, however many look.
+- The seed is one of the index and the day, the same for everybody and for the whole day. A `seed` in the `PUT` is taken when it is that one, so a line can be sent with the seed that the page holds; any other is `409 live_has_no_clock`.
+- An added line, or taking it off, keeps `start_ts` and the kept picture. The same line sent again draws nothing and answers the version that stands.
+- "The close" is that of the cash session, the grid's `last_ts`. From then on `playing` is `false`, and a new start, a kept picture and another `POST` than for one's own session answer `409 live_not_open` with `closed` in `details`, while the status can still say `live` until the options close.
+- The last minute drawn ends two minutes before that close: with a close at 15:30, the one of 15:28. A first `PUT` after it answers `422 what_if_refused` with `too_late`.
+- `ts` is the end of the newest whole minute, and `near` stays `null`.
+- A session that nobody has asked or listened to for 30 minutes ends, and its id is `404`.
+- **A restart of the app** ends every session. The last picture is drawn again from the prices on disk with the same seed; added lines and the pictures that people kept are lost, and the paths are then ranked from that last picture.
+
 ## The picture
 
 `GET /api/v1/replays/{id}/what-if/picture?of=spot,atm_straddle`, at most 8 at once; a view with more asks twice, and never shows two versions beside each other:
