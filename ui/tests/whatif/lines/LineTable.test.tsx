@@ -80,7 +80,7 @@ describe('the real day beside the lines', () => {
     const { put, sent, view } = linesTab()
     await waitFor(() => expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([SPOT, STRADDLE]))
     expect(columns()).not.toContain('Real')
-    expect(screen.getByText('The real day joins the table once the replay has gone on.')).toBeInTheDocument()
+    expect(screen.getByText('The real day joins the table once the day has gone on.')).toBeInTheDocument()
     act(() => put({ position: TWENTY_PAST + 30_000 }))
     await waitFor(() => expect(row('Close').at(-1)).toBe('19,96415:20'))
     expect(columns()).toEqual(['Lower', 'Normal', 'Upper', 'Added', 'Real'])
@@ -88,7 +88,7 @@ describe('the real day beside the lines', () => {
     expect(row('Highest').at(-1)).toBe('20,00415:00')
     expect(row('Highest', 1).at(-1)).toBe('136.0015:20')
     expect(row('Close', 1).at(-1)).toBe('136.0015:20')
-    expect(screen.getByText('Real: the day itself from the start, 15:00, to 15:20, where the replay stands.')).toBeInTheDocument()
+    expect(screen.getByText('Real: the day itself from the start, 15:00, to 15:20, as far as it has gone.')).toBeInTheDocument()
     expect(view.container.textContent).not.toMatch(/20,304|184\.00/)
   })
 

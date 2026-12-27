@@ -8,6 +8,7 @@ import { CATALOGUE, sender } from '../../replay/page'
 import { FakeEventSource } from '../../support/fakeEventSource'
 import { renderAt } from '../../support/routed'
 import { OFFER, PICTURE, SETTING } from '../../whatif/answers'
+import { OFF } from '../../whatif/live/statuses'
 import { stubIntersections } from '../../whatif/intersection'
 import { type Later, type Route, json } from '../admin/serve'
 
@@ -120,6 +121,7 @@ function whatIfRoutes(offer: WhatIfOffer): Record<string, Route> {
   return {
     'GET /api/v1/market/underlyings': json(CATALOGUE),
     'GET /api/v1/what-if/offer?underlying=NIFTY': json(offer),
+    'GET /api/v1/live/status': json(OFF),
     'GET /api/v1/jobs?status=queued,claimed,running&order=newest&limit=100': json({ items: [], next_cursor: null, total: 0 }),
     'POST /api/v1/replays': (body) => openedOn((body as NewReplay).date),
     'GET /api/v1/replays/r1': json(stateAt(0)),

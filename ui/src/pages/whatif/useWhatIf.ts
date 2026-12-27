@@ -13,7 +13,7 @@ function isOf(kept: KeptReplay | null, { date, underlying }: Question): kept is 
 }
 
 export function wouldClose(kept: KeptReplay | null, question: Question | null): string | null {
-  if (kept === null) {
+  if (kept === null || kept.session.live !== undefined) {
     return null
   }
   const { date, underlying, attached, whatIf, source = 'seconds' } = kept.session
@@ -33,7 +33,7 @@ export function useWhatIf() {
   const [problem, setProblem] = useState<Error | null>(null)
   const [refused, setRefused] = useState<WhatIfRefusedReason | null>(null)
   const [starting, setStarting] = useState(false)
-  const { session } = replay
+  const session = replay.session ?? replay.live
 
   const begin = async (question: Question, seed: number | undefined, olderRule: number | null) => {
     const { date, underlying, source } = question
@@ -55,19 +55,45 @@ export function useWhatIf() {
   const said = (reason: WhatIfRefusedReason, question: Question, wish: string) =>
     new Error(`${wish} ${question.date} at ${question.minute}: ${refusedWords(reason)}.`)
 
-  const start = async (question: Question, seed?: number, olderRule: number | null = null) => {
+  const run = async (work: () => Promise<void>, toProblem: (error: unknown) => Error) => {
     setProblem(null)
     setRefused(null)
     setStarting(true)
     try {
-      await begin(question, seed, olderRule)
+      await work()
     } catch (error) {
-      const reason = refusalOf(error)
-      setProblem(reason === null ? (error as Error) : said(reason, question, 'Nothing starts on'))
+      setProblem(toProblem(error))
     } finally {
       setStarting(false)
     }
   }
+
+  const start = (question: Question, seed?: number, olderRule: number | null = null) =>
+    run(
+      () => begin(question, seed, olderRule),
+      (error) => {
+        const reason = refusalOf(error)
+        return reason === null ? (error as Error) : said(reason, question, 'Nothing starts on')
+      },
+    )
+
+  const follow = ({ underlying, date }: Pick<Question, 'underlying' | 'date'>) =>
+    run(
+      async () => {
+        await replay.open({ replay: { date, underlying, source: 'live' }, attached: null, plan: null })
+        const opened = replayStore.kept()?.session
+        if (opened?.live === undefined || opened.underlying !== underlying || opened.date !== date) {
+          return
+        }
+        const setting = opened.live.what_if ?? (await put.mutateAsync({ id: opened.id, asked: {} }))
+        const question: Question = { underlying, date, minute: istTime(setting.start_ts), source: 'seconds' }
+        replayStore.begin(opened.id, { question, setting, olderRule: null })
+      },
+      (error) => {
+        const reason = refusalOf(error)
+        return reason === null ? (error as Error) : new Error(`Nothing is drawn for ${underlying} yet: ${refusedWords(reason)}.`)
+      },
+    )
 
   const ask = async (asked: WhatIfAsked) => {
     const begun = session?.whatIf
@@ -87,14 +113,16 @@ export function useWhatIf() {
   }
 
   return {
-    session,
-    begun: session?.whatIf ?? null,
+    session: replay.session,
+    begun: replay.session?.whatIf ?? null,
+    live: replay.live,
     note: replay.note,
     problem: replay.problem ?? problem,
     refused,
     busy: starting || replay.busy,
     asking: put.isPending && !starting,
     start,
+    follow,
     ask,
   }
 }

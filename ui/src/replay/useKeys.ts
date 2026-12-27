@@ -16,7 +16,7 @@ export function keySpans(step: number) {
   return step > 1 ? { plain: step, shifted: step * CANDLES_WITH_SHIFT } : { plain: 1, shifted: MINUTE }
 }
 
-export function useKeys(moves: Pick<ReplayMoves, 'toggle' | 'by'>, step = 1) {
+export function useKeys(moves: Pick<ReplayMoves, 'toggle' | 'by'>, step = 1, isOn = true) {
   const latest = useRef(moves)
   const spans = useRef(keySpans(step))
   useEffect(() => {
@@ -24,6 +24,9 @@ export function useKeys(moves: Pick<ReplayMoves, 'toggle' | 'by'>, step = 1) {
     spans.current = keySpans(step)
   })
   useEffect(() => {
+    if (!isOn) {
+      return undefined
+    }
     const pressed = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) {
         return
@@ -48,5 +51,5 @@ export function useKeys(moves: Pick<ReplayMoves, 'toggle' | 'by'>, step = 1) {
     }
     window.addEventListener('keydown', pressed)
     return () => window.removeEventListener('keydown', pressed)
-  }, [])
+  }, [isOn])
 }

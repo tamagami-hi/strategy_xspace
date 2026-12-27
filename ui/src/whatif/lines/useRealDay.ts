@@ -14,7 +14,7 @@ export interface RealSpan {
 const MINUTE_MS = 60_000
 const SPOT: ChartSource = { kind: 'spot' }
 const NOT_READ: ChartSource = { kind: 'strategy_mtm' }
-const NOTHING_YET = 'The real day joins the table once the replay has gone on.'
+const NOTHING_YET = 'The real day joins the table once the day has gone on.'
 
 export function realSpan({
   isWhole,
@@ -41,7 +41,7 @@ export function realWords(span: RealSpan | null) {
   const from = istTime(span.from)
   return span.isWhole
     ? `Real: the day itself from ${from} to the close, over the same minutes as the lines.`
-    : `Real: the day itself from the start, ${from}, to ${istTime(span.to)}, where the replay stands.`
+    : `Real: the day itself from the start, ${from}, to ${istTime(span.to)}, as far as it has gone.`
 }
 
 export function useRealDay(session: ReplaySession, strike: number | null, span: RealSpan | null) {

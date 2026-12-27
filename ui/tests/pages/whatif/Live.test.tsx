@@ -1,0 +1,226 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { replayStore } from '../../../src/replay/replayStore'
+import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, TODAY, WAITING, at, underlying } from '../../whatif/live/statuses'
+import { signedIn } from '../../support/routed'
+import { changes } from '../admin/serve'
+import { THE_OFFER, THE_SETTING, begun, names, pictureOf, settle, stateAt, visit } from './desk'
+import { LIVE_LINK, dataLine, liveOpened, startLive, visitLive } from './liveDesk'
+
+vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInChart'))
+vi.mock('../../../src/pages/whatif/parts', () => ({ PARTS: [] }))
+
+const OPEN_LIVE = { date: TODAY, underlying: 'NIFTY', source: 'live' }
+
+beforeEach(() => {
+  localStorage.clear()
+  replayStore.drop()
+})
+
+function choice(name: string) {
+  return within(dataLine()).getByRole('button', { name })
+}
+
+function isChosen(name: string) {
+  return choice(name).getAttribute('aria-pressed') === 'true'
+}
+
+function calls(sent: { method: string; path: string; body: unknown }[]) {
+  return changes(sent as never).map(({ method, path, body }) => [method, path, body])
+}
+
+describe('the switch', () => {
+  it('stands at historical data by the minute, and goes live with one press', async () => {
+    const { sent, router } = visitLive(LIVE, { path: '/what-if' })
+    await screen.findByRole('combobox', { name: 'Day' })
+    expect([isChosen('Historical data'), isChosen('Live data'), isChosen('By the second'), isChosen('By the minute')]).toEqual([true, false, false, true])
+    expect(calls(sent)).toEqual([])
+    await userEvent.click(choice('Live data'))
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+    expect(calls(sent)).toEqual([
+      ['POST', '/api/v1/replays', OPEN_LIVE],
+      ['PUT', '/api/v1/replays/r1/what-if', {}],
+    ])
+    expect(router.state.location.search).toEqual({ data: 'live', underlying: 'NIFTY' })
+    expect([isChosen('Historical data'), isChosen('Live data')]).toEqual([false, true])
+    expect(within(dataLine()).queryByRole('button', { name: 'By the second' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['off', OFF, 'Live data is off: 2 settings are missing.'],
+    ['no session today', NO_SESSION, 'The exchange is shut today, so there is no live data.'],
+    ['closed for today', { ...CLOSED, snapshots: [] }, 'The market closed at 15:30. Live data is shut for today.'],
+  ])('is shut when live data is %s, and says why beside it', async (_, status, why) => {
+    const { sent, router } = visitLive(status, { path: '/what-if' })
+    expect(await screen.findByText(why)).toBeInTheDocument()
+    expect(choice('Live data')).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(choice('Live data'))
+    await settle()
+    expect(calls(sent)).toEqual([])
+    expect(router.state.location.search).toEqual({})
+  })
+
+  it('names the settings that are missing or cannot be used, never a value', async () => {
+    visitLive({ ...OFF, unusable_settings: [{ name: 'SSP_LIVE_TOKEN_TOTP_SEED', why: 'it is not base32' }] }, { path: '/what-if' })
+    const listed = await screen.findByRole('list', { name: 'Settings that live data waits for' })
+    expect(within(listed).getAllByRole('listitem').map((each) => each.textContent)).toEqual([
+      'SSP_LIVE_TOKEN_URL is missing',
+      'SSP_LIVE_KITE_API_KEY is missing',
+      'SSP_LIVE_TOKEN_TOTP_SEED cannot be used: it is not base32',
+    ])
+  })
+
+  it('names no setting to a plain user', async () => {
+    visitLive(OFF, { path: '/what-if', 'GET /api/v1/auth/me': signedIn('user') })
+    expect(await screen.findByText('Live data is off: 2 settings are missing.')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('SSP_LIVE')
+  })
+
+  it('says so when the server cannot tell where live data stands, and history goes on', async () => {
+    visit('/what-if', { 'GET /api/v1/live/status': () => new Response(null, { status: 500 }) })
+    await screen.findByRole('combobox', { name: 'Day' })
+    expect(await within(dataLine()).findByText('Where the live data stands could not be read.')).toBeInTheDocument()
+    expect(choice('Live data')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('goes back to the historical picture that was open while live data was still waited for', async () => {
+    const visited = visitLive(WAITING, { path: '/what-if?underlying=NIFTY&date=2021-01-28&minute=09:45', opens: liveOpened() })
+    await begun(visited)
+    await userEvent.click(choice('Live data'))
+    expect(names).toThrow()
+    expect(screen.getByText("Waiting for the day's access token, due at 08:32.")).toBeInTheDocument()
+    await userEvent.click(choice('Historical data'))
+    await waitFor(() => expect(names()).toHaveLength(3))
+    expect(visited.router.state.location.search).toMatchObject({ date: '2021-01-28', minute: '09:45', seed: 417 })
+    expect(calls(visited.sent).filter(([method, path]) => method === 'POST' && path === '/api/v1/replays')).toHaveLength(1)
+  })
+})
+
+describe('the running day', () => {
+  it('says since when, how old the last price is, where it came from, and how many minutes are missing', async () => {
+    const { tell } = await startLive({ ...LIVE, underlyings: [underlying('NIFTY', { missing_minutes: [at('09:31'), at('09:32')] })] })
+    const line = within(dataLine())
+    expect(line.getByText('Live since 09:10.')).toBeInTheDocument()
+    expect(line.getByText('Last price at 09:45:08, 2 seconds old, from the line.')).toBeInTheDocument()
+    expect(line.getByText('2 minutes are missing: 09:31, 09:32.')).toBeInTheDocument()
+    await tell({ ...LIVE, last_price: { ts: at('09:45:08'), from: 'file' }, reason: 'line_lost' })
+    expect(line.getByText(/from the recorder's file: the connection to the exchange broke off\.$/)).toBeInTheDocument()
+    expect(line.queryByText(/missing/)).not.toBeInTheDocument()
+    await tell(STOPPED)
+    expect(line.getByText('Live data has stopped: the connection to the exchange broke off.')).toBeInTheDocument()
+    expect(names()).toHaveLength(3)
+  })
+
+  it('says that its own line is not set up when prices come from the file, with the names for an admin alone', async () => {
+    const { tell } = await startLive(FROM_THE_FILE)
+    const line = within(dataLine())
+    expect(line.getByText("Last price at 09:45:08, 2 seconds old, from the recorder's file.")).toBeInTheDocument()
+    expect(line.getByText(/^The app's own line to Zerodha is not set up yet: SSP_LIVE_TOKEN_URL, SSP_LIVE_KITE_API_KEY\.$/)).toBeInTheDocument()
+    await tell(LIVE)
+    expect(line.queryByText(/not set up/)).not.toBeInTheDocument()
+  })
+
+  it('has no clock to move and no order to place', async () => {
+    const { sent } = await startLive(LIVE)
+    expect(screen.queryByRole('region', { name: 'The clock' })).not.toBeInTheDocument()
+    await userEvent.keyboard(' {ArrowRight}{ArrowLeft}')
+    await settle()
+    expect(calls(sent).filter(([, path]) => String(path).endsWith('/control'))).toEqual([])
+    for (const each of screen.getAllByRole('button')) {
+      expect(each).not.toHaveAccessibleName(/order|buy|sell/i)
+    }
+  })
+
+  it('asks for a picture once for each new one of the server, and never between', async () => {
+    const { pictures, say, tell } = await startLive(LIVE)
+    pictures.reply = (keys) => Response.json(pictureOf(keys, pictures.asked.length))
+    await say(stateAt(0))
+    expect(pictures.asked).toHaveLength(1)
+    const later = (seconds: number) => ({ ts: at('09:45') + seconds * 1000 })
+    await say(stateAt(0, {}, later(5)))
+    await tell({ ...LIVE, now_ts: at('09:45:30') })
+    await say(stateAt(0, {}, later(59)))
+    expect(pictures.asked).toHaveLength(1)
+    await say(stateAt(1, { version: 2 }))
+    expect(pictures.asked).toHaveLength(2)
+  })
+
+  it('keeps the what-if that still runs after a reload, and asks for no other', async () => {
+    const { sent } = await startLive(LIVE, { opens: liveOpened({ ...THE_SETTING, seed: 88 }) })
+    expect(calls(sent)).toEqual([['POST', '/api/v1/replays', OPEN_LIVE]])
+  })
+
+  it('opens by itself when the first whole minute has ended', async () => {
+    const { sent, tell } = visitLive({ ...LIVE, underlyings: [underlying('NIFTY', { minutes: 0 })] })
+    expect(await screen.findByText('The first picture comes when the first whole minute has ended.')).toBeInTheDocument()
+    expect(calls(sent)).toEqual([])
+    await tell(LIVE)
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+    expect(calls(sent)).toHaveLength(2)
+  })
+
+  it('offers only the indices that live data is kept for, and says why one has no picture', async () => {
+    const two = [underlying('NIFTY'), underlying('SENSEX', { expiry: '2021-02-05' }), underlying('BANKNIFTY', { refused: 'other_expiry' })]
+    const { sent, router } = await startLive({ ...LIVE, underlyings: two }, { 'GET /api/v1/what-if/offer?underlying=SENSEX': () => Response.json({ ...THE_OFFER, underlying: 'SENSEX' }) })
+    const select = screen.getByRole('combobox', { name: 'Underlying' })
+    const options = within(select).getAllByRole('option') as HTMLOptionElement[]
+    expect(options.map((each) => [each.textContent, each.disabled])).toEqual([
+      ['NIFTY', false],
+      ['SENSEX', false],
+      ['BANKNIFTY: its options expire in a way the tool does not price', true],
+    ])
+    await userEvent.selectOptions(select, 'SENSEX')
+    await waitFor(() => expect(router.state.location.search).toEqual({ data: 'live', underlying: 'SENSEX' }))
+    await waitFor(() => expect(calls(sent)).toContainEqual(['POST', '/api/v1/replays', { ...OPEN_LIVE, underlying: 'SENSEX' }]))
+  })
+
+  it('waits for a press before it closes a replay with a strategy, and names it', async () => {
+    replayStore.hold(
+      { id: 'mine', grid: { first_ts: 0, last_ts: 1, seconds: 1, gaps: [] }, chain: null, date: '2021-01-29', underlying: 'NIFTY', attached: 'straddle v3', plan: null },
+      null,
+    )
+    const { sent } = visitLive(LIVE, {
+      'GET /api/v1/replays/mine': () => Response.json(stateAt(0)),
+      'DELETE /api/v1/replays/mine': () => new Response(null, { status: 204 }),
+    })
+    expect(await screen.findByText('Your replay of 2021-01-29, NIFTY, with straddle v3 is open. Starting here closes it.')).toBeInTheDocument()
+    await settle()
+    expect(calls(sent)).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Close it and go live' }))
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+    expect(calls(sent)[0]).toEqual(['DELETE', '/api/v1/replays/mine', undefined])
+  })
+
+  it('that cannot be opened says why and tries again on a press, not by itself', async () => {
+    let isOpen = false
+    const refuses = () => Response.json({ error: { code: 'live_not_open', message: 'live data waits for the line', details: [] } }, { status: 409 })
+    const { sent, tell } = visitLive(LIVE, { opens: (body) => (isOpen ? liveOpened()(body) : refuses()) })
+    expect(await screen.findByText(/live data waits for the line/)).toBeInTheDocument()
+    await tell({ ...LIVE, now_ts: at('09:46') })
+    expect(calls(sent)).toHaveLength(1)
+    isOpen = true
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+  })
+
+  it('is no replay of the replay page', async () => {
+    const { router } = await startLive(LIVE)
+    await router.navigate({ to: '/replay', search: {} })
+    await settle()
+    expect(screen.queryByRole('timer', { name: 'Replay clock' })).not.toBeInTheDocument()
+    await router.navigate({ to: '/what-if', search: {} })
+    expect(await screen.findAllByRole('region', { name: /^Chart 1 of/ })).toHaveLength(1)
+    expect(isChosen('Live data')).toBe(true)
+  })
+})
+
+describe('a link', () => {
+  it('to live data on a day without a session leads to the question, with the reason', async () => {
+    const { sent } = visitLive(NO_SESSION, { path: LIVE_LINK })
+    expect(await screen.findByText('The exchange is shut today, so there is no live data.')).toBeInTheDocument()
+    expect(await screen.findByRole('combobox', { name: 'Day' })).toBeInTheDocument()
+    expect(isChosen('Historical data')).toBe(true)
+    expect(calls(sent)).toEqual([])
+  })
+})

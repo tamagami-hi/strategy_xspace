@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { WhatIfOffer } from '../../../src/api/types/whatif'
 import { OFFER, SETTING } from '../answers'
-import { NO_LINE, columns, linesTab } from './page'
+import { SESSION, NO_LINE, columns, linesTab } from './page'
 
 const PUSHED = 'Hardly any drawn path gets there. This one is pushed.'
 const LATER = { day: '2025-04-07', words: 'made up, a later day' }
@@ -162,6 +162,24 @@ describe('drawing again', () => {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
       await press(name)
     }
+    expect(onAsk).not.toHaveBeenCalled()
+  })
+})
+
+describe('on a running day', () => {
+  it('nothing is drawn again by hand, a line may be added, and the rest of today is not offered as known', () => {
+    linesTab({ session: { ...SESSION, live: { snapshot: false, what_if: null } } })
+    expect(screen.queryByRole('button', { name: 'Draw again' })).not.toBeInTheDocument()
+    expect(screen.getByText('Live: the paths are drawn anew once a minute, by themselves.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Replace the added line' })).toBeInTheDocument()
+    expect(screen.getByText('The rest of today has not happened yet.')).toBeInTheDocument()
+  })
+
+  it('that has ended nothing new is asked for', async () => {
+    const { onAsk } = linesTab({ session: { ...SESSION, live: { snapshot: true, what_if: null } } })
+    expect(screen.getByText('The market has closed: nothing new is drawn on this picture.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Draw again|added line/ })).not.toBeInTheDocument()
+    await press('Take it away')
     expect(onAsk).not.toHaveBeenCalled()
   })
 })

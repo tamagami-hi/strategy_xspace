@@ -195,14 +195,14 @@ Every field is always there. `date` is today in India, `opens_ts` and `closes_ts
 
 | `state` | When | What else is said |
 | --- | --- | --- |
-| `off` | a setting is missing or cannot be used | `missing_settings`, the names alone, `["SSP_LIVE_TOKEN_URL"]`; `unusable_settings`, `[{"name": "SSP_LIVE_TOKEN_TOTP_SEED", "why": "it is not base32"}]`; never a value |
+| `off` | a setting is missing or cannot be used, and the recorder's folder is not there either | `missing_settings`, the names alone, `["SSP_LIVE_TOKEN_URL"]`; `unusable_settings`, `[{"name": "SSP_LIVE_TOKEN_TOTP_SEED", "why": "it is not base32"}]`; never a value |
 | `no_session` | no exchange holds a session today, or its hours are not known | `reason`: `no_session` or `hours_unknown` |
 | `waiting` | before the first price of the day | `waiting_for`: `token`, `list`, `line` or `open`; `expected_ts`, when it is due, or `null`; `reason`, why the last try failed, or `null` |
-| `live` | prices come, from the line or from the recorder's file | `since_ts`, `last_price` with `from`: `line` or `file`; `reason`, why the line does not deliver, while they come from the file |
+| `live` | prices come, from the line or from the recorder's file | `since_ts`, `last_price` with `from`: `line` or `file`; `reason`, why the line does not deliver, while they come from the file: `not_set_up` where a setting is missing or cannot be used, and the two lists of settings then name which |
 | `stopped` | neither delivers any more today | `reason`; `last_price`, the last one there was |
 | `closed` | the session has ended | `closes_ts`; not live again before the next session's day |
 
-- `reason` is a name: those of the token's service as the server has them (`no_token_yet`, `code_already_used`, `unauthorized`, `locked`, `rate_limited`, `not_configured`, `bad_request`, `unreadable_answer`, `another_account`, `unreached`, `unknown`), `no_list`, `line_refused`, `line_lost`, `no_file`. The page has words for each and writes one it does not know as it comes.
+- `reason` is a name: those of the token's service as the server has them (`no_token_yet`, `code_already_used`, `unauthorized`, `locked`, `rate_limited`, `not_configured`, `bad_request`, `unreadable_answer`, `another_account`, `unreached`, `unknown`), `not_set_up`, `no_list`, `line_refused`, `line_lost`, `no_file`. The page has words for each and writes one it does not know as it comes. It shows the names of settings to an admin alone.
 - `underlyings` are the indices that live data is kept for, empty before the lists are read. `minutes` counts the whole minutes held, `missing_minutes` names those that ended without a price from either source. `refused` is a reason of [the offer](#the-offer) when no picture can be drawn for it.
 - `snapshots` holds the last picture of the last live day for each underlying that had one, whatever the state, also after a restart of the app, until a newer live day has a picture of its own:
 
@@ -235,7 +235,7 @@ It is a replay like any other, so that every route above answers for it under it
 }
 ```
 
-- `date` is today, or the day of a snapshot. `live.what_if` is the answer of [a start](#a-start-and-changing-it) when there is one already: for a snapshot always, and for today when the caller's own live what-if still runs. **That one is answered again under its own id,** so a page that is loaded anew keeps the picture that its paths are ranked from. Where it is `null` the page sends `PUT …/what-if` with `{}`, and the first picture is that of the newest whole minute.
+- `date` is today while the state is `live` or `stopped`, or the day of a snapshot. `live.what_if` is the answer of [a start](#a-start-and-changing-it) when there is one already: for a snapshot always, and for today when the caller's own live what-if still runs. **That one is answered again under its own id,** so a page that is loaded anew keeps the picture that its paths are ranked from. Where it is `null` the page sends `PUT …/what-if` with `{}`, and the first picture is that of the newest whole minute.
 - It cannot be opened: `409 live_not_open`, with the state as the code of `details`. No whole minute yet: `422 what_if_refused` with `no_minute` on the `PUT`, as ever.
 - **It follows the market by itself.** `control` answers `409 live_has_no_clock`; an order, a strategy or an alert is refused as on every replay with a what-if.
 - Its stream's `state` has the newest second as `ts`, `playing` `true`, `speed` 1. A new `what_if.version` comes once a minute, 2 seconds or so after the minute has ended, and never more often, but for an added line, which is worked out from the paths that stand. A new seed is `409 live_has_no_clock` too: the next minute draws anew in any case.

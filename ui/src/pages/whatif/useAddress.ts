@@ -24,11 +24,14 @@ function isRunning(begun: BegunWhatIf | null, question: Question, seed: number |
   return begun !== null && sameQuestion(begun.question, question) && (seed === undefined || seed === begun.setting.seed)
 }
 
-export function useAddress(address: WhatIfAddress, offer: WhatIfOffer | undefined, { begun, start }: Pick<WhatIf, 'begun' | 'start'>) {
+export function useAddress(address: WhatIfAddress, offer: WhatIfOffer | undefined, { begun, start }: Pick<WhatIf, 'begun' | 'start'>, isOn = true) {
   const navigate = useNavigate()
   const handled = useRef<string | null>(null)
   const written = useRef<BegunWhatIf | null>(null)
   useEffect(() => {
+    if (!isOn) {
+      return
+    }
     const key = addressKey(address)
     const asked = wholeQuestion(address, offer)
     const isNew = asked !== null && handled.current !== key && !isRunning(begun, asked, address.seed)

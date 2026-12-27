@@ -17,7 +17,7 @@ export const SPOT = 'GET /api/v1/replays/r1/series?of=spot'
 export const STRADDLE = 'GET /api/v1/replays/r1/series?of=straddle&strike_paise=2000000'
 export const NO_LINE: WhatIfSetting = { ...SETTING, line: null, line_reached_by_paths: null }
 
-const SESSION: ReplaySession = {
+export const SESSION: ReplaySession = {
   id: 'r1',
   grid: { first_ts: THREE - 60 * MINUTE, last_ts: THREE + 30 * MINUTE, seconds: 91, gaps: [], step_seconds: 60 },
   chain: { expiry: '2023-03-16', strikes: [1_995_000, 2_000_000, 2_005_000] },

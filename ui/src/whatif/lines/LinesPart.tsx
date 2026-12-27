@@ -1,4 +1,4 @@
-import type { AddedLine, PictureAnswer, WhatIfOffer } from '../../api/types/whatif'
+import type { AddedLine } from '../../api/types/whatif'
 import { ReadFailure, failedFirst } from '../../components/ReadFailure'
 import { istTime } from '../../format/time'
 import styles from '../../styles/whatIfLines.module.css'
@@ -13,6 +13,9 @@ import { LineWords } from './LineWords'
 import { realSpan, realWords, useRealDay } from './useRealDay'
 
 const NO_TRACE_YET = 'None yet: it begins 60 minutes after the start.'
+const DRAWN_BY_ITSELF = 'Live: the paths are drawn anew once a minute, by themselves.'
+const ENDED = 'The market has closed: nothing new is drawn on this picture.'
+const NOT_YET = 'The rest of today has not happened yet.'
 const LARGEST_HOUR = 'Largest hour: the furthest a line goes within 60 minutes.'
 
 function newSeed() {
@@ -23,8 +26,9 @@ function minuteOf({ live, picture, setting }: WhatIfPartProps) {
   return live?.minute_ts ?? picture?.minute_ts ?? setting.minute_ts
 }
 
-function notesFor(picture: PictureAnswer | null, { marks }: WhatIfOffer): SwitchNotes {
+function notesFor({ picture, offer: { marks }, session: { live } }: WhatIfPartProps): SwitchNotes {
   return {
+    realDay: live?.snapshot === false ? NOT_YET : null,
     trace: picture !== null && picture.ago.from_ts === null ? NO_TRACE_YET : null,
     closest: closestNote(picture),
     pivots: pivotNote(picture, marks.paths === true),
@@ -57,34 +61,43 @@ function Figures({ session, setting, picture, position, switches }: WhatIfPartPr
 }
 
 export function LinesPart(props: WhatIfPartProps) {
-  const { offer, setting, picture, switches, asking, refused, onAsk, onSwitches } = props
+  const { session, offer, setting, picture, switches, asking, refused, onAsk, onSwitches } = props
+  const isEnded = session.live?.snapshot === true
   const { seed, line, day, closes_ts: closes } = setting
   const askFor = (next: AddedLine | null) => onAsk({ seed, line: next })
   return (
     <div className={styles.part}>
-      <LineWords setting={setting} offer={offer} paths={picture?.paths ?? null} asking={asking} onRemove={() => askFor(null)} />
-      <AddLine
-        span={{ day, after_ts: minuteOf(props), closes_ts: closes }}
-        named={offer.named_days}
-        isAdded={line !== null}
-        asking={asking}
-        refused={refused}
-        onLine={askFor}
-      />
+      <LineWords setting={setting} offer={offer} paths={picture?.paths ?? null} asking={asking || isEnded} onRemove={() => askFor(null)} />
+      {isEnded ? (
+        <p className={styles.note}>{ENDED}</p>
+      ) : (
+        <AddLine
+          span={{ day, after_ts: minuteOf(props), closes_ts: closes }}
+          named={offer.named_days}
+          isAdded={line !== null}
+          asking={asking}
+          refused={refused}
+          onLine={askFor}
+        />
+      )}
       <div className={styles.seed}>
         <p>{`Drawn with the seed ${seed}.`}</p>
-        <button
-          type="button"
-          aria-disabled={asking}
-          title="Other paths, from the same past days"
-          onClick={asking ? undefined : () => onAsk({ seed: newSeed(), line })}
-        >
-          Draw again
-        </button>
+        {session.live === undefined ? (
+          <button
+            type="button"
+            aria-disabled={asking}
+            title="Other paths, from the same past days"
+            onClick={asking ? undefined : () => onAsk({ seed: newSeed(), line })}
+          >
+            Draw again
+          </button>
+        ) : (
+          !isEnded && <p>{DRAWN_BY_ITSELF}</p>
+        )}
       </div>
       <Figures {...props} />
       <ClosestPaths {...props} />
-      <ChartSwitches switches={switches} notes={notesFor(picture, offer)} onSwitches={onSwitches} />
+      <ChartSwitches switches={switches} notes={notesFor(props)} onSwitches={onSwitches} />
     </div>
   )
 }

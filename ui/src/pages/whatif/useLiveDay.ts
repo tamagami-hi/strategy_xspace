@@ -1,0 +1,53 @@
+import { useEffect, useRef } from 'react'
+import { useLiveStatus } from '../../api/queries/live'
+import { useWhatIfOffer } from '../../api/queries/whatif'
+import { useKeptReplay } from '../../replay/replayStore'
+import type { WhatIfAddress } from '../../whatif/address'
+import { chosenIndex, dayToOpen, isRunning, rowOf, snapshotOf } from '../../whatif/live/liveDay'
+import { type WhatIf, wouldClose } from './useWhatIf'
+
+export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<WhatIf, 'live' | 'busy' | 'follow'>) {
+  const { replay: kept } = useKeptReplay()
+  const isAsked = address.data === 'live' || (address.underlying === undefined && live !== null)
+  const read = useLiveStatus(isAsked)
+  const status = read.data
+  const underlying = chosenIndex(status, address.underlying ?? live?.underlying ?? null)
+  const date = dayToOpen(status, underlying)
+  const isHeld = live?.whatIf !== undefined && live.underlying === underlying && (date === null || date === live.date)
+  const mayRun = status === undefined ? !read.isError : isRunning(status)
+  const isShown = isAsked && (mayRun || isHeld || date !== null)
+  const offered = useWhatIfOffer(isShown && underlying !== '' ? underlying : null)
+  const hasRule = (offered.data?.rule ?? null) !== null
+  const closes = wouldClose(kept, null)
+  const tried = useRef<string | null>(null)
+  const open = () => (date === null ? undefined : void follow({ underlying, date }))
+
+  useEffect(() => {
+    if (isHeld || !isShown) {
+      tried.current = null
+      return
+    }
+    const wanted = `${date} ${underlying}`
+    if (date !== null && hasRule && closes === null && !busy && tried.current !== wanted) {
+      tried.current = wanted
+      open()
+    }
+  })
+
+  return {
+    status,
+    isUnread: read.isError && status === undefined,
+    isShown,
+    isRunning: isShown && mayRun,
+    underlying,
+    row: rowOf(status, underlying),
+    snapshot: snapshotOf(status, underlying),
+    held: isHeld ? live : null,
+    offered,
+    closes: date === null ? null : closes,
+    canOpen: date !== null,
+    open,
+  }
+}
+
+export type LiveDay = ReturnType<typeof useLiveDay>

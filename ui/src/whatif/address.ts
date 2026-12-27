@@ -2,6 +2,7 @@ import type { DaySource } from '../api/types/replay'
 import { typedSecond } from '../simulator/days'
 
 export interface WhatIfAddress {
+  data?: 'live'
   underlying?: string
   date?: string
   minute?: string
@@ -31,6 +32,7 @@ function wholeUpTo(value: unknown, most: number) {
 
 export function readAddress(search: Record<string, unknown>): WhatIfAddress {
   return {
+    data: search.data === 'live' ? 'live' : undefined,
     underlying: typeof search.underlying === 'string' ? search.underlying : undefined,
     date: matching(search.date, DAY),
     minute: matching(search.minute, MINUTE),
@@ -40,8 +42,8 @@ export function readAddress(search: Record<string, unknown>): WhatIfAddress {
   }
 }
 
-export function addressKey({ underlying, date, minute, source, seed, rule }: WhatIfAddress) {
-  return JSON.stringify([underlying, date, minute, source, seed, rule])
+export function addressKey({ data, underlying, date, minute, source, seed, rule }: WhatIfAddress) {
+  return JSON.stringify([data, underlying, date, minute, source, seed, rule])
 }
 
 export function addressOf({ underlying, date, minute, source }: Question, seed?: number, rule?: number): WhatIfAddress {

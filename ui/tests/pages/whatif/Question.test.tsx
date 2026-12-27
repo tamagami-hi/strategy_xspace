@@ -64,7 +64,7 @@ describe('before a start', () => {
     expect(within(day).getAllByRole('group').map((each) => each.getAttribute('label'))).toEqual(['2021', '2020', '2019'])
     expect(optionsOf(day).map((each) => [each.textContent, each.disabled])).toEqual([
       ['Day', false],
-      ['2021-02-02', false],
+      ['2021-02-02: held by the second alone', true],
       ['2021-02-01', false],
       ['2021-01-29', false],
       ['2021-01-28 ◆ expiry day', false],
@@ -74,17 +74,24 @@ describe('before a start', () => {
     ])
   })
 
-  it('asks for minutes or seconds only on a day held both ways', async () => {
+  it('takes the day by the minute or by the second, and says which days the chosen data lacks', async () => {
     const { sent, router } = visit('/what-if')
     const day = await field('Day')
+    const data = within(screen.getByRole('group', { name: 'The data' }))
+    const lacking = () => optionsOf(day).filter((each) => each.disabled).map((each) => each.textContent)
+    expect(data.getByRole('button', { name: 'By the minute' })).toHaveAttribute('aria-pressed', 'true')
+    expect(lacking()).toContain('2021-02-02: held by the second alone')
     await userEvent.selectOptions(day, '2021-02-01')
-    expect(screen.queryByRole('combobox', { name: 'Data' })).not.toBeInTheDocument()
-    await userEvent.selectOptions(day, '2021-02-02')
-    expect(screen.queryByRole('combobox', { name: 'Data' })).not.toBeInTheDocument()
+    await userEvent.click(data.getByRole('button', { name: 'By the second' }))
+    expect(lacking()).toEqual([
+      '2021-02-01: held by the minute alone',
+      '2021-01-28 ◆ expiry day: held by the minute alone',
+      '2021-01-27: kept unseen until the tool has been tested on it',
+      '2020-12-31 ◆ expiry day: held by the minute alone',
+      '2019-05-23: no rule made only from earlier days exists',
+    ])
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveAttribute('title', '2021-02-01 cannot be started: held by the minute alone.')
     await userEvent.selectOptions(day, '2021-01-29')
-    const data = await field('Data')
-    expect(data).toHaveDisplayValue('Minutes')
-    await userEvent.selectOptions(data, 'Seconds')
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(sentTo(sent, '/replays')).toEqual([{ date: '2021-01-29', underlying: 'NIFTY' }]))
     await waitFor(() => expect(router.state.location.search).toMatchObject({ date: '2021-01-29', source: 'seconds', seed: 417 }))

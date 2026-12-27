@@ -42,6 +42,7 @@ import { KeepPicture } from './KeepPicture'
 import { StatusLine } from './StatusLine'
 import { PARTS } from './parts'
 import { useKeeping } from './useKeeping'
+import { useLiveSeries } from './useLiveSeries'
 import type { WhatIf } from './useWhatIf'
 
 const MINUTE = 60
@@ -50,6 +51,7 @@ const BASIS = 'basis'
 const TABS: readonly (readonly [string, string, string?])[] = [[CHARTS, 'Charts'], ...PARTS.map(({ id, title, words }) => [id, title, words] as const)]
 const NO_STRIKES: readonly number[] = []
 const LOST = 'The stream dropped. The browser tries again by itself; if nothing moves, press Start again.'
+const LIVE_LOST = 'The stream dropped. The browser tries again by itself; if nothing moves, load the page anew: the picture is kept.'
 
 function useStacked(box: RefObject<HTMLElement | null>) {
   const [stacked, setStacked] = useState(false)
@@ -98,16 +100,19 @@ export function WhatIfDesk({
   question: ReactNode
 }) {
   const { id, grid, underlying, date, chain, noChain = null, noSpot = null } = session
+  const isLive = session.live !== undefined
+  const isEnded = session.live?.snapshot === true
   const { setting } = begun
   const root = useRef<HTMLDivElement>(null)
   const split = useRef<HTMLDivElement>(null)
   const play = useRef<HTMLButtonElement>(null)
+  const after = isLive ? root : play
   useWorkTop(root, split)
   useFocusKept(play)
   const stacked = useStacked(root)
   const { view, moves: stream } = useReplayStream(id, grid)
   const moves = useReplayMoves(id, grid, stream)
-  useKeys(moves, MINUTE)
+  useKeys(moves, MINUTE, !isLive)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
   const hideNote = () => replayStore.say(null)
   useFading(whatIf.note, hideNote)
@@ -122,6 +127,7 @@ export function WhatIfDesk({
   const { state } = view
   const position = state?.ts ?? setting.start_ts
   const live = state?.what_if ?? null
+  useLiveSeries(session, live)
   const ladder = { strikes: chain?.strikes ?? NO_STRIKES, atm: setting.strikes.at_the_money_paise }
   const day = { underlying, date, step: grid.step_seconds ?? 1, noChain, ladder }
   const big = list.charts.slice(0, list.big).map((each) => each.id)
@@ -151,14 +157,14 @@ export function WhatIfDesk({
   }
   const part = PARTS.find((each) => each.id === tab)
   return (
-    <div ref={root} className={styles.desk}>
+    <div ref={root} tabIndex={isLive ? -1 : undefined} className={styles.desk}>
       <div className={styles.row}>
         {question}
-        <ClockRow grid={grid} state={state} moves={moves} playRef={play} />
+        {!isLive && <ClockRow grid={grid} state={state} moves={moves} playRef={play} />}
         <LayoutPicker layout={list.layout} offered={BIG_LAYOUTS} onLayout={list.lay} />
       </div>
       <StatusLine ts={position} state={state} noSpot={noSpot} live={live} picture={picture}>
-        <KeepPicture picture={picture} {...keeping} />
+        {!isEnded && <KeepPicture picture={picture} {...keeping} />}
       </StatusLine>
       <div ref={split} className={chartStyles.split} data-stacked={stacked} style={{ [SHARE_VARIABLE]: `${list.share}%` } as CSSProperties}>
         <BigCharts list={list} day={day} onGoal={goal} onPointed={setPointed} draw={draw} />
@@ -181,12 +187,12 @@ export function WhatIfDesk({
           )}
         </Tabs>
         <div className={afloat.afloat}>
-          <Announcements picture={picture} position={position} after={play} onExplain={explain} />
+          <Announcements picture={picture} position={position} after={after} onExplain={explain} />
           {older.open && begun.olderRule !== null && (
-            <Notice name="the note on the rule" text={olderRuleWords(begun.olderRule, setting.rule_version)} after={play} onDismiss={older.dismiss} />
+            <Notice name="the note on the rule" text={olderRuleWords(begun.olderRule, setting.rule_version)} after={after} onDismiss={older.dismiss} />
           )}
-          {whatIf.note !== null && <Notice text={whatIf.note} name="the note" after={play} onDismiss={hideNote} />}
-          {notKept !== null && <Notice text={notKept} name="why it was not kept" after={play} onDismiss={forget} />}
+          {whatIf.note !== null && <Notice text={whatIf.note} name="the note" after={after} onDismiss={hideNote} />}
+          {notKept !== null && <Notice text={notKept} name="why it was not kept" after={after} onDismiss={forget} />}
           {query.isError && (
             <div className={styles.failed}>
               <FailedRead what="The picture" error={query.error} />
@@ -202,7 +208,7 @@ export function WhatIfDesk({
           )}
           {dropped && (
             <p role="alert" className={styles.problem}>
-              {LOST}
+              {isLive ? LIVE_LOST : LOST}
             </p>
           )}
           <Problems error={moves.problem ?? whatIf.problem} />

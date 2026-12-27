@@ -6,16 +6,14 @@ import { DayOption } from '../../components/ExpiryMark'
 import { byYear } from '../../replay/pickerDays'
 import styles from '../../styles/whatIf.module.css'
 import type { Question } from '../../whatif/address'
-import { sourcesOn, startDays, whyNoStart } from './startDays'
+import { startDays, whyNoStart } from './startDays'
 
-const SOURCES: Record<DaySource, string> = { candles: 'Minutes', seconds: 'Seconds' }
-
-function DayField({ offer, date, onDate }: { offer: WhatIfOffer; date: string; onDate: (date: string) => void }) {
+function DayField({ offer, date, source, onDate }: { offer: WhatIfOffer; date: string; source: DaySource; onDate: (date: string) => void }) {
   const expiries = new Set(offer.expiry_days)
   return (
     <select aria-label="Day" className={styles.day} value={date} onChange={(event) => onDate(event.target.value)}>
       <option value="">Day</option>
-      {byYear(startDays(offer)).map(([year, days]) => (
+      {byYear(startDays(offer, source)).map(([year, days]) => (
         <optgroup key={year} label={year}>
           {days.map(({ date: day, refused }) => (
             <DayOption key={day} date={day} expiry={expiries.has(day) ? day : null} text={refused === null ? day : `${day}: ${refused}`} disabled={refused !== null} />
@@ -45,7 +43,6 @@ export function QuestionForm({
 }) {
   const { underlying, date, minute, source } = question
   const ready = offer !== undefined && offer.rule !== null ? offer : null
-  const sources = ready === null ? [] : sourcesOn(ready, date)
   const why = ready === null ? null : whyNoStart(ready, question)
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -64,16 +61,7 @@ export function QuestionForm({
       </select>
       {ready !== null && (
         <>
-          <DayField offer={ready} date={date} onDate={(next) => onQuestion({ ...question, date: next, source: sourcesOn(ready, next).at(0) ?? 'candles' })} />
-          {sources.length > 1 && (
-            <select aria-label="Data" className={styles.source} value={source} onChange={(event) => onQuestion({ ...question, source: event.target.value as DaySource })}>
-              {sources.map((each) => (
-                <option key={each} value={each}>
-                  {SOURCES[each]}
-                </option>
-              ))}
-            </select>
-          )}
+          <DayField offer={ready} date={date} source={source} onDate={(next) => onQuestion({ ...question, date: next })} />
           <input
             type="time"
             aria-label="Minute"

@@ -3,7 +3,7 @@ import type { ErrorEnvelope, Metric, MetricKey, RunDetail } from '../types'
 import type { BookAlert, ManualBook } from './book'
 import type { Unknowns } from './unknowns'
 import type { DataMode, RunCandles, RunFillModel } from './runs'
-import type { WhatIfState } from './whatif'
+import type { WhatIfSetting, WhatIfState } from './whatif'
 
 export type Gap = [number, number]
 export type ReplaySpeed = 1 | 2 | 5 | 10 | 30 | 60
@@ -32,7 +32,7 @@ export interface NewReplay {
   date: string
   underlying: string
   strategy?: ReplayStrategy
-  source?: 'candles'
+  source?: 'candles' | 'live'
   run_id?: string
 }
 export interface ReplayChain {
@@ -57,9 +57,14 @@ export interface ReplayOpened {
   grid: ReplayGrid
   chain: ReplayChain | null
   closed_replay_id?: string | null
-  source?: 'candles'
+  source?: 'candles' | 'live'
   candles?: CandleFiles
+  live?: LiveOpened
   run_day?: RunDay
+}
+export interface LiveOpened {
+  snapshot: boolean
+  what_if: WhatIfSetting | null
 }
 export interface RunDay {
   run_id: string

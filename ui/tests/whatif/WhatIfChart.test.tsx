@@ -4,7 +4,7 @@ import { chartTime } from '../../src/charts/chartTime'
 import type { ChartSource } from '../../src/replay/charts/source'
 import { chartOf } from '../replay/lightweightCharts'
 import { SPOT_ANSWER, answer, closeOf, spotWith } from './madePicture'
-import { DAY, NAME, canvas, clouds, enter, fresh, painted, pathEnds, pointAt, shown } from './shownChart'
+import { DAY, NAME, SESSION, canvas, clouds, enter, fresh, painted, pathEnds, pointAt, shown } from './shownChart'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
 
@@ -55,6 +55,20 @@ describe('a chart of What if', () => {
     expect(screen.getByText('Not tested yet')).toBeVisible()
     again({}, answer(), { trusted: true })
     expect(screen.queryByText('Not tested yet')).toBeNull()
+  })
+
+  it('of a running day says that it is live, beside that it is not tested, and of an ended one that it is a snapshot', () => {
+    const live = { ...SESSION, source: undefined, live: { snapshot: false, what_if: null } }
+    const { again } = shown({ session: live })
+    expect(screen.getByText('Live')).toBeVisible()
+    expect(screen.getByText('Not tested yet')).toBeVisible()
+    again({ session: live }, null)
+    expect(screen.queryByText('Live')).toBeNull()
+    again({ session: { ...live, live: { snapshot: true, what_if: null } } }, answer())
+    expect(screen.queryByText('Live')).toBeNull()
+    expect(screen.getByText('Snapshot of 2026-08-12')).toBeVisible()
+    again({ session: SESSION }, answer())
+    expect(screen.queryByText(/Live|Snapshot/)).toBeNull()
   })
 
   it('says why no path is drawn, the real price going on', () => {

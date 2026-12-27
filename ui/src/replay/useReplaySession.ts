@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
-import type { CandleFiles, CandleFuture, DaySource, NewReplay, ReplayChain, ReplayGrid, RunDay } from '../api/types/replay'
+import type { CandleFiles, CandleFuture, DaySource, LiveOpened, NewReplay, ReplayChain, ReplayGrid, RunDay } from '../api/types/replay'
 import type { BegunWhatIf } from '../whatif/begun'
 import { replayStore, useKeptReplay } from './replayStore'
 
@@ -29,6 +29,7 @@ export interface ReplaySession {
   noFutures?: string | null
   sharePrices?: string | null
   whatIf?: BegunWhatIf
+  live?: LiveOpened
 }
 
 const NOT_FOUND = 404
@@ -89,7 +90,8 @@ export function useReplaySession() {
       const { date, underlying } = asked
       const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }
       const bar = asked.strategy?.bar_timeframe ?? null
-      const session = opened.source === 'candles' ? { ...kept, source: opened.source, bar, ...candleParts(opened.candles) } : kept
+      const candles = opened.source === 'candles' ? { source: opened.source, bar, ...candleParts(opened.candles) } : {}
+      const session = { ...kept, ...candles, ...(opened.live === undefined ? {} : { live: opened.live }) }
       replayStore.hold(session, notInRun(date, opened.run_day) ?? (opened.closed_replay_id ? ELSEWHERE : said))
     } catch (error) {
       setProblem(error as Error)
@@ -101,5 +103,7 @@ export function useReplaySession() {
     }
   }
 
-  return { session: replay?.session ?? null, note, problem, open, busy: elsewhere || opening.isPending || closing.isPending }
+  const session = replay?.session ?? null
+  const isLive = session?.live !== undefined
+  return { session: isLive ? null : session, live: isLive ? session : null, note, problem, open, busy: elsewhere || opening.isPending || closing.isPending }
 }

@@ -25,6 +25,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 | Where | Its share | What stands there |
 | --- | --- | --- |
+| The first line | the whole width, always there | [the data](#the-data): historical or live, by the second or by the minute |
 | The row on top | the whole width, always there | the question, the clock, the layout buttons; below them the line of [where it stands](#the-row-on-top) |
 | The left side | 70 of 100 | 1, 2 or 4 big charts. It never scrolls and keeps its size while the column does |
 | The right column | 30 of 100, at least 20 rem | seven tabs in one row, with short names so that they fit 20 rem: Charts, Lines, Chain, Why, Time, Turns, Basis. The last two carry their whole names, "Days that turn" and "What it rests on", as the heading inside. It scrolls by itself |
@@ -35,9 +36,17 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 - **Nothing that comes and goes changes the size of a big chart,** as on the replay page: a warning or a reason stands inside the frame of the chart it is about. **In a low frame a warning shows its head alone,** "Budget day" or "Few days": below 12 rem of height or 28 of width, and below 18 rem of height where several stand together. The whole sentence is the name of the button, and a press opens the tab Basis at its block.
 - **On a narrow screen,** below the 48 rem at which the side menu becomes a drawer, the two sides stand one below the other, the big charts first and then the tabs. The line between them is gone and the page scrolls as a whole; the row on top stays.
 
+### The data
+
+(PRJ-29 to PRJ-31, the operator, 27 December 2026.) **The first line of the page is the switch "Historical data | Live data".** Under historical data stands "By the second | By the minute": the archive or the candles. The list of days holds every day of both; one that the chosen data lacks cannot be chosen and says so, "held by the minute alone".
+
+**Live data** takes the place of the question: the index, since when it is live, the last price with its age and whether it came from the line or from the recorder's file, and how many minutes are missing, up to three of them named. There is no clock to move, no start and no new seed: the picture follows the market, drawn anew once a minute by the server and asked for once for each version. "Live" stands on every picture beside "Not tested yet". A replay with a strategy or with trades is closed only after a press; a page that is loaded anew goes on with the same picture, and its paths stay ranked from the minute they were. The other pages never show a live day.
+
+**The switch neither opens nor closes the line to the exchange.** It is shut while live data is off, on a day without a session, and after the close, and the reason stands beside it. The names of settings that are missing are shown to an admin alone.
+
 ### The row on top
 
-**The question.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), **the data where a day is held both ways: minutes or seconds,** minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar.
+**The question.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar.
 
 **The line below it,** where it stands: the clock's time, the spot and India VIX; the minute the picture stands on, and how many minutes were left out; **"Keep this picture"** with "Paths ranked since 09:45" ([T65](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles)); on a per-second day also where the price stands among the paths at this second, counted from the lowest: "near the 80th path of 2,000". A place, not a chance. Where the page is narrower than 75 rem the line always holds two rows, so that no chart changes its size when a word comes or goes.
 
@@ -192,7 +201,7 @@ Read for this plan, under `ui/src/`:
 
 ### T27: the page, its question and its clock
 
-`pages/whatif/WhatIfPage.tsx` with [the frame](#the-frame-and-what-stands-where): the row on top, the left side with its layouts, the line between the two sides, the right column with its tabs; the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a replay, of candles or by the second. Tests: the page opens with the spot above the at-the-money straddle; from two places to four and back no chart changes its place in the list, and an empty place offers a chart; the line moved by the pointer and by the keys, held at the column's 20 rem and at the other end, and there again after a reload with the layout; what the replay page remembers is untouched; a tab that is not open asks for nothing; the address round trip, with its source; a day held one way offers no choice; the place among the paths follows the second and no picture is asked for in between; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so. Control: let every tab ask.
+`pages/whatif/WhatIfPage.tsx` with [the frame](#the-frame-and-what-stands-where): the row on top, the left side with its layouts, the line between the two sides, the right column with its tabs; the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a replay, of candles or by the second. Tests: the page opens with the spot above the at-the-money straddle; from two places to four and back no chart changes its place in the list, and an empty place offers a chart; the line moved by the pointer and by the keys, held at the column's 20 rem and at the other end, and there again after a reload with the layout; what the replay page remembers is untouched; a tab that is not open asks for nothing; the address round trip, with its source; a day that the chosen data lacks says so and cannot be chosen; the place among the paths follows the second and no picture is asked for in between; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so. Control: let every tab ask.
 
 ### T28: the long page of charts
 

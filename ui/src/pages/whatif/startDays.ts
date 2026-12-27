@@ -3,7 +3,11 @@ import type { WhatIfOffer } from '../../api/types/whatif'
 import type { Question } from '../../whatif/address'
 import { refusedWords } from '../../whatif/words'
 
-const NOT_HELD = 'What if holds no data of that day'
+const HELD_ALONE: Record<DaySource | 'none', string> = {
+  none: 'What if holds no data of that day',
+  candles: 'held by the minute alone',
+  seconds: 'held by the second alone',
+}
 
 export interface StartDay {
   date: string
@@ -14,7 +18,7 @@ export function sourcesOn({ days }: WhatIfOffer, date: string): DaySource[] {
   return [...(days.minutes.includes(date) ? (['candles'] as const) : []), ...(days.seconds.includes(date) ? (['seconds'] as const) : [])]
 }
 
-export function whyRefused(offer: WhatIfOffer, date: string): string | null {
+export function whyRefused(offer: WhatIfOffer, date: string, source?: DaySource): string | null {
   const named = offer.refused.find((each) => each.day === date)
   if (named !== undefined) {
     return refusedWords(named.reason)
@@ -22,19 +26,21 @@ export function whyRefused(offer: WhatIfOffer, date: string): string | null {
   if (offer.first_day !== null && date < offer.first_day) {
     return refusedWords('before_the_rule')
   }
-  return sourcesOn(offer, date).length === 0 ? NOT_HELD : null
+  const held = sourcesOn(offer, date)
+  const isHeld = source === undefined ? held.length > 0 : held.includes(source)
+  return isHeld ? null : HELD_ALONE[held.at(0) ?? 'none']
 }
 
-export function startDays(offer: WhatIfOffer): StartDay[] {
+export function startDays(offer: WhatIfOffer, source: DaySource): StartDay[] {
   const held = new Set([...offer.days.minutes, ...offer.days.seconds, ...offer.refused.map((each) => each.day)])
-  return [...held].toSorted((left, right) => right.localeCompare(left)).map((date) => ({ date, refused: whyRefused(offer, date) }))
+  return [...held].toSorted((left, right) => right.localeCompare(left)).map((date) => ({ date, refused: whyRefused(offer, date, source) }))
 }
 
-export function whyNoStart(offer: WhatIfOffer, { date, minute }: Pick<Question, 'date' | 'minute'>): string | null {
+export function whyNoStart(offer: WhatIfOffer, { date, minute, source }: Pick<Question, 'date' | 'minute' | 'source'>): string | null {
   if (date === '') {
     return 'Choose a day first.'
   }
-  const refused = whyRefused(offer, date)
+  const refused = whyRefused(offer, date, source)
   if (refused !== null) {
     return `${date} cannot be started: ${refused}.`
   }

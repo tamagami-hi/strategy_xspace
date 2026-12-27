@@ -17,6 +17,7 @@ import { useDragged } from './charts/useDragged'
 import { useReadout } from './charts/useReadout'
 import { type SeenHolder, type WhatIfPane, createWhatIfPane } from './charts/whatIfPane'
 import { lifted } from './lifted'
+import { liveNote } from './live/liveDay'
 import type { Switches } from './switches'
 
 type Listener = (minute: number | null) => void
@@ -146,6 +147,7 @@ function DrawnChart(props: DrawnProps) {
   }, [])
 
   const refused = whyNotDrawn(picture, source)
+  const live = refused === null && picture !== null ? liveNote(session) : null
   const notes = picture === null ? [] : notesOf(picture, source, trusted)
   const warned = refused === null ? said : null
   return (
@@ -173,8 +175,9 @@ function DrawnChart(props: DrawnProps) {
         <p ref={readout.paths} />
         {refused !== null && <p className={styles.refused}>{refused}</p>}
       </div>
-      {(notes.length > 0 || warned !== null || !isWhole) && (
+      {(live !== null || notes.length > 0 || warned !== null || !isWhole) && (
         <div className={styles.foot}>
+          {live !== null && <p className={styles.live}>{live}</p>}
           {notes.map((note) => (
             <p key={note} className={styles.note}>
               {note}
