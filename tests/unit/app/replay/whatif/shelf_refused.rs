@@ -190,9 +190,20 @@ fn a_minute_is_drawn_again_after_the_replay_went_back_to_the_day_s_start() {
     side.go_on(ends(100) + 20, false);
     side.go_on(ends(100) + 10, true);
     assert!(shelf.work(false).is_none(), "the minute stands already");
-    side.go_on(ends(0), true);
-    assert_eq!(state(&shelf)["minute_ts"], Value::Null);
+    for minute in [4, 0] {
+        side.go_on(ends(minute) + 30, true);
+        let early = json!({"reason": "too_early", "ts": ends(minute) * 1_000});
+        let state = state(&shelf);
+        assert_eq!(
+            (&state["minute_ts"], &state["refused"]),
+            (&Value::Null, &early)
+        );
+        side.go_on(ends(minute) + 31, false);
+        assert_eq!(shelf.state(false, Value::Null), state, "said once a minute");
+    }
     side.go_on(ends(100), false);
     assert_eq!(serve(&shelf), ends(100));
-    assert_eq!(state(&shelf)["minute_ts"], json!(ends(100) * 1_000));
+    let state = state(&shelf);
+    assert_eq!(state["minute_ts"], json!(ends(100) * 1_000));
+    assert_eq!(state["refused"], Value::Null);
 }

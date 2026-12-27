@@ -24,7 +24,7 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
         ("expiry_days", json!([])),
         (
             "starts",
-            json!({"first": "09:16", "every_minutes": 1, "last": "15:29"}),
+            json!({"first": "09:20", "every_minutes": 1, "last": "15:29"}),
         ),
         (
             "named_days",
@@ -126,4 +126,23 @@ async fn a_day_that_comes_after_the_app_s_start_is_offered_without_another_start
     let without = offered(&held, "NIFTY").await;
     let refused = json!([{"day": DAY.to_string(), "reason": "unread"}]);
     assert_eq!(without["refused"], refused);
+}
+
+#[tokio::test]
+async fn a_start_before_the_first_one_offered_is_too_early_and_says_from_when() {
+    let world = World::new();
+    let held = Held::of(&world).await;
+    let first = offered(&held, "NIFTY").await["starts"]["first"].clone();
+    let id = held.opened(Some("candles"), 4).await;
+    let start = held.put(&id, json!({"seed": 417})).await;
+    let wanted = (422, "what_if_refused".into(), "too_early".into());
+    assert_eq!(refused_for(&start), wanted);
+    assert!(
+        start.text.contains(first.as_str().unwrap()),
+        "{}",
+        start.text
+    );
+    held.go_to(&id, ends(5)).await;
+    let start = held.put(&id, json!({"seed": 417})).await;
+    assert_eq!(start.status, 200, "{}", start.text);
 }

@@ -273,8 +273,11 @@ async fn before_the_first_whole_minute_nothing_is_drawn_and_the_day_has_no_candl
         (&state["ts"], &state["spot_paise"]),
         (&json!(ends(0) * 1_000), &Value::Null)
     );
-    assert_eq!(fed.put(&handle, None).await, Err(NotSet::NoMinuteYet));
+    let too_early = Err(NotSet::TooEarly(ends(5)));
+    assert_eq!(fed.put(&handle, None).await, too_early);
     assert!(handle.day.upgrade().is_none());
+    let fed = Fed::until(4);
+    assert_eq!(fed.put(&fed.open(), None).await, too_early);
 }
 
 #[tokio::test]

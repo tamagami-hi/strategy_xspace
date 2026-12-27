@@ -11,11 +11,16 @@ use crate::replay::whatif::drawer::Drawer;
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::shelf::{Asked, Shelf, Shown};
 use crate::replay::{Command, ControlError, Handle};
+use ssp_core::archive::chain::header::IST;
+use ssp_core::whatif::judge::FIRST_START;
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::peak::Peak;
 use ssp_core::whatif::price::Contract;
+use ssp_core::whatif::spot::Hours;
 use ssp_core::whatif::why::Parts;
 use std::sync::Arc;
+use time::OffsetDateTime;
+use time::macros::format_description;
 use tokio::sync::oneshot;
 
 const FOLLOWS: &str =
@@ -51,6 +56,7 @@ pub enum NotSet {
     FollowsAStrategy,
     HasOrders,
     NoMinuteYet,
+    TooEarly(u64),
     TooLate,
     NotKnown(NotKnown),
 }
@@ -77,7 +83,28 @@ impl Handle {
     }
 }
 
+pub fn first_start(hours: Hours) -> u64 {
+    hours.open + FIRST_START
+}
+
+fn minute_words(second: u64) -> String {
+    let at = i64::try_from(second).ok();
+    let at = at.and_then(|at| OffsetDateTime::from_unix_timestamp(at).ok());
+    let words = at.and_then(|at| {
+        let form = format_description!("[hour]:[minute]");
+        at.to_offset(IST).format(form).ok()
+    });
+    words.unwrap_or_else(|| second.to_string())
+}
+
 impl NotSet {
+    pub fn without_a_minute(hours: Hours, second: u64) -> Self {
+        match first_start(hours) {
+            first if second < first => Self::TooEarly(first),
+            _ => Self::NoMinuteYet,
+        }
+    }
+
     pub fn is_a_conflict(self) -> bool {
         matches!(self, Self::FollowsAStrategy | Self::HasOrders)
     }
@@ -87,6 +114,7 @@ impl NotSet {
             Self::FollowsAStrategy => "strategy_attached",
             Self::HasOrders => "has_orders",
             Self::NoMinuteYet => NotKnown::NoMinute.name(),
+            Self::TooEarly(_) => "too_early",
             Self::TooLate => "too_late",
             Self::NotKnown(why) => why.name(),
         }
@@ -97,6 +125,10 @@ impl NotSet {
             Self::FollowsAStrategy => FOLLOWS.to_string(),
             Self::HasOrders => HAS_ORDERS.to_string(),
             Self::NoMinuteYet => NO_MINUTE_YET.to_string(),
+            Self::TooEarly(first) => format!(
+                "the first start of the day is {}: no option prices of past days are kept before it",
+                minute_words(first)
+            ),
             Self::TooLate => NONE_LEFT.to_string(),
             Self::NotKnown(why) => why.to_string(),
         }

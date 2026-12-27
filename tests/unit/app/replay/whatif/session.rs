@@ -298,7 +298,18 @@ async fn orders_a_strategy_and_a_minute_outside_the_day_refuse_a_what_if() {
     assert_eq!(followed.asked(417).await, Err(NotSet::FollowsAStrategy));
     let seconds = by_the_second(&ready.world.archive());
     let early = Opened::at(&ready, seconds, 0).await;
-    assert_eq!(early.asked(417).await, Err(NotSet::NoMinuteYet));
+    let too_early = Err(NotSet::TooEarly(ends(5)));
+    assert_eq!(early.asked(417).await, too_early);
+    early.control(Control::Seek(ends(5) - 1)).await;
+    assert_eq!(early.asked(417).await, too_early);
+    early.control(Control::Seek(ends(5))).await;
+    early.asked(417).await.unwrap();
+    let hours = ready.start().hours();
+    assert_eq!(
+        NotSet::without_a_minute(hours, ends(5) - 1),
+        NotSet::TooEarly(ends(5))
+    );
+    assert_eq!(NotSet::without_a_minute(hours, ends(5)).name(), "no_minute");
     early.control(Control::Seek(ends(LAST) + 59)).await;
     early.asked(417).await.unwrap();
     early.control(Control::Seek(ends(LAST + 1))).await;

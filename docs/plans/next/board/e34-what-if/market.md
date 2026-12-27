@@ -54,7 +54,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 | | A day of FYERS' minute candles | A day of our own per-second data |
 | --- | --- | --- |
 | Held | NIFTY's chain from October 2018 | from 1 September 2026, some 80 days, with bid and ask |
-| A start | at the end of any minute | the same |
+| A start | at the end of any minute from 09:20 on, where the option prices of the past days begin | the same |
 | What is known there | the closes of the minute's candles | the last trade of the same minute: the index's last value, and each option's last price **if its volume grew within the minute**. The same meaning, so the measured rule holds for both |
 | The paths | drawn from the past days' minutes | the same past, **minute data** |
 | Drawn again | at every minute | at every minute, not every second |

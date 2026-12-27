@@ -31,7 +31,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
   "first_day": "2020-01-02",
   "days": {"minutes": ["2023-03-15", "2023-03-16"], "seconds": ["2026-08-31"]},
   "refused": [{"day": "2024-06-04", "reason": "locked"}, {"day": "2019-05-23", "reason": "before_the_rule"}],
-  "starts": {"first": "09:16", "every_minutes": 1, "last": "15:29"},
+  "starts": {"first": "09:20", "every_minutes": 1, "last": "15:29"},
   "vix_groups": [
     {"group": "calm", "below_x100": 1200, "trusted": null, "reason": "not_judged_yet"},
     {"group": "middle", "below_x100": 2000, "trusted": null, "reason": "not_judged_yet"},
@@ -110,13 +110,13 @@ A refusal is `422`:
 {"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": [{"code": "locked", "words": "2024-06-04 is kept unseen until the tool has been tested on it"}]}}
 ```
 
-Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `minutes_missing` (more than a tenth of the day's minutes so far, or of its last hour's), `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, with its kept picture, its first outline and the trace of an hour ago, under a new version and drawn anew only when the minute has gone on. The others, one line each:
+Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `minutes_missing` (more than a tenth of the day's minutes so far, or of its last hour's), `line_out_of_reach`, `day_after_the_start`, `too_early` (before the fifth minute after the open has ended, 09:20: the option prices of past days begin there, and the words name the minute). `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, with its kept picture, its first outline and the trace of an hour ago, under a new version and drawn anew only when the minute has gone on. The others, one line each:
 
 - `few_past_days`: fewer than 100 past days alike to draw a run from, so there is no picture.
 - `no_past_run`: no past day holds the minutes that are to be drawn.
 - `no_vix`: India VIX is not known at the minute.
 - `no_chain`: the day has no option prices at the minute.
-- `no_minute`: no minute of the day has ended yet.
+- `no_minute`: a live day of which no minute is held yet, though a start could be made by now.
 - `another_day`: the prices are of another day than the start.
 - `not_drawn`: the drawing itself failed.
 
@@ -249,7 +249,7 @@ It is a replay like any other, so that every route above answers for it under it
 ```
 
 - `date` is today while the state is `live` or `stopped`, or the day of a snapshot. `live.what_if` is the answer of [a start](#a-start-and-changing-it) when there is one already: for a snapshot always, and for today when the caller's own live what-if still runs. **That one is answered again under its own id,** so a page that is loaded anew keeps the picture that its paths are ranked from. Where it is `null` the page sends `PUT …/what-if` with `{}`, and the first picture is that of the newest whole minute.
-- It cannot be opened: `409 live_not_open`, with the state as the code of `details`. No whole minute yet: `422 what_if_refused` with `no_minute` on the `PUT`, as ever.
+- It cannot be opened: `409 live_not_open`, with the state as the code of `details`. Before 09:20 the `PUT` answers `422 what_if_refused` with `too_early`, as on a past day, and nothing is set, so it is sent again at 09:20. A replay whose clock goes back before it names `too_early` in the `refused` of its state. After that, while no whole minute is held, it is `no_minute`.
 - **It follows the market by itself.** `control` answers `409 live_has_no_clock`; an order, a strategy or an alert is refused as on every replay with a what-if.
 - Its stream's `state` has the newest second as `ts`, `playing` `true`, `speed` 1. A new `what_if.version` comes once a minute, 2 seconds or so after the minute has ended, and never more often, but for an added line, which is worked out from the paths that stand. A new seed is `409 live_has_no_clock` too: the next minute draws anew in any case.
 - `series` answers the day as far as it has gone. A minute without a price is left out of it. The page asks again when a minute has ended.

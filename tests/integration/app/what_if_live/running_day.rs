@@ -96,3 +96,25 @@ async fn after_their_close_the_days_that_ran_live_are_offered_and_drawn_both_way
     }
     morning.app.stop().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_live_start_in_the_first_five_minutes_is_too_early_and_the_fifth_is_drawn() {
+    let morning = Morning::at(0).await;
+    let ann = &morning.ann;
+    let opened = morning.open(ann).await;
+    let on = (ann, opened["replay_id"].as_str().unwrap());
+    let too_early = is(422, "what_if_refused", "too_early");
+    let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
+    assert_eq!(refused(&set), too_early);
+    morning.go_on(0, 4).await;
+    morning.once_held(4).await;
+    let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
+    assert_eq!(refused(&set), too_early);
+    assert!(set.text.contains("09:20"), "{}", set.text);
+    morning.go_on(4, 5).await;
+    morning.once_held(5).await;
+    let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
+    assert_eq!(set.status, 200, "{}", set.text);
+    assert_eq!(set.body["minute_ts"], json!(ends_on(DAY, 5) * 1_000));
+    morning.app.stop().await;
+}

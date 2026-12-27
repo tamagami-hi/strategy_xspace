@@ -107,7 +107,11 @@ async fn start_of(state: &AppState, handle: &Handle, desk: &Desk) -> Result<Arc<
     }
     let day = handle.day.upgrade();
     let day = day.ok_or_else(|| match handle.board() {
-        Some(_) => not_started(NotSet::NoMinuteYet.name(), NotSet::NoMinuteYet.words()),
+        Some(board) => {
+            let now = u64::try_from(state.clock.now().unix_timestamp()).unwrap_or_default();
+            let why = NotSet::without_a_minute(board.hours, now);
+            not_started(why.name(), why.words())
+        }
         None => ApiError::not_found(),
     })?;
     let (date, expiry) = chain_of(&day).ok_or_else(|| not_started("unread", NO_EXPIRY))?;

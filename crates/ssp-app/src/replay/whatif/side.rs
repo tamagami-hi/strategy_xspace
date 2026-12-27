@@ -3,7 +3,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::whatif::drawer::Drawer;
 use crate::replay::whatif::engine::{near, rule_of};
 use crate::replay::whatif::shelf::{Asked, Refused, Shelf};
-use crate::replay::whatif::{NotSet, Real, RealAsked, There};
+use crate::replay::whatif::{NotSet, Real, RealAsked, There, first_start};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::candles::replay_day::CandleReplayDay;
@@ -74,10 +74,14 @@ impl Played {
     }
 }
 
+fn minute_of(hours: Hours, second: u64) -> u64 {
+    hours.open + second.saturating_sub(hours.open) / MINUTE * MINUTE
+}
+
 fn ended(hours: Hours, second: u64, stops_before: u64) -> Result<u64, NotSet> {
-    let minutes = second.saturating_sub(hours.open) / MINUTE;
-    match hours.open + minutes * MINUTE {
-        ends if ends <= hours.open => Err(NotSet::NoMinuteYet),
+    let first = first_start(hours);
+    match minute_of(hours, second) {
+        ends if ends < first => Err(NotSet::TooEarly(first)),
         ends if ends + stops_before >= hours.close => Err(NotSet::TooLate),
         ends => Ok(ends),
     }
@@ -180,24 +184,26 @@ impl WhatIfSide {
             true => self.shelf.rewind(second),
             false => self.shelf.reach(second),
         }
-        let stops_before = played.stops_before_the_close();
-        let made = ended(drawing.start.hours(), second, stops_before);
-        if matches!(made, Err(NotSet::NoMinuteYet)) {
-            drawing.made = None;
-        }
-        let Some(made) = made.ok().filter(|made| Some(*made) != drawing.made) else {
+        let (hours, stops_before) = (drawing.start.hours(), played.stops_before_the_close());
+        let minute = minute_of(hours, second);
+        if drawing.made == Some(minute) {
             return;
-        };
-        drawing.made = Some(made);
-        match played.known(&drawing.start, made) {
+        }
+        let known = ended(hours, second, stops_before)
+            .and_then(|made| (played.known(&drawing.start, made)).map_err(NotSet::NotKnown));
+        if matches!(known, Err(NotSet::TooLate)) {
+            return;
+        }
+        drawing.made = Some(minute);
+        match known {
             Ok(known) => {
                 self.shelf.hand(known);
                 drawing.drawer.wake();
             }
             Err(why) => self.shelf.refuse(Refused {
                 reason: why.name(),
-                words: why.to_string(),
-                second: made,
+                words: why.words(),
+                second: minute,
             }),
         }
     }

@@ -15,18 +15,26 @@ use ssp_core::exchange::UnderlyingKind;
 use ssp_core::tables::{InstrumentKind, LotSizeRow};
 use ssp_core::whatif::form::{Form, Kind, Shape};
 use ssp_core::whatif::ground::Ground;
+use ssp_core::whatif::judge::FIRST_START;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use time::Date;
+use time::macros::{format_description, time};
+use time::{Date, Duration, Time};
 
 const NOT_JUDGED: &str = "not_judged_yet";
-const FIRST_START: &str = "09:16";
+const CASH_OPENS: Time = time!(9:15);
 const LAST_START: &str = "15:29";
 const WATCHED_FROM: &str = "2026-09-01";
 
 #[derive(Debug, Deserialize)]
 pub struct OfferAsked {
     pub underlying: String,
+}
+
+fn first_start() -> Result<String, ApiError> {
+    let first = CASH_OPENS + Duration::seconds(FIRST_START as i64);
+    let words = first.format(format_description!("[hour]:[minute]"));
+    words.map_err(ApiError::internal)
 }
 
 type Refused = BTreeMap<Date, &'static str>;
@@ -190,7 +198,7 @@ pub async fn offer(
         "first_day": held.first().map(Date::to_string),
         "refused": refused.collect::<Vec<Value>>(),
         "days": {"minutes": listed(days.minutes), "seconds": listed(days.seconds)},
-        "starts": {"first": FIRST_START, "every_minutes": 1, "last": LAST_START},
+        "starts": {"first": first_start()?, "every_minutes": 1, "last": LAST_START},
         "vix_groups": [],
         "marks": nothing_judged(),
         "named_days": offered,
