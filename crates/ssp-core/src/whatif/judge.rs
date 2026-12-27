@@ -125,8 +125,17 @@ impl Timed {
     }
 
     pub fn standing(&self, cut: &Cut, second: u64) -> Moment {
+        self.standing_at(cut, cut.moment.index, second)
+    }
+
+    pub fn standing_at(&self, cut: &Cut, index: f64, second: u64) -> Moment {
         let life = (self.rate, self.expires);
-        Moment::standing(&self.clock, life, (cut.moment, cut.forward), second)
+        let forward = cut.forward * (index / cut.moment.index);
+        let there = Moment {
+            index,
+            ..cut.moment
+        };
+        Moment::standing(&self.clock, life, (there, forward), second)
     }
 }
 

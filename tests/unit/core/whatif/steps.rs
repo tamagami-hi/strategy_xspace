@@ -110,11 +110,9 @@ fn the_move_that_makes_good_what_time_takes_gives_the_price_back() {
                 assert_eq!(other, None);
                 assert!(by.abs() > 0.5 && by.abs() < 200.0, "{by}");
                 let second = steps.known.second() + minutes * MINUTE;
-                let standing = steps.behind.standing(steps.known.cut(), second);
-                let to = Moment {
-                    index: standing.index + by,
-                    ..standing
-                };
+                let cut = steps.known.cut();
+                let index = cut.moment.index + by;
+                let to = steps.behind.standing_at(cut, index, second);
                 let rule = steps.rule(minutes as f64, way, to).unwrap();
                 let then = predict(steps.known.cut(), rule, to, side, strike).unwrap();
                 assert!((then - price(steps, of)).abs() < 0.011, "{then}");
@@ -234,5 +232,48 @@ fn a_level_reached_later_is_worth_less_and_the_move_that_makes_good_is_worth_tod
         let after = steps.behind.settles() + MINUTE;
         assert_eq!(steps.worth_at(of, index, after), None);
         assert_eq!(steps.worth_at(of, index, second - MINUTE), None);
+    });
+}
+
+#[test]
+fn on_an_expiry_day_a_level_that_is_held_is_the_settlement_s_own() {
+    for minute in [300, 350] {
+        at(minute, 0, |steps, strike| {
+            let (cut, ends) = (steps.known.cut(), steps.behind.settles());
+            let [call, put] = SIDES.map(|side| Contract { side, strike });
+            for by in [-150.0, 150.0] {
+                let index = cut.moment.index + by;
+                let there = cut.forward * index / cut.moment.index;
+                let settles = cut.moment.settling.forward(there);
+                let found = [call, put].map(|of| steps.worth_at(of, index, ends).unwrap());
+                let by_hand = [settles - strike, strike - settles].map(|worth| worth.max(0.0));
+                for (found, by_hand) in found.iter().zip(by_hand) {
+                    assert!((found - by_hand).abs() < 0.1, "{found} {by_hand}");
+                }
+                assert!(found[0] + found[1] > 20.0, "{found:?}");
+            }
+        });
+    }
+}
+
+#[test]
+fn on_an_expiry_day_a_move_makes_good_what_the_settlement_takes() {
+    at(300, 0, |steps, strike| {
+        let (now, ends) = (steps.known.second(), steps.behind.settles());
+        for side in SIDES {
+            let of = Contract { side, strike };
+            for minutes in [60, (ends - now) / MINUTE] {
+                let makes = steps.makes_good(&[of], minutes);
+                let by = match side {
+                    Side::Call => makes.up.unwrap(),
+                    Side::Put => makes.down.unwrap(),
+                };
+                let index = steps.known.cut().moment.index + by;
+                let then = steps.worth_at(of, index, now + minutes * MINUTE).unwrap();
+                assert!((then - price(steps, of)).abs() < 0.011, "{then}");
+                let most = price(steps, of) + (strike - steps.known.cut().forward).abs() + 1.0;
+                assert!(by.abs() <= most, "{by} {most}");
+            }
+        }
     });
 }

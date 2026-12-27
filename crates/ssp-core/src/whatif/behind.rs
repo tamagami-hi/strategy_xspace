@@ -284,6 +284,10 @@ impl Behind {
         self.timed.standing(cut, second)
     }
 
+    pub fn standing_at(&self, cut: &Cut, index: f64, second: u64) -> Moment {
+        self.timed.standing_at(cut, index, second)
+    }
+
     pub fn settles(&self) -> u64 {
         self.timed.clock.settles()
     }

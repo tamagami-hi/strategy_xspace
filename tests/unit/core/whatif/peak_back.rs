@@ -42,6 +42,25 @@ fn back_at_the_peak_s_level_a_contract_is_worth_less_the_later_it_comes() {
 }
 
 #[test]
+fn a_put_that_the_level_leaves_inside_settles_at_what_it_is_worth_there() {
+    let day = Handed::fell(0);
+    let inside = Contract {
+        strike: 24_800.0,
+        ..PUT
+    };
+    let found = day.peak(300, &[inside]).unwrap();
+    let index = found.index_then_paise.unwrap();
+    let rows = rows(&day, 300, &[inside]);
+    let [in_an_hour, settled] = [rows[0].1.unwrap(), rows[1].1.unwrap()];
+    let worth = 2_480_000 - index;
+    assert!(
+        worth > 1_000 && (settled.paise - worth).abs() <= 5,
+        "{settled:?} {worth}"
+    );
+    assert!(in_an_hour.paise >= worth - 5, "{in_an_hour:?} {worth}");
+}
+
+#[test]
 fn both_of_a_straddle_are_read_together() {
     let day = Handed::fell(1);
     let of = |legs: &[Contract]| rows(&day, LATER, legs)[0].1.unwrap().paise;

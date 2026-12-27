@@ -132,8 +132,7 @@ impl Steps<'_> {
 
     pub fn worth_at(&self, of: Contract, index: f64, second: u64) -> Option<f64> {
         let within = second >= self.known.second() && second <= self.behind.settles();
-        let standing = within.then(|| self.behind.standing(self.cut(), second))?;
-        let to = Moment { index, ..standing };
+        let to = within.then(|| self.behind.standing_at(self.cut(), index, second))?;
         let minutes = (second - self.known.second()) as f64 / MINUTE as f64;
         let way = Way::of(0.0, index - self.cut().moment.index);
         let rule = self.rule(minutes, way, to)?;
@@ -158,13 +157,10 @@ impl Steps<'_> {
                 .sum::<Option<f64>>()
         };
         let wanted = worth(Rule::Keeps, now)?;
-        let standing = self.behind.standing(self.cut(), second);
         let sign = if way == Way::Fall { -1.0 } else { 1.0 };
         let price = |share: f64| {
-            let to = Moment {
-                index: now.index * (1.0 + sign * share),
-                ..standing
-            };
+            let index = now.index * (1.0 + sign * share);
+            let to = self.behind.standing_at(self.cut(), index, second);
             worth(self.rule(minutes as f64, way, to)?, to)
         };
         if price(0.0)? >= wanted {
