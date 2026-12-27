@@ -308,14 +308,12 @@ async fn what_cannot_be_opened_says_its_state_and_after_the_close_the_last_pictu
     let close = id["grid"]["last_ts"].as_u64().unwrap() / 1_000;
     let id = id["replay_id"].as_str().unwrap().to_string();
     let on = (ann, id.as_str());
-    let set = morning
-        .on(Method::PUT, on, "/what-if", json!({}))
-        .await
-        .body;
+    let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
+    assert_eq!(set.status, 200, "{}", set.text);
     let last = ((close - ends(0)) / 60) as usize;
     let between = LATE + 20;
     morning.go_on(LATE, between).await;
-    morning.on(Method::GET, on, "", Value::Null).await;
+    let set = morning.drawn_at(on, between).await["what_if"].clone();
     morning.go_on(between, last).await;
     let began = Instant::now();
     while morning.on(Method::GET, on, "", Value::Null).await.body["playing"] == json!(true) {
