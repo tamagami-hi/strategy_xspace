@@ -41,6 +41,39 @@ fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
 }
 
 #[test]
+fn a_live_day_is_open_while_it_is_today_and_lends_the_index_of_the_days_before_it() {
+    let (monday, tuesday) = (date!(2026 - 12 - 28), date!(2026 - 12 - 29));
+    let on = |index, date| LiveDate::of(index, date, Some(date));
+    for later in [Some(tuesday), None] {
+        let is_free = Lock::on(Index::Nifty, monday).is_none();
+        assert_eq!(LiveDate::of(Index::Nifty, monday, later).is_some(), is_free);
+    }
+    for shut in [
+        date!(2026 - 12 - 24),
+        date!(2026 - 09 - 01),
+        date!(2024 - 06 - 04),
+    ] {
+        assert_eq!(on(Index::Nifty, shut), None, "{shut}");
+    }
+    for index in [Index::Sensex, Index::Banknifty, Index::Finnifty] {
+        assert_eq!(on(index, monday), None, "{index:?}");
+    }
+    assert_eq!(on(Index::Nifty, date!(2026 - 08 - 28)), None);
+    for running in [monday, tuesday, date!(2027 - 01 - 04)] {
+        let asks = Asks::ToFollow(on(Index::Nifty, running).unwrap());
+        assert!(asks.may_start(Index::Nifty, running));
+        assert!(!asks.may_start(Index::Nifty, running.previous_day().unwrap()));
+        assert!(!asks.may_start(Index::Sensex, running));
+        let lent = |date: Date| IndexLent::of(Index::Nifty, date, asks).is_some();
+        assert!(lent(date!(2026 - 12 - 18)) && lent(running.previous_day().unwrap()));
+        assert!(lent(date!(2026 - 08 - 31)) && !lent(date!(2026 - 12 - 17)));
+        assert!(!lent(running) && !lent(date!(2024 - 06 - 04)));
+        assert!(IndexLent::of(Index::Sensex, date!(2026 - 12 - 24), asks).is_none());
+        assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24), asks).is_none());
+    }
+}
+
+#[test]
 fn a_reader_that_judges_is_lent_no_shut_day_whatever_was_opened_to_look_at() {
     let first = date!(2026 - 09 - 01);
     let days = std::iter::successors(Some(first), |date| date.next_day()).take(122);

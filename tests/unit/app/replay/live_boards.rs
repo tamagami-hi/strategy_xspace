@@ -1,8 +1,8 @@
 use super::*;
 use crate::live::settings::LiveSetup;
 use crate::replay::whatif::installed::tests::Ready;
-use crate::replay::whatif::live_world::{nifty, recorded};
-use crate::replay::whatif::whatif_world::{DAY, ends};
+use crate::replay::whatif::live_world::{ends, nifty, recorded};
+use crate::replay::whatif::whatif_world::RUNNING as DAY;
 use serde_json::json;
 
 fn board(date: Date) -> Arc<Board> {
@@ -16,7 +16,7 @@ fn board(date: Date) -> Arc<Board> {
 
 #[test]
 fn each_later_picture_takes_the_place_of_the_one_before_and_outlives_the_app() {
-    let ready = Ready::shared();
+    let ready = Ready::following();
     let days = recorded(&ready.world.archive());
     let data = tempfile::tempdir().unwrap();
     let boards = Boards::reading(Some(data.path()));
@@ -35,7 +35,7 @@ fn each_later_picture_takes_the_place_of_the_one_before_and_outlives_the_app() {
 
 #[test]
 fn what_the_comparison_found_is_kept_with_the_record_that_it_was_made_for() {
-    let ready = Ready::shared();
+    let ready = Ready::following();
     let days = recorded(&ready.world.archive());
     let data = tempfile::tempdir().unwrap();
     let boards = Boards::reading(Some(data.path()));

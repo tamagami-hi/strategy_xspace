@@ -1,4 +1,5 @@
 use crate::admin_rows::read_admin_rows;
+use crate::check_whatif_redraw::FORM;
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, base, charts, with_its_line};
 use crate::replay::whatif::installed::{Folders, Installed, Rows};
@@ -8,8 +9,10 @@ use ssp_core::archive::layout::parse_date;
 use ssp_core::clock::unix_second;
 use ssp_core::live::archived::archived_day;
 use ssp_core::live::candles::RunningCandles;
+use ssp_core::whatif::looking::Asks;
 use ssp_core::whatif::picture::at_the_money;
 use ssp_core::whatif::spot::Hours;
+use ssp_core::whatif::start::Start;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -73,7 +76,13 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
     let read = |close| archived_day(&archive, (nifty(), date), Hours { open, close });
     let whole = timed("reading the whole day", || read(open + LAST * 60)).unwrap();
     let expiry = whole.of().expiry;
-    let start = timed("the start", || installed.start(&rows, date, expiry));
+    let made = || {
+        let ground = installed.as_it_stands(&rows).unwrap();
+        let held = (&ground, &installed.table);
+        let asks = (installed.candles.as_path(), Asks::ToLook);
+        Start::of(held, asks, (date, expiry), FORM)
+    };
+    let start = timed("the start", made);
     let start = Arc::new(start.unwrap());
     for minute in MINUTES {
         let ends = open + minute * 60;
@@ -122,5 +131,7 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
             charts(&installed, &setting, &added, &first)
         });
     }
+    let more = timed("forty more starts", || [(); 40].map(|()| made().unwrap()));
+    println!("{} are held", more.len());
     println!("at most {} MiB, {}", held_mib("VmHWM"), nifty().name());
 }

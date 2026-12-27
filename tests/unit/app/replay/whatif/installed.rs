@@ -1,7 +1,8 @@
 use super::*;
-use crate::replay::whatif::whatif_world::{DAY, EXPIRY, World, holidays};
+use crate::replay::whatif::whatif_world::{DAY, EXPIRY, RUNNING, RUNNING_EXPIRY, World, holidays};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::Segment;
+use ssp_core::whatif::days::Lock;
 use std::sync::{Mutex, PoisonError, Weak};
 use time::macros::{date, time};
 
@@ -84,17 +85,32 @@ impl Ready {
 
     pub(crate) fn shared() -> Arc<Self> {
         static HELD: Mutex<Weak<Ready>> = Mutex::new(Weak::new());
-        let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+        Self::held(&HELD, World::new)
+    }
+
+    pub(crate) fn following() -> Arc<Self> {
+        static HELD: Mutex<Weak<Ready>> = Mutex::new(Weak::new());
+        Self::held(&HELD, || World::running(RUNNING, RUNNING_EXPIRY))
+    }
+
+    fn held(held: &Mutex<Weak<Ready>>, world: impl FnOnce() -> World) -> Arc<Self> {
+        let mut held = held.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(ready) = held.upgrade() {
             return ready;
         }
-        let ready = Arc::new(Self::new(World::new()));
+        let ready = Arc::new(Self::new(world()));
         *held = Arc::downgrade(&ready);
         ready
     }
 
     pub(crate) fn start(&self) -> Arc<Start> {
         Arc::new(self.installed.start(&rows(), DAY, EXPIRY).unwrap())
+    }
+
+    pub(crate) fn start_running(&self) -> Arc<Start> {
+        let (installed, today) = (&self.installed, (RUNNING, RUNNING));
+        let start = installed.start_live(&rows(), today, RUNNING_EXPIRY);
+        Arc::new(start.unwrap())
     }
 }
 
@@ -114,6 +130,36 @@ fn what_is_installed_starts_a_free_day_and_names_why_another_does_not() {
     assert_eq!(refused(date!(2026 - 12 - 22)), "locked");
     assert_eq!(refused(date!(2023 - 03 - 16)), "before_the_rule");
     assert_eq!(refused(date!(2025 - 03 - 13)), "unread");
+}
+
+#[test]
+fn the_running_day_starts_while_it_is_today_and_after_that_the_lock_is_asked() {
+    let ready = Ready::following();
+    let start = ready.start_running();
+    assert_eq!((start.day.date, start.day.days_left), (RUNNING, 1));
+    assert_eq!(
+        start.pivots.as_ref().unwrap().session,
+        date!(2026 - 12 - 24)
+    );
+    assert!(!ready.world.candles().join("1MIN/CHAIN").exists());
+    let (installed, rows) = (&ready.installed, rows());
+    let named = |start: Result<Start, NoStart>| start.unwrap_err().name();
+    for past in [date!(2026 - 12 - 24), RUNNING, RUNNING_EXPIRY] {
+        assert_eq!(
+            named(installed.start(&rows, past, RUNNING_EXPIRY)),
+            "locked"
+        );
+    }
+    let running = |date, today| named(installed.start_live(&rows, (date, today), RUNNING_EXPIRY));
+    assert_eq!(running(RUNNING, RUNNING_EXPIRY), "locked");
+    for today in [RUNNING, RUNNING_EXPIRY] {
+        let is_free = Lock::on(Index::Nifty, RUNNING).is_none();
+        let may_start = installed.may_start(RUNNING, Some(today));
+        assert_eq!(may_start, today == RUNNING || is_free);
+    }
+    for locked in [date!(2026 - 12 - 24), date!(2024 - 06 - 04)] {
+        assert_eq!(running(locked, locked), "locked");
+    }
 }
 
 #[test]

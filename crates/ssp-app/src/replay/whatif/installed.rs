@@ -15,6 +15,7 @@ use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::lock::RULE_FILE;
+use ssp_core::whatif::looking::{Asks, LiveDate};
 use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::rule::ChosenRule;
@@ -116,8 +117,8 @@ impl Installed {
         })
     }
 
-    fn shut(&self, date: Date) -> Option<NoStart> {
-        if !self.answered.may_start(self.ground.index(), date) {
+    fn shut(&self, asks: Asks<'_>, date: Date) -> Option<NoStart> {
+        if !asks.may_start(self.ground.index(), date) {
             return Some(NoStart::Locked(date));
         }
         if self.rule.for_day(date).is_some() {
@@ -137,17 +138,40 @@ impl Installed {
     }
 
     pub fn refuses(&self, ground: &Ground, date: Date) -> Option<&'static str> {
-        let shut = self.shut(date).map(|why| why.name());
+        let shut = self.shut(self.asks(date, None), date);
+        let shut = shut.map(|why| why.name());
         shut.or_else(|| (!ground.reads(date)).then_some(UNREAD))
     }
 
+    fn asks(&self, date: Date, today: Option<Date>) -> Asks<'_> {
+        let live = LiveDate::of(self.ground.index(), date, today);
+        live.map_or(Asks::ToStart(&self.answered), Asks::ToFollow)
+    }
+
+    pub fn may_start(&self, date: Date, today: Option<Date>) -> bool {
+        let asks = self.asks(date, today);
+        asks.may_start(self.ground.index(), date)
+    }
+
     pub fn start(&self, rows: &Rows, date: Date, expiry: Date) -> Result<Start, NoStart> {
-        if let Some(shut) = self.shut(date) {
+        self.asked(rows, self.asks(date, None), (date, expiry))
+    }
+
+    pub fn start_live(
+        &self,
+        rows: &Rows,
+        (date, today): (Date, Date),
+        expiry: Date,
+    ) -> Result<Start, NoStart> {
+        self.asked(rows, self.asks(date, Some(today)), (date, expiry))
+    }
+
+    fn asked(&self, rows: &Rows, asks: Asks<'_>, day: (Date, Date)) -> Result<Start, NoStart> {
+        if let Some(shut) = self.shut(asks, day.0) {
             return Err(shut);
         }
         let ground = self.as_it_stands(rows).map_err(NoStart::Unread)?;
-        let held = (&ground, &self.table, &self.answered);
-        let start = Start::of(held, &self.candles, (date, expiry), FORM)?;
+        let start = Start::of((&ground, &self.table), (&self.candles, asks), day, FORM)?;
         Ok(start.with_events(rows.entered(ground.index())))
     }
 }

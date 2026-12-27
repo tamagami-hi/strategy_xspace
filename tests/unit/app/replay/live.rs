@@ -12,9 +12,11 @@ use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, base};
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::installed::tests::Ready;
-use crate::replay::whatif::live_world::{nifty, recorded};
+use crate::replay::whatif::live_world::{ends, nifty, recorded};
 use crate::replay::whatif::shelf::{Answer, Asked, Shown};
-use crate::replay::whatif::whatif_world::{DAY, EXPIRY, INDEX_MINUTES, ends};
+use crate::replay::whatif::whatif_world::{
+    INDEX_MINUTES, RUNNING as DAY, RUNNING_EXPIRY as EXPIRY,
+};
 use crate::replay::whatif::{NotSet, RealAsked, WhatIfAsked};
 use crate::replay::{Control, ControlError};
 use serde_json::{Value, json};
@@ -60,7 +62,7 @@ fn days(ready: &Ready) -> &'static [RunningDay] {
 
 impl Fed {
     fn until(minute: u64) -> Self {
-        let ready = Ready::shared();
+        let ready = Ready::following();
         let live = Arc::new(Live::of(&LiveSetup::from_lookup(|_| None), None));
         let at = |minute| OffsetDateTime::from_unix_timestamp(ends(minute) as i64).unwrap();
         live.begin(Today::Session(Session {
@@ -123,7 +125,7 @@ impl Fed {
 
     fn start(&self) -> Arc<Start> {
         static START: OnceLock<Arc<Start>> = OnceLock::new();
-        Arc::clone(START.get_or_init(|| self.ready.start()))
+        Arc::clone(START.get_or_init(|| self.ready.start_running()))
     }
 }
 

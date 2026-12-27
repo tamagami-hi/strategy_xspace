@@ -27,6 +27,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::archive::chain::header::IST;
 use ssp_core::whatif::start::Start;
 use std::sync::Arc;
 use std::time::Duration;
@@ -115,7 +116,9 @@ async fn start_of(state: &AppState, handle: &Handle, desk: &Desk) -> Result<Arc<
     let (date, expiry) = chain_of(&day).ok_or_else(|| not_started("unread", NO_EXPIRY))?;
     drop(day);
     if let Some(board) = handle.board() {
-        let start = board.start(state.pool()?, &desk.installed, expiry).await;
+        let today = state.clock.now().to_offset(IST).date();
+        let start = board.start(state.pool()?, &desk.installed, (today, expiry));
+        let start = start.await;
         return start.map_err(|why| match why {
             StartError::Refused(why) => not_started(why.name(), why.to_string()),
             why => ApiError::internal(why),

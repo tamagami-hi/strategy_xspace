@@ -1,10 +1,14 @@
-use super::whatif_world::{DAY, open_of};
+use super::whatif_world::{RUNNING as DAY, ends_on, open_of};
 use ssp_core::archive::layout::Underlying;
 use ssp_core::live::day::RunningDay;
 use ssp_core::live::recorder::{Asked, Recorder};
 use std::path::Path;
 
 pub const LAST_OF_THE_OPTIONS: u64 = 385;
+
+pub fn ends(minute: u64) -> u64 {
+    ends_on(DAY, minute)
+}
 
 pub fn nifty() -> Underlying {
     Underlying::from_name("NIFTY").unwrap()

@@ -1,16 +1,18 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::live_file::record_until;
 use crate::replays::REPLAYS;
-use crate::whatif_world::{DAY, EXPIRY, World, ends};
+use crate::whatif_world::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY, World, ends_on};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 
 mod no_weighting;
 mod restart;
+mod running_day;
 
 const LATE: usize = 340;
 const LONG: Duration = Duration::from_secs(180);
@@ -20,30 +22,52 @@ const ENTERED: &str = "insert into users
      (id, username, role, password_hash, must_change_password, active)
      values ('01a18e00-0000-7000-8000-00000000000a', 'enters', 'user', 'none', false, false);
      insert into risk_free_rates (effective_from, rate_ppb, entered_at, source)
-     values ('2020-01-01', 60000000, now(), 'rbi_import');";
+     values ('2020-01-01', 60000000, now(), 'rbi_import');
+     insert into market_sessions (exchange, segment, open, close, effective_from, source, note)
+     values ('NSE', 'cm', '09:15', '15:30', '2022-01-01', 'a test', 'a test'),
+     ('NSE', 'fo', '09:15', '15:30', '2022-01-01', 'a test', 'a test');";
 const HOLIDAY: &str = "insert into exchange_holidays
      (date, exchange, description, source, entered_by, entered_at)
      values ('2026-12-25', 'NSE', 'made up', 'a test',
      '01a18e00-0000-7000-8000-00000000000a', now());";
 
-fn at(minute: usize) -> OffsetDateTime {
-    let second = ends(minute as u64) + 2;
+fn ends(minute: u64) -> u64 {
+    ends_on(DAY, minute)
+}
+
+fn on(day: Date, minute: usize) -> OffsetDateTime {
+    let second = ends_on(day, minute as u64) + 2;
     OffsetDateTime::from_unix_timestamp(second as i64).unwrap()
 }
 
 struct Disk {
-    world: World,
+    day: Date,
+    world: Arc<World>,
     folders: TempDir,
 }
 
 impl Disk {
     fn new() -> Self {
+        static HELD: Mutex<Weak<World>> = Mutex::new(Weak::new());
+        let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+        let world = held.upgrade();
+        let world = world.unwrap_or_else(|| Arc::new(World::running(DAY, EXPIRY)));
+        *held = Arc::downgrade(&world);
+        Self::of(DAY, world)
+    }
+
+    fn running(day: Date, expiry: Date) -> Self {
+        Self::of(day, Arc::new(World::running(day, expiry)))
+    }
+
+    fn of(day: Date, world: Arc<World>) -> Self {
         let folders = tempfile::tempdir().unwrap();
         for name in ["running", "archive/INDICES/NIFTY", "data"] {
             std::fs::create_dir_all(folders.path().join(name)).unwrap();
         }
         Self {
-            world: World::new(),
+            day,
+            world,
             folders,
         }
     }
@@ -53,11 +77,12 @@ impl Disk {
     }
 
     fn record_until(&self, minute: usize) {
-        record_until(&self.world.archive(), &self.at("running"), minute);
+        let from = (self.world.archive(), self.day);
+        record_until((&from.0, from.1), &self.at("running"), minute);
     }
 
     fn archive_the_day(&self) {
-        let file = format!("INDICES/NIFTY/{DAY}.bin.zst");
+        let file = format!("INDICES/NIFTY/{}.bin.zst", self.day);
         let whole = self.world.archive().join(&file);
         std::fs::copy(whole, self.at("archive").join(file)).unwrap();
         std::fs::remove_dir_all(self.at("running/INDICES")).unwrap();
@@ -101,7 +126,7 @@ impl Morning {
         let changes = folders
             .each_ref()
             .map(|(name, folder)| (*name, folder.to_str()));
-        let app = TestApp::start_after_at(at(minute), sql, &changes).await;
+        let app = TestApp::start_after_at(on(disk.day, minute), sql, &changes).await;
         let admin = app.admin().await;
         let ann = app.user(&admin, "ann").await;
         let bob = app.user(&admin, "bob").await;
@@ -115,7 +140,8 @@ impl Morning {
 
     async fn go_on(&self, from: usize, to: usize) {
         self.disk.record_until(to);
-        self.app.clock.advance(at(to) - at(from));
+        let day = self.disk.day;
+        self.app.clock.advance(on(day, to) - on(day, from));
     }
 
     async fn status(&self) -> Value {
@@ -142,7 +168,7 @@ impl Morning {
     }
 
     async fn open(&self, who: &Auth) -> Value {
-        let opened = self.post(who, today()).await;
+        let opened = self.post(who, live_on(self.disk.day)).await;
         assert_eq!(opened.status, 201, "{}", opened.text);
         opened.body
     }
@@ -167,8 +193,12 @@ impl Morning {
     }
 }
 
+fn live_on(day: Date) -> Value {
+    json!({"date": day.to_string(), "underlying": "NIFTY", "source": "live"})
+}
+
 fn today() -> Value {
-    json!({"date": DAY.to_string(), "underlying": "NIFTY", "source": "live"})
+    live_on(DAY)
 }
 
 fn refused(reply: &Reply) -> (u16, String, String) {
@@ -314,7 +344,7 @@ async fn what_cannot_be_opened_says_its_state_and_after_the_close_the_last_pictu
         body[name] = value;
         body
     };
-    let another_day = morning.post(ann, with("date", json!("2026-08-27"))).await;
+    let another_day = morning.post(ann, with("date", json!("2026-12-24"))).await;
     assert_eq!(refused(&another_day), is(409, "live_not_open", "closed"));
     let no_index = morning
         .post(ann, with("underlying", json!("RELIANCE")))

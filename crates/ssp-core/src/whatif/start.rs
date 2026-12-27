@@ -1,5 +1,4 @@
 use crate::tables::SessionRow;
-use crate::whatif::answered::Answered;
 use crate::whatif::behind::{Behind, Form};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::events::{Earlier, Entered};
@@ -54,19 +53,22 @@ pub struct Start {
 
 impl Start {
     pub fn of(
-        (ground, table, answered): (&Ground, &PastTable, &Answered),
-        candles: &Path,
+        (ground, table): (&Ground, &PastTable),
+        (candles, asks): (&Path, Asks<'_>),
         (date, expiry): (Date, Date),
         form: Form,
     ) -> Result<Self, NoStart> {
         let index = ground.index();
         let trading = ground.trading().going_on(expiry);
         let evening = trading.before(date);
-        for read in [Some(date), evening].into_iter().flatten() {
-            if !answered.may_start(index, read) {
-                return Err(NoStart::Locked(read));
-            }
+        if !asks.may_start(index, date) {
+            return Err(NoStart::Locked(date));
         }
+        let lent = |evening: Date| {
+            let lent = IndexLent::of(index, evening, asks);
+            lent.ok_or(NoStart::Locked(evening))
+        };
+        let lent = evening.map(lent).transpose()?;
         let unread = |why: &str| NoStart::Unread(why.to_string());
         let days = trading.through(date, expiry);
         let days = days.ok_or_else(|| unread("the trading days to its expiry are not known"))?;
@@ -77,15 +79,9 @@ impl Start {
         };
         let known = ground.known(&trading);
         let timed = Timed::of(day, &known).map_err(|why| unread(why.name()))?;
-        let before = days_before(
-            (candles, Asks::ToStart(answered)),
-            (index, date),
-            &trading,
-            ground.sessions(),
-        );
+        let before = days_before((candles, asks), (index, date), &trading, ground.sessions());
         let before = before.map_err(NoStart::Unread)?;
         let behind = Behind::of((day, &timed), table, &known, &before.week, form)?;
-        let lent = evening.and_then(|date| IndexLent::of(index, date, Asks::ToStart(answered)));
         let pivots = lent.and_then(|lent| {
             let spot = spot_of(candles, &lent).ok()?;
             Pivots::of_day(lent.date(), &spot)

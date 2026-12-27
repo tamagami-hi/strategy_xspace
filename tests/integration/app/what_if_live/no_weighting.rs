@@ -2,7 +2,7 @@ use super::*;
 use crate::what_if::no_weighting::{installed, lacks};
 
 async fn a_live_day(is_weighted: bool) -> Vec<(String, Reply)> {
-    let disk = Disk::new();
+    let disk = Disk::running(DAY, EXPIRY);
     let file = installed(&disk.world, is_weighted);
     assert_eq!(file.contains("bend"), is_weighted);
     let morning = Morning::over(disk, LATE, &format!("{ENTERED}{HOLIDAY}")).await;

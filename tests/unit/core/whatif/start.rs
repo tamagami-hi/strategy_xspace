@@ -6,17 +6,20 @@ use crate::candles::calendar::{Calendar, CandleDate};
 use crate::candles::replay_day::CandleReplayDay;
 use crate::exchange::Exchange;
 use crate::tables::HolidayRow;
-use crate::whatif::answered::{Answer, Method};
+use crate::whatif::answered::{Answer, Answered, Method};
 use crate::whatif::clock::LeastDays;
 use crate::whatif::cut::Prices;
 use crate::whatif::days::Index;
 use crate::whatif::held::Tables;
 use crate::whatif::lock::Question;
 use crate::whatif::looking::IndexLent;
+use crate::whatif::looking::LiveDate;
 use crate::whatif::past_file::read_past;
 use crate::whatif::played::Closes;
 use crate::whatif::spot::tests::sessions;
-use crate::whatif::whatif_world::{DAY, EXPIRY, World, ends, holidays, levels, rule};
+use crate::whatif::whatif_world::{
+    DAY, EXPIRY, RUNNING, RUNNING_EXPIRY, World, dates_to, ends, ends_on, holidays, levels, rule,
+};
 use time::macros::date;
 
 const FORM: Form = Form {
@@ -34,7 +37,10 @@ struct Held {
 
 impl Held {
     fn new() -> Self {
-        let world = World::new();
+        Self::of(World::new())
+    }
+
+    fn of(world: World) -> Self {
         let (sessions, holidays) = (sessions(), holidays());
         let rates = [crate::tables::RiskFreeRateRow {
             id: 1,
@@ -58,9 +64,12 @@ impl Held {
     }
 
     fn start(&self, date: Date, expiry: Date) -> Result<Start, NoStart> {
-        let answered = Answered::default();
-        let held = (&self.ground, &self.table, &answered);
-        Start::of(held, &self.world.candles(), (date, expiry), FORM)
+        self.asked(Asks::ToStart(&Answered::default()), (date, expiry))
+    }
+
+    fn asked(&self, asks: Asks<'_>, day: (Date, Date)) -> Result<Start, NoStart> {
+        let held = (&self.ground, &self.table);
+        Start::of(held, (&self.world.candles(), asks), day, FORM)
     }
 }
 
@@ -186,6 +195,32 @@ fn a_day_whose_evening_cannot_be_read_is_unread_and_says_which() {
 }
 
 #[test]
+fn a_running_day_starts_from_the_index_and_india_vix_of_the_locked_days_before_it() {
+    for (date, days_left) in [(RUNNING, 1), (RUNNING_EXPIRY, 0)] {
+        let held = Held::of(World::running(date, RUNNING_EXPIRY));
+        assert!(!held.world.candles().join("1MIN/CHAIN").exists());
+        let day = (date, RUNNING_EXPIRY);
+        let running = LiveDate::of(Index::Nifty, date, Some(date)).unwrap();
+        let start = held.asked(Asks::ToFollow(running), day).unwrap();
+        assert_eq!((start.day.date, start.day.days_left), (date, days_left));
+        assert!(start.behind.knows_lately() && start.behind.alike().len() > 100);
+        let volume = Column::Quantity(crate::archive::chain::columns::QuantityField::Volume);
+        let traded = [LTP, volume];
+        let seconds = DayColumns::open(&held.world.archive(), nifty(), date, &traded).unwrap();
+        let known = start.known(&seconds, ends_on(date, 31)).unwrap();
+        let before = *dates_to(date.previous_day().unwrap()).last().unwrap();
+        let evening = levels(before)[375] as f64 / 100.0;
+        assert_eq!(known.evening().index, evening);
+        assert_eq!(start.pivots.as_ref().unwrap().session, before);
+        let another = date.next_day().unwrap();
+        let another = LiveDate::of(Index::Nifty, another, Some(another)).unwrap();
+        for asks in [Asks::ToStart(&Answered::default()), Asks::ToFollow(another)] {
+            assert_eq!(held.asked(asks, day).unwrap_err().name(), "locked");
+        }
+    }
+}
+
+#[test]
 fn the_week_of_a_day_whose_question_passed_is_lent_to_its_start() {
     let dates = [date!(2026 - 12 - 24), date!(2026 - 12 - 29)];
     let method = Method::of(rule(&[2026]).form, 1, FORM);
@@ -201,4 +236,7 @@ fn the_week_of_a_day_whose_question_passed_is_lent_to_its_start() {
     };
     assert_eq!(lent(&passed), [true; 2]);
     assert_eq!(lent(&Answered::default()), [false; 2]);
+    let held = Held::of(World::running(RUNNING, RUNNING_EXPIRY));
+    let start = held.asked(Asks::ToStart(&passed), (RUNNING, RUNNING_EXPIRY));
+    assert_eq!(start.unwrap().day.date, RUNNING);
 }

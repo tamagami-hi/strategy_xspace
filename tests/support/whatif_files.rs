@@ -1,4 +1,4 @@
-use super::whatif_world::{DAY, EXPIRY, MINUTE, OPENS_AT, VIX, ends, open_of};
+use super::whatif_world::{DAY, EXPIRY, MINUTE, OPENS_AT, VIX, ends, ends_on, open_of};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::clock::unix_second;
 use ssp_core::greeks::black76;
@@ -115,18 +115,26 @@ pub fn strikes() -> Vec<i64> {
     steps.map(|at| OPENS_AT + at * STRIKE_STEP).collect()
 }
 
-pub fn premium(side: Side, (level, strike): (i64, i64), second: u64) -> i64 {
+fn premium(expiry: Date, side: Side, (level, strike): (i64, i64), second: u64) -> i64 {
     let (index, strike) = (level as f64 / 100.0, strike as f64 / 100.0);
-    let years = (unix_second(EXPIRY, time!(15:40)) - second) as f64 / YEAR;
+    let years = (unix_second(expiry, time!(15:40)) - second) as f64 / YEAR;
     let sigma = 0.13 - 0.4 * (strike / index).ln();
-    let priced = black76(side, index, strike, years, RATE, sigma).unwrap();
-    ((priced.price * 20.0).round() as i64 * 5).max(5)
+    let price = match (years > 0.0, side) {
+        (true, _) => {
+            black76(side, index, strike, years, RATE, sigma)
+                .unwrap()
+                .price
+        }
+        (false, Side::Call) => (index - strike).max(0.0),
+        (false, Side::Put) => (strike - index).max(0.0),
+    };
+    ((price * 20.0).round() as i64 * 5).max(5)
 }
 
-fn premiums(side: Side, level: i64, second: u64) -> Vec<i64> {
+fn premiums(expiry: Date, side: Side, level: i64, second: u64) -> Vec<i64> {
     let priced = strikes().into_iter();
     priced
-        .map(|strike| premium(side, (level, strike), second))
+        .map(|strike| premium(expiry, side, (level, strike), second))
         .collect()
 }
 
@@ -140,7 +148,7 @@ pub fn write_chain(candles: &Path, levels: &[i64]) {
         .text("NSE:INDIAVIX-INDEX")
         .number(OPENS_AT);
     let frames = levels.windows(2).enumerate().map(|(minute, two)| {
-        let of = |side| premiums(side, two[1], ends(minute as u64 + 1));
+        let of = |side| premiums(EXPIRY, side, two[1], ends(minute as u64 + 1));
         let (calls, puts) = (of(Side::Call), of(Side::Put));
         frame_of(DAY, minute)
             .candle(two[0], two[1])
@@ -153,10 +161,10 @@ pub fn write_chain(candles: &Path, levels: &[i64]) {
     write(&candles.join(folder), DAY, header, frames);
 }
 
-fn wire((second, level): (u64, i64), closes: u64, volume: i64) -> Bytes {
+fn wire(expiry: Date, (second, level): (u64, i64), closes: u64, volume: i64) -> Bytes {
     let wide = strikes().len();
     let side = |bytes: Bytes, side: Side| {
-        let premiums = premiums(side, level, closes);
+        let premiums = premiums(expiry, side, level, closes);
         (0..COLUMNS).fold(bytes, |bytes, column| match column {
             0 | 5 | 7 => bytes.numbers(&premiums),
             2 => bytes.numbers(&vec![volume; wide]),
@@ -171,22 +179,22 @@ fn wire((second, level): (u64, i64), closes: u64, volume: i64) -> Bytes {
     side(side(started, Side::Call).numbers(&strikes()), Side::Put)
 }
 
-pub fn write_seconds(archive: &Path, levels: &[i64]) {
+pub fn write_seconds(archive: &Path, (date, expiry): (Date, Date), levels: &[i64]) {
     let header = Bytes::tagged(0)
         .put(&2_u32.to_le_bytes())
-        .text(&DAY.to_string())
+        .text(&date.to_string())
         .text("NIFTY")
-        .text(&EXPIRY.to_string())
+        .text(&expiry.to_string())
         .put(&RATE.to_le_bytes());
     let frames = levels.windows(2).enumerate().flat_map(|(minute, two)| {
-        let closes = ends(minute as u64 + 1);
+        let closes = ends_on(date, minute as u64 + 1);
         let volume = 10 * (minute as i64 + 1);
         let within = [
             (closes - 60, two[0]),
             (closes - 30, two[0] + 700),
             (closes - 1, two[1]),
         ];
-        within.map(|at| wire(at, closes, volume))
+        within.map(|at| wire(expiry, at, closes, volume))
     });
-    write(&archive.join("INDICES/NIFTY"), DAY, header, frames);
+    write(&archive.join("INDICES/NIFTY"), date, header, frames);
 }

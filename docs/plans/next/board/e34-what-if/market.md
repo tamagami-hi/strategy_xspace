@@ -64,7 +64,7 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 
 **Tested on the 80 days, once.** Nothing is made from them but the spreads (September and October). They test the volatility rule against real bid and ask at gate A (`rule_quotes`) and the paths after gate B (`paths_since_sep_2026`, T25), each in one opening whose result stands. Looking more often and mending what they show would turn them from a test into lessons.
 
-**The lock stays.** Every per-second day lies after 1 September 2026, so none is offered before that lock has been opened for the paths, once, after gate B (`paths_since_sep_2026`, T25). Until then `offer` names the reason, `locked`. The same holds for the minute candles of those days and of 2024 (`paths_2024`).
+**The lock stays.** Every per-second day lies after 1 September 2026, so none is offered before that lock has been opened for the paths, once, after gate B (`paths_since_sep_2026`, T25). Until then `offer` names the reason, `locked`. The same holds for the minute candles of those days and of 2024 (`paths_2024`). The running day alone may be followed, from 28 December 2026 on, NIFTY's only, by the live session, and only while it is today: the locked days from 18 December on lend it the index's minutes and India VIX and no option price (ENG-46, PRJ-29, PRJ-30), and from the next day on the lock is asked for it as for every past day (ENG-50 frees the days that ran live).
 
 ## The picture
 

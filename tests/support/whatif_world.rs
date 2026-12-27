@@ -18,13 +18,18 @@ use time::{Date, Weekday};
 
 pub const DAY: Date = date!(2026 - 08 - 28);
 pub const EXPIRY: Date = date!(2026 - 09 - 01);
+pub const RUNNING: Date = date!(2026 - 12 - 28);
+pub const RUNNING_EXPIRY: Date = date!(2026 - 12 - 29);
 pub const MINUTE: u64 = 60;
 pub const INDEX_MINUTES: usize = 360;
 pub const OPENS_AT: i64 = 2_500_000;
 pub const VIX: i64 = 1_400;
 pub const WHOLE: usize = 375;
 const OPTION_MINUTES: usize = 385;
+const SHUT_FROM: Date = date!(2026 - 09 - 01);
+const HOLIDAY: Date = date!(2026 - 12 - 25);
 const FIRST: Date = date!(2025 - 09 - 01);
+const EARLIEST: Date = date!(2022 - 10 - 03);
 const AUCTIONS_FROM: Date = date!(2026 - 08 - 03);
 const A_MINUTE: f64 = 0.0032;
 const TILT: f64 = -0.07;
@@ -35,24 +40,32 @@ pub fn open_of(date: Date) -> u64 {
 }
 
 pub fn ends(minute: u64) -> u64 {
-    open_of(DAY) + minute * MINUTE
+    ends_on(DAY, minute)
+}
+
+pub fn ends_on(date: Date, minute: u64) -> u64 {
+    open_of(date) + minute * MINUTE
 }
 
 fn is_a_weekend(date: &Date) -> bool {
     matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday)
 }
 
-pub fn dates() -> Vec<Date> {
-    let every = std::iter::successors(Some(FIRST), |date| date.next_day());
+pub fn dates_to(last: Date) -> Vec<Date> {
+    dates_between(FIRST, last)
+}
+
+fn dates_between(first: Date, last: Date) -> Vec<Date> {
+    let every = std::iter::successors(Some(first), |date| date.next_day());
     every
-        .take_while(|date| *date <= DAY)
-        .filter(|date| !is_a_weekend(date))
+        .take_while(|date| *date <= last)
+        .filter(|date| !is_a_weekend(date) && *date != HOLIDAY)
         .collect()
 }
 
 pub fn holidays() -> Vec<HolidayRow> {
     vec![HolidayRow {
-        date: date!(2026 - 12 - 25),
+        date: HOLIDAY,
         exchange: Exchange::Nse,
         kind: DayKind::Holiday,
     }]
@@ -195,26 +208,40 @@ pub struct World {
 
 impl World {
     pub fn new() -> Self {
+        let dates = dates_to(DAY);
+        let world = Self::held(&dates, &dates[..dates.len() - 1]);
+        write_chain(&world.candles(), &levels(DAY));
+        write_seconds(&world.archive(), (DAY, EXPIRY), &levels(DAY));
+        world
+    }
+
+    pub fn running(date: Date, expiry: Date) -> Self {
+        let before = dates_between(EARLIEST, date.previous_day().unwrap());
+        let is_past = |date: &&Date| match date.year() {
+            2022 | 2023 => true,
+            _ => (FIRST..SHUT_FROM).contains(*date),
+        };
+        let past: Vec<Date> = before.iter().filter(is_past).copied().collect();
+        let world = Self::held(&before, &past);
+        write_seconds(&world.archive(), (date, expiry), &levels(date));
+        world
+    }
+
+    fn held(dates: &[Date], past: &[Date]) -> Self {
         let world = Self {
             root: tempfile::tempdir().unwrap(),
         };
-        let (candles, dates) = (world.candles(), dates());
-        for date in &dates {
-            let levels = levels(*date);
-            write_index(
-                &candles,
-                ("NIFTY", "NSE:NIFTY50-INDEX"),
-                *date,
-                &levels[..=WHOLE],
-            );
+        let candles = world.candles();
+        for date in dates {
+            let minutes = if *date < FIRST { 1 } else { WHOLE };
+            let nifty = ("NIFTY", "NSE:NIFTY50-INDEX");
+            write_index(&candles, nifty, *date, &levels(*date)[..=minutes]);
             let vix = ("INDIAVIX", "NSE:INDIAVIX-INDEX");
-            write_index(&candles, vix, *date, &[VIX; WHOLE + 1]);
+            write_index(&candles, vix, *date, &[VIX; WHOLE + 1][..=minutes]);
         }
-        write_chain(&candles, &levels(DAY));
-        write_seconds(&world.archive(), &levels(DAY));
-        let days: Vec<(Date, Date)> = dates.iter().map(|date| (*date, *date)).collect();
+        let days: Vec<(Date, Date)> = past.iter().map(|date| (*date, *date)).collect();
         let read = |date: &Date| Ok((past_rows(*date), Default::default()));
-        add_days(&world.table(), &days[..days.len() - 1], |_| false, 1, read).unwrap();
+        add_days(&world.table(), &days, |_| false, 1, read).unwrap();
         rule(&[2025, 2026]).write(&world.rule()).unwrap();
         std::fs::write(world.spreads(), spreads().to_string()).unwrap();
         world

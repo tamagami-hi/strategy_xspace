@@ -1,7 +1,7 @@
 use super::*;
 use crate::replay::whatif::installed::tests::Ready;
-use crate::replay::whatif::live_world::{nifty, recorded};
-use crate::replay::whatif::whatif_world::{DAY, EXPIRY, ends};
+use crate::replay::whatif::live_world::{ends, nifty, recorded};
+use crate::replay::whatif::whatif_world::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY};
 use std::sync::Arc;
 
 const HOURS: fn() -> Hours = || Hours {
@@ -10,7 +10,7 @@ const HOURS: fn() -> Hours = || Hours {
 };
 
 fn made(first: u64, last: u64) -> (Record, Vec<RunningDay>, Arc<Ready>) {
-    let ready = Ready::shared();
+    let ready = Ready::following();
     let days = recorded(&ready.world.archive());
     let day = &days[last as usize];
     let record = Record::of(day, HOURS(), (ends(first), ends(last)));
