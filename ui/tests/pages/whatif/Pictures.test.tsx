@@ -78,9 +78,18 @@ describe('the pictures the page asks for', () => {
     expect(pictures.asked).toHaveLength(2)
   })
 
+  it('say nothing of the place among the paths at their own minute, where every path stands on the real price', async () => {
+    const { say } = await startAndDraw()
+    await say(stateAt(0, { near: { ts: stateAt(0).ts, below: 0, path: 0 } }))
+    expect(status()).toHaveTextContent('The picture stands on 09:45')
+    expect(status()).not.toHaveTextContent(/The real price is/)
+  })
+
   it('are left alone while only the second and the place among the paths move on', async () => {
     const { pictures, say } = await startAndDraw()
     pictures.asked = []
+    expect(status()).not.toHaveTextContent(/The real price is/)
+    await say(stateAt(0.25, { minute_ts: stateAt(0).ts, near: { ts: stateAt(0.25).ts, below: 912, path: 7 } }))
     expect(status()).toHaveTextContent('The real price is near the 912th path of 2,000')
     await say(stateAt(0.5, { minute_ts: stateAt(0).ts, near: { ts: stateAt(0.5).ts, below: 80, path: 1204 } }))
     expect(status()).toHaveTextContent('09:45:30')

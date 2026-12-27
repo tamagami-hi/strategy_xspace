@@ -33,7 +33,7 @@ export function StatusLine({
   picture: PictureAnswer | null
   children: ReactNode
 }) {
-  const near = live?.near && picture ? `The real price is ${nearWords(live.near, picture.paths)}` : null
+  const near = live?.near && picture && live.near.ts > picture.minute_ts ? `The real price is ${nearWords(live.near, picture.paths)}` : null
   return (
     <div className={styles.status} role="group" aria-label="Where it stands">
       <Clock ts={ts} state={state} noSpot={noSpot} />
