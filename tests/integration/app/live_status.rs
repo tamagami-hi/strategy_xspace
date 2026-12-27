@@ -2,9 +2,11 @@ use crate::app::{Auth, TestApp};
 use crate::live_running::write;
 use reqwest::Method;
 use serde_json::{Value, json};
+use std::time::{Duration, Instant};
+use time::OffsetDateTime;
 use time::macros::datetime;
-use time::{Duration, OffsetDateTime};
 
+const LONGEST_WAIT: Duration = Duration::from_secs(30);
 const STATUS: &str = "/api/v1/live/status";
 const NOW: OffsetDateTime = datetime!(2026-10-29 10:00 +05:30);
 
@@ -15,14 +17,15 @@ async fn status(app: &TestApp, auth: &Auth) -> Value {
 }
 
 async fn until(app: &TestApp, auth: &Auth, state: &str) -> Value {
-    for _ in 0..100 {
+    let until = Instant::now() + LONGEST_WAIT;
+    loop {
         let view = status(app, auth).await;
         if view["state"] == state {
             return view;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert!(Instant::now() < until, "never {state}: {view}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    panic!("never {state}: {}", status(app, auth).await);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -74,7 +77,7 @@ async fn the_recorders_file_makes_the_day_live_and_an_unusable_setting_shows_no_
     ]);
     assert_eq!(view["unusable_settings"], unusable);
     assert!(!view.to_string().contains("made-up"), "{view}");
-    app.clock.advance(Duration::hours(6));
+    app.clock.advance(time::Duration::hours(6));
     until(&app, &admin, "closed").await;
     app.stop().await;
 }

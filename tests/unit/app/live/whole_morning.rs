@@ -6,14 +6,15 @@ use crate::live::desk::Reader;
 use crate::live::hours::tests::{MONDAY, monday};
 use crate::live::lists::tests::{bfo, leg_token, nfo, nse, write as write_lists};
 use crate::live::morning::tests::served::{TokenService, grant};
-use crate::live::morning::tests::ticker::Ticker;
+use crate::live::morning::tests::ticker::{LONGEST_WAIT, Ticker};
 use crate::live::morning::tests::ticks::{index, leg, message};
 use crate::live::settings::LiveSetup;
 use crate::live::settings::tests::made_up;
 use serde_json::{Value, json};
 use ssp_core::live::day::RunningDay;
 use ssp_core::live::minute::{Minute, Source};
-use std::time::Duration as Wait;
+use std::time::{Duration as Wait, Instant};
+use tokio_tungstenite::tungstenite::Message;
 
 const TOKENS: [&str; 2] = ["the-first-made-up-token", "the-second-made-up-token"];
 
@@ -27,7 +28,14 @@ struct World {
     lists: tempfile::TempDir,
 }
 
-fn ticks_before(row: i64) -> Vec<u8> {
+#[derive(Clone, Copy)]
+enum Says {
+    Prices,
+    Beats,
+    Gone,
+}
+
+fn ticks_before(row: i64) -> Message {
     let last = (2_455_000 + row) as u32;
     let now = (after(row - 1).unix_timestamp()) as u32;
     let mut packets = vec![
@@ -38,7 +46,7 @@ fn ticks_before(row: i64) -> Vec<u8> {
         let (last, volume) = ((10_000 + at as i64 + row) as u32, (75 * (row + 1)) as u32);
         packets.extend([0, 1].map(|side| leg(leg_token(strike, side), last, volume, now)));
     }
-    message(&packets)
+    Message::binary(message(&packets))
 }
 
 impl World {
@@ -82,36 +90,30 @@ impl World {
         what: &str,
         is_so: impl Fn(&Self, &Value) -> bool,
     ) {
-        for _ in 0..2_000 {
+        let until = Instant::now() + LONGEST_WAIT;
+        loop {
             let view = self.at(now).await;
             if is_so(self, &view) {
                 return;
             }
-            tokio::time::sleep(Wait::from_millis(2)).await;
+            assert!(Instant::now() < until, "never {what}: {view}");
+            tokio::time::sleep(Wait::from_millis(1)).await;
         }
-        panic!("never {what}: {}", self.live.view(Reader::Admin, now));
     }
 
-    async fn second(&mut self, second: i64, line: bool) {
+    async fn second(&mut self, second: i64, says: Says) {
         let now = after(second);
         *self.hand.clock.0.lock().unwrap() = now;
         let rows = second as u64..second as u64 + 1;
-        grow(
-            self.root.path(),
-            NAMES,
-            (unix(monday().open), rows),
-            unix(now),
-        );
-        let bytes = match line {
-            true => ticks_before(second + 1),
-            false => vec![0],
-        };
-        self.ticker.say(bytes);
-        for _ in 0..2_000 {
-            if !line || self.live.line() == (Line::Delivers { last: now }) {
-                break;
+        let open = unix(monday().open);
+        grow(self.root.path(), NAMES, (open, rows), unix(now));
+        match says {
+            Says::Prices => {
+                self.ticker.tell(ticks_before(second + 1)).await;
+                assert_eq!(self.live.line(), Line::Delivers { last: now });
             }
-            tokio::time::sleep(Wait::from_micros(200)).await;
+            Says::Beats => self.ticker.tell(Message::binary(vec![0])).await,
+            Says::Gone => {}
         }
         self.at(now).await;
     }
@@ -186,7 +188,8 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
             world.ticker.asked().len() == 2
         })
         .await;
-    world.ticker.say(ticks_before(0));
+    world.at(after(-1)).await;
+    world.ticker.tell(ticks_before(0)).await;
     world
         .until(after(-1), "waiting for the open", |_, view| {
             view["waiting_for"] == "open"
@@ -194,7 +197,7 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
         .await;
 
     for second in 0..100 {
-        world.second(second, true).await;
+        world.second(second, Says::Prices).await;
     }
     let view = world.live.view(Reader::Admin, after(99));
     assert_eq!(
@@ -209,7 +212,7 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
 
     world.live.turn_on(nifty()).unwrap();
     for second in 100..250 {
-        world.second(second, true).await;
+        world.second(second, Says::Prices).await;
     }
     world.ticker.drop_the_lines();
     world
@@ -221,16 +224,19 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
         world.live.view(Reader::Admin, after(249))["reason"],
         "line_lost"
     );
-    for second in 250..270 {
-        world.second(second, false).await;
-        if second == 257 {
-            let is_open = |world: &World, _: &Value| world.ticker.heads().len() == 2;
-            world.until(after(257), "opened again", is_open).await;
-        }
-        tokio::time::sleep(Wait::from_millis(8)).await;
+    for second in 250..257 {
+        world.second(second, Says::Gone).await;
+    }
+    world
+        .until(after(257), "opened again", |world, _| {
+            world.ticker.heads().len() == 2
+        })
+        .await;
+    for second in 257..270 {
+        world.second(second, Says::Beats).await;
     }
     for second in 270..400 {
-        world.second(second, true).await;
+        world.second(second, Says::Prices).await;
     }
     assert_eq!(world.sources(), [R, R, L, L, R, L]);
     assert_as_the_file_alone(&world.day(), 6);
@@ -244,11 +250,11 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
     assert_eq!(world.tokens.asked().len(), 2);
     assert!(world.live.day(nifty()).is_none());
     for second in 400..420 {
-        world.second(second, true).await;
+        world.second(second, Says::Prices).await;
     }
     world.live.turn_on(nifty()).unwrap();
     for second in 420..=606 {
-        world.second(second, true).await;
+        world.second(second, Says::Prices).await;
     }
     assert_eq!(world.sources(), [R, R, R, R, R, R, R, R, L, L]);
     assert_as_the_file_alone(&world.day(), 10);

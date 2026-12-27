@@ -8,8 +8,11 @@ use crate::live::settings::tests::made_up;
 use crate::live::standing::{Line, Standing, State};
 use served::{TokenService, grant, refusal};
 use std::sync::Mutex;
-use ticker::Ticker;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
+use ticker::{LONGEST_WAIT, Ticker};
 use ticks::{index, message};
+use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 
 #[path = "../../../integration/support/live_token.rs"]
@@ -19,17 +22,30 @@ pub(crate) mod ticker;
 #[path = "../../../integration/support/live_ticks.rs"]
 pub(crate) mod ticks;
 
-pub(crate) struct HandClock(pub Mutex<OffsetDateTime>);
+const LOOKS: usize = 4;
+
+struct HandClock {
+    now: Mutex<OffsetDateTime>,
+    looks: AtomicUsize,
+}
 
 impl Clock for HandClock {
     fn now(&self) -> OffsetDateTime {
-        *self.0.lock().unwrap()
+        self.looks.fetch_add(1, Ordering::SeqCst);
+        *self.now.lock().unwrap()
     }
 }
 
 impl HandClock {
-    pub(crate) fn set(&self, now: OffsetDateTime) {
-        *self.0.lock().unwrap() = now;
+    fn at(now: OffsetDateTime) -> Self {
+        Self {
+            now: Mutex::new(now),
+            looks: AtomicUsize::new(0),
+        }
+    }
+
+    fn set(&self, now: OffsetDateTime) {
+        *self.now.lock().unwrap() = now;
     }
 }
 
@@ -39,6 +55,7 @@ struct Made {
     tokens: TokenService,
     ticker: Ticker,
     folder: tempfile::TempDir,
+    runs: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Made {
@@ -50,10 +67,11 @@ impl Made {
         write(folder.path(), MONDAY, &lists);
         Self {
             live,
-            clock: Arc::new(HandClock(Mutex::new(now))),
+            clock: Arc::new(HandClock::at(now)),
             tokens: TokenService::answering(answers).await,
             ticker: Ticker::start().await,
             folder,
+            runs: Mutex::default(),
         }
     }
 
@@ -71,17 +89,37 @@ impl Made {
             each: [(nifty, monday())].into(),
             pause: Wait::from_millis(2),
         };
-        tokio::spawn(morning.run());
+        *self.runs.lock().unwrap() = Some(tokio::spawn(morning.run()));
     }
 
     async fn until(&self, what: &str, is_so: impl Fn(&Self) -> bool) {
-        for _ in 0..2_000 {
-            if is_so(self) {
-                return;
-            }
-            sleep(Wait::from_millis(2)).await;
+        let until = Instant::now() + LONGEST_WAIT;
+        while !is_so(self) {
+            let line = self.live.line();
+            assert!(Instant::now() < until, "never {what}: {line:?}");
+            sleep(Wait::from_millis(1)).await;
         }
-        panic!("never {what}: {:?}", self.live.line());
+    }
+
+    fn is_over(&self) -> bool {
+        let runs = self.runs.lock().unwrap();
+        runs.as_ref().is_some_and(JoinHandle::is_finished)
+    }
+
+    async fn is_seen(&self) {
+        let seen = self.clock.looks.load(Ordering::SeqCst) + LOOKS;
+        let is_seen = |made: &Self| made.clock.looks.load(Ordering::SeqCst) >= seen;
+        self.until("seen", is_seen).await;
+    }
+
+    async fn at_the_time(&self, now: OffsetDateTime) {
+        self.clock.set(now);
+        self.is_seen().await;
+    }
+
+    async fn hears(&self, now: OffsetDateTime) {
+        self.clock.set(now);
+        self.ticker.tell(price(now)).await;
     }
 
     async fn says(&self, expected: Line) {
@@ -90,13 +128,9 @@ impl Made {
     }
 }
 
-fn price(now: OffsetDateTime) -> Vec<u8> {
-    message(&[index(
-        256_265,
-        2_451_000,
-        2_440_000,
-        now.unix_timestamp() as u32,
-    )])
+fn price(now: OffsetDateTime) -> Message {
+    let at = now.unix_timestamp() as u32;
+    Message::binary(message(&[index(256_265, 2_451_000, 2_440_000, at)]))
 }
 
 fn granted() -> Vec<(u16, String)> {
@@ -123,7 +157,7 @@ async fn the_token_is_asked_for_at_its_second_and_refusals_wait_as_they_should()
         reason,
     };
     made.says(waits(from, None)).await;
-    sleep(Wait::from_millis(30)).await;
+    made.is_seen().await;
     assert!(made.tokens.asked().is_empty());
     made.clock.set(from);
     let again = from + Duration::minutes(1);
@@ -142,9 +176,13 @@ async fn the_line_opens_five_minutes_before_the_open_with_key_token_and_every_in
     let line_from = monday().line_from();
     let made = Made::at(line_from - Duration::seconds(1), granted()).await;
     made.begins();
-    made.until("asked for a token", |made| !made.tokens.asked().is_empty())
-        .await;
-    sleep(Wait::from_millis(50)).await;
+    let waits = Line::Waiting {
+        what: For::Line,
+        expected: Some(line_from),
+        reason: None,
+    };
+    made.says(waits).await;
+    made.is_seen().await;
     assert!(made.ticker.heads().is_empty());
     made.clock.set(line_from);
     made.until("subscribed", |made| made.ticker.asked().len() == 2)
@@ -160,7 +198,7 @@ async fn the_line_opens_five_minutes_before_the_open_with_key_token_and_every_in
         asked[1],
         serde_json::json!({"a": "mode", "v": ["full", tokens]})
     );
-    made.ticker.say(price(line_from));
+    made.ticker.tell(price(line_from)).await;
     made.says(Line::Delivers { last: line_from }).await;
 }
 
@@ -206,11 +244,14 @@ async fn at_the_close_a_token_is_no_longer_waited_for() {
     let made = Made::at(after(10), granted()).await;
     made.ticker.refuse(Some(401));
     made.begins();
-    made.until("refused", |made| made.ticker.heads().len() == 1)
-        .await;
-    sleep(Wait::from_millis(30)).await;
+    let waits = Line::Waiting {
+        what: For::Token,
+        expected: Some(after(310)),
+        reason: Some("line_refused"),
+    };
+    made.says(waits).await;
     made.clock.set(monday().close);
-    sleep(Wait::from_millis(50)).await;
+    made.until("over", Made::is_over).await;
     assert_eq!(made.tokens.asked().len(), 1);
 }
 
@@ -226,19 +267,14 @@ async fn what_the_broker_says_of_an_error_is_told_to_the_admin_without_a_secret(
         r#"{"type": "error", "data": "Too many a-made-up-token of\n madeupapikey"}"#,
     ];
     for text in texts {
-        made.ticker.send(Message::text(text));
+        made.ticker.tell(Message::text(text)).await;
     }
-    made.until("told", |made| {
-        warnings(made, Reader::Admin) != serde_json::json!([])
-    })
-    .await;
     let told = serde_json::json!([{"name": "line_error", "of": "Too many … of …"}]);
     assert_eq!(warnings(&made, Reader::Admin), told);
     assert_eq!(warnings(&made, Reader::Others), serde_json::json!([]));
 }
 
-#[tokio::test]
-async fn options_that_say_nothing_for_half_a_minute_are_a_line_lost() {
+async fn an_index_that_is_on(is_on_first: bool) -> Made {
     let made = Made::at(after(10), granted()).await;
     made.begins();
     made.until("open", |made| made.ticker.asked().len() == 2)
@@ -247,22 +283,42 @@ async fn options_that_say_nothing_for_half_a_minute_are_a_line_lost() {
         state: State::Live,
         ..Standing::UNKNOWN
     });
-    made.live
-        .turn_on(Underlying::from_name("NIFTY").unwrap())
-        .unwrap();
-    made.ticker.say(price(after(10)));
+    if !is_on_first {
+        made.hears(after(10)).await;
+    }
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    made.live.turn_on(nifty).unwrap();
+    made.is_seen().await;
+    made.hears(after(10)).await;
     made.until("the options asked for", |made| {
         made.ticker.asked().len() == 4
     })
     .await;
+    made
+}
+
+#[tokio::test]
+async fn an_index_packet_proves_the_line_only_until_options_are_asked_for() {
+    let made = an_index_that_is_on(false).await;
+    assert_eq!(made.live.line(), Line::Delivers { last: after(10) });
+    let made = an_index_that_is_on(true).await;
+    let never = Line::Waiting {
+        what: For::Line,
+        expected: Some(monday().line_from()),
+        reason: None,
+    };
+    assert_eq!(made.live.line(), never);
+}
+
+#[tokio::test]
+async fn options_that_say_nothing_for_half_a_minute_are_a_line_lost() {
+    let made = an_index_that_is_on(false).await;
     for second in 11..=40 {
-        made.clock.set(after(second));
-        made.ticker.say(price(after(second)));
-        sleep(Wait::from_millis(15)).await;
+        made.hears(after(second)).await;
     }
     assert_eq!(made.live.line(), Line::Delivers { last: after(10) });
+    assert_eq!(made.ticker.heads().len(), 1);
     made.clock.set(after(41));
-    made.ticker.say(price(after(41)));
     let lost = Line::Waiting {
         what: For::Line,
         expected: Some(after(49)),
@@ -277,8 +333,8 @@ async fn a_line_that_is_cut_or_falls_silent_is_opened_again_after_its_pause() {
     made.begins();
     made.until("open", |made| made.ticker.asked().len() == 2)
         .await;
-    made.ticker.say(price(after(10)));
-    made.says(Line::Delivers { last: after(10) }).await;
+    made.hears(after(10)).await;
+    assert_eq!(made.live.line(), Line::Delivers { last: after(10) });
     made.ticker.drop_the_lines();
     let lost = |at| Line::Waiting {
         what: For::Line,
@@ -286,20 +342,19 @@ async fn a_line_that_is_cut_or_falls_silent_is_opened_again_after_its_pause() {
         reason: Some("line_lost"),
     };
     made.says(lost(after(18))).await;
+    made.at_the_time(after(17)).await;
     assert_eq!(made.ticker.heads().len(), 1);
     made.clock.set(after(18));
     made.until("open again", |made| made.ticker.asked().len() == 4)
         .await;
-    made.clock.set(after(23));
-    sleep(Wait::from_millis(30)).await;
-    assert_eq!(made.ticker.heads().len(), 2);
-    made.ticker.say(vec![0]);
-    sleep(Wait::from_millis(30)).await;
-    made.clock.set(after(28));
-    sleep(Wait::from_millis(30)).await;
-    assert_eq!(made.ticker.heads().len(), 2);
+    made.at_the_time(after(23)).await;
+    assert_eq!(made.live.line(), lost(after(18)));
+    made.ticker.tell(Message::binary(vec![0])).await;
+    made.at_the_time(after(28)).await;
+    assert_eq!(made.live.line(), lost(after(18)));
     made.clock.set(after(29));
     made.says(lost(after(45))).await;
+    assert_eq!(made.ticker.heads().len(), 2);
 }
 
 #[tokio::test]
@@ -308,15 +363,11 @@ async fn before_the_open_silence_is_no_loss_and_at_the_close_the_line_ends() {
     made.begins();
     made.until("open", |made| made.ticker.asked().len() == 2)
         .await;
-    made.clock.set(after(-1));
-    sleep(Wait::from_millis(30)).await;
-    assert_eq!(made.ticker.heads().len(), 1);
-    made.ticker.say(price(after(-1)));
-    made.says(Line::Delivers { last: after(-1) }).await;
+    made.at_the_time(after(-1)).await;
+    made.hears(after(-1)).await;
+    assert_eq!(made.live.line(), Line::Delivers { last: after(-1) });
     made.clock.set(monday().close);
-    sleep(Wait::from_millis(50)).await;
-    made.clock.set(monday().close + Duration::minutes(30));
-    sleep(Wait::from_millis(50)).await;
+    made.until("over", Made::is_over).await;
     assert_eq!(made.ticker.heads().len(), 1);
 }
 

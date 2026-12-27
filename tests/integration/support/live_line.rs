@@ -2,12 +2,14 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::Value;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio_tungstenite::accept_async;
 use tokio_tungstenite::tungstenite::Message;
+
+pub const LONGEST_WAIT: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 struct Held {
@@ -15,6 +17,8 @@ struct Held {
     asked: Vec<Value>,
     refuses: Option<u16>,
     lines: Vec<UnboundedSender<Message>>,
+    marks: u32,
+    read: Vec<Vec<u8>>,
 }
 
 #[derive(Clone)]
@@ -49,6 +53,7 @@ async fn stand(stream: TcpStream, held: Arc<Mutex<Held>>, mut said: UnboundedRec
                 Some(Ok(Message::Text(text))) => {
                     held.lock().unwrap().asked.push(serde_json::from_str(&text).unwrap());
                 }
+                Some(Ok(Message::Pong(mark))) => held.lock().unwrap().read.push(mark.to_vec()),
                 Some(Ok(_)) => {}
                 _ => return,
             },
@@ -103,11 +108,22 @@ impl Ticker {
         self.held.lock().unwrap().refuses = status;
     }
 
-    pub fn say(&self, bytes: Vec<u8>) {
-        self.send(Message::binary(bytes));
+    pub async fn tell(&self, message: Message) {
+        let mark = {
+            let mut held = self.held.lock().unwrap();
+            held.marks += 1;
+            held.marks.to_be_bytes().to_vec()
+        };
+        self.send(message);
+        self.send(Message::Ping(mark.clone().into()));
+        let until = Instant::now() + LONGEST_WAIT;
+        while !self.held.lock().unwrap().read.contains(&mark) {
+            assert!(Instant::now() < until, "a message was never read");
+            tokio::time::sleep(Duration::from_micros(200)).await;
+        }
     }
 
-    pub fn send(&self, message: Message) {
+    fn send(&self, message: Message) {
         let lines = &mut self.held.lock().unwrap().lines;
         lines.retain(|line| line.send(message.clone()).is_ok());
     }

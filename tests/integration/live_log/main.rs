@@ -10,12 +10,13 @@ use ssp_core::archive::layout::Underlying;
 use std::io::Write;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
-use ticker::Ticker;
+use std::time::{Duration, Instant};
+use ticker::{LONGEST_WAIT, Ticker};
 use ticks::{index, leg, message};
 use time::OffsetDateTime;
 use time::macros::datetime;
 use token::{TokenService, grant};
+use tokio_tungstenite::tungstenite::Message;
 
 #[path = "../support/live_line.rs"]
 mod ticker;
@@ -96,13 +97,11 @@ fn write_the_lists(folder: &Path) {
 }
 
 async fn until(what: &str, is_so: impl Fn() -> bool) {
-    for _ in 0..2_000 {
-        if is_so() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(2)).await;
+    let until = Instant::now() + LONGEST_WAIT;
+    while !is_so() {
+        assert!(Instant::now() < until, "never {what}");
+        tokio::time::sleep(Duration::from_millis(1)).await;
     }
-    panic!("never {what}");
 }
 
 #[tokio::test]
@@ -142,7 +141,7 @@ async fn a_full_trace_of_a_morning_names_no_secret_and_nothing_of_the_lines_libr
         index(256_265, 2_451_000, 2_440_000, at),
         leg(2, 9_000, 75, at),
     ];
-    ticker.say(message(&packets));
+    ticker.tell(Message::binary(message(&packets))).await;
     until("a price", || live.line() == Line::Delivers { last: OPEN }).await;
     ticker.refuse(Some(403));
     ticker.drop_the_lines();
