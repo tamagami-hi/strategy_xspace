@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 202,
+  "nextNumber": 203,
   "notes": [
     {
       "id": "note-1",
@@ -3535,6 +3535,20 @@
       "kind": "heads-up",
       "text": "track familylocks was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/familylocks.",
       "at": "2026-12-25T09:26:39.112Z",
+      "replies": []
+    },
+    {
+      "id": "note-202",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track whatifjoin was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/whatifjoin. The temporary folder .temp/whatifjoin/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-27T06:37:00.367Z",
       "replies": []
     }
   ]

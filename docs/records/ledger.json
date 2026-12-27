@@ -15461,17 +15461,19 @@
         },
         {
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
-          "track": "whatiflive",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "de88acc",
+          "commit": "0d0e738",
           "also": [
             "20fb80a",
+            "2fb849c",
             "4f5e07c",
             "6e5d05e",
             "a589f80",
             "a66d71a",
             "b1f3912",
             "cb51ac6",
+            "de88acc",
             "e4414b7",
             "e682ee9",
             "e86b43a"
@@ -15518,11 +15520,12 @@
         },
         {
           "id": "24 The routes",
-          "track": "whatifjoin",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "e19f600",
+          "commit": "be7f6f8",
           "also": [
             "01b88e0",
+            "0857022",
             "0979cbe",
             "2fd3896",
             "30d492e",
@@ -15534,7 +15537,8 @@
             "a798dd3",
             "ce2ddd7",
             "d49f04a",
-            "e0d41f4"
+            "e0d41f4",
+            "e19f600"
           ],
           "checked": "tip",
           "landedAt": "2026-12-27T01:57:04.193Z"
@@ -15736,11 +15740,12 @@
         },
         {
           "id": "41 The Greeks by a real step",
-          "track": "whatif",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "6d78afd",
+          "commit": "25922a1",
           "also": [
             "3fef923",
+            "6d78afd",
             "871c45b"
           ],
           "brief": "What a real step does to a contract, priced again by the rule: one strike up and one down (50 in NIFTY, 100 in SENSEX), one more hour or until the settlement, one point of the chain's yearly IV; in rupees and for a lot. Delta, gamma, theta and vega by Black beside them under their own names. The delta that counts volatility's answer only after gate A. Theta by our clock for the next hour, never a day. greeks.rs is not touched.",
@@ -16193,12 +16198,13 @@
         },
         {
           "id": "63 The days of the trial are read by no test",
-          "track": "whatifjoin",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "57d6c26",
+          "commit": "ed90154",
           "also": [
             "2f27574",
-            "4d798ab"
+            "4d798ab",
+            "57d6c26"
           ],
           "brief": "ENG-46: 28 December 2026 and 18 to 24 December are left out of every question on locked days, as 27 October and 22 December are",
           "paths": [
@@ -16255,11 +16261,14 @@
         },
         {
           "id": "66 The warnings and notices explain their events",
-          "track": "whatifjoin",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "088fa33",
+          "commit": "dda3811",
           "also": [
-            "8c28352"
+            "088fa33",
+            "8c28352",
+            "aa15961",
+            "ac70206"
           ],
           "brief": "UI-36: what the event is, its minute, how many earlier days of its kind and how far they moved beside what the paths draw, what the paths do not know, the days to open; counted when the answer is made, nothing written into the code",
           "cites": [
@@ -16283,15 +16292,16 @@
         },
         {
           "id": "68 Priced in, the expected size, and the table of moves against volatility",
-          "track": "whatifjoin",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "abfe0fe",
+          "commit": "a3e0381",
           "also": [
             "075a6ea",
             "2d15da4",
             "5c19f5b",
             "96770a2",
             "9eb8d4c",
+            "abfe0fe",
             "ff7a4a3"
           ],
           "brief": "the fields `priced_in`, `expected` and the table of moves of answers.md, in the engine beside steps.rs; the page shows them in T30",
@@ -16355,23 +16365,45 @@
         {
           "id": "72 A what-if on the running day, beside the replay",
           "track": "whatifrunning",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "fdc3385",
+          "also": [
+            "0128000",
+            "204bffb",
+            "25489f1",
+            "4a130ad",
+            "55f7b59",
+            "5a57bdb",
+            "63e8916",
+            "6d8cbca",
+            "9f514ab",
+            "a2f59b2",
+            "b031871",
+            "cb057d2",
+            "d1494d4",
+            "d4987f8",
+            "fb48201",
+            "fdd22af"
+          ],
           "brief": "PRJ-29: the live day in the session, drawn once a minute for the underlyings with a chart",
           "cites": [
             "PRJ-29"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T06:35:38.439Z"
         },
         {
           "id": "73 The switch between historical and live data, by the second or by the minute",
-          "track": "pagelive",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "aa17527",
+          "commit": "56dabab",
           "also": [
             "1a289f8",
             "1bba993",
             "563c4e7",
             "a84e5de",
+            "aa17527",
+            "c8ab9da",
             "d8c2e44"
           ],
           "brief": "PRJ-29, the page's side",
@@ -16383,11 +16415,12 @@
         },
         {
           "id": "74 The end of a running day: live off, the last picture kept, the replay offered",
-          "track": "pagelive",
+          "track": "whatifrunning",
           "status": "landed",
-          "commit": "2d3a27a",
+          "commit": "90c2246",
           "also": [
-            "167f6b8"
+            "167f6b8",
+            "2d3a27a"
           ],
           "brief": "PRJ-31: at the session's end live turns itself off and stays off that day; the page keeps its last picture, also over a restart of the app; when the day's compressed file is in the archive the page says that it is a snapshot and offers the replay, and the minutes that live used are compared with the archived ones",
           "cites": [
