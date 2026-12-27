@@ -15,7 +15,7 @@ use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::lock::RULE_FILE;
-use ssp_core::whatif::looking::{Asks, LaterDay};
+use ssp_core::whatif::looking::{Asks, LaterDay, ToLookAt};
 use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::rule::ChosenRule;
@@ -144,7 +144,11 @@ impl Installed {
     }
 
     fn asks(&self, date: Date) -> Asks<'_> {
-        let later = LaterDay::of(self.ground.index(), date);
+        let index = self.ground.index();
+        if ToLookAt::is_named(index, date) {
+            return Asks::ToLook;
+        }
+        let later = LaterDay::of(index, date);
         later.map_or(Asks::ToStart(&self.answered), Asks::ToStartLater)
     }
 

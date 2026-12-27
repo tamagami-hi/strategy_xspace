@@ -17,6 +17,7 @@ use time::Date;
 use time::macros::date;
 
 const TO_LOOK_AT: [Date; 2] = [date!(2026 - 10 - 27), date!(2026 - 12 - 22)];
+const EVENING_BEFORE_OCTOBER_S_DAY: Date = date!(2026 - 10 - 26);
 const INDEX_AND_VIX_FROM: Date = date!(2026 - 12 - 18);
 const INDEX_AND_VIX_TO: Date = date!(2026 - 12 - 24);
 const WEEK: usize = 5;
@@ -54,9 +55,12 @@ pub struct IndexLent {
 
 impl ToLookAt {
     pub fn day(index: Index, date: Date) -> Option<Self> {
-        let named = index == Index::Nifty && TO_LOOK_AT.contains(&date);
-        let may = named || Lock::on(index, date).is_none();
+        let may = Self::is_named(index, date) || Lock::on(index, date).is_none();
         may.then_some(Self { index, date })
+    }
+
+    pub fn is_named(index: Index, date: Date) -> bool {
+        index == Index::Nifty && TO_LOOK_AT.contains(&date)
     }
 
     pub fn opened(day: &OpenedDay<'_>) -> Self {
@@ -111,9 +115,12 @@ impl Asks<'_> {
 
 impl IndexLent {
     pub fn of(index: Index, date: Date, asks: Asks<'_>) -> Option<Self> {
-        let days = INDEX_AND_VIX_FROM..=INDEX_AND_VIX_TO;
+        let last_week = (INDEX_AND_VIX_FROM..=INDEX_AND_VIX_TO).contains(&date);
         let lent = match asks {
-            Asks::ToLook | Asks::ToStartLater(_) => index == Index::Nifty && days.contains(&date),
+            Asks::ToLook => {
+                index == Index::Nifty && (last_week || date == EVENING_BEFORE_OCTOBER_S_DAY)
+            }
+            Asks::ToStartLater(_) => index == Index::Nifty && last_week,
             Asks::ToJudge => false,
             Asks::ToStart(answered) => answered.may_start(index, date),
             Asks::Opened(opened) => opens(opened, index, date),

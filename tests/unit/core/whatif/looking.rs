@@ -18,7 +18,9 @@ fn only_the_days_the_operator_named_are_open_to_look_at_beside_the_free_ones() {
     let may = |date| ToLookAt::day(Index::Nifty, date).is_some();
     assert!(may(date!(2026 - 08 - 31)) && may(date!(2023 - 12 - 29)));
     assert!(may(date!(2026 - 12 - 22)) && may(date!(2026 - 12 - 28)));
+    assert!(may(date!(2026 - 10 - 27)));
     for shut in [
+        date!(2026 - 10 - 26),
         date!(2024 - 06 - 04),
         date!(2026 - 09 - 01),
         date!(2026 - 12 - 21),
@@ -27,6 +29,14 @@ fn only_the_days_the_operator_named_are_open_to_look_at_beside_the_free_ones() {
         assert!(!may(shut), "{shut}");
     }
     assert!(ToLookAt::day(Index::Sensex, date!(2026 - 12 - 28)).is_none());
+    let named = |index| {
+        weekdays(date!(2026 - 08 - 03), 104)
+            .into_iter()
+            .filter(move |date| ToLookAt::is_named(index, *date))
+    };
+    let both = [date!(2026 - 10 - 27), date!(2026 - 12 - 22)];
+    assert!(named(Index::Nifty).eq(both));
+    assert_eq!(named(Index::Banknifty).count(), 0);
 }
 
 #[test]
@@ -35,6 +45,8 @@ fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
     assert!(may(date!(2026 - 12 - 18)) && may(date!(2026 - 12 - 24)));
     assert!(!may(date!(2026 - 12 - 17)) && may(date!(2026 - 12 - 28)));
     assert!(may(date!(2026 - 08 - 31)));
+    assert!(may(date!(2026 - 10 - 26)));
+    assert!(!may(date!(2026 - 10 - 23)) && !may(date!(2026 - 10 - 28)));
     let judges = |date| IndexLent::of(Index::Nifty, date, Asks::ToJudge).is_some();
     assert!(judges(date!(2026 - 08 - 31)) && !judges(date!(2026 - 12 - 24)));
     assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24), Asks::ToLook).is_none());
@@ -65,6 +77,7 @@ fn a_day_after_the_lock_is_lent_the_index_of_its_last_week_and_nothing_else() {
             [18, 21, 22, 23, 24].map(|day| Date::from_calendar_date(2026, Month::December, day));
         assert!(week.iter().all(|date| lent(Index::Nifty, date.unwrap())));
         assert!(!lent(Index::Nifty, date!(2026 - 12 - 17)));
+        assert!(!lent(Index::Nifty, date!(2026 - 10 - 26)));
         assert!(!lent(Index::Nifty, date!(2024 - 06 - 04)));
         assert!(!lent(Index::Sensex, date!(2026 - 12 - 24)));
         assert!(!lent(Index::Banknifty, date!(2026 - 12 - 24)));

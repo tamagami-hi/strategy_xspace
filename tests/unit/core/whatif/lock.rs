@@ -73,7 +73,7 @@ fn a_question_covers_its_own_locked_days_alone() {
 #[test]
 fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() {
     let december = |day| Date::from_calendar_date(2026, Month::December, day).unwrap();
-    let october = date!(2026 - 10 - 27);
+    let october = [26, 27].map(|day| Date::from_calendar_date(2026, Month::October, day).unwrap());
     let studied = [18, 21, 22, 23, 24].map(december);
     let judged = [
         date!(2026 - 09 - 01),
@@ -81,7 +81,7 @@ fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() 
         december(17),
         december(29),
     ];
-    let named: Vec<Date> = std::iter::once(october).chain(studied).collect();
+    let named: Vec<Date> = october.into_iter().chain(studied).collect();
     let mut held = [&named[..], &judged[..]].concat();
     held.sort();
     let calendar = calendar(&held);

@@ -199,8 +199,8 @@ fn opened(question: Question) -> Opened {
     open(question, asked(), &record).unwrap()
 }
 
-const FRIDAY: Date = date!(2026 - 10 - 23);
-const MONDAY: Date = date!(2026 - 10 - 26);
+const FRIDAY: Date = date!(2026 - 10 - 30);
+const MONDAY: Date = date!(2026 - 11 - 02);
 const WEEKEND_MS: u64 = 3 * 86_400_000;
 
 fn the_whole_monday() -> (ChainFrame, TempDir) {
@@ -286,7 +286,7 @@ fn what_a_question_would_read_is_known_and_can_be_opened_before_it_is_opened() {
     assert!(refused.contains(&chain.display().to_string()), "{refused}");
     let quoted = held.with_quotes(examples()).unwrap();
     let asked = quoted.asked_inputs(Question::RuleQuotes).unwrap();
-    assert_eq!(asked.files, 2 * 18 + 7 + 7);
+    assert_eq!(asked.files, 2 * 18 + 6 + 6);
 }
 
 #[test]
@@ -296,12 +296,16 @@ fn a_quoted_day_of_a_few_minutes_is_no_day_to_judge() {
     let mut held = held.with_quotes(examples()).unwrap();
     let opened = opened(Question::RuleQuotes);
     let listing = held.opened_days(&opened);
-    assert_eq!(listing.days.len(), 7);
-    let named = [(date!(2026 - 10 - 27), NotListed::ReadForStudy)];
+    assert_eq!(listing.days.len(), 6);
+    let named = [
+        (date!(2026 - 10 - 26), NotListed::ReadForStudy),
+        (date!(2026 - 10 - 27), NotListed::ReadForStudy),
+    ];
     assert_eq!(listing.left_out, named, "with or without quotes of it");
     held.read_evenings(&listing.days, 2);
-    let monday = listing.days.iter().find(|day| Permit::date(*day) == MONDAY);
-    assert_eq!(held.quoted(monday.unwrap()).unwrap_err(), "short_session");
+    let friday = date!(2026 - 10 - 23);
+    let friday = listing.days.iter().find(|day| Permit::date(*day) == friday);
+    assert_eq!(held.quoted(friday.unwrap()).unwrap_err(), "short_session");
 }
 
 #[test]
@@ -314,12 +318,12 @@ fn a_day_is_not_ready_when_too_few_days_or_auctions_stand_before_it() {
         rule.years.iter_mut().for_each(|dials| dials.year += 4);
         let found = held.ready(Question::RuleQuotes, &rule);
         assert_eq!(found.days, found.ready + found.not_ready.len());
-        assert_eq!(found.days, 7, "27 October is not asked for");
+        assert_eq!(found.days, 6, "26 and 27 October are not asked for");
         let reasons = found.not_ready.into_iter().map(|(_, reason)| reason);
         (found.ready, reasons.collect::<BTreeSet<String>>())
     };
     let only = |reason: &str| BTreeSet::from([reason.to_string()]);
-    assert_eq!(ready(LEAST), (5, only("no_vix")));
+    assert_eq!(ready(LEAST), (4, only("no_vix")));
     let auctions = 4;
     let few = ready(LeastDays { auctions, ..LEAST });
     assert_eq!(few, (0, only("no_auction_weight")));

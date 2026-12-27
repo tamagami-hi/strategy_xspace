@@ -79,7 +79,9 @@ async fn after_their_close_the_days_that_ran_live_are_offered_and_drawn_both_way
     }
     let locked = offer["refused"].as_array().unwrap().iter();
     let locked = locked.filter(|day| day["reason"] == "locked");
-    assert_eq!(locked.count(), 5);
+    let locked: Vec<&Value> = locked.map(|day| &day["day"]).collect();
+    let shut = ["2026-12-18", "2026-12-21", "2026-12-23", "2026-12-24"];
+    assert_eq!(json!(locked), json!(shut));
     for (date, _) in LATER {
         for source in ["candles", "archive"] {
             let past = json!({"date": date.to_string(), "underlying": "NIFTY", "source": source});

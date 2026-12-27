@@ -286,14 +286,14 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     passing(&place);
     let (code, said) = exam(dry(place.asks(Question::RuleQuotes)));
     assert_eq!(code, 0, "{said}");
-    assert_eq!((&said["days"], &said["ready"]), (&json!(7), &json!(5)));
+    assert_eq!((&said["days"], &said["ready"]), (&json!(6), &json!(4)));
     assert_eq!(
         said["not_ready"],
         json!([{"reason": "no_vix", "days": 2, "dates": ["2026-10-19", "2026-10-28"],
                 "first": "2026-10-19", "last": "2026-10-28"}]),
-        "27 October was read for study and is not asked for"
+        "26 and 27 October were read for study and are not asked for"
     );
-    assert_eq!(said["read_for_study"], json!(["2026-10-27"]));
+    assert_eq!(said["read_for_study"], json!(["2026-10-26", "2026-10-27"]));
     let quotes: PathBuf = place.path("quotes");
     whatif_archive::a_whole_monday(&quotes);
     let (code, said) = exam(ExamArgs {
@@ -304,7 +304,7 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     assert_eq!((&said["judged"], &said["marks"]), (&json!(1), &json!({})));
     let report = place.json("exam/exam.json");
     assert_eq!(report["marks"], Value::Null);
-    assert_eq!(report["days"]["first"], "2026-10-26");
+    assert_eq!(report["days"]["first"], "2026-11-02");
     assert_eq!(report["left_out"][0]["reason"], "no_vix");
     assert_eq!(report["widest_spread"], 0.10);
     let close = report["about_the_close"].as_str().unwrap();

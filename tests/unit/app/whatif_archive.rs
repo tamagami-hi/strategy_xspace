@@ -6,9 +6,9 @@ use std::path::Path;
 use time::Date;
 use time::macros::{date, time};
 
-const FRIDAY: Date = date!(2026 - 10 - 23);
-const MONDAY: Date = date!(2026 - 10 - 26);
-const EXPIRY: Date = date!(2026 - 10 - 27);
+const FRIDAY: Date = date!(2026 - 10 - 30);
+const MONDAY: Date = date!(2026 - 11 - 02);
+const EXPIRY: Date = date!(2026 - 11 - 03);
 const MINUTES: u64 = 360;
 const YEAR: f64 = 365.0 * 86_400.0;
 

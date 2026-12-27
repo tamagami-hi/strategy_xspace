@@ -126,7 +126,12 @@ fn what_is_installed_starts_a_free_day_and_names_why_another_does_not() {
             .name()
     };
     assert_eq!(refused(date!(2024 - 06 - 04)), "locked");
-    assert_eq!(refused(date!(2026 - 12 - 22)), "locked");
+    for shut in [date!(2026 - 10 - 26), date!(2026 - 12 - 21)] {
+        assert_eq!(refused(shut), "locked", "{shut}");
+    }
+    for named in [date!(2026 - 10 - 27), date!(2026 - 12 - 22)] {
+        assert_eq!(refused(named), "unread", "{named}");
+    }
     assert_eq!(refused(date!(2023 - 03 - 16)), "before_the_rule");
     assert_eq!(refused(date!(2025 - 03 - 13)), "unread");
 }
