@@ -6,6 +6,7 @@ use crate::whatif_world::VIX;
 const LATER: usize = 10;
 const KEPT: u64 = 270;
 const FELL: usize = 305;
+const BEFORE_THE_FALL: u64 = 300;
 const NOW: u64 = 330;
 const SOURCES: [Option<&str>; 2] = [Some("candles"), None];
 
@@ -95,6 +96,9 @@ async fn an_hour_on(world: &World, source: Option<&str>) -> Vec<(String, Value)>
     let line = json!({"kind": "move", "percent": 0.5});
     let set = held.put(&id, json!({"seed": 417, "line": line})).await;
     assert_eq!(set.status, 200, "{}", set.text);
+    held.go_to(&id, ends(BEFORE_THE_FALL)).await;
+    held.drawn_at(&id, BEFORE_THE_FALL).await;
+    let calm = held.picture(&id, "spot").await.body;
     held.go_to(&id, ends(NOW)).await;
     held.drawn_at(&id, NOW).await;
     let state = held.go_to(&id, ends(NOW) + within(source)).await;
@@ -114,6 +118,7 @@ async fn an_hour_on(world: &World, source: Option<&str>) -> Vec<(String, Value)>
         assert_eq!(read.status, 200, "{asked}: {}", read.text);
         answers.push((asked, read.body));
     }
+    answers.push(("before the fall".to_string(), calm));
     answers
 }
 
@@ -125,7 +130,12 @@ async fn an_hour_after_a_start_nothing_later_changes_an_answer_by_the_minute_or_
         let before = an_hour_on(&world, source).await;
         let (state, picture) = (&before[0].1, &before[1].1);
         assert_eq!(state["near"].is_object(), source.is_none(), "{state}");
-        assert_eq!(picture["ranked"]["closest"].as_array().unwrap().len(), 10);
+        assert_eq!(picture["ranked"]["closest"], json!([]), "{picture}");
+        assert_eq!(picture["ranked"]["close_paths"], 0);
+        let calm = &before.last().unwrap().1["ranked"];
+        let close = calm["close_paths"].as_u64().unwrap() as usize;
+        assert!(close > 0, "{calm}");
+        assert_eq!(calm["closest"].as_array().unwrap().len(), close.min(10));
         assert_eq!(picture["ago"]["from_ts"], json!(ends(NOW) * 1_000));
         assert_eq!(picture["charts"][0]["lines"][3]["line"], "added");
         assert_eq!(before[4].1["peak"]["way"], "fall", "{}", before[4].1);

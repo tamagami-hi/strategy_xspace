@@ -206,7 +206,9 @@ export interface WhatIfTurns {
 export interface RankedPath {
   rank: number
   path: number
-  score: number
+  average_gap_paise: WhatIfPaise
+  largest_gap_paise: WhatIfPaise
+  now_paise: WhatIfPaise
 }
 
 export interface RankedPaths {
@@ -214,7 +216,8 @@ export interface RankedPaths {
   since_ts: number
   scored_ts: number | null
   passed: Trusted
-  one_is_near: boolean | null
+  within_paise: WhatIfPaise
+  close_paths: number | null
   missing: Missing
   closest: readonly RankedPath[]
 }

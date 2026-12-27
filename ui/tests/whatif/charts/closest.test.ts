@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { closestLines, slotsAfter, slotsOf } from '../../../src/whatif/charts/closest'
 import { MINUTE, RANKED, answer, closeOf, rankedAnswer } from '../madePicture'
 
-const paths = (...ids: number[]) => ids.map((path, at) => ({ rank: at + 1, path, score: 80 - at }))
+const paths = (...ids: number[]) => ids.map((path, at) => ({ rank: at + 1, path, average_gap_paise: 100 + at, largest_gap_paise: 200 + at, now_paise: at }))
 const TEN = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
 describe('the colours of the ten closest paths', () => {
@@ -36,7 +36,7 @@ describe('the ten closest paths of a chart', () => {
   })
 
   it('are none before the first fifteen minutes, without a ranking, and on a chart that has none', () => {
-    expect(closestLines(rankedAnswer({ closest: [], one_is_near: null, missing: { closest: 'too_early' } }), { kind: 'spot' })).toEqual([])
+    expect(closestLines(rankedAnswer({ closest: [], close_paths: null, missing: { closest: 'too_early' } }), { kind: 'spot' })).toEqual([])
     expect(closestLines(answer(), { kind: 'spot' })).toEqual([])
     expect(closestLines(rankedAnswer(), { kind: 'atm_iv' })).toEqual([])
     expect(closestLines(rankedAnswer(), { kind: 'vix' })).toEqual([])

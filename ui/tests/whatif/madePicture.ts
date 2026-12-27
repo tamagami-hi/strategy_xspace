@@ -69,13 +69,14 @@ export function spotWith(part: Partial<PictureChart>, overrides: Partial<Picture
 }
 
 export const RANKED: RankedPaths = {
-  form: 'place',
+  form: 'average_gap',
   since_ts: closeOf(1),
   scored_ts: closeOf(3),
   passed: null,
-  one_is_near: true,
+  within_paise: 1420,
+  close_paths: 37,
   missing: {},
-  closest: Array.from({ length: 10 }, (_, at) => ({ rank: at + 1, path: 1204 - 7 * at, score: 87 - 3 * at })),
+  closest: Array.from({ length: 10 }, (_, at) => ({ rank: at + 1, path: 1204 - 7 * at, average_gap_paise: 300 + 10 * at, largest_gap_paise: 900 + 10 * at, now_paise: 50 - 10 * at })),
 }
 
 export function rankedAnswer(change: Partial<RankedPaths> = {}): PictureAnswer {

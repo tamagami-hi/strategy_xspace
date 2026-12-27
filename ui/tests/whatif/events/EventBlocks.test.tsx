@@ -44,7 +44,7 @@ describe('what stands behind a warning', () => {
     const names = screen.getAllByRole('region').map((each) => each.getAttribute('aria-label'))
     expect(names).toEqual([
       'Budget day', 'RBI day', 'Election day', 'Large gap', 'Monthly expiry', 'The last hour of an expiry day', 'Few days', 'Trading halts',
-      'The past days', 'The rule', 'What has been tested',
+      'The past days', 'What has been tested',
     ])
   })
 

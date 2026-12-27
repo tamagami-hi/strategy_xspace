@@ -21,9 +21,10 @@ async fn the_ten_closest_paths_are_of_the_kept_picture_and_start_where_it_was_dr
     let ranked = &first["ranked"];
     assert_eq!(ranked["since_ts"], json!(ends(EARLY) * 1_000));
     assert_eq!(
-        (&ranked["closest"], &ranked["one_is_near"]),
+        (&ranked["closest"], &ranked["close_paths"]),
         (&json!([]), &Value::Null)
     );
+    assert_eq!(ranked["form"], "average_gap");
     assert_eq!(ranked["missing"]["closest"], "too_early");
     assert_eq!(first["charts"][0]["ranked"], Value::Null);
     held.go_to(&id, ends(EARLY + 20)).await;
@@ -33,14 +34,22 @@ async fn the_ten_closest_paths_are_of_the_kept_picture_and_start_where_it_was_dr
     assert_eq!(ranked["since_ts"], json!(ends(EARLY) * 1_000));
     assert_eq!(ranked["passed"], Value::Null);
     let closest = ranked["closest"].as_array().unwrap();
-    let scores: Vec<u64> = closest
+    let figure = |one: &Value, name: &str| one[name].as_i64().unwrap();
+    let within = figure(ranked, "within_paise");
+    let close = figure(ranked, "close_paths");
+    assert_eq!(closest.len() as i64, close.min(10));
+    let averages: Vec<i64> = closest
         .iter()
-        .map(|one| one["score"].as_u64().unwrap())
+        .map(|one| figure(one, "average_gap_paise"))
         .collect();
-    assert!(scores.len() == 10 && scores.windows(2).all(|two| two[0] >= two[1]));
+    assert!(averages.windows(2).all(|two| two[0] <= two[1]));
+    for (one, average) in closest.iter().zip(&averages) {
+        assert!(*average <= within && *average <= figure(one, "largest_gap_paise"));
+        assert!(figure(one, "now_paise").abs() <= figure(one, "largest_gap_paise"));
+    }
     for chart in 0..2 {
         let paths = later["charts"][chart]["ranked"].as_array().unwrap();
-        assert_eq!(paths.len(), 10);
+        assert_eq!(paths.len(), closest.len());
         assert!(
             paths
                 .iter()

@@ -1,4 +1,4 @@
-import type { Missing, PictureAnswer, Trusted, VixGroup, VixGroupName, WhatIfOffer, WhatIfRule, WhatIfSetting } from '../../api/types/whatif'
+import type { PictureAnswer, Trusted, VixGroup, VixGroupName, WhatIfOffer, WhatIfSetting } from '../../api/types/whatif'
 import { countText, counted } from '../../format/counts'
 import { vixText } from '../../format/numbers'
 import { istTime } from '../../format/time'
@@ -9,39 +9,12 @@ import { whyMissing } from '../reasonWords'
 
 const NOT_OPENED = 'not_opened_yet'
 const NOT_JUDGED: readonly string[] = ['not_judged_yet', 'paths_not_judged_yet']
-
-type Row = readonly [name: string, ...cells: string[]]
 export type Verdict = 'Passed' | 'Not passed'
-
-export const RANGE = 'Of the values found when those days are drawn anew, 90 of 100 lie in the range.'
 
 const GROUP_NAMES: Record<VixGroupName, string> = { calm: 'Calm', middle: 'Middle', nervous: 'Nervous' }
 const BEGAN: Record<VixGroupName, string> = { calm: 'this calm', middle: 'like this one', nervous: 'this nervous' }
-const NUMBER_NAMES: Readonly<Record<string, string>> = {
-  follows_a_fall: 'How volatility answers a fall',
-  follows_a_rise: 'How volatility answers a rise',
-  with_the_clock: 'What passing time does to it',
-  by_itself_an_hour: 'Its own drift',
-}
-const NOT_BUILT_NAMES: Readonly<Record<string, string>> = {
-  spreads: 'The wider spreads of a fast market',
-  expected: 'What the options price to the close',
-  vix_groups: 'How the paths do on calm and on nervous days',
-  turns: 'Days that turn',
-  explained: "What is known of the day's events",
-}
-
 function verdictOf(trusted: boolean): Verdict {
   return trusted ? 'Passed' : 'Not passed'
-}
-
-function listed(all: readonly (string | number)[]) {
-  return all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`
-}
-
-function inWords(name: string) {
-  const words = name.replaceAll(/[_.]/g, ' ')
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`
 }
 
 export function eventsText({ events_entered: entered }: WhatIfOffer, { day }: WhatIfSetting) {
@@ -65,37 +38,6 @@ export function alikeText({ minute_ts: minute, vix_x100: vix, past_days: { alike
 
 export function fewText({ past_days: { alike, by_run: runs, few } }: WhatIfSetting) {
   return few ? `Few days: this rests on ${counted(Math.min(alike, ...runs.map(({ days }) => days)), 'past days')}.` : null
-}
-
-export function runRows({ past_days: { by_run: runs } }: WhatIfSetting): Row[] {
-  return runs.map(({ from_ts: from, to_ts: to, days }) => [`${istTime(from)} to ${istTime(to)}`, countText(days)])
-}
-
-export function ruleText({ version, made_on: madeOn, form_words: words }: WhatIfRule) {
-  return `Rule ${version}, made on ${madeOn}: ${words}.`
-}
-
-export function yearsText({ years }: WhatIfRule) {
-  return `It has numbers of its own for ${listed(years)}, ${years.length > 1 ? 'each ' : ''}made from earlier days alone.`
-}
-
-export function bendsText({ bends }: WhatIfRule) {
-  return `How the smile usually bends as time passes is ${bends ? '' : 'not '}in it.`
-}
-
-export function restsText({ rests_on: { days } }: WhatIfSetting) {
-  return days === null
-    ? `On how many past days its numbers for this start rest is ${UNKNOWN}.`
-    : `Its numbers for this start rest on ${counted(days, 'past days')}.`
-}
-
-export function numberRows({ rests_on: { numbers } }: WhatIfSetting): Row[] {
-  const two = (value: number) => value.toFixed(2)
-  return numbers.map(({ name, value, from, to }) => [
-    NUMBER_NAMES[name] ?? inWords(name),
-    two(value),
-    from === null || to === null ? UNKNOWN : `${two(from)} to ${two(to)}`,
-  ])
 }
 
 function timeName({ days_left: left, from, to }: WhatIfOffer['marks']['time_alone'][number]) {
@@ -141,7 +83,7 @@ export function noGroupsText({ missing = {} }: WhatIfOffer) {
   if (NOT_JUDGED.includes(missing.vix_groups ?? '')) {
     return null
   }
-  return `${NOT_BUILT_NAMES.vix_groups} is ${UNKNOWN}: ${whyMissing(missing, 'vix_groups')}.`
+  return `How the paths do on calm and on nervous days is ${UNKNOWN}: ${whyMissing(missing, 'vix_groups')}.`
 }
 
 export function groupWarning(own: VixGroup | null) {
@@ -160,10 +102,4 @@ export function spreadsText({ spreads }: WhatIfOffer) {
   return spreads === null
     ? null
     : `Fast-market spreads rest on ${counted(spreads.days.fast_fall, 'fast falls')} and ${counted(spreads.days.fast_rise, 'fast rises')}.`
-}
-
-export function notBuilt({ missing = {} }: WhatIfOffer, picture: PictureAnswer | null) {
-  const all: Missing[] = [missing, picture?.missing ?? {}, ...(picture?.charts.map((chart) => chart.missing) ?? [])]
-  const fields = all.flatMap((each) => Object.keys(each).filter((field) => each[field] === 'not_built_yet'))
-  return [...new Set(fields)].map((field) => NOT_BUILT_NAMES[field] ?? inWords(field))
 }

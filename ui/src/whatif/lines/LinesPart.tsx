@@ -81,7 +81,6 @@ export function LinesPart(props: WhatIfPartProps) {
         />
       )}
       <div className={styles.seed}>
-        <p>{`Drawn with the seed ${seed}.`}</p>
         {session.live === undefined ? (
           <button
             type="button"

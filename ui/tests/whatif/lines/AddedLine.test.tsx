@@ -151,7 +151,7 @@ describe('drawing again', () => {
   it('takes a new seed and keeps the added line', async () => {
     vi.stubGlobal('crypto', { getRandomValues: (into: Uint32Array) => into.fill(90_210) })
     const { onAsk } = linesTab()
-    expect(screen.getByText('Drawn with the seed 417.')).toBeInTheDocument()
+    expect(screen.queryByText(/seed/i)).not.toBeInTheDocument()
     await press('Draw again')
     expect(onAsk.mock.calls).toEqual([[{ seed: 90_210, line: SETTING.line }]])
   })

@@ -16,7 +16,7 @@ const TABS = [
   ['Why', 'Why', /If the index and volatility move[\s\S]*₹[\d,.]+/],
   ['Time', 'Time', /What goes, and by when|time value|not tested/i],
   ['Turns', 'Days that turn', /past days/],
-  ['Basis', 'What it rests on', /Rule 1, made on NIFTY/],
+  ['Basis', 'What it rests on', /past days had as much time left/],
 ] as const
 
 let world: WhatIfWorld | undefined

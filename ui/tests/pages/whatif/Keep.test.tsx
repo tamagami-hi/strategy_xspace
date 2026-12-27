@@ -17,7 +17,7 @@ function rankedFrom(since: number, version: number, minutes: number) {
   return (keys: string[]): Response => {
     const picture: PictureAnswer = {
       ...pictureOf(keys, version, minutes),
-      ranked: { form: 'place', since_ts: START + since * MINUTE, scored_ts: START + minutes * MINUTE, passed: null, one_is_near: null, missing: { closest: 'too_early' }, closest: [] },
+      ranked: { form: 'average_gap', since_ts: START + since * MINUTE, scored_ts: START + minutes * MINUTE, passed: null, within_paise: null, close_paths: null, missing: { closest: 'too_early' }, closest: [] },
     }
     return Response.json(picture)
   }

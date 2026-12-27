@@ -146,13 +146,14 @@ export class MadeDay {
 
   ranked(): RankedPaths {
     const isEarly = this.minute - this.keptAt < FEWEST_TRIED
-    const closest = [1204, 77, 1650, 913, 402, 1881, 256, 1429, 68, 1117].map((path, at) => ({ rank: at + 1, path, score: 93 - at }))
+    const closest = [1204, 77, 1650, 913, 402, 1881, 256, 1429, 68, 1117].map((path, at) => ({ rank: at + 1, path, average_gap_paise: 400 + 20 * at, largest_gap_paise: 1100 + 20 * at, now_paise: 120 - 30 * at }))
     return {
-      form: 'place',
+      form: 'average_gap',
       since_ts: this.at(this.keptAt),
       scored_ts: this.at(this.minute),
       passed: null,
-      one_is_near: isEarly ? null : true,
+      within_paise: isEarly ? null : 1420,
+      close_paths: isEarly ? null : 37,
       closest: isEarly ? [] : closest,
       missing: isEarly ? { closest: 'too_early' } : {},
     }

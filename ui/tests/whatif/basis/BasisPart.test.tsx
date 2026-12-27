@@ -38,20 +38,12 @@ describe('the past days that the paths rest on', () => {
   it('are counted as the answer has them, with the minute they were counted at', () => {
     shown()
     expect(part('The past days')).toHaveTextContent('At 15:00 India VIX stood at 13.72. 151 past days had as much time left and one near it.')
-    expect(rowsOf('The past days')).toEqual([['15:00 to 15:30', '149']])
+    expect(within(part('The past days')).queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('are counted anew with every answer, one row for each stretch of the paths', () => {
-    const runs = [
-      { from_ts: THREE, to_ts: THREE + 15 * MINUTE, days: 1204 },
-      { from_ts: THREE + 15 * MINUTE, to_ts: THREE + 30 * MINUTE, days: 93 },
-    ]
-    shown(settingWith({ past_days: { alike: 1310, by_run: runs, few: false } }))
+  it('are counted anew with every answer', () => {
+    shown(settingWith({ past_days: { alike: 1310, by_run: [], few: false } }))
     expect(part('The past days')).toHaveTextContent('1,310 past days had')
-    expect(rowsOf('The past days')).toEqual([
-      ['15:00 to 15:15', '1,204'],
-      ['15:15 to 15:30', '93'],
-    ])
     expect(part('The past days')).not.toHaveTextContent('Few days')
   })
 
@@ -75,51 +67,6 @@ describe('the past days that the paths rest on', () => {
     shown(offerWith({ events_entered: entered }))
     expect(part('The past days')).toBeVisible()
     expect(screen.queryByText(/this day may be one/)?.textContent ?? null).toBe(words)
-  })
-})
-
-describe('the rule', () => {
-  it('is named with what it was made on, how it works and the years it has numbers for', () => {
-    shown()
-    const rule = part('The rule')
-    expect(rule).toHaveTextContent("Rule 1, made on NIFTY: a sentence of the rule's own on how it moves volatility.")
-    expect(rule).toHaveTextContent('It has numbers of its own for 2020, 2021, 2022, 2023, 2025 and 2026, each made from earlier days alone.')
-    expect(rule).toHaveTextContent('How the smile usually bends as time passes is in it.')
-  })
-
-  it('says when the usual bend of the smile is not in it', () => {
-    shown(offerWith({ rule: { ...(OFFER.rule as NonNullable<WhatIfOffer['rule']>), years: [2021], bends: false } }))
-    expect(part('The rule')).toHaveTextContent('It has numbers of its own for 2021, made from earlier days alone.')
-    expect(part('The rule')).toHaveTextContent('How the smile usually bends as time passes is not in it.')
-  })
-
-  it('shows its numbers for this start with their ranges and the days they rest on', () => {
-    shown()
-    expect(part('The rule')).toHaveTextContent('Its numbers for this start rest on 700 past days.')
-    expect(rowsOf('The rule')).toEqual([
-      ['How volatility answers a fall', '0.50', '0.40 to 0.60'],
-      ['How volatility answers a rise', '0.50', '0.40 to 0.60'],
-      ['What passing time does to it', '0.50', '0.40 to 0.60'],
-      ['Its own drift', '0.50', '0.40 to 0.60'],
-    ])
-  })
-
-  it('calls a range and a count unknown that the answer does not have, never 0', () => {
-    const numbers = [{ name: 'follows_a_fall', value: 1.25, from: null, to: null }]
-    shown(settingWith({ rests_on: { days: null, numbers } }))
-    expect(part('The rule')).toHaveTextContent('On how many past days its numbers for this start rest is unknown.')
-    expect(rowsOf('The rule')).toEqual([['How volatility answers a fall', '1.25', 'unknown']])
-  })
-
-  it('says that no numbers came where none did', () => {
-    shown(settingWith({ rests_on: { days: null, numbers: [] } }))
-    expect(part('The rule')).toHaveTextContent('Its numbers for this start are unknown: the answer gives no reason.')
-    expect(within(part('The rule')).queryByRole('table')).not.toBeInTheDocument()
-  })
-
-  it('is not there where none is installed', () => {
-    shown(offerWith({ rule: null }))
-    expect(part('The rule')).toHaveTextContent('No rule is installed, so nothing can be drawn.')
   })
 })
 
@@ -200,22 +147,14 @@ describe('trading halts', () => {
   })
 })
 
-describe('what is not in the picture yet', () => {
-  it('is what the answers call not built, each once and in plain words', () => {
-    const [spot, straddle] = PICTURE.charts
-    const charts = [spot, { ...straddle, missing: { some_part: 'not_built_yet', middle: 'halted' } as const }]
-    shown({
-      ...offerWith({ spreads: null, missing: { spreads: 'not_built_yet', vix_groups: 'not_judged_yet' } }),
-      ...pictureWith({ charts, missing: { expected: 'not_built_yet', spreads: 'not_built_yet', turns: 'too_late' } }),
-    })
-    const listed = within(part('Not in the picture yet')).getAllByRole('listitem').map((each) => each.textContent)
-    expect(listed).toEqual(['The wider spreads of a fast market', 'What the options price to the close', 'Some part'])
-  })
-
-  it('has no place where nothing is missing', () => {
-    shown()
+describe('the parts a trader cannot act on', () => {
+  it("leaves out the rule's numbers, the days of each stretch and what is not built", () => {
+    shown({ ...offerWith({ spreads: null, missing: { spreads: 'not_built_yet' } }), ...pictureWith({ missing: { expected: 'not_built_yet' } }) })
     expect(part('Trading halts')).toBeVisible()
-    expect(screen.queryByRole('region', { name: 'Not in the picture yet' })).not.toBeInTheDocument()
+    for (const name of ['The rule', 'Not in the picture yet']) {
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
+    }
+    expect(screen.queryByText(/Past days drawn from|Rule 1/)).not.toBeInTheDocument()
   })
 
   it.each([
@@ -242,7 +181,7 @@ describe('the whole tab', () => {
     const fetched = vi.fn()
     vi.stubGlobal('fetch', fetched)
     shown()
-    expect(part('The rule')).toBeVisible()
+    expect(part('The past days')).toBeVisible()
     expect(fetched).not.toHaveBeenCalled()
   })
 })

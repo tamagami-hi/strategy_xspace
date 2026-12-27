@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { PictureAnswer, RankedPaths } from '../../../src/api/types/whatif'
@@ -6,18 +6,17 @@ import { lifted } from '../../../src/whatif/lifted'
 import { PICTURE } from '../answers'
 import { MINUTE, THREE, linesTab } from './page'
 
+const one = (rank: number, path: number, average: number, largest: number, now: number) => ({ rank, path, average_gap_paise: average, largest_gap_paise: largest, now_paise: now })
+
 const RANKED: RankedPaths = {
-  form: 'place',
+  form: 'average_gap',
   since_ts: THREE,
   scored_ts: THREE + 20 * MINUTE,
   passed: null,
-  one_is_near: true,
+  within_paise: 1420,
+  close_paths: 37,
   missing: {},
-  closest: [
-    { rank: 1, path: 1204, score: 87 },
-    { rank: 2, path: 31, score: 60 },
-    { rank: 3, path: 777, score: 58 },
-  ],
+  closest: [one(1, 1204, 410, 1150, 235), one(2, 31, 465, 980, -310), one(3, 777, 500, 500, 0)],
 }
 const LISTS = [2_000_000, 1_996_000, 1_999_000].map((paise) => Array.from({ length: 31 }, (_, at) => (at === 30 ? paise + 5000 : at === 20 ? paise : paise - 900)))
 
@@ -26,62 +25,53 @@ function ranked(change: Partial<RankedPaths> = {}, lists: readonly (readonly (nu
 }
 
 function table() {
-  return screen.getByRole('table', { name: 'Closest so far' })
+  return screen.getByRole('table', { name: 'Closest paths' })
 }
 
 function cells() {
   return within(table()).getAllByRole('row').slice(1).map((row) => [...row.children].map((cell) => cell.textContent))
 }
 
-const NEVER = /%|likel|chance|probab/i
+const HEADING = 'Closest to the market since 15:00'
+const NOTE = 'Close so far says nothing certain about the rest of the day.'
+const NONE = 'None of the 2,000 paths has stayed close to the market (within 14.2 points on average).'
 
-describe('the table of the ten closest paths', () => {
-  it("holds the answer's ranks, scores and order, how far each stands from the market at the scored minute, and where it closes", async () => {
+describe('the table of the closest paths', () => {
+  it("holds the answer's ranks, order and gaps in points, and where each closes", () => {
     linesTab({ picture: ranked(), position: THREE + 20 * MINUTE })
-    expect(screen.getByRole('heading', { name: 'Closest so far, since 15:00' })).toBeVisible()
-    await waitFor(() => expect(cells()[0][3]).not.toBe('unknown'))
+    expect(screen.getByRole('heading', { name: HEADING })).toBeVisible()
+    expect(screen.getByText('37 of 2,000 paths stayed within 14.2 points of NIFTY on average.')).toBeVisible()
+    expect(within(table()).getAllByRole('columnheader').map((each) => each.textContent)).toEqual(['Rank', 'Line', 'Average gap', 'Largest gap', 'Now', 'At the close'])
     expect(cells()).toEqual([
-      ['1', '', '87', '+36', '20,050'],
-      ['2', '', '60', '−4', '20,010'],
-      ['3', '', '58', '+26', '20,040'],
+      ['1', '', '4.1', '11.5', '+2.4', '20,050'],
+      ['2', '', '4.7', '9.8', '−3.1', '20,010'],
+      ['3', '', '5.0', '5.0', '0.0', '20,040'],
     ])
-    expect(screen.queryByText('Today runs like none of the drawn paths.')).toBeNull()
-    expect(screen.getByText('Closest so far, since 15:00', { selector: 'fieldset *' })).toBeVisible()
+    expect(screen.getByText(NOTE)).toBeVisible()
+    expect(screen.getByText(HEADING, { selector: 'fieldset *' })).toBeVisible()
+    expect(screen.queryByText(/score/i)).toBeNull()
   })
 
-  it('says until when it is too early, and shows no table then', () => {
-    linesTab({ picture: ranked({ closest: [], scored_ts: THREE + 9 * MINUTE, one_is_near: null, missing: { closest: 'too_early' } }, []) })
-    expect(screen.getByText('Too early to say. The first scores come at 15:15.')).toBeVisible()
-    expect(screen.queryByRole('table', { name: 'Closest so far' })).toBeNull()
-    expect(screen.queryByText('Today runs like none of the drawn paths.')).toBeNull()
+  it('says that no path has stayed close, and shows no table then', () => {
+    linesTab({ picture: ranked({ closest: [], close_paths: 0 }, []) })
+    expect(screen.getByText(NONE)).toBeVisible()
+    expect(screen.queryByRole('table', { name: 'Closest paths' })).toBeNull()
   })
 
-  it('says that the index is missing where the answer gives that reason, and takes no other for it', () => {
-    linesTab({ picture: ranked({ closest: [], one_is_near: null, missing: { closest: 'no_index' } }, []) })
-    expect(screen.getByText('No score: the index has no price since then.')).toBeVisible()
+  it.each([
+    ['too_early', 'Too early to say. The paths are ranked from 15:15.'],
+    ['no_index', 'Not ranked: the index has no price since then.'],
+    ['not_built_yet', 'Not ranked: not built yet.'],
+  ])('says why nothing is ranked where the reason is %s', (reason, words) => {
+    linesTab({ picture: ranked({ closest: [], within_paise: null, close_paths: null, missing: { closest: reason as 'too_early' } }, []) })
+    expect(screen.getByText(words)).toBeVisible()
+    expect(screen.queryByRole('table', { name: 'Closest paths' })).toBeNull()
   })
 
-  it('names any other reason as it stands', () => {
-    linesTab({ picture: ranked({ closest: [], one_is_near: null, missing: { closest: 'not_built_yet' } }, []) })
-    expect(screen.getByText('No score: not built yet.')).toBeVisible()
-  })
-
-  it('says that the day runs like none of the paths only when the answer says so, the ten staying', () => {
-    linesTab({ picture: ranked({ one_is_near: false, missing: {} }) })
-    expect(screen.getByText('Today runs like none of the drawn paths.')).toBeVisible()
-    expect(cells()).toHaveLength(3)
-  })
-
-  it.each([null, false, true])('never calls a score a chance or gives it a percent sign, its test being %s', (passed) => {
-    linesTab({ picture: ranked({ passed }) })
-    const part = screen.getByRole('heading', { name: /^Closest so far/ }).closest('section')
-    expect(part?.textContent).toContain('It is no percentage, and a path that has fitted so far need not fit for the rest of the day.')
-    expect(part?.textContent).not.toMatch(NEVER)
-  })
-
-  it('reads unknown where a price is unknown, never 0', () => {
-    linesTab({ picture: ranked({}, LISTS.map((list) => list.map(() => null))) })
-    expect(cells()[0]).toEqual(['1', '', '87', 'unknown', 'unknown'])
+  it('reads unknown where a figure is unknown, never 0', () => {
+    const closest = [{ rank: 1, path: 1204, average_gap_paise: null, largest_gap_paise: null, now_paise: null }]
+    linesTab({ picture: ranked({ closest }, LISTS.map((list) => list.map(() => null))) })
+    expect(cells()[0]).toEqual(['1', '', 'unknown', 'unknown', 'unknown', 'unknown'])
   })
 
   it('lifts the path of the row that is pointed at or focused, and marks the row of a line that is pointed at in a chart', () => {
@@ -102,7 +92,7 @@ describe('the table of the ten closest paths', () => {
 
   it('is left out while the answer holds no ranking, and has its own switch', async () => {
     const { onSwitches } = linesTab()
-    expect(screen.queryByRole('heading', { name: /^Closest so far/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /^Closest to the market/ })).toBeNull()
     await userEvent.click(screen.getByRole('checkbox', { name: 'The ten closest paths' }))
     expect(onSwitches).toHaveBeenLastCalledWith(expect.objectContaining({ closest: false, cloud: true }))
   })

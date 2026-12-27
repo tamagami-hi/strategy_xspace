@@ -34,18 +34,7 @@
   font-size: var(--text-xs);
   white-space: nowrap;
 }
-.verdict[data-verdict='untested'] {
-  background: var(--color-warning-tint);
-  border-color: var(--color-warning-border);
-  color: var(--color-warning);
-}
 .verdict[data-verdict='failed'] {
   border-color: var(--color-problem);
   color: var(--color-problem);
-}
-.absent {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: var(--space-3);
 }

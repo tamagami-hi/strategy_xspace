@@ -44,6 +44,7 @@ pub mod followed;
 pub mod following;
 pub mod forces;
 pub mod form;
+pub mod gaps;
 pub mod ground;
 pub mod grown;
 pub mod growth;

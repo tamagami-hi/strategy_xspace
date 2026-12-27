@@ -132,6 +132,7 @@ test('every tab opens on the same picture', async ({ page }) => {
     await expect(panel).toBeVisible()
     await expect(panel.getByRole('alert')).toHaveCount(0)
     await expect(panel).not.toHaveText('')
+    await expect(panel.getByText('What the words mean')).toBeAttached()
   }
 })
 

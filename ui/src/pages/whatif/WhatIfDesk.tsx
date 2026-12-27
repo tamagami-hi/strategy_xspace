@@ -23,6 +23,7 @@ import type { ShownChart } from '../../whatif/ChartCard'
 import { BigCharts, ChartList } from '../../whatif/ChartList'
 import { Divider, SHARE_VARIABLE } from '../../whatif/Divider'
 import { PlacedChart } from '../../whatif/PlacedChart'
+import { Terms } from '../../whatif/Terms'
 import type { BegunWhatIf } from '../../whatif/begun'
 import { Announcements } from '../../whatif/events/Announcements'
 import { blockGoal } from '../../whatif/events/blockGoal'
@@ -190,6 +191,7 @@ export function WhatIfDesk({
               />
             </>
           )}
+          <Terms tab={part?.id ?? CHARTS} />
         </Tabs>
         <div className={afloat.afloat}>
           <Announcements picture={picture} position={position} after={after} onExplain={explain} />

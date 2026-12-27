@@ -1,0 +1,21 @@
+.terms {
+  margin-top: var(--space-snug);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-2);
+  font-size: var(--text-xs);
+}
+.terms summary {
+  cursor: pointer;
+}
+.terms dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+}
+.terms dt {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.terms dd {
+  margin: 0;
+}

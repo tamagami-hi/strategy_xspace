@@ -602,27 +602,20 @@ As the server has it (T72), beyond what stands above:
 - A contract's mean is `null` from the first halt on, `halted`, and where one path has no price, `a_path_without_a_price`; `without_a_price` counts them.
 - `turns.premiums`, once its test has passed, is a list by contract: `{"contract":"pe:2000000","turns":"down_and_up","now_paise":…,"at_the_turn":{"middle_paise":…,"from_paise":…,"to_paise":…},"at_the_end":{…}}`, the last two with the middle one and where 90 of 100 lie. `turn_ts`, from 100 such paths on, is `{"middle_ts":…,"from_ts":…,"to_ts":…}`.
 
-**The ten closest paths** come in the same answer, once a picture is kept (`ranked` is `null` until then); the charts hold their values as `ranked`, ten lists in the order of `closest`, each a minute apart from `since_ts` to the close, so the part already behind can be seen beside the market. Two of the ten are shown:
+**The closest paths** come in the same answer, once a picture is kept (`ranked` is `null` until then); the charts hold their values as `ranked`, a list for each path in the order of `closest`, each a minute apart from `since_ts` to the close. Two of them are shown:
 
 ```json
 {
   "ranked": {
-    "form": "place",
+    "form": "average_gap",
     "since_ts": 1678872600000,
     "scored_ts": 1678873560000,
     "passed": null,
-    "one_is_near": true,
+    "within_paise": 1420,
+    "close_paths": 37,
     "closest": [
-      {"rank": 1, "path": 1204, "score": 93},
-      {"rank": 2, "path": 77, "score": 91},
-      {"rank": 3, "path": 1650, "score": 90},
-      {"rank": 4, "path": 913, "score": 88},
-      {"rank": 5, "path": 402, "score": 87},
-      {"rank": 6, "path": 1881, "score": 87},
-      {"rank": 7, "path": 256, "score": 86},
-      {"rank": 8, "path": 1429, "score": 85},
-      {"rank": 9, "path": 68, "score": 85},
-      {"rank": 10, "path": 1117, "score": 84}
+      {"rank": 1, "path": 1204, "average_gap_paise": 410, "largest_gap_paise": 1150, "now_paise": 235},
+      {"rank": 2, "path": 77, "average_gap_paise": 465, "largest_gap_paise": 980, "now_paise": -310}
     ],
     "missing": {}
   },
@@ -638,19 +631,21 @@ As the server has it (T72), beyond what stands above:
 }
 ```
 
-- They are paths of the **kept** picture, the one drawn at `since_ts`, and no paths of the fresh cloud. `score` is 1 to 100, how well a path has fitted so far.
-- `one_is_near` is `false` where the closest scores 55 or less: today runs like none of them.
+- They are paths of the **kept** picture, the one drawn at `since_ts`, and no paths of the fresh cloud.
+- A path's gap at a minute is how far it stands from the index, in points, at every whole minute since `since_ts` that has a price; all minutes count the same. `average_gap_paise` is the mean, `largest_gap_paise` the greatest, `now_paise` the path less the index at the last priced minute, signed.
+- A path is close where its average gap is at most `within_paise`, a quarter of the average half-width of the band over the same minutes. `close_paths` counts the close ones of all paths; `closest` lists at most ten of them, by average gap. None close: an empty list and no error. A path with an unknown value at a counted minute is never close.
 - `passed` stays `null` until the test is judged, then `true` or `false`; the page says "closest so far" unless it is `true`, and even then speaks of the moves from here on, not of the lines' levels.
 - Before 15 minutes have come, or without the index:
 
 ```json
 {
   "ranked": {
-    "form": "place",
+    "form": "average_gap",
     "since_ts": 1678872600000,
     "scored_ts": 1678873140000,
     "passed": null,
-    "one_is_near": null,
+    "within_paise": null,
+    "close_paths": null,
     "closest": [],
     "missing": {"closest": "too_early"}
   }
