@@ -144,14 +144,14 @@ fn the_running_day_starts_while_it_is_today_and_after_that_the_lock_is_asked() {
     assert!(!ready.world.candles().join("1MIN/CHAIN").exists());
     let (installed, rows) = (&ready.installed, rows());
     let named = |start: Result<Start, NoStart>| start.unwrap_err().name();
-    for past in [date!(2026 - 12 - 24), RUNNING, RUNNING_EXPIRY] {
-        assert_eq!(
-            named(installed.start(&rows, past, RUNNING_EXPIRY)),
-            "locked"
-        );
-    }
+    let shut = date!(2026 - 12 - 24);
+    assert_eq!(
+        named(installed.start(&rows, shut, RUNNING_EXPIRY)),
+        "locked"
+    );
+    let archived = installed.start(&rows, RUNNING, RUNNING_EXPIRY).unwrap();
+    assert_eq!(archived.day.date, RUNNING);
     let running = |date, today| named(installed.start_live(&rows, (date, today), RUNNING_EXPIRY));
-    assert_eq!(running(RUNNING, RUNNING_EXPIRY), "locked");
     for today in [RUNNING, RUNNING_EXPIRY] {
         let is_free = Lock::on(Index::Nifty, RUNNING).is_none();
         let may_start = installed.may_start(RUNNING, Some(today));

@@ -141,6 +141,13 @@ fn a_day_starts_from_its_evening_its_week_and_the_days_before_it() {
     let refused = start.known(&without(4), ends(31)).unwrap_err();
     assert_eq!(refused, NotKnown::MinutesMissing(4));
     assert_eq!(refused.name(), "minutes_missing");
+    let before_the_last_hour = |count: u64| WithHoles {
+        whole: &minutes,
+        missing: ends(30)..ends(30 + count),
+    };
+    let known = |count: u64| start.known(&before_the_last_hour(count), ends(125));
+    assert!(known(12).is_ok());
+    assert_eq!(known(13).unwrap_err(), NotKnown::MinutesMissing(13));
 }
 
 #[test]
@@ -150,7 +157,7 @@ fn a_locked_day_or_one_whose_evening_is_locked_never_starts() {
     let september = date!(2026 - 09 - 01);
     assert_eq!(locked(september, september), NoStart::Locked(september));
     let refused = locked(date!(2026 - 12 - 28), date!(2026 - 12 - 29));
-    assert_eq!(refused, NoStart::Locked(date!(2026 - 12 - 28)));
+    assert_eq!(refused, NoStart::Locked(date!(2026 - 12 - 24)));
     assert_eq!(refused.name(), "locked");
 }
 
@@ -214,15 +221,21 @@ fn a_running_day_starts_from_the_index_and_india_vix_of_the_locked_days_before_i
         assert_eq!(start.pivots.as_ref().unwrap().session, before);
         let another = date.next_day().unwrap();
         let another = LiveDate::of(Index::Nifty, another, Some(another)).unwrap();
-        for asks in [Asks::ToStart(&Answered::default()), Asks::ToFollow(another)] {
-            assert_eq!(held.asked(asks, day).unwrap_err().name(), "locked");
+        let another = held.asked(Asks::ToFollow(another), day);
+        assert_eq!(another.unwrap_err(), NoStart::Locked(date));
+        let plain = held.asked(Asks::ToStart(&Answered::default()), day);
+        let its_evening = plain.map(|start| start.pivots.unwrap().session);
+        let shut = date!(2026 - 12 - 24);
+        match before == shut {
+            true => assert_eq!(its_evening.unwrap_err(), NoStart::Locked(shut)),
+            false => assert_eq!(its_evening.unwrap(), before),
         }
     }
 }
 
 #[test]
 fn the_week_of_a_day_whose_question_passed_is_lent_to_its_start() {
-    let dates = [date!(2026 - 12 - 24), date!(2026 - 12 - 29)];
+    let dates = [date!(2026 - 12 - 16), date!(2026 - 12 - 24)];
     let method = Method::of(&rule(&[2026]), FORM);
     let answer = Answer {
         question: Question::PathsSinceSep2026,

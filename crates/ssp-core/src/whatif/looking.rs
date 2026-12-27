@@ -16,11 +16,7 @@ use std::path::Path;
 use time::Date;
 use time::macros::date;
 
-const TO_LOOK_AT: [Date; 3] = [
-    date!(2026 - 10 - 27),
-    date!(2026 - 12 - 22),
-    date!(2026 - 12 - 28),
-];
+const TO_LOOK_AT: [Date; 2] = [date!(2026 - 10 - 27), date!(2026 - 12 - 22)];
 const INDEX_AND_VIX_FROM: Date = date!(2026 - 12 - 18);
 const INDEX_AND_VIX_TO: Date = date!(2026 - 12 - 24);
 const WEEK: usize = 5;

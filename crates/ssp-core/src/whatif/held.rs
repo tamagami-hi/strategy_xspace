@@ -5,7 +5,7 @@ use crate::greeks::expiry_instant_ms;
 use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::clock::{LeastDays, NoClock, Past};
 use crate::whatif::days::{
-    FreeDay, Index, LeftOut as NotListed, Listing, Lock, TradingDays, free_days,
+    FreeDay, Index, LeftOut as NotListed, Listing, Lock, TradingDays, free_days, judged_days,
 };
 use crate::whatif::ground::Ground;
 use crate::whatif::inputs::{Files, Inputs, opens, sized};
@@ -171,9 +171,10 @@ impl<'a> Held<'a> {
     }
 
     pub fn free_days(&self) -> Listing<FreeDay> {
-        free_days(self.index, &self.calendar, &self.trading, |dates| {
+        let free = free_days(self.index, &self.calendar, &self.trading, |dates| {
             self.expiries(dates)
-        })
+        });
+        judged_days(free)
     }
 
     pub fn opened_days<'o>(&self, opened: &'o Opened) -> Listing<OpenedDay<'o>> {

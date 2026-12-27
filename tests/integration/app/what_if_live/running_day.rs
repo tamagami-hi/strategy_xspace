@@ -27,7 +27,7 @@ async fn on_the_day_of_the_expiry_the_day_before_is_lent_and_the_running_day_is_
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn once_it_is_archived_the_running_day_is_a_past_day_and_stays_locked() {
+async fn once_it_is_archived_the_day_that_ran_live_is_started_like_any_past_one() {
     let morning = Morning::at(LATE).await;
     morning.disk.record_until(LATE);
     morning.disk.archive_the_day();
@@ -38,13 +38,17 @@ async fn once_it_is_archived_the_running_day_is_a_past_day_and_stays_locked() {
     let opened = morning.post(ann, past).await;
     assert_eq!(opened.status, 201, "{}", opened.text);
     let on = (ann, opened.body["replay_id"].as_str().unwrap());
+    let seek = json!({"action": "seek", "ts": ends(LATE as u64) * 1_000});
+    let moved = morning.on(Method::POST, on, "/control", seek).await;
+    assert_eq!(moved.status, 200, "{}", moved.text);
     let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
-    assert_eq!(refused(&set), is(422, "what_if_refused", "locked"));
+    assert_eq!(set.status, 200, "{}", set.text);
+    assert_eq!(set.body["minute_ts"], json!(ends(LATE as u64) * 1_000));
     let offer = morning.app.call(Method::GET, OFFER, ann, None).await.body;
-    let locked = json!([{"day": DAY.to_string(), "reason": "locked"}]);
+    let open = json!([DAY.to_string()]);
     assert_eq!(
         (&offer["refused"], &offer["days"]["seconds"]),
-        (&locked, &json!([]))
+        (&json!([]), &open)
     );
     morning.app.stop().await;
 }

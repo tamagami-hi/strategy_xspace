@@ -22,7 +22,6 @@ fn only_the_days_the_operator_named_are_open_to_look_at_beside_the_free_ones() {
         date!(2026 - 09 - 01),
         date!(2026 - 12 - 21),
         date!(2026 - 12 - 24),
-        date!(2026 - 12 - 29),
     ] {
         assert!(!may(shut), "{shut}");
     }
@@ -33,7 +32,7 @@ fn only_the_days_the_operator_named_are_open_to_look_at_beside_the_free_ones() {
 fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
     let may = |date| IndexLent::of(Index::Nifty, date, Asks::ToLook).is_some();
     assert!(may(date!(2026 - 12 - 18)) && may(date!(2026 - 12 - 24)));
-    assert!(!may(date!(2026 - 12 - 17)) && !may(date!(2026 - 12 - 28)));
+    assert!(!may(date!(2026 - 12 - 17)) && may(date!(2026 - 12 - 28)));
     assert!(may(date!(2026 - 08 - 31)));
     let judges = |date| IndexLent::of(Index::Nifty, date, Asks::ToJudge).is_some();
     assert!(judges(date!(2026 - 08 - 31)) && !judges(date!(2026 - 12 - 24)));
@@ -67,7 +66,7 @@ fn a_live_day_is_open_while_it_is_today_and_lends_the_index_of_the_days_before_i
         let lent = |date: Date| IndexLent::of(Index::Nifty, date, asks).is_some();
         assert!(lent(date!(2026 - 12 - 18)) && lent(running.previous_day().unwrap()));
         assert!(lent(date!(2026 - 08 - 31)) && !lent(date!(2026 - 12 - 17)));
-        assert!(!lent(running) && !lent(date!(2024 - 06 - 04)));
+        assert!(!lent(date!(2024 - 06 - 04)));
         assert!(IndexLent::of(Index::Sensex, date!(2026 - 12 - 24), asks).is_none());
         assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24), asks).is_none());
     }
@@ -76,15 +75,15 @@ fn a_live_day_is_open_while_it_is_today_and_lends_the_index_of_the_days_before_i
 #[test]
 fn a_reader_that_judges_is_lent_no_shut_day_whatever_was_opened_to_look_at() {
     let first = date!(2026 - 09 - 01);
-    let days = std::iter::successors(Some(first), |date| date.next_day()).take(122);
+    let days = std::iter::successors(Some(first), |date| date.next_day()).take(115);
     let lent = days.filter(|date| IndexLent::of(Index::Nifty, *date, Asks::ToJudge).is_some());
     assert_eq!(lent.count(), 0);
 }
 
 #[test]
 fn whatever_may_be_looked_at_is_read_by_no_test() {
-    let shut = weekdays(date!(2026 - 09 - 01), 88);
-    assert_eq!(shut.last(), Some(&date!(2026 - 12 - 31)));
+    let shut = weekdays(date!(2026 - 09 - 01), 83);
+    assert_eq!(shut.last(), Some(&date!(2026 - 12 - 24)));
     let seen = |date: &Date| {
         let whole = ToLookAt::day(Index::Nifty, *date).is_some();
         whole || IndexLent::of(Index::Nifty, *date, Asks::ToLook).is_some()

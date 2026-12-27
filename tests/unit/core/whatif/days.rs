@@ -58,6 +58,9 @@ fn banknifty_and_finnifty_are_locked_on_the_days_nifty_is_and_tick_by_their_own_
         (date!(2025 - 01 - 01), None),
         (date!(2026 - 08 - 31), None),
         (date!(2026 - 09 - 01), Some(Lock::SinceSeptember2026)),
+        (date!(2026 - 12 - 24), Some(Lock::SinceSeptember2026)),
+        (date!(2026 - 12 - 28), None),
+        (date!(2027 - 03 - 01), None),
     ] {
         for index in [Index::Nifty, Index::Banknifty, Index::Finnifty] {
             assert_eq!(Lock::on(index, date), lock, "{index:?} {date}");
@@ -117,6 +120,31 @@ fn a_locked_day_is_absent_from_the_free_days_and_its_header_is_never_asked_for()
         .map(|spot| spot.date())
         .collect();
     assert_eq!(spots, free);
+}
+
+#[test]
+fn a_day_after_the_last_unseen_one_is_free_and_judged_by_nothing() {
+    let days = [
+        date!(2026 - 08 - 31),
+        date!(2026 - 09 - 01),
+        date!(2026 - 12 - 24),
+        date!(2026 - 12 - 28),
+        date!(2026 - 12 - 29),
+    ];
+    let held = calendar(&days);
+    let same_day = |dates: &[Date]| dates.iter().map(|date| (*date, *date)).collect();
+    let free = free_days(Index::Nifty, &held, &trading(&held), same_day);
+    let dates = |listed: &Listing<FreeDay>| -> Vec<Date> {
+        listed.days.iter().map(|free| free.day().date).collect()
+    };
+    assert_eq!(dates(&free), [days[0], days[3], days[4]]);
+    let before = free.left_out.clone();
+    let judged = judged_days(free);
+    assert_eq!(dates(&judged), [days[0]]);
+    let named = judged.left_out.iter().filter(|out| !before.contains(out));
+    let named: Vec<(Date, LeftOut)> = named.copied().collect();
+    let never = [days[3], days[4]].map(|date| (date, LeftOut::NeverJudged));
+    assert_eq!(named, never);
 }
 
 #[test]

@@ -9,14 +9,14 @@ use time::macros::date;
 const LOCKED_YEAR: i32 = 2024;
 const LOCKED_FROM: Date = date!(2026 - 09 - 01);
 pub(super) const FOLLOWED_FROM: Date = date!(2026 - 12 - 28);
-pub(super) const READ_FOR_STUDY: [Date; 7] = [
+const LOCKED_TO: Date = date!(2026 - 12 - 24);
+pub(super) const READ_FOR_STUDY: [Date; 6] = [
     date!(2026 - 10 - 27),
     date!(2026 - 12 - 18),
     date!(2026 - 12 - 21),
     date!(2026 - 12 - 22),
     date!(2026 - 12 - 23),
     date!(2026 - 12 - 24),
-    date!(2026 - 12 - 28),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,10 +70,10 @@ impl Lock {
     pub fn on(index: Index, date: Date) -> Option<Self> {
         match index {
             Index::Sensex => Some(Self::Sensex),
-            Index::Nifty | Index::Banknifty | Index::Finnifty => match date.year() == LOCKED_YEAR {
-                true => Some(Self::Year2024),
-                false => (date >= LOCKED_FROM).then_some(Self::SinceSeptember2026),
-            },
+            _ if date.year() == LOCKED_YEAR => Some(Self::Year2024),
+            _ => (LOCKED_FROM..=LOCKED_TO)
+                .contains(&date)
+                .then_some(Self::SinceSeptember2026),
         }
     }
 }
@@ -183,6 +183,7 @@ pub enum LeftOut {
     ExpiryNotHeld,
     PathNotHeld,
     ReadForStudy,
+    NeverJudged,
 }
 
 impl LeftOut {
@@ -194,6 +195,7 @@ impl LeftOut {
             Self::ExpiryNotHeld => "expiry_not_held",
             Self::PathNotHeld => "path_not_held",
             Self::ReadForStudy => "read_for_study",
+            Self::NeverJudged => "never_judged",
         }
     }
 }
@@ -256,6 +258,19 @@ pub fn free_days(
             .collect(),
         left_out: listed.left_out,
     }
+}
+
+pub fn judged_days(free: Listing<FreeDay>) -> Listing<FreeDay> {
+    let (days, later): (Vec<FreeDay>, Vec<FreeDay>) =
+        (free.days.into_iter()).partition(|free| free.day.date <= LOCKED_TO);
+    let mut left_out = free.left_out;
+    left_out.extend(
+        later
+            .iter()
+            .map(|free| (free.day.date, LeftOut::NeverJudged)),
+    );
+    left_out.sort();
+    Listing { days, left_out }
 }
 
 pub fn free_spots(index: Index, calendar: &Calendar, trading: &TradingDays) -> Vec<FreeSpot> {

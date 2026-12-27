@@ -13,7 +13,8 @@ const FORM: Form = Form {
     kind: Kind::One,
 };
 const JUNE: Date = date!(2024 - 06 - 04);
-const DECEMBER: Date = date!(2026 - 12 - 29);
+const DECEMBER: Date = date!(2026 - 12 - 23);
+const AFTER_THE_END: Date = date!(2026 - 12 - 28);
 const FREE: Date = date!(2023 - 03 - 15);
 
 fn method() -> Method {
@@ -37,6 +38,7 @@ fn starts(answers: &[Answer], now: Method) -> [bool; 3] {
 #[test]
 fn without_a_record_only_a_free_day_may_start() {
     assert_eq!(starts(&[], method()), [true, false, false]);
+    assert!(Answered::default().may_start(Index::Nifty, AFTER_THE_END));
     let folder = tempfile::tempdir().unwrap();
     let read = Answered::read(folder.path(), method(), "a1").unwrap();
     assert_eq!(read, Answered::default());

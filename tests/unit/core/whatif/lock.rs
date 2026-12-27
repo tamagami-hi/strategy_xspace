@@ -52,9 +52,10 @@ fn a_locked_day_is_read_through_its_opening_and_the_record_stands_before_its_fir
 fn a_question_covers_its_own_locked_days_alone() {
     let june = date!(2024 - 06 - 04);
     let november = date!(2026 - 11 - 02);
+    let after = date!(2026 - 12 - 28);
     let free = date!(2025 - 01 - 01);
     let covered = |question: Question| {
-        [june, november, free]
+        [june, november, after, free]
             .into_iter()
             .filter(|date| question.covers(*date))
             .collect::<Vec<Date>>()
@@ -63,7 +64,7 @@ fn a_question_covers_its_own_locked_days_alone() {
     assert_eq!(covered(Question::Paths2024), [june]);
     assert_eq!(covered(Question::RuleQuotes), [november]);
     assert_eq!(covered(Question::PathsSinceSep2026), [november]);
-    assert_eq!(covered(Question::RuleSensex), [june, november, free]);
+    assert_eq!(covered(Question::RuleSensex), [june, november, after, free]);
     for question in Question::ALL {
         assert_eq!(Question::from_name(question.name()), Some(question));
     }
@@ -73,7 +74,7 @@ fn a_question_covers_its_own_locked_days_alone() {
 fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() {
     let december = |day| Date::from_calendar_date(2026, Month::December, day).unwrap();
     let october = date!(2026 - 10 - 27);
-    let studied = [18, 21, 22, 23, 24, 28].map(december);
+    let studied = [18, 21, 22, 23, 24].map(december);
     let judged = [
         date!(2026 - 09 - 01),
         date!(2026 - 10 - 28),
@@ -97,28 +98,27 @@ fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() 
         assert_eq!(sought, dates);
         (dates, listing.left_out)
     };
-    let left_out: Vec<(Date, LeftOut)> = named
-        .iter()
-        .map(|date| (*date, LeftOut::ReadForStudy))
-        .collect();
     let covering = [
-        Question::RuleQuotes,
-        Question::RuleSensex,
-        Question::PathsSinceSep2026,
+        (Question::RuleQuotes, 24),
+        (Question::RuleSensex, 31),
+        (Question::PathsSinceSep2026, 24),
     ];
-    for question in covering {
-        assert_eq!(listed(question), (judged.to_vec(), left_out.clone()));
-        let asked: Vec<Date> = held
-            .iter()
-            .copied()
-            .filter(|date| question.judges(*date))
-            .collect();
+    for (question, last) in covering {
+        let covered = |dates: &[Date]| -> Vec<Date> {
+            let dates = dates.iter().copied();
+            dates.filter(|date| *date <= december(last)).collect()
+        };
+        let (judged, named) = (covered(&judged), covered(&named));
+        let left_out = named.iter().map(|date| (*date, LeftOut::ReadForStudy));
+        assert_eq!(listed(question), (judged.clone(), left_out.collect()));
+        let asked = held.iter().copied();
+        let asked: Vec<Date> = asked.filter(|date| question.judges(*date)).collect();
         assert_eq!(asked, judged, "{question:?}");
-        assert!(held.iter().all(|date| question.covers(*date)));
+        assert!(covered(&held).iter().all(|date| question.covers(*date)));
         assert_eq!(question.studied(&held), named);
         assert_eq!(
             question.studied(&[december(22), december(29)]),
-            studied[2..],
+            covered(&studied[2..]),
             "from its files on"
         );
     }
