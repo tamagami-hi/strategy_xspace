@@ -1,7 +1,7 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::COMPLETE;
 use crate::check_whatif::{Least, add, begin, head, held, unwritten, write};
-use crate::check_whatif_exam::{chosen, judged_rule};
+use crate::check_whatif_exam::{chosen, judged_rule, past_sha256};
 use crate::cli_whatif::PathsArgs;
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
@@ -11,7 +11,6 @@ use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::choice::{CHOSEN_ON, Choice, choose};
 use ssp_core::whatif::days::{FreeDay, Index};
 use ssp_core::whatif::judging::{Answered, DECIDES, Judging, VARIANTS, form_name, vix_limits};
-use ssp_core::whatif::lock::sha256_hex;
 use ssp_core::whatif::looking::{Asks, ToLookAt};
 use ssp_core::whatif::monthly::held_against_the_next_expiry;
 use ssp_core::whatif::one_day::Around;
@@ -146,8 +145,7 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     let rows = read_admin_rows(&folders.admin)?;
     let chosen = chosen(&args.rule)?;
     let folder = begin(folders, None)?;
-    let past_sha256 = std::fs::read(&args.past).map(|bytes| sha256_hex(&bytes));
-    let past_sha256 = past_sha256.map_err(|error| format!("{}: {error}", args.past.display()))?;
+    let past_sha256 = past_sha256(&args.past)?;
     let table = PastTable::of(&read_past(&args.past).map_err(|error| error.to_string())?);
     let held = held(folders, &rows, index, least)?;
     let listing = held.free_days();

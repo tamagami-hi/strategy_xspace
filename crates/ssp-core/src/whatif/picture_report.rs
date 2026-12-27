@@ -205,6 +205,7 @@ impl<D: PlayedDay> Told<'_, D> {
                 true => "this minute's",
                 false => "the evening's before",
             },
+            "index_minutes_missing": known.minutes_missing(),
             "volatility_at_the_money": known.cut().height,
             "at_the_money": picture.strike,
             "paths": picture.paths.count,

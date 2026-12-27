@@ -158,6 +158,11 @@ fn refusal(ready: &Ready) -> Option<String> {
     ))
 }
 
+pub(crate) fn past_sha256(past: &Path) -> Result<String, String> {
+    let bytes = std::fs::read(past).map_err(|error| format!("{}: {error}", past.display()))?;
+    Ok(sha256_hex(&bytes))
+}
+
 pub(crate) fn judged_rule(chosen: &Chosen) -> Value {
     let rule = &chosen.rule;
     json!({

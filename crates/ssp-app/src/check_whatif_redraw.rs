@@ -1,7 +1,7 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::COMPLETE;
 use crate::check_whatif::{Least, add, begin, head, held, unwritten, write};
-use crate::check_whatif_exam::{chosen, judged_rule};
+use crate::check_whatif_exam::{chosen, judged_rule, past_sha256};
 use crate::cli_whatif::RedrawArgs;
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
@@ -72,6 +72,7 @@ pub(crate) fn redrawn(args: &RedrawArgs, least: &Least) -> Result<(u8, Value), S
     report.insert("underlying".to_string(), json!(index.name()));
     report.insert("rule".to_string(), judged_rule(&chosen));
     report.insert("bends_sha256".to_string(), json!(chosen.rule.bends_sha256));
+    report.insert("past_sha256".to_string(), json!(past_sha256(&args.past)?));
     report.insert("admin_sha256".to_string(), json!(rows.sha256));
     for page in &pages {
         let mut drawn = report.clone();

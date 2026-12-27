@@ -133,6 +133,8 @@ fn a_day_is_drawn_at_each_minute_asked_for_and_a_minute_outside_it_is_named() {
     assert_eq!(report["underlying"], json!("NIFTY"));
     assert!(report["past_days_alike"].as_u64().unwrap() > 20);
     assert_eq!(report["options"].as_array().unwrap().len(), 6);
+    let past = ssp_core::whatif::lock::sha256_hex(&fs::read(&asked.past).unwrap());
+    assert_eq!(report["past_sha256"], json!(past));
     let text = fs::read_to_string(ready.place.path("one/14-00.txt")).unwrap();
     assert!(
         text.starts_with("2021-01-06 at 14:00, not tested yet."),
