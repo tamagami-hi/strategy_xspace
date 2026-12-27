@@ -161,6 +161,13 @@ fn nothing_jumps_where_two_runs_meet_and_a_path_is_known_by_its_day() {
         [0, 1].map(|path| turned.at(path, 12)),
         [1, 0].map(|path| fades.at(path, 12))
     );
+    let left = 0.5_f64.powf(0.3);
+    for (fades, day) in [(&fades, [0, 1]), (&turned, [1, 0])] {
+        for path in 0..2 {
+            let own = [1.2, -1.2][day[path]] + left * 4.0 - 4.0;
+            near(fades.at(path, 3)[GAP], own, 1e-6);
+        }
+    }
 }
 
 const DICE: Dice = Dice {

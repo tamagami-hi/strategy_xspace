@@ -1,5 +1,6 @@
 use super::tests::{both, summed};
 use super::*;
+use crate::greeks::black76;
 use crate::whatif::added::{Adds, Wanted};
 use crate::whatif::along::tests::OneRule;
 use crate::whatif::behind::tests::RULE;
@@ -71,6 +72,34 @@ impl Held<'_> {
     fn on_a_line_of_its_own(&self, line: &Paths, of: Contract, minute: usize) -> f64 {
         let pricer = Pricer::new(self.known, self.behind, line, self.dialled).unwrap();
         pricer.each(of, minute, &[pricer.path_at(0, minute)])[0]
+    }
+
+    fn by_hand(
+        &self,
+        of: Contract,
+        (path, stood, at): (usize, usize, usize),
+        [tilt, bend]: [f64; 2],
+    ) -> f64 {
+        let (cut, behind, paths) = (self.known.cut(), self.behind, self.paths);
+        let [spot, height, grown] = [paths.spot(stood), paths.height(stood), paths.grown(stood)]
+            .map(|column| f64::from(column[path]));
+        let gap = paths.small(path, stood)[GAP];
+        let forward = spot * cut.forward / cut.moment.index * gap.exp();
+        let tau = behind.left(paths.from + at);
+        let years = behind.years(self.known.second() + at as u64 * MINUTE);
+        let place = (of.strike / forward).ln() / tau.sqrt();
+        let sigma = |x: f64| {
+            let moves = x / height;
+            let slight = tilt * moves.clamp(-2.0, 2.0) + bend * moves.powi(2).min(1.0);
+            height + grown * (cut.at(x).unwrap() - cut.height) + height * slight
+        };
+        let above = cut.points.partition_point(|point| point.x < place);
+        let [low, high] = [above - 1, above].map(|at| cut.points[at].x);
+        let share = (place - low) / (high - low);
+        let sigma = sigma(low) + share * (sigma(high) - sigma(low));
+        let yearly = sigma * (tau / years).sqrt();
+        let priced = black76(of.side, forward, of.strike, years, cut.moment.rate, yearly);
+        priced.unwrap().price
     }
 
     fn agrees(&self, of: Contract, (path, minute): (usize, usize), own: f64) {
@@ -184,6 +213,65 @@ fn time_takes_on_a_line_from_the_tilt_and_the_bend_that_the_line_holds_there() {
                     .map(|minute| held.pricer.each(contract, minute, &stands)[0]);
                 near(found.unwrap(), now - then, 0.02, "an hour");
             }
+        }
+    });
+}
+
+#[test]
+fn an_hour_on_a_followed_line_takes_what_its_own_tilt_and_bend_say_by_hand() {
+    let unbent = OneRule {
+        shape: Shape::Slope,
+        bent: false,
+    };
+    on(1, 60, &unbent, |held, _| {
+        let mut told = 0;
+        for path in 0..DICE.paths {
+            let line = held.followed(&held.paths.only(&[path]));
+            let pricer = Pricer::new(held.known, held.behind, &line, held.dialled).unwrap();
+            let minute = 200;
+            let [_, tilt, bend] = held.paths.small(path, minute);
+            let second = held.known.second() + (minute as u64 + 60) * MINUTE;
+            for contract in [24_900.0, 25_050.0, 25_200.0].map(both).concat() {
+                let hour = |small: [f64; 2]| {
+                    let at = |at| held.by_hand(contract, (path, minute, at), small);
+                    at(minute) - at(minute + 60)
+                };
+                let own = hour([tilt, bend]);
+                let found = pricer.takes(held.behind, (contract, second), (0, minute));
+                near(found.unwrap(), own, 0.02, "an hour by hand");
+                told += usize::from((own - hour([0.0; 2])).abs() > 0.1);
+            }
+        }
+        assert!(told >= 5, "{told}");
+    });
+}
+
+#[test]
+fn of_ten_chosen_paths_each_keeps_its_own_day_its_forces_its_volatility_and_its_time() {
+    on(1, 60, &RULE, |held, _| {
+        let runs = &held.paths.runs;
+        let is_another = |path: &usize| runs.iter().all(|run| run.taken[*path] != run.taken[0]);
+        let others = (1..DICE.paths).filter(is_another).take(9);
+        let ten: Vec<usize> = std::iter::once(0).chain(others).collect();
+        assert_eq!(ten.len(), 10);
+        let chosen = held.paths.only(&ten);
+        let pricer = Pricer::new(held.known, held.behind, &chosen, held.dialled).unwrap();
+        let (last, legs) = (chosen.minutes() - 1, both(25_050.0));
+        for (place, path) in ten.into_iter().enumerate() {
+            for (own, run) in chosen.runs.iter().zip(runs) {
+                assert_eq!(own.taken[place], run.taken[path]);
+            }
+            let [own, whole] = [(&pricer, place), (held.pricer, path)].map(|(pricer, path)| {
+                let each = [30, 100, 250].map(|minute| {
+                    let second = held.known.second() + (minute as u64 + 60) * MINUTE;
+                    let at = (path, minute);
+                    let sigma = pricer.sigma(legs[0].strike, path, minute).unwrap();
+                    let takes = pricer.takes(held.behind, (legs[0], second), at).unwrap();
+                    (pricer.path_at(path, minute), sigma, takes)
+                });
+                (each, along(pricer, &legs, (path, last)))
+            });
+            assert_eq!(own, whole, "{place}");
         }
     });
 }
