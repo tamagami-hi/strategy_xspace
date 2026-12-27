@@ -4632,7 +4632,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:22:25.915Z"
+      "openedAt": "2026-12-26T18:22:25.915Z",
+      "closedAt": "2026-12-27T02:05:07.463Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/pagecloud"
+      ]
     },
     {
       "name": "pagelist",
@@ -4644,7 +4652,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:22:26.510Z"
+      "openedAt": "2026-12-26T18:22:26.510Z",
+      "closedAt": "2026-12-27T02:05:09.454Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/pagelist"
+      ]
     },
     {
       "name": "e34plan",
@@ -4656,7 +4672,13 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:32:49.394Z"
+      "openedAt": "2026-12-26T18:32:49.394Z",
+      "closedAt": "2026-12-27T02:05:18.264Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": []
     },
     {
       "name": "whatifroutes",
@@ -4668,7 +4690,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:37:30.614Z"
+      "openedAt": "2026-12-26T18:37:30.614Z",
+      "closedAt": "2026-12-27T02:05:15.221Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/whatifroutes"
+      ]
     },
     {
       "name": "pageline",
@@ -4680,7 +4710,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:40:07.840Z"
+      "openedAt": "2026-12-26T18:40:07.840Z",
+      "closedAt": "2026-12-27T02:04:46.222Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/pageline"
+      ]
     },
     {
       "name": "pagetime",
@@ -4692,7 +4730,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T18:40:08.464Z"
+      "openedAt": "2026-12-26T18:40:08.464Z",
+      "closedAt": "2026-12-27T02:04:48.384Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/pagetime"
+      ]
     },
     {
       "name": "whatifevents",
@@ -4704,7 +4750,13 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T19:20:45.750Z"
+      "openedAt": "2026-12-26T19:20:45.750Z",
+      "closedAt": "2026-12-27T02:04:50.852Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": []
     },
     {
       "name": "whatifpeak",
@@ -4716,7 +4768,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T19:20:46.795Z"
+      "openedAt": "2026-12-26T19:20:46.795Z",
+      "closedAt": "2026-12-27T02:05:13.442Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/whatifpeak"
+      ]
     },
     {
       "name": "whatifparts",
@@ -4728,7 +4788,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T19:21:53.114Z"
+      "openedAt": "2026-12-26T19:21:53.114Z",
+      "closedAt": "2026-12-27T02:05:11.423Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/whatifparts"
+      ]
     },
     {
       "name": "pagechain",
@@ -4740,7 +4808,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T19:39:48.527Z"
+      "openedAt": "2026-12-26T19:39:48.527Z",
+      "closedAt": "2026-12-27T02:04:43.738Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/pagechain"
+      ]
     },
     {
       "name": "pagebasis",
@@ -4752,7 +4828,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-26T20:03:47.587Z"
+      "openedAt": "2026-12-26T20:03:47.587Z",
+      "closedAt": "2026-12-27T02:04:28.987Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/pagebasis-2026-12-27T02-04-28Z"
+      ]
     },
     {
       "name": "whatifjoin",

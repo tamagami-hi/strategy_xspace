@@ -8818,6 +8818,48 @@
         "crates/ssp-core/src/archive/**",
         "ui/src/whatif/**"
       ]
+    },
+    {
+      "id": "ENG-48",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The marks of the paths that rest on luck share one wider limit, and the unseen days end on 24 December 2026** (2026-12-27). (1) In the test of What if's 2,000 paths the marks that rest on luck (B3, B4, B6, B7, B9, B10 and C3) ask what they asked, and one common limit of 999 in 1,000 takes the place of 99, 98 and 95 in 100, because many marks asked together stop a right tool too often. It was fixed on made-up days, before any run over all real days. The marks with a fixed width stay as they are; the old limits stay beside the new ones, to be watched. (2) The days kept unseen for the last judgement of the paths are those from 1 September to 24 December 2026. Days that run live from 28 December 2026 on are looked at and never judged.",
+      "since": "2026-12-27",
+      "status": "decided 2026-12-27, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-27T04:07:21.498Z",
+      "said": "\"For the questions, 1. I am with the recommendation with the strictness 2. Yes the end at 24 3. Yes 4. Already answered\", asked for one common, wider limit for the test of the paths, for 24 December 2026 as the last of the unseen days, and for days of January 2027 being looked at",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**"
+      ]
+    },
+    {
+      "id": "ENG-49",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if prices with the rule that weighs volatility more the further out an option lies (ENG-38), on NIFTY first, and a better form is actively looked for** (2026-12-27). BANKNIFTY stopped that rule and FINNIFTY failed it (ENG-47); the operator sets this aside, because What if is wanted for NIFTY alone for now, and on NIFTY's open days it met every condition (ENG-43). Other indices come later, each after a test of its own. **The search for a better form** is this rule's rival, not its replacement: until one has passed the same conditions on the same options, this rule stays. This decision opens no locked day: 2024 stays shut until the operator's own word.",
+      "since": "2026-12-27",
+      "status": "decided 2026-12-27; the rule is built, the search is not begun",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-27T04:21:24.278Z",
+      "said": "\"The test is on nifty and I am leaning towards the new rule, I mean my formula, because I care about nifty only, and so far the results are good.\" Then, asked \"Shall What if use your formula, for NIFTY only, with 2024 as its judge?\": \"We will test it on nifty first and actively look for better and options that actually can be good or better that my formula that we use now.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**"
+      ]
     }
   ],
   "replaced": [

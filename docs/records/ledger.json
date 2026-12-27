@@ -15449,26 +15449,30 @@
         },
         {
           "id": "19 Prices along the paths, the settlement, halts, spreads",
-          "track": "whatif",
+          "track": "whatiflive",
           "status": "landed",
-          "commit": "ba2e042",
+          "commit": "82663dd",
           "also": [
-            "b6fea8f"
+            "b6fea8f",
+            "ba2e042"
           ],
           "checked": "tip",
           "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
-          "track": "whatif",
+          "track": "whatiflive",
           "status": "landed",
-          "commit": "6e5d05e",
+          "commit": "de88acc",
           "also": [
             "20fb80a",
             "4f5e07c",
+            "6e5d05e",
+            "a589f80",
             "a66d71a",
             "b1f3912",
             "cb51ac6",
+            "e4414b7",
             "e682ee9",
             "e86b43a"
           ],
@@ -16152,13 +16156,16 @@
         {
           "id": "61 The rule of NIFTY tested on BANKNIFTY and FINNIFTY",
           "track": "indices",
-          "status": "planned",
+          "status": "landed",
+          "commit": "94229c3",
           "also": [],
           "brief": "ENG-47: the numbers of NIFTY's years before laid on the two other indices, each with its own clock; the conditions of ENG-43 counted there",
           "cites": [
             "ENG-47",
             "ENG-43"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T02:41:20.566Z"
         },
         {
           "id": "62 The plan in line with what was decided and found on 26 December",
@@ -16315,12 +16322,25 @@
         {
           "id": "71 Live prices: the day's token, the lists, one websocket, the running day collected",
           "track": "whatiflive",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "38874c5",
+          "also": [
+            "252cd6f",
+            "3f388de",
+            "7d617e1",
+            "80e6cfa",
+            "8749b29",
+            "8bf6af1",
+            "9b2962f",
+            "cc58604",
+            "d338337"
+          ],
           "brief": "PRJ-29",
           "cites": [
             "PRJ-29"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T04:18:10.190Z"
         },
         {
           "id": "72 A what-if on the running day, beside the replay",
@@ -16356,6 +16376,18 @@
             "the last picture is there after a reload and after a restart of the app",
             "the notice appears once the archive holds the day, not before, and leads to its replay",
             "the number of minutes that differ from the archive is said"
+          ]
+        },
+        {
+          "id": "75 Better forms of the price rule looked for on NIFTY",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "At most three rivals of the rule in use, written down with their reasons before any number is read, each year's numbers from the years before it, laid on the same options as the rule in use under ENG-43's conditions. Before 2024 is opened. No locked day is read.",
+          "cites": [
+            "ENG-49",
+            "ENG-43",
+            "ENG-38"
           ]
         },
         {
