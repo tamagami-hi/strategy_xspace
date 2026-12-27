@@ -7,6 +7,7 @@ use crate::cli_whatif::{PathsArgs, PathsExam};
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::json::write_json;
+use ssp_core::whatif::answered::{self, ANSWERED_FILE, Method};
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::judging::{Judging, VARIANTS, form_name};
@@ -168,6 +169,7 @@ pub(crate) fn examined_paths(
     };
     let (found, beside) = (judge(&table), judge(&shut));
     let first = first_line(exam, &found, listing.days.len());
+    let passed = found.gate.passes && found.prices_hold == Some(true);
     let mut report = Map::new();
     report.insert("first_line".to_string(), json!(first));
     report.extend(head(folders));
@@ -184,6 +186,7 @@ pub(crate) fn examined_paths(
         ("variant", json!(form_name(answer.form))),
         ("paths", json!(args.paths)),
         ("seed", json!(args.seed)),
+        ("passed", json!(passed)),
         ("days_opened", json!(listing.days.len())),
         ("not_opened_or_not_whole", json!(reasons(&unlisted))),
         ("drawn_from_the_days_before_the_year_alone", beside.json),
@@ -193,6 +196,14 @@ pub(crate) fn examined_paths(
     add(&mut report, found.json);
     write_json(&folder.path().join("exam.json"), &report).map_err(unwritten)?;
     write(&folder, "exam.txt", &format!("{first}\n"))?;
+    let answered = [answered::Answer {
+        question: exam.question,
+        method: Method::of(&chosen.rule, answer.form),
+        rule_sha256: chosen.sha256.clone(),
+        passed,
+    }];
+    let answered = serde_json::to_string_pretty(&answered).map_err(unwritten)?;
+    write(&folder, ANSWERED_FILE, &format!("{answered}\n"))?;
     let done = folder.finish().map_err(unwritten)?;
     let mut said = said(true);
     said["first_line"] = json!(first);

@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::form::{Kind, Shape};
+use crate::whatif::whatif_world::rule;
 use time::macros::date;
 
 const PATHS: behind::Form = behind::Form {
@@ -16,7 +17,7 @@ const DECEMBER: Date = date!(2026 - 12 - 29);
 const FREE: Date = date!(2023 - 03 - 15);
 
 fn method() -> Method {
-    Method::of(FORM, 1, PATHS)
+    Method::of(&rule(&[2026]), PATHS)
 }
 
 fn answer(question: Question, passed: bool) -> Answer {
@@ -89,6 +90,20 @@ fn next_year_s_file_of_the_same_method_keeps_the_days_open_and_another_method_sh
         kind: Kind::GrowsWithTheMove,
         ..FORM
     };
+    let of = |rule: &ChosenRule| Method::of(rule, PATHS);
+    let with = |paths: behind::Form| Method::of(&rule(&[2026]), paths);
+    let another_form = ChosenRule {
+        form: grows,
+        ..rule(&[2026])
+    };
+    let another_version = ChosenRule {
+        version: 2,
+        ..rule(&[2026])
+    };
+    let bent = ChosenRule {
+        bends_sha256: Some("b2".to_string()),
+        ..rule(&[2026])
+    };
     let shorter = behind::Form { run: 60, ..PATHS };
     let forgets = behind::Form {
         remembers: false,
@@ -99,11 +114,12 @@ fn next_year_s_file_of_the_same_method_keeps_the_days_open_and_another_method_sh
         ..PATHS
     };
     for other in [
-        Method::of(grows, 1, PATHS),
-        Method::of(FORM, 2, PATHS),
-        Method::of(FORM, 1, shorter),
-        Method::of(FORM, 1, forgets),
-        Method::of(FORM, 1, keeps_its_size),
+        of(&another_form),
+        of(&another_version),
+        of(&bent),
+        with(shorter),
+        with(forgets),
+        with(keeps_its_size),
     ] {
         assert!(!december(other, "a1"), "{other:?}");
     }

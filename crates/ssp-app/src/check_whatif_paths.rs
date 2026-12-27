@@ -29,6 +29,7 @@ use std::time::Instant;
 use time::Date;
 
 const TRIED: Form = VARIANTS[5];
+const FREE_DAYS: &str = "free_days.json";
 const QUESTION: &str = "paths_on_free_days";
 const BLIND: [&str; 2] = ["blind.json", "blind_key.json"];
 
@@ -242,7 +243,7 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
         let limits = vix_limits(&table, Date::MAX, least.past_days);
         let identity = [chosen.sha256.as_str(), past_sha256.as_str()];
         let answered = answered(form, found, (chosen.rule.version, limits), identity);
-        write_json(&folder.path().join("answered.json"), &answered).map_err(unwritten)?;
+        write_json(&folder.path().join(FREE_DAYS), &answered).map_err(unwritten)?;
     }
     let done = folder.finish().map_err(unwritten)?;
     let gate = found.as_ref().map(|found| &found.gate);

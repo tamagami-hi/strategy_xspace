@@ -17,7 +17,7 @@ fn ready(passed: bool, change: impl Fn(&mut Value)) -> Ready {
         "code_version": VERSION,
     });
     change(&mut answered);
-    fs::write(ready.place.path("answered.json"), answered.to_string()).unwrap();
+    fs::write(ready.place.path("free_days.json"), answered.to_string()).unwrap();
     ready
 }
 
@@ -36,7 +36,7 @@ fn asks(ready: &Ready, out: &str, open: bool) -> PathsArgs {
         seed: 1,
         exam: Some(PathsExam {
             question: Question::Paths2024,
-            answered: ready.place.path("answered.json"),
+            answered: ready.place.path("free_days.json"),
             openings: Some(ready.place.path("openings.json")),
             open,
         }),
@@ -53,7 +53,10 @@ fn the_locked_year_is_drawn_once_with_the_form_that_held_and_only_when_told() {
     assert!(!ready.place.path("exam").exists());
     let (code, said) = judged_paths(&asks(&ready, "exam", true), &small()).unwrap();
     assert_eq!((code, &said["opened"], openings()), (0, &json!(true), 1));
-    assert_eq!(ready.place.listed("exam"), ["exam.json", "exam.txt"]);
+    assert_eq!(
+        ready.place.listed("exam"),
+        ["answered.json", "exam.json", "exam.txt"]
+    );
     let report = ready.place.json("exam/exam.json");
     assert_eq!(report["question"], json!("paths_2024"));
     assert_eq!(report["variant"], json!("remembers_120"));
@@ -65,6 +68,30 @@ fn the_locked_year_is_drawn_once_with_the_form_that_held_and_only_when_told() {
     assert_eq!(beside["starts"]["09:45"]["days"], *days);
     let text = fs::read_to_string(ready.place.path("exam/exam.txt")).unwrap();
     assert!(text.starts_with("paths_2024 on "), "{text}");
+    assert_eq!(report["passed"], json!(false));
+    let rule = chosen(&ready.place.path("chosen/rule.json")).unwrap();
+    let method = |form| Method::of(&rule.rule, form);
+    let bytes = fs::read(ready.place.path("exam/answered.json")).unwrap();
+    let answers: Vec<answered::Answer> = serde_json::from_slice(&bytes).unwrap();
+    let remembers = method(VARIANTS[5]);
+    let one = answered::Answer {
+        question: Question::Paths2024,
+        method: remembers,
+        rule_sha256: rule.sha256.clone(),
+        passed: false,
+    };
+    assert_eq!(answers, std::slice::from_ref(&one));
+    let locked = time::macros::date!(2024 - 06 - 04);
+    let passed = answered::Answer {
+        passed: true,
+        ..one
+    };
+    let opens = |passed: &answered::Answer, form| {
+        let answered = answered::Answered::of(std::slice::from_ref(passed), method(form));
+        answered.may_start(ssp_core::whatif::days::Index::Nifty, locked)
+    };
+    assert!(opens(&passed, VARIANTS[5]) && !opens(&passed, VARIANTS[0]));
+    assert!(answered::Answered::read(&ready.place.path("exam"), remembers, &rule.sha256).is_ok());
     let again = judged_paths(&asks(&ready, "again", true), &small()).unwrap();
     assert_eq!((again.0, openings()), (0, 2));
     let other = PathsArgs {

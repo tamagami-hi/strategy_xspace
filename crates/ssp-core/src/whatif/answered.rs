@@ -2,6 +2,7 @@ use crate::whatif::behind;
 use crate::whatif::days::{Index, Lock};
 use crate::whatif::form::Form;
 use crate::whatif::lock::Question;
+use crate::whatif::rule::ChosenRule;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::ErrorKind;
@@ -15,16 +16,18 @@ pub const ANSWERED_FILE: &str = "answered.json";
 pub struct Method {
     pub form: Form,
     pub version: u32,
+    pub bends: bool,
     pub run_minutes: usize,
     pub remembers: bool,
     pub one_size: bool,
 }
 
 impl Method {
-    pub fn of(form: Form, version: u32, paths: behind::Form) -> Self {
+    pub fn of(rule: &ChosenRule, paths: behind::Form) -> Self {
         Self {
-            form,
-            version,
+            form: rule.form,
+            version: rule.version,
+            bends: rule.bends_sha256.is_some(),
             run_minutes: paths.run,
             remembers: paths.remembers,
             one_size: paths.one_size,
@@ -75,12 +78,13 @@ impl Answered {
         };
         let answers: Vec<Answer> =
             serde_json::from_slice(&bytes).map_err(|error| named(error.to_string()))?;
-        for answer in answers
-            .iter()
-            .filter(|answer| answer.rule_sha256 != rule_sha256)
-        {
+        for answer in &answers {
             let question = answer.question.name();
-            tracing::info!("what if: {question} was asked with another file of the rule");
+            if answer.method != method {
+                tracing::warn!("what if: {question} was asked of another method and opens nothing");
+            } else if answer.rule_sha256 != rule_sha256 {
+                tracing::info!("what if: {question} was asked with another file of the rule");
+            }
         }
         Ok(Self::of(&answers, method))
     }

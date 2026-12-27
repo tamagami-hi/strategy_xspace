@@ -223,7 +223,7 @@ fn a_running_day_starts_from_the_index_and_india_vix_of_the_locked_days_before_i
 #[test]
 fn the_week_of_a_day_whose_question_passed_is_lent_to_its_start() {
     let dates = [date!(2026 - 12 - 24), date!(2026 - 12 - 29)];
-    let method = Method::of(rule(&[2026]).form, 1, FORM);
+    let method = Method::of(&rule(&[2026]), FORM);
     let answer = Answer {
         question: Question::PathsSinceSep2026,
         method,

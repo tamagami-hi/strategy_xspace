@@ -99,7 +99,7 @@ impl Installed {
         let made_on = &chosen.rule.made_on;
         let index = Index::from_name(made_on);
         let index = index.ok_or_else(|| format!("the rule was made on {made_on}"))?;
-        let method = Method::of(chosen.rule.form, chosen.rule.version, FORM);
+        let method = Method::of(&chosen.rule, FORM);
         let answered = Answered::read(&folders.whatif, method, &chosen.sha256)?;
         let table = folders.whatif.join(MINUTES);
         let table = table.join(format!("{}.parquet", index.name()));

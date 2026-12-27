@@ -95,7 +95,7 @@ fn a_run_on_all_free_days_chooses_first_and_judges_only_what_was_chosen() {
     let rests_on = "The form was chosen on 3 days: 0 in 2020 (";
     assert!(lines[1].starts_with(rests_on), "{text}");
     assert!(lines[1].contains(", 3 in 2021 (1 expiry days, 1 with 1 day left"));
-    let answered = ready.place.json("all/answered.json");
+    let answered = ready.place.json("all/free_days.json");
     assert_eq!(answered["passed"], json!(false));
     assert_eq!(answered["variant"], report["variant"]);
     let groups = answered["vix_groups"].as_array().unwrap();
