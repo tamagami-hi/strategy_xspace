@@ -317,6 +317,8 @@ export interface WorthAtTheLevel {
   by_ts: number
   paise: WhatIfPaise
   taken_paise: WhatIfPaise
+  by_time_paise?: WhatIfPaise
+  by_calmer_prices_paise?: WhatIfPaise
 }
 
 export interface PeakSince {

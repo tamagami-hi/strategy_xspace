@@ -17,8 +17,8 @@ const FELL: PeakSince = {
   measured_as_far_percent: 3,
   went: { index_paise: -5300, time_paise: -1700, cooled_paise: -800 },
   worth_at_the_peak_s_level: [
-    { by_ts: HALF_PAST_TEN + 150 * 60_000, paise: 7150, taken_paise: 2150 },
-    { by_ts: HALF_PAST_TEN + 300 * 60_000, paise: 6200, taken_paise: 3100 },
+    { by_ts: HALF_PAST_TEN + 150 * 60_000, paise: 7150, taken_paise: 2150, by_time_paise: 1500, by_calmer_prices_paise: 650 },
+    { by_ts: HALF_PAST_TEN + 300 * 60_000, paise: 6200, taken_paise: 3100, by_time_paise: 3850, by_calmer_prices_paise: -750 },
   ],
   missing: {},
 }
@@ -145,18 +145,18 @@ describe('the peak after a fast move', () => {
     expect(parts()[2]).not.toHaveTextContent(/cooled|rose/)
   })
 
-  it("says for each minute what the option is worth with the index back at the peak's level, and what time has taken by then", () => {
+  it("says for each minute what the option is worth with the index back at the peak's level, and what time and calmer prices took by then", () => {
     shown(FELL)
     expect(backAtTheLevel()).toEqual([
-      'If the index is back at 24,700 at 13:00, this option is worth ₹71.50; time has taken ₹21.50 of its peak.',
-      'If the index is back at 24,700 at 15:30, this option is worth ₹62.00; time has taken ₹31.00 of its peak.',
+      'If the index is back at 24,700 at 13:00, this option is worth ₹71.50. Time took ₹15.00 of its peak and calmer prices took ₹6.50.',
+      'If the index is back at 24,700 at 15:30, this option is worth ₹62.00. Time took ₹38.50 of its peak; livelier prices gave back ₹7.50.',
     ])
     expect(part()).not.toHaveTextContent(/\bwill\b|likel|chance|probab|expect|should/i)
   })
 
   it('names the day where the minute is on another one', () => {
-    shown({ ...FELL, worth_at_the_peak_s_level: [{ by_ts: HALF_PAST_TEN + 23 * 60 * 60_000, paise: 4000, taken_paise: 5300 }] })
-    expect(backAtTheLevel()).toEqual(['If the index is back at 24,700 at 09:30 on 2 February, this option is worth ₹40.00; time has taken ₹53.00 of its peak.'])
+    shown({ ...FELL, worth_at_the_peak_s_level: [{ by_ts: HALF_PAST_TEN + 23 * 60 * 60_000, paise: 4000, taken_paise: 5300, by_time_paise: 5300, by_calmer_prices_paise: 0 }] })
+    expect(backAtTheLevel()).toEqual(['If the index is back at 24,700 at 09:30 on 2 February, this option is worth ₹40.00. Time took ₹53.00 of its peak.'])
   })
 
   it('says of one figure that it is unknown, never 0', () => {
@@ -166,7 +166,17 @@ describe('the peak after a fast move', () => {
 
   it('tells what the option is worth where time alone is unknown, and the level as then where the index was', () => {
     shown({ ...FELL, highest: { ...FELL.highest, spot_paise: null }, worth_at_the_peak_s_level: [{ by_ts: HALF_PAST_TEN + 150 * 60_000, paise: 7150, taken_paise: null }] })
-    expect(backAtTheLevel()).toEqual(['If the index is back where it stood then at 13:00, this option is worth ₹71.50; what time has taken is unknown.'])
+    expect(backAtTheLevel()).toEqual(['If the index is back where it stood then at 13:00, this option is worth ₹71.50. What has gone of its peak by then is unknown.'])
+  })
+
+  it('says the loss whole where the answer does not name its two parts', () => {
+    const [{ by_ts, paise, taken_paise }] = FELL.worth_at_the_peak_s_level ?? []
+    const whole = { by_ts, paise, taken_paise }
+    const { unmount } = shown({ ...FELL, worth_at_the_peak_s_level: [{ ...whole, by_time_paise: null, by_calmer_prices_paise: null }], missing: { 'worth_at_the_peak_s_level.by_time_paise': 'no_smile' } })
+    expect(backAtTheLevel()[0]).toMatch(/₹21\.50 of its peak is gone; how much of that time took is unknown: no option around the index traded at this minute\.$/)
+    unmount()
+    shown({ ...FELL, worth_at_the_peak_s_level: [whole] })
+    expect(backAtTheLevel()[0]).toMatch(/₹21\.50 of its peak is gone; how much of that time took is unknown\.$/)
   })
 
   it.each([

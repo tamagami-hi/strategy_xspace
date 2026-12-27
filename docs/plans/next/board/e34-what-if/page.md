@@ -147,7 +147,8 @@ The page's sentences, so that they are the same everywhere:
 | to a seller | "₹78 has gone since the peak. It is undone if the index falls 196 points again, and after a fast move that can happen within minutes." |
 | under both | "Before the spread: a buyer gets the bid, a seller pays the ask, and after a shock they stand further apart." |
 | where the premium went | "₹53 because the index came back, ₹17 because time passed, ₹8 because volatility cooled." |
-| with the index back at the peak's level, for each minute of the answer | "If the index is back at 24,700 at 13:00, this option is worth ₹71.50; time has taken ₹21.50 of its peak." |
+| with the index back at the peak's level, for each minute of the answer | "If the index is back at 24,700 at 13:00, this option is worth ₹71.50. Time took ₹15.00 of its peak and calmer prices took ₹6.50." or "Time took ₹38.50 of its peak; livelier prices gave back ₹7.50." |
+| an edge that is open for a part of the way | "The upper edge is not known all the way: one path at least has no price there." The rest is drawn. |
 | the peak is out of reach of the rule | "More than 3% away, further than the rule was measured." |
 | the check after fast moves has not passed | "What it takes to see the peak again is not shown: after fast falls the real premiums did not follow the rule." |
 | days that turn | "Of the 2,000 paths 214 fall hard and come back, 187 rise hard and fall back. From this hour 1 in 9 past days did one of the two." |

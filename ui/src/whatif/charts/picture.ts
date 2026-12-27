@@ -61,6 +61,24 @@ const REASONS: Readonly<Record<string, string>> = {
   no_index: 'The index has no price at this minute, so nothing is drawn.',
 }
 
+const EDGES: readonly (readonly [string, string])[] = [
+  ['edges.upper', 'upper edge'],
+  ['edges.middle', 'middle'],
+  ['edges.lower', 'lower edge'],
+]
+
+function openEdges(missing: Missing) {
+  const open = EDGES.flatMap(([field, words]) => {
+    const reason = missing[field]
+    return reason === undefined ? [] : [{ words, reason }]
+  })
+  return [...new Set(open.map(({ reason }) => reason))].map((reason) => {
+    const parts = open.filter((each) => each.reason === reason).map(({ words }) => words)
+    const named = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', the ')} and the ${parts[parts.length - 1]}`
+    return `The ${named} ${parts.length === 1 ? 'is' : 'are'} not known all the way: ${reasonWords(reason)}.`
+  })
+}
+
 export function unitOf(source: ChartSource) {
   return isIv(source) ? MILLIONTHS_PER_POINT : PAISE_PER_RUPEE
 }
@@ -153,5 +171,5 @@ export function notesOf(answer: PictureAnswer, source: ChartSource, trusted: Tru
     return []
   }
   const unpriced = `${COUNT.format(part.without_a_price)} of ${COUNT.format(answer.paths)} paths have no price here.`
-  return [...trustNote(trusted), ...(part.beyond_traded_strikes ? [BEYOND_STRIKES] : []), ...(part.without_a_price > 0 ? [unpriced] : [])]
+  return [...trustNote(trusted), ...openEdges(part.missing), ...(part.beyond_traded_strikes ? [BEYOND_STRIKES] : []), ...(part.without_a_price > 0 ? [unpriced] : [])]
 }

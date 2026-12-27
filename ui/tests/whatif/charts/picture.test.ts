@@ -86,6 +86,23 @@ describe("a chart's part of a picture", () => {
   })
 })
 
+describe('an edge that is open for a part of the way', () => {
+  it('leaves the rest drawn, and is named with its reason', () => {
+    const { edges, middle } = SPOT_ANSWER
+    const open = { ...edges, upper: edges.upper.map((each, at) => (at === edges.upper.length - 1 ? null : each)) }
+    const one = spotWith({ edges: open, middle, missing: { 'edges.upper': 'a_path_without_a_price' } })
+    expect(whyNotDrawn(one, SPOT)).toBeNull()
+    expect(drawingOf(one, SPOT)?.edges.upper.at(-1)).toBeNull()
+    expect(drawingOf(one, SPOT)?.edges.lower.at(-1)).not.toBeNull()
+    expect(notesOf(one, SPOT, null)).toEqual(['Not tested yet', 'The upper edge is not known all the way: one path at least has no price there.'])
+  })
+
+  it('is named together with others of the same reason', () => {
+    const halted = spotWith({ missing: { 'edges.lower': 'halted', 'edges.middle': 'halted', 'edges.upper': 'halted' } })
+    expect(notesOf(halted, SPOT, true)).toEqual(['The upper edge, the middle and the lower edge are not known all the way: trading is halted there.'])
+  })
+})
+
 describe('why a chart has no paths', () => {
   const lastHalfHour = answer({ charts: [{ ...SPOT_ANSWER, of: 'atm_iv', missing: { edges: 'part_of_the_settlement_is_known' } }] })
 
