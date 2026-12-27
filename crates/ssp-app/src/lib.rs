@@ -73,7 +73,7 @@ use jobs::room::Machine;
 use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
 use jobs::transcode::{self, Transcoder};
-use replay::live::board::Boards;
+use replay::live::boards::Boards;
 use replay::live::keep::Keeper;
 use replay::whatif::installed::WhatIf;
 use serde_json::json;
@@ -214,12 +214,13 @@ pub async fn run_with(
         tracing::info!("MCP: SSP_MCP_ACCESS_AUD is unset, so /api/mcp refuses everyone");
     }
     let what_if = WhatIf::start(&config, pool.as_ref()).await?;
-    let boards = Arc::<Boards>::default();
+    let boards = Arc::new(Boards::reading(config.app_data_dir.as_deref()));
     if let Some(pool) = &pool {
         let keeper = Keeper {
             what_if: what_if.clone(),
             live: live.clone(),
             boards: boards.clone(),
+            archive: sources.as_ref().map(|sources| sources.archive.clone()),
             pool: pool.clone(),
             clock: runtime.clock.clone(),
             tick: runtime.job_tick,

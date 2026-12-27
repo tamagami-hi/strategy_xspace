@@ -1,4 +1,4 @@
-use crate::db::tables::{self, TablesError};
+use crate::db::tables::TablesError;
 use crate::live::desk::{Live, index_exchange};
 use crate::replay::whatif::installed::{Installed, Rows};
 use sqlx::PgPool;
@@ -11,7 +11,6 @@ use ssp_core::tables::{Segment, SessionRow, session_in_force};
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::spot::Hours;
 use ssp_core::whatif::start::{NoStart, Start};
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use time::Date;
 
@@ -49,7 +48,7 @@ pub enum StartError {
     Refused(#[from] NoStart),
 }
 
-fn cash_hours(sessions: &[SessionRow], underlying: Underlying, date: Date) -> Option<Hours> {
+pub fn cash_hours(sessions: &[SessionRow], underlying: Underlying, date: Date) -> Option<Hours> {
     let row = session_in_force(sessions, index_exchange(underlying)?, Segment::Cm, date)?;
     Some(Hours {
         open: unix_second(date, row.open),
@@ -71,6 +70,21 @@ impl Board {
 
     fn held(&self) -> MutexGuard<'_, Held> {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn with_its_day(self, day: RunningDay) -> Self {
+        let mut candles = RunningCandles::default();
+        let followed = Followed {
+            candles: Arc::new(candles.day(&day, self.hours.close)),
+            running: Arc::new(day),
+        };
+        Self {
+            held: Mutex::new(Held {
+                followed: Some(followed),
+                ..Held::default()
+            }),
+            ..self
+        }
     }
 
     pub fn follow(&self) -> Option<Followed> {
@@ -127,40 +141,5 @@ impl Board {
         let start = Arc::new(made?);
         *held = Some(Arc::clone(&start));
         Ok(start)
-    }
-}
-
-#[derive(Default)]
-pub struct Boards(Mutex<BTreeMap<Underlying, Arc<Board>>>);
-
-impl Boards {
-    fn held(&self) -> MutexGuard<'_, BTreeMap<Underlying, Arc<Board>>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    pub fn of(&self, underlying: Underlying) -> Option<Arc<Board>> {
-        self.held().get(&underlying).cloned()
-    }
-
-    pub async fn on(
-        &self,
-        (pool, live): (&PgPool, &Arc<Live>),
-        (underlying, date): (Underlying, Date),
-    ) -> Result<Option<Arc<Board>>, TablesError> {
-        let is_its = |board: &Arc<Board>| board.date == date;
-        if let Some(board) = self.of(underlying).filter(is_its) {
-            return Ok(Some(board));
-        }
-        let sessions = tables::sessions(pool).await?;
-        let Some(hours) = cash_hours(&sessions, underlying, date) else {
-            return Ok(None);
-        };
-        let mut held = self.held();
-        if let Some(board) = held.get(&underlying).filter(|board| is_its(board)) {
-            return Ok(Some(Arc::clone(board)));
-        }
-        let board = Arc::new(Board::new(Arc::clone(live), (underlying, date), hours));
-        held.insert(underlying, Arc::clone(&board));
-        Ok(Some(board))
     }
 }

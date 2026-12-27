@@ -1,11 +1,14 @@
 pub mod board;
+pub mod boards;
 pub mod keep;
+pub mod record;
 pub mod session;
 
 use crate::clock::Clock;
 use crate::replay::day::{HeldDay, Watched};
 use crate::replay::drive::Forget;
 use crate::replay::live::board::Board;
+use crate::replay::live::boards::Boards;
 use crate::replay::live::session::{Thread, run};
 use crate::replay::whatif::side::WhatIfSide;
 use crate::replay::{Full, Handle, Replays, Wires};
@@ -41,8 +44,8 @@ impl Replays {
     pub fn open_live(
         self: &Arc<Self>,
         (owner, most): (Uuid, usize),
-        board: Arc<Board>,
-        clock: Arc<dyn Clock>,
+        (board, stands_at): (Arc<Board>, Option<u64>),
+        (boards, clock): (Arc<Boards>, Arc<dyn Clock>),
     ) -> Result<(Arc<Handle>, Vec<Uuid>), Full> {
         let first = board.hours.open + MINUTE;
         let day = HeldDay::Live(Arc::clone(&board));
@@ -57,6 +60,8 @@ impl Replays {
         } = wires;
         let thread = Thread {
             board,
+            boards,
+            stands_at,
             clock,
             commands,
             state,

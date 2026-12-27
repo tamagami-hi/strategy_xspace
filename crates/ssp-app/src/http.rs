@@ -72,7 +72,7 @@ use crate::jobs::lot_rises::LotRises;
 use crate::live::desk::Live;
 use crate::mcp;
 use crate::replay::Replays;
-use crate::replay::live::board::Boards;
+use crate::replay::live::boards::Boards;
 use crate::replay::whatif::installed::WhatIf;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{any, get};

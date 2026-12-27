@@ -1,18 +1,24 @@
 use crate::clock::Clock;
 use crate::live::desk::Live;
-use crate::replay::live::board::{Boards, StartError};
+use crate::replay::live::board::StartError;
+use crate::replay::live::boards::Boards;
+use crate::replay::live::record::Record;
 use crate::replay::whatif::installed::{Installed, WhatIf};
 use sqlx::PgPool;
-use ssp_core::archive::layout::Underlying;
+use ssp_core::archive::layout::{Underlying, chain_day_files};
+use ssp_core::live::archived::archived_day;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use time::{Duration, OffsetDateTime};
 
 const AGAIN_AFTER: Duration = Duration::minutes(5);
+const LOOKS_EVERY: Duration = Duration::minutes(1);
 
 pub struct Keeper {
     pub what_if: WhatIf,
     pub live: Arc<Live>,
     pub boards: Arc<Boards>,
+    pub archive: Option<PathBuf>,
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
     pub tick: std::time::Duration,
@@ -28,6 +34,7 @@ impl Keeper {
             return;
         };
         let mut failed: Option<OffsetDateTime> = None;
+        let mut looked: Option<OffsetDateTime> = None;
         loop {
             let now = self.clock.now();
             let is_due = failed.is_none_or(|at| now - at >= AGAIN_AFTER);
@@ -38,7 +45,24 @@ impl Keeper {
                     tracing::warn!("what if: no start for the running day: {why}");
                 }
             }
+            if looked.is_none_or(|at| now - at >= LOOKS_EVERY) {
+                looked = Some(now);
+                self.compare().await;
+            }
             tokio::time::sleep(self.tick).await;
+        }
+    }
+
+    async fn compare(&self) {
+        let Some(archive) = &self.archive else {
+            return;
+        };
+        for record in self.boards.not_compared() {
+            let (archive, boards) = (archive.clone(), Arc::clone(&self.boards));
+            let done = tokio::task::spawn_blocking(move || compare(&archive, &boards, &record));
+            if let Err(error) = done.await {
+                tracing::warn!("a live day was not compared: {error}");
+            }
         }
     }
 
@@ -57,5 +81,16 @@ impl Keeper {
         };
         board.start(&self.pool, installed, expiry).await?;
         Ok(())
+    }
+}
+
+fn compare(archive: &Path, boards: &Boards, record: &Record) {
+    let its = (record.underlying, record.date);
+    if !matches!(chain_day_files(archive, its.0, its.1), Ok(Some(_))) {
+        return;
+    }
+    match archived_day(archive, its, record.hours()) {
+        Ok(day) => boards.compared(record, record.compared_with(&day)),
+        Err(error) => tracing::warn!("{} on {} is not compared yet: {error}", its.0.name(), its.1),
     }
 }

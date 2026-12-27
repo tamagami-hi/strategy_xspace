@@ -150,6 +150,25 @@ fn seed_of(state: &AppState, handle: &Handle, asked: Option<u32>) -> Result<u64,
     }
 }
 
+pub(in crate::http) async fn draw_again(
+    state: &AppState,
+    handle: &Handle,
+    board: &Board,
+) -> Result<(), ApiError> {
+    let desk = desk_of(state, &handle.watched).await?;
+    let asked = Asked {
+        start: start_of(state, handle, &desk).await?,
+        seed: board.seed(),
+        line: None,
+    };
+    let number = ask(handle, &desk, asked).await?;
+    let shelf = handle.shelf();
+    let first = once(shelf, || shelf.first_of(number)).await?;
+    let first = first.ok_or_else(|| ApiError::conflict(TAKEN))?;
+    first.map_err(|why| not_started(why.reason, why.words))?;
+    Ok(())
+}
+
 pub(in crate::http) async fn standing(
     state: &AppState,
     handle: &Handle,

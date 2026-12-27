@@ -206,6 +206,11 @@ impl WhatIfSide {
         drawing.is_some_and(|drawing| drawing.told != told)
     }
 
+    pub fn drawn_at(&self) -> Option<u64> {
+        let shown = self.shelf.shown()?;
+        Some(shown.picture.known.second())
+    }
+
     pub fn view(&mut self, second: u64, spot_paise: Option<i64>) -> Value {
         let Some(drawing) = self.drawing.as_mut() else {
             return Value::Null;

@@ -10,6 +10,8 @@ use crate::replay::Handle;
 use crate::replay::day::ReplayDay;
 use crate::replay::grid::MILLIS;
 use crate::replay::live::board::Board;
+use crate::replay::live::boards::Prices;
+use crate::replay::live::record::Record;
 use axum::Json;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
@@ -90,6 +92,36 @@ async fn answer(state: &AppState, handle: &Handle, board: &Board) -> Result<Valu
     }))
 }
 
+async fn running_board(
+    state: &AppState,
+    (underlying, date): (Underlying, Date),
+) -> Result<Arc<Board>, ApiError> {
+    let now = state.clock.now();
+    if date != now.to_offset(IST).date() {
+        return Err(ApiError::live_not_open(Standing::Closed.name()));
+    }
+    turned_on(state, underlying)?;
+    let on = (state.pool()?, &state.live);
+    let board = state.boards.on(on, (underlying, date)).await;
+    let board = board.map_err(ApiError::internal)?;
+    let board = board.filter(|board| unix(now) < board.hours.close);
+    let board = board.ok_or_else(|| ApiError::live_not_open(Standing::Closed.name()))?;
+    first_read(&board, now).await;
+    Ok(board)
+}
+
+async fn snapshot_board(state: &AppState, record: &Record) -> Result<Arc<Board>, ApiError> {
+    let prices = Prices {
+        running: state.live.running().cloned(),
+        archive: state.sources.as_ref().map(|held| held.archive.clone()),
+        now: unix(state.clock.now()),
+    };
+    let on = (state.pool()?, &state.live);
+    let board = state.boards.on_a_snapshot(on, record, prices).await;
+    let board = board.map_err(ApiError::internal)?;
+    board.ok_or_else(|| ApiError::live_not_open(Standing::Closed.name()))
+}
+
 pub(super) async fn open_live(
     state: &AppState,
     signed: &SignedIn,
@@ -105,26 +137,26 @@ pub(super) async fn open_live(
         let answer = answer(state, &handle, board).await?;
         return Ok((StatusCode::OK, Json(answer)));
     }
-    let now = state.clock.now();
-    if date != now.to_offset(IST).date() {
-        return Err(ApiError::live_not_open(Standing::Closed.name()));
-    }
-    turned_on(state, underlying)?;
-    let on = state
-        .boards
-        .on((state.pool()?, &state.live), (underlying, date));
-    let board = on.await.map_err(ApiError::internal)?;
-    let board = board.filter(|board| unix(now) < board.hours.close);
-    let board = board.ok_or_else(|| ApiError::live_not_open(Standing::Closed.name()))?;
-    first_read(&board, now).await;
+    let (board, stands_at) = match running_board(state, (underlying, date)).await {
+        Ok(board) => (board, None),
+        Err(refused) => {
+            let record = state.boards.snapshot(underlying, date).ok_or(refused)?;
+            (snapshot_board(state, &record).await?, Some(record.last))
+        }
+    };
     let most = most_replays(state).await?;
-    let clock = Arc::clone(&state.clock);
-    let opened = state
-        .replays
-        .open_live((owner, most), Arc::clone(&board), clock);
+    let with = (Arc::clone(&state.boards), Arc::clone(&state.clock));
+    let on = (Arc::clone(&board), stands_at);
+    let opened = state.replays.open_live((owner, most), on, with);
     let (handle, closed) = opened.map_err(|_| {
         ApiError::limit_reached("the replays open hold all the memory set aside for them")
     })?;
+    if stands_at.is_some()
+        && let Err(why) = what_if::draw_again(state, &handle, &board).await
+    {
+        state.replays.close(handle.id);
+        return Err(why);
+    }
     let mut answer = answer(state, &handle, &board).await?;
     if let Some(closed) = closed.first() {
         answer["closed_replay_id"] = json!(closed);

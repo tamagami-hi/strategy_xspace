@@ -1,4 +1,5 @@
-use super::board::{Board, Boards};
+use super::board::Board;
+use super::boards::Boards;
 use super::*;
 use crate::clock::Clock;
 use crate::live::desk::Live;
@@ -47,6 +48,7 @@ struct Fed {
     board: Arc<Board>,
     clock: Arc<HeldClock>,
     replays: Arc<Replays>,
+    boards: Arc<Boards>,
 }
 
 fn days(ready: &Ready) -> &'static [RunningDay] {
@@ -75,6 +77,7 @@ impl Fed {
             board: Arc::new(board),
             clock: Arc::new(HeldClock(Mutex::new(ends(minute)))),
             replays: Arc::default(),
+            boards: Arc::default(),
             live,
             ready,
         };
@@ -97,9 +100,11 @@ impl Fed {
 
     fn open(&self) -> Arc<Handle> {
         let clock: Arc<dyn Clock> = self.clock.clone();
-        let opened = self
-            .replays
-            .open_live((Uuid::now_v7(), 1), Arc::clone(&self.board), clock);
+        let (on, with) = (
+            (Arc::clone(&self.board), None),
+            (self.boards.clone(), clock),
+        );
+        let opened = self.replays.open_live((Uuid::now_v7(), 1), on, with);
         opened.unwrap_or_else(|_| panic!("no room")).0
     }
 

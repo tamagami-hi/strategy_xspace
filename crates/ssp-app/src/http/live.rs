@@ -43,5 +43,6 @@ pub async fn status(State(state): State<AppState>, signed_in: SignedIn) -> Json<
         day
     });
     view["underlyings"] = filled.collect();
+    view["snapshots"] = json!(state.boards.snapshots());
     Json(view)
 }

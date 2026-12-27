@@ -2,6 +2,7 @@ use crate::clock::Clock;
 use crate::replay::drive::{Forget, IDLE_AFTER};
 use crate::replay::grid::MILLIS;
 use crate::replay::live::board::Board;
+use crate::replay::live::boards::Boards;
 use crate::replay::margin::Booked;
 use crate::replay::refusal::Refusal;
 use crate::replay::session::{Published, no_pnl};
@@ -21,6 +22,8 @@ const SPEED: u8 = 1;
 
 pub struct Thread {
     pub board: Arc<Board>,
+    pub boards: Arc<Boards>,
+    pub stands_at: Option<u64>,
     pub clock: Arc<dyn Clock>,
     pub commands: Receiver<Command>,
     pub state: watch::Sender<Value>,
@@ -31,6 +34,8 @@ pub struct Thread {
 
 struct Session {
     board: Arc<Board>,
+    boards: Arc<Boards>,
+    stands_at: Option<u64>,
     state: watch::Sender<Value>,
     events: broadcast::Sender<Published>,
     what_if: WhatIfSide,
@@ -98,7 +103,15 @@ impl Session {
         })
     }
 
+    fn keep_the_last(&self) {
+        let (Some(running), Some(drawn)) = (&self.running, self.what_if.drawn_at()) else {
+            return;
+        };
+        self.boards.drawn(&self.board, running, drawn);
+    }
+
     fn publish(&mut self) {
+        self.keep_the_last();
         let state = self.view();
         self.state.send_replace(state.clone());
         if self.events.send(Published::told("state", state)).is_err() {
@@ -113,7 +126,10 @@ impl Session {
         };
         let number = match self.what_if.with_line(&asked) {
             Some(number) => number,
-            None => self.what_if.set((asked, drawer), self.second)?,
+            None => {
+                let second = self.stands_at.unwrap_or(self.second);
+                self.what_if.set((asked, drawer), second)?
+            }
         };
         self.publish();
         Ok(number)
@@ -143,6 +159,8 @@ impl Session {
 pub fn run(thread: Thread) {
     let Thread {
         board,
+        boards,
+        stands_at,
         clock,
         commands,
         state,
@@ -154,6 +172,8 @@ pub fn run(thread: Thread) {
     let mut session = Session {
         second: board.hours.open,
         board,
+        boards,
+        stands_at,
         state,
         events,
         what_if,

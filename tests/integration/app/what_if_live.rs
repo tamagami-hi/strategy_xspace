@@ -4,9 +4,12 @@ use crate::replays::REPLAYS;
 use crate::whatif_world::{DAY, EXPIRY, World, ends};
 use reqwest::Method;
 use serde_json::{Value, json};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
 use time::OffsetDateTime;
+
+mod restart;
 
 const LATE: usize = 340;
 const LONG: Duration = Duration::from_secs(180);
@@ -27,9 +30,41 @@ fn at(minute: usize) -> OffsetDateTime {
     OffsetDateTime::from_unix_timestamp(second as i64).unwrap()
 }
 
-struct Morning {
+struct Disk {
     world: World,
-    running: TempDir,
+    folders: TempDir,
+}
+
+impl Disk {
+    fn new() -> Self {
+        let folders = tempfile::tempdir().unwrap();
+        for name in ["running", "archive/INDICES/NIFTY", "data"] {
+            std::fs::create_dir_all(folders.path().join(name)).unwrap();
+        }
+        Self {
+            world: World::new(),
+            folders,
+        }
+    }
+
+    fn at(&self, name: &str) -> PathBuf {
+        self.folders.path().join(name)
+    }
+
+    fn record_until(&self, minute: usize) {
+        record_until(&self.world.archive(), &self.at("running"), minute);
+    }
+
+    fn archive_the_day(&self) {
+        let file = format!("INDICES/NIFTY/{DAY}.bin.zst");
+        let whole = self.world.archive().join(&file);
+        std::fs::copy(whole, self.at("archive").join(file)).unwrap();
+        std::fs::remove_dir_all(self.at("running/INDICES")).unwrap();
+    }
+}
+
+struct Morning {
+    disk: Disk,
     app: TestApp,
     ann: Auth,
     bob: Auth,
@@ -41,24 +76,33 @@ impl Morning {
     }
 
     async fn with(minute: usize, sql: &str) -> Self {
-        let world = World::new();
-        let running = tempfile::tempdir().unwrap();
-        record_until(&world.archive(), running.path(), minute);
-        let (archive, candles) = (tempfile::tempdir().unwrap(), world.candles());
-        let folder = world.folder();
-        let changes = [
-            ("SSP_ARCHIVE_DIR", archive.path().to_str()),
-            ("SSP_CANDLES_DIR", candles.to_str()),
-            ("SSP_WHATIF_DIR", folder.to_str()),
-            ("SSP_RUNNING_DIR", running.path().to_str()),
+        let disk = Disk::new();
+        disk.record_until(minute);
+        Self::on_disk(disk, minute, sql).await
+    }
+
+    async fn restarted(self, minute: usize) -> Self {
+        self.app.stop().await;
+        Self::on_disk(self.disk, minute, &format!("{ENTERED}{HOLIDAY}")).await
+    }
+
+    async fn on_disk(disk: Disk, minute: usize, sql: &str) -> Self {
+        let folders = [
+            ("SSP_ARCHIVE_DIR", disk.at("archive")),
+            ("SSP_APP_DATA_DIR", disk.at("data")),
+            ("SSP_RUNNING_DIR", disk.at("running")),
+            ("SSP_CANDLES_DIR", disk.world.candles()),
+            ("SSP_WHATIF_DIR", disk.world.folder()),
         ];
+        let changes = folders
+            .each_ref()
+            .map(|(name, folder)| (*name, folder.to_str()));
         let app = TestApp::start_after_at(at(minute), sql, &changes).await;
         let admin = app.admin().await;
         let ann = app.user(&admin, "ann").await;
         let bob = app.user(&admin, "bob").await;
         Self {
-            world,
-            running,
+            disk,
             app,
             ann,
             bob,
@@ -66,7 +110,7 @@ impl Morning {
     }
 
     async fn go_on(&self, from: usize, to: usize) {
-        record_until(&self.world.archive(), self.running.path(), to);
+        self.disk.record_until(to);
         self.app.clock.advance(at(to) - at(from));
     }
 
@@ -303,7 +347,9 @@ async fn what_cannot_be_opened_says_its_state_and_after_the_close_the_last_pictu
     assert_eq!((again.status, &again.body["replay_id"]), (200, &json!(id)));
     assert_eq!(again.body["live"]["snapshot"], true);
     assert_eq!(again.body["live"]["what_if"]["minute_ts"], set["minute_ts"]);
-    assert_eq!(refused(&morning.post(&morning.bob, today()).await), closed);
+    let theirs = morning.open(&morning.bob).await["live"].clone();
+    assert_eq!(theirs["snapshot"], true);
+    assert_eq!(theirs["what_if"]["minute_ts"], set["minute_ts"]);
     morning.app.stop().await;
 }
 

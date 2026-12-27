@@ -266,6 +266,8 @@ As the server has it (T72), beyond what stands above:
 - `ts` is the end of the newest whole minute, and `near` stays `null`.
 - A session that nobody has asked or listened to for 30 minutes ends, and its id is `404`.
 - **A restart of the app** ends every session. The last picture is drawn again from the prices on disk with the same seed; added lines and the pictures that people kept are lost, and the paths are then ranked from that last picture.
+- **A snapshot** is there from the first picture of a day on, for each index that somebody looked at, and the newest picture takes the place of the one before. It is opened when its day cannot be followed: after the cash close, on a later day, or after a restart. The answer comes when the picture has been drawn again, with `snapshot` `true`, `start_ts` and `minute_ts` both its minute, and the day's prices to its close behind it.
+- `archive.minutes_compared` counts the minutes that were held up to the last picture, `minutes_differ` those of them whose prices are not the archive's, to the paisa: the index, India VIX and every option. The app looks for the archived day once a minute.
 
 ## The picture
 
