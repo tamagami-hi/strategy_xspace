@@ -94,10 +94,10 @@ fn table(unit: Unit, second: u64, row: &Row) -> Value {
 }
 
 fn tables(second: u64, spot: &Chart, straddle: Option<&Chart>) -> Vec<Value> {
-    let of = |(line, name): (usize, &&str)| {
-        let levels = row(&spot.lines[line])?;
+    let of = |name: &str, levels: &[f32], premium: Option<&Vec<f32>>| {
+        let levels = row(levels)?;
         let change = f64::from(levels.close) / f64::from(levels.start) - 1.0;
-        let premium = straddle.and_then(|straddle| row(&straddle.lines[line]));
+        let premium = premium.and_then(|premium| row(premium));
         let mut held = table(Unit::Level, second, &levels);
         held["line"] = json!(name);
         held["change_percent"] = json!((change * PERCENT * PERCENT).round() / PERCENT);
@@ -105,7 +105,15 @@ fn tables(second: u64, spot: &Chart, straddle: Option<&Chart>) -> Vec<Value> {
         held["straddle"] = json!(premium.map(|row| table(Unit::Premium, second, &row)));
         Some(held)
     };
-    LINES.iter().enumerate().filter_map(of).collect()
+    let three = LINES.iter().enumerate().map(|(line, name)| {
+        let premium = straddle.map(|straddle| &straddle.lines[line]);
+        of(name, &spot.lines[line], premium)
+    });
+    let added = spot.added.as_ref().map(|levels| {
+        let premium = straddle.and_then(|straddle| straddle.added.as_ref());
+        of(ADDED, levels, premium)
+    });
+    three.chain(added).flatten().collect()
 }
 
 fn pivots(picture: &Picture, pivots: &Pivots) -> Value {

@@ -21,14 +21,22 @@ async fn an_added_line_ends_where_it_is_asked_to_and_is_read_like_the_three() {
     let warned = set.body["warnings"].as_array().unwrap();
     assert_eq!(set.body["line_reached_by_paths"], 0);
     assert!(warned.contains(&json!("line_is_pushed")), "{warned:?}");
-    let of = format!("spot,pe:{OPENS_AT}");
+    let of = format!("spot,pe:{OPENS_AT},atm_straddle");
     let picture = held.picture(&id, &of).await;
     let [spot, put] = [0, 1].map(|chart| picture.body["charts"][chart]["lines"][3].clone());
     assert_eq!(
         (&spot["line"], &put["line"]),
         (&json!("added"), &json!("added"))
     );
+    let tables = picture.body["charts"][0]["tables"].as_array().unwrap();
+    let named: Vec<&Value> = tables.iter().map(|table| &table["line"]).collect();
+    assert_eq!(named, ["lower", "normal", "upper", "added"]);
     let (spot, put) = (values(&spot), values(&put));
+    let figures = &tables[3];
+    assert_eq!(figures["start_paise"], json!(spot[0]));
+    assert_eq!(figures["close_paise"], json!(spot[LEFT - 1]));
+    assert_eq!(figures["highest"]["paise"], json!(spot.iter().max()));
+    assert!(figures["straddle"]["close_paise"].is_i64(), "{figures}");
     assert_eq!((spot.len(), put.len()), (LEFT, LEFT));
     let wanted = levels(DAY)[LATE as usize] as f64 * 1.015;
     assert!(
