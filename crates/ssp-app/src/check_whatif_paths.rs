@@ -1,7 +1,8 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::COMPLETE;
-use crate::check_whatif::{Least, add, begin, head, held, unwritten, write};
+use crate::check_whatif::{Least, VERSION, add, begin, head, held, unwritten, write};
 use crate::check_whatif_exam::{chosen, judged_rule, past_sha256};
+use crate::check_whatif_paths_exam::examined_paths;
 use crate::cli_whatif::PathsArgs;
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
@@ -31,10 +32,10 @@ const TRIED: Form = VARIANTS[5];
 const QUESTION: &str = "paths_on_free_days";
 const BLIND: [&str; 2] = ["blind.json", "blind_key.json"];
 
-struct Days<'a> {
-    judging: Judging<'a>,
-    candles: &'a Path,
-    threads: usize,
+pub(crate) struct Days<'a> {
+    pub(crate) judging: Judging<'a>,
+    pub(crate) candles: &'a Path,
+    pub(crate) threads: usize,
 }
 
 impl Days<'_> {
@@ -67,10 +68,19 @@ impl Days<'_> {
     }
 
     fn parts(&self, days: &[FreeDay], form: Form, asked: &[Part]) -> Vec<Answered<Parts>> {
-        let found = spread(self.threads, days, |day| match self.open(day) {
-            Ok(read) => parts_of(&self.judging, &read, (form, asked)),
-            Err(why) => vec![Answered {
-                date: day.day().date,
+        self.parts_of_each(days, (form, asked), |day| (day.day().date, self.open(day)))
+    }
+
+    pub(crate) fn parts_of_each<D: Sync>(
+        &self,
+        days: &[D],
+        (form, asked): (Form, &[Part]),
+        open: impl Fn(&D) -> (Date, Result<CandleReplayDay, String>) + Sync,
+    ) -> Vec<Answered<Parts>> {
+        let found = spread(self.threads, days, |day| match open(day) {
+            (_, Ok(read)) => parts_of(&self.judging, &read, (form, asked)),
+            (date, Err(why)) => vec![Answered {
+                date,
                 form,
                 start: DECIDES,
                 found: Err(why),
@@ -119,7 +129,12 @@ fn first_line(args: &PathsArgs, choice: Option<&Choice>, found: Option<&Judged>)
     )
 }
 
-fn answered(form: Form, found: &Judged, (version, limits): (u32, Option<[f64; 2]>)) -> Value {
+fn answered(
+    form: Form,
+    found: &Judged,
+    (version, limits): (u32, Option<[f64; 2]>),
+    identity: [&str; 2],
+) -> Value {
     let below = |third: usize| limits.and_then(|limits| limits.get(third).copied());
     let groups = THIRDS.iter().enumerate().map(|(third, name)| {
         json!({"group": name, "below_x100": below(third), "passed": found.thirds[third]})
@@ -127,6 +142,9 @@ fn answered(form: Form, found: &Judged, (version, limits): (u32, Option<[f64; 2]
     json!({
         "question": QUESTION,
         "variant": form_name(form),
+        "rule_sha256": identity[0],
+        "past_sha256": identity[1],
+        "code_version": VERSION,
         "passed": found.gate.passes && found.prices_hold == Some(true),
         "method": {
             "version": version,
@@ -140,6 +158,9 @@ fn answered(form: Form, found: &Judged, (version, limits): (u32, Option<[f64; 2]
 }
 
 pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value), String> {
+    if let Some(exam) = &args.exam {
+        return examined_paths(args, exam, least);
+    }
     let began = Instant::now();
     let (folders, index) = (&args.folders, Index::Nifty);
     let rows = read_admin_rows(&folders.admin)?;
@@ -219,7 +240,8 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     }
     if let (Some(form), Some(found), false) = (form, &found, is_a_try) {
         let limits = vix_limits(&table, Date::MAX, least.past_days);
-        let answered = answered(form, found, (chosen.rule.version, limits));
+        let identity = [chosen.sha256.as_str(), past_sha256.as_str()];
+        let answered = answered(form, found, (chosen.rule.version, limits), identity);
         write_json(&folder.path().join("answered.json"), &answered).map_err(unwritten)?;
     }
     let done = folder.finish().map_err(unwritten)?;

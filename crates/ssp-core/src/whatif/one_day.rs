@@ -89,7 +89,7 @@ impl<'a, D: PlayedDay> OneDay<'a, D> {
         let known = Known::at(self.day, second, stands)?;
         match self.around.asks {
             Asks::ToLook | Asks::ToStart(_) => known.held_well_enough(),
-            Asks::ToJudge => Ok(known),
+            Asks::ToJudge | Asks::Opened(_) => Ok(known),
         }
     }
 

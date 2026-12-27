@@ -23,7 +23,7 @@ pub(crate) fn asked<R>(
 }
 
 fn asked_by<R>(
-    asks: Asks,
+    asks: Asks<'_>,
     (play, today): (&Play, &MadeDay),
     (form, starts): (Form, &[usize]),
     ask: impl FnMut(&Start<'_, Played<'_>>) -> R,
@@ -122,7 +122,7 @@ fn date(day: u8) -> Date {
 #[test]
 fn a_day_with_holes_is_judged_as_it_is_and_looked_at_only_while_a_tenth_is_missing() {
     let play = play(1);
-    let found = |asks: Asks, untold: Vec<usize>, starts: &[usize]| {
+    let found = |asks: Asks<'_>, untold: Vec<usize>, starts: &[usize]| {
         let today = MadeDay {
             untold,
             ..play.today.clone()

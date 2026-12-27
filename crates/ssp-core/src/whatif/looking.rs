@@ -8,7 +8,8 @@ use crate::whatif::answered::Answered;
 use crate::whatif::days::{Index, Lock, TradingDays};
 use crate::whatif::judge::NoDay;
 use crate::whatif::known::Evening;
-use crate::whatif::lock::{spot_of, vix_of};
+use crate::whatif::lock::{OpenedDay, Permit, spot_of, vix_of};
+use crate::whatif::openings::Opened;
 use crate::whatif::spot::{Hours, Minutes};
 use crate::whatif::walk::Walk;
 use std::path::Path;
@@ -34,11 +35,12 @@ pub struct ToLookAt {
     date: Date,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 pub enum Asks<'a> {
     ToLook,
     ToJudge,
     ToStart(&'a Answered),
+    Opened(&'a Opened),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +54,13 @@ impl ToLookAt {
         let named = index == Index::Nifty && TO_LOOK_AT.contains(&date);
         let may = named || Lock::on(index, date).is_none();
         may.then_some(Self { index, date })
+    }
+
+    pub fn opened(day: &OpenedDay<'_>) -> Self {
+        Self {
+            index: day.index(),
+            date: day.date(),
+        }
     }
 
     pub fn date(self) -> Date {
@@ -80,6 +89,10 @@ impl IndexLent {
             Asks::ToLook => index == Index::Nifty && days.contains(&date),
             Asks::ToJudge => false,
             Asks::ToStart(answered) => answered.may_start(index, date),
+            Asks::Opened(opened) => {
+                let question = opened.question();
+                question.index() == index && question.covers(date)
+            }
         };
         let may = lent || Lock::on(index, date).is_none();
         may.then_some(Self { index, date })

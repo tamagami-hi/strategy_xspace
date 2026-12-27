@@ -3,7 +3,10 @@ use crate::candles::support::copied;
 use crate::whatif::days::READ_FOR_STUDY;
 use crate::whatif::held::tests::{rows, what_if};
 use crate::whatif::known::tests::known_on;
+use crate::whatif::lock::Question;
 use crate::whatif::made::weekdays;
+use crate::whatif::openings::open;
+use crate::whatif::openings::tests::asked;
 use crate::whatif::played::tests::{by_the_second, open_of, seconds_day};
 
 const WEDNESDAY: Date = date!(2021 - 01 - 06);
@@ -60,6 +63,25 @@ fn whatever_may_be_looked_at_is_read_by_no_test() {
         let lent = |date: &&Date| IndexLent::of(Index::Nifty, **date, asks).is_some();
         assert_eq!(shut.iter().filter(lent).count(), 0, "{asks:?}");
     }
+}
+
+#[test]
+fn an_opening_lends_the_days_of_its_own_question_and_index_alone() {
+    let folder = tempfile::tempdir().unwrap();
+    let opened = |question: Question, name: &str| {
+        let record = folder.path().join(name);
+        std::fs::write(&record, "[]").unwrap();
+        open(question, asked(), &record).unwrap()
+    };
+    let paths = opened(Question::Paths2024, "paths.json");
+    let since = opened(Question::PathsSinceSep2026, "since.json");
+    let may = |date, opened| IndexLent::of(Index::Nifty, date, Asks::Opened(opened)).is_some();
+    let (year, autumn) = (date!(2024 - 06 - 04), date!(2026 - 10 - 05));
+    assert_eq!((may(year, &paths), may(autumn, &paths)), (true, false));
+    assert_eq!((may(year, &since), may(autumn, &since)), (false, true));
+    assert!(may(date!(2023 - 12 - 29), &paths));
+    let other = IndexLent::of(Index::Banknifty, year, Asks::Opened(&paths));
+    assert!(other.is_none());
 }
 
 #[test]

@@ -2,6 +2,7 @@ use crate::cli::{UsageError, date};
 use crate::cli_whatif::{Folders, Given, bad};
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::judging::{VARIANTS, form_name};
+use ssp_core::whatif::lock::Question;
 use ssp_core::whatif::parts::Part;
 use std::path::PathBuf;
 use time::macros::format_description;
@@ -30,6 +31,15 @@ pub struct PathsArgs {
     pub variant: Option<Form>,
     pub paths: usize,
     pub seed: u64,
+    pub exam: Option<PathsExam>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathsExam {
+    pub question: Question,
+    pub answered: PathBuf,
+    pub openings: Option<PathBuf>,
+    pub open: bool,
 }
 
 pub(crate) const REDRAW: [&str; 8] = [
@@ -45,9 +55,20 @@ pub(crate) const REDRAW: [&str; 8] = [
 const MANY: usize = 2_000;
 const MOST_PATHS: usize = 20_000;
 const SEED: u64 = 1;
-pub(crate) const PATHS: [&str; 7] = [
-    "--past", "--rule", DAYS, PARTS, VARIANT, "--paths", "--seed",
+pub(crate) const PATHS: [&str; 11] = [
+    "--past",
+    "--rule",
+    DAYS,
+    PARTS,
+    VARIANT,
+    "--paths",
+    "--seed",
+    "--question",
+    ANSWERED,
+    "--openings",
+    "--open",
 ];
+pub(crate) const ANSWERED: &str = "--answered";
 pub(crate) const MINUTES: &str = "--minutes";
 pub(crate) const DAYS: &str = "--days";
 pub(crate) const PARTS: &str = "--parts";
@@ -97,7 +118,28 @@ impl Given {
         each.ok_or_else(|| bad(flag, value))
     }
 
+    fn paths_exam(&mut self) -> Result<Option<PathsExam>, UsageError> {
+        let Some(name) = self.optional("--question") else {
+            return Ok(None);
+        };
+        let question = Question::from_name(&name);
+        let question = question.filter(|question| *question == Question::Paths2024);
+        let question = question.ok_or(UsageError::NotAQuestion(name))?;
+        let open = self.is_set("--open");
+        let openings = match open {
+            true => Some(self.needed("--openings")?),
+            false => self.optional("--openings"),
+        };
+        Ok(Some(PathsExam {
+            question,
+            answered: PathBuf::from(self.needed(ANSWERED)?),
+            openings: openings.map(PathBuf::from),
+            open,
+        }))
+    }
+
     pub(crate) fn paths(&mut self) -> Result<PathsArgs, UsageError> {
+        let exam = self.paths_exam()?;
         let paths = self.many()?;
         let days = self.named(DAYS, |day| date(DAYS, day.to_string()).ok())?;
         let parts = self.named(PARTS, Part::from_name)?;
@@ -111,6 +153,9 @@ impl Given {
         if days.is_empty() && (variant.is_some() || !parts.is_empty()) {
             return Err(UsageError::MissingWhatIfFlag(DAYS));
         }
+        if exam.is_some() && !days.is_empty() {
+            return Err(UsageError::UnknownFlag(DAYS.to_string()));
+        }
         Ok(PathsArgs {
             folders: self.folders()?,
             past: PathBuf::from(self.needed("--past")?),
@@ -123,6 +168,7 @@ impl Given {
             variant,
             paths,
             seed: self.number("--seed", SEED)?,
+            exam,
         })
     }
 }

@@ -145,7 +145,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
     Ok((COMPLETE, said))
 }
 
-fn refusal(ready: &Ready) -> Option<String> {
+pub(crate) fn refusal(ready: &Ready) -> Option<String> {
     if ready.ready == 0 {
         return Some("no day is ready".to_string());
     }

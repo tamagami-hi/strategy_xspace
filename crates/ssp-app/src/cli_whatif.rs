@@ -1,6 +1,6 @@
 use crate::cli::{UsageError, once, value_of};
-use crate::cli_whatif_drawn::{DAYS, MINUTES, PARTS, PATHS, REDRAW, VARIANT};
-pub use crate::cli_whatif_drawn::{PathsArgs, RedrawArgs};
+use crate::cli_whatif_drawn::{ANSWERED, DAYS, MINUTES, PARTS, PATHS, REDRAW, VARIANT};
+pub use crate::cli_whatif_drawn::{PathsArgs, PathsExam, RedrawArgs};
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::lock::Question;
 use std::path::PathBuf;
@@ -88,7 +88,8 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 20] = [
+const VALUES: [&str; 21] = [
+    ANSWERED,
     "--candles",
     "--admin",
     "--out",
@@ -195,7 +196,7 @@ impl Given {
         asked.ok_or(UsageError::NotMeasured(name))
     }
 
-    fn is_set(&self, flag: &'static str) -> bool {
+    pub(crate) fn is_set(&self, flag: &'static str) -> bool {
         let mut switches = SWITCHES.iter().zip(&self.switches);
         switches.any(|(name, given)| *name == flag && given.is_some())
     }

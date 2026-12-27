@@ -21,6 +21,7 @@ fn asks(ready: &Ready, out: &str, threads: usize) -> PathsArgs {
         variant: None,
         paths: 120,
         seed: 1,
+        exam: None,
     }
 }
 

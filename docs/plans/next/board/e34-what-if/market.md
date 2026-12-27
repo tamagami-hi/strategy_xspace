@@ -138,7 +138,7 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 - 470 days can miss a mistake: an edge really crossed 2 times in 100 would still pass in about 2 of 3 tries. Over all days it passes in 1 of 4. So the report always prints the counts, not only pass or fail.
 - **At some moment of the day** a perfect tool's edges are crossed on about 1 day in 7. The page says so.
 
-**The rule for failing (D)** holds here too: 2024 is opened once for this question, by `paths_2024`.
+**The rule for failing (D)** holds here too: 2024 is opened once for this question, by `paths_2024`. The command is `check whatif paths --question paths_2024 --answered <answered.json of the free days> --openings <file> [--open]`. Without `--open` it says what it would judge and opens nothing. It takes the form that was chosen on the free days and chooses none; an answer that did not pass, or that came from another rule, past or build, is refused. Each day of 2024 draws from every day before it, those of 2024 opened with it included, as a live day would; beside it stands the same with the year's own days left out, and judges nothing.
 
 ## What the research adds
 

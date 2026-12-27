@@ -64,6 +64,7 @@ fn the_judging_run_asks_every_part_and_a_part_or_a_variant_needs_named_days() {
         variant: None,
         paths: 2_000,
         seed: 1,
+        exam: None,
     };
     assert_eq!(paths(""), Ok(WhatIfArgs::Paths(asked.clone())));
     let tried = PathsArgs {
@@ -94,4 +95,40 @@ fn the_judging_run_asks_every_part_and_a_part_or_a_variant_needs_named_days() {
         paths(&format!("{days} --variant ours")),
         bad("--variant", "ours")
     );
+}
+
+#[test]
+fn the_locked_year_is_asked_for_by_its_question_and_the_answer_of_the_free_days() {
+    let exam = |more: &str| match paths(more) {
+        Ok(WhatIfArgs::Paths(asked)) => Ok(asked.exam.unwrap()),
+        Ok(_) => panic!("another check"),
+        Err(why) => Err(why),
+    };
+    let named = "--question paths_2024 --answered /a.json";
+    let shut = PathsExam {
+        question: Question::Paths2024,
+        answered: PathBuf::from("/a.json"),
+        openings: None,
+        open: false,
+    };
+    assert_eq!(exam(named), Ok(shut.clone()));
+    let opened = PathsExam {
+        openings: Some(PathBuf::from("/o.json")),
+        open: true,
+        ..shut
+    };
+    assert_eq!(
+        exam(&format!("{named} --openings /o.json --open")),
+        Ok(opened)
+    );
+    assert!(exam(&format!("{named} --open")).is_err());
+    assert!(exam("--question paths_2024").is_err());
+    let days = format!("{named} --days 2024-01-04");
+    assert_eq!(
+        exam(&days),
+        Err(UsageError::UnknownFlag("--days".to_string()))
+    );
+    let other = "rule_2024".to_string();
+    let asked = format!("--question {other} --answered /a.json");
+    assert_eq!(exam(&asked), Err(UsageError::NotAQuestion(other)));
 }

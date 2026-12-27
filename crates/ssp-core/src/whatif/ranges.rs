@@ -221,6 +221,11 @@ fn asked_for() -> Vec<(&'static str, String)> {
     asked
 }
 
+pub fn marks_asked() -> String {
+    let levels = [EVERY_TIME, TO_WATCH, TURNS, WITHIN_A_TENTH];
+    format!("{:?} {levels:?} {AFTER_WITHIN:?}", asked_for())
+}
+
 pub fn gate(marks: &[Mark]) -> Gate {
     let (mut missing, mut failed) = (Vec::new(), Vec::new());
     for (mark, what) in asked_for() {
