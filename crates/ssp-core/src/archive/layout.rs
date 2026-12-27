@@ -10,6 +10,7 @@ pub const INDICES_FNO: &str = "INDICES_FnO";
 pub const STOCKS: &str = "STOCKS";
 pub const NAME_BYTES: usize = 31;
 const DAY_FILE_SUFFIX: &str = ".bin.zst";
+const RUNNING_FILE_SUFFIX: &str = ".bin";
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Underlying {
@@ -158,7 +159,11 @@ pub fn parse_date(text: &str) -> Option<Date> {
 }
 
 pub fn parse_day_file_name(name: &str) -> Option<DayFileName> {
-    let stem = name.strip_suffix(DAY_FILE_SUFFIX)?;
+    parse_name(name, DAY_FILE_SUFFIX)
+}
+
+fn parse_name(name: &str, suffix: &str) -> Option<DayFileName> {
+    let stem = name.strip_suffix(suffix)?;
     let (day, segment) = match stem.split_once('.') {
         None => (stem, 1),
         Some((day, part)) => (day, parse_segment(part)?),
@@ -240,6 +245,27 @@ pub fn list_matrix_days(root: &Path, kind: MatrixKind) -> io::Result<MatrixListi
         });
     }
     Ok(listing)
+}
+
+pub fn running_files(
+    root: &Path,
+    underlying: Underlying,
+    date: Date,
+) -> io::Result<Vec<SegmentFile>> {
+    let folder = format!("{INDICES}/{}", underlying.name());
+    let named = entries(&root.join(&folder))?.into_iter();
+    let mut files: Vec<_> = named
+        .filter_map(|(name, path)| {
+            let parsed = parse_name(&name, RUNNING_FILE_SUFFIX)?;
+            (parsed.date == date).then(|| SegmentFile {
+                path,
+                relative: format!("{folder}/{name}"),
+                segment: parsed.segment,
+            })
+        })
+        .collect();
+    files.sort_by_key(|file| file.segment);
+    Ok(files)
 }
 
 fn list_underlying(

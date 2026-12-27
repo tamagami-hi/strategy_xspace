@@ -9,6 +9,7 @@ pub mod matrix;
 pub mod order;
 pub mod segment;
 pub mod source;
+pub mod tail;
 pub mod wire;
 
 #[cfg(test)]

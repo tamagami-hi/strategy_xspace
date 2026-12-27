@@ -13,6 +13,7 @@ pub mod expr;
 pub mod feed;
 pub mod greeks;
 pub mod instrument;
+pub mod live;
 pub mod margin;
 pub mod market_table;
 pub mod metrics;

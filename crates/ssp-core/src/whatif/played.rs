@@ -22,13 +22,13 @@ pub trait PlayedDay {
     fn traded(&self, open: u64, ends: u64) -> Option<Prices>;
 }
 
-fn rupees(paise: Option<i64>) -> Option<f64> {
+pub(crate) fn rupees(paise: Option<i64>) -> Option<f64> {
     paise
         .filter(|paise| *paise > 0)
         .map(|paise| paise as f64 / PAISE)
 }
 
-fn strikes(paise: &[i64]) -> Vec<f64> {
+pub(crate) fn strikes(paise: &[i64]) -> Vec<f64> {
     paise.iter().map(|strike| *strike as f64 / PAISE).collect()
 }
 
