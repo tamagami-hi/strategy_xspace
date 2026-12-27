@@ -1,6 +1,7 @@
 use super::*;
 use crate::live::hours::tests::{MONDAY, monday};
 use crate::live::standing::{For, LastPrice};
+use ssp_core::whatif::played::Closes;
 use time::Duration;
 
 fn off() -> LiveSetup {
@@ -122,4 +123,30 @@ fn a_new_day_begins_empty_and_the_same_day_goes_on() {
     live.begin(Today::NoSession(MONDAY.next_day().unwrap()));
     assert!(live.turned_on().is_empty());
     assert_eq!(live.standing(), Standing::UNKNOWN);
+}
+
+#[test]
+fn the_newest_second_is_the_one_farther_on_whoever_told_it() {
+    let live = open_desk();
+    let nifty = named("NIFTY");
+    let at = |second, index| {
+        let closes = Closes {
+            index: Some(index),
+            vix: None,
+        };
+        Some(Newest { second, closes })
+    };
+    assert_eq!(live.newest(nifty), None);
+    for (told, expected) in [
+        (at(10, 1.0), at(10, 1.0)),
+        (at(9, 2.0), at(10, 1.0)),
+        (at(10, 3.0), at(10, 1.0)),
+        (None, at(10, 1.0)),
+        (at(11, 4.0), at(11, 4.0)),
+    ] {
+        live.reach(nifty, told);
+        assert_eq!(live.newest(nifty), expected);
+    }
+    live.begin(Today::NoSession(MONDAY.next_day().unwrap()));
+    assert_eq!(live.newest(nifty), None);
 }

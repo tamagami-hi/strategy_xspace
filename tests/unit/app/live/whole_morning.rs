@@ -248,6 +248,9 @@ async fn a_whole_morning_with_a_drop_and_a_restart_gives_the_day_whole() {
     }
     assert_eq!(world.sources(), [R, R, R, R, R, R, R, R, L, L]);
     assert_as_the_file_alone(&world.day(), 10);
+    let newest = world.live.newest(nifty()).unwrap();
+    assert_eq!(newest.second, unix(after(606)));
+    assert_eq!(newest.closes.index, Some(24_556.06));
     let view = world.live.view(after(606));
     assert_eq!(view["underlyings"][0]["missing_minutes"], json!([]));
     assert_eq!(view["warnings"], json!([]));

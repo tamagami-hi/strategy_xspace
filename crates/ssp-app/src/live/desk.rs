@@ -7,6 +7,7 @@ use ssp_core::archive::layout::Underlying;
 use ssp_core::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use ssp_core::live::day::{DayOf, RunningDay};
 use ssp_core::live::minute::Minute;
+use ssp_core::live::rows::Newest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -37,6 +38,7 @@ struct Held {
     line: Line,
     days: BTreeMap<Underlying, Option<Arc<RunningDay>>>,
     handed: BTreeMap<Underlying, Handed>,
+    newest: BTreeMap<Underlying, Newest>,
     warnings: BTreeSet<Warning>,
 }
 
@@ -88,6 +90,7 @@ impl Live {
                 line: before_the_line(settings.is_some()),
                 days: BTreeMap::new(),
                 handed: BTreeMap::new(),
+                newest: BTreeMap::new(),
                 warnings: BTreeSet::new(),
             }),
             settings,
@@ -152,6 +155,18 @@ impl Live {
         self.held().days.get(&underlying)?.clone()
     }
 
+    pub fn newest(&self, underlying: Underlying) -> Option<Newest> {
+        self.held().newest.get(&underlying).copied()
+    }
+
+    pub(super) fn reach(&self, underlying: Underlying, newest: Option<Newest>) {
+        let mut held = self.held();
+        let had = held.newest.get(&underlying).map(|newest| newest.second);
+        if let Some(newest) = newest.filter(|newest| had.is_none_or(|had| newest.second > had)) {
+            held.newest.insert(underlying, newest);
+        }
+    }
+
     pub(super) fn turned_on(&self) -> Vec<Underlying> {
         self.held().days.keys().copied().collect()
     }
@@ -165,6 +180,7 @@ impl Live {
         {
             held.days.clear();
             held.handed.clear();
+            held.newest.clear();
             held.warnings.clear();
             held.line = before_the_line(self.settings.is_some());
             held.standing = Standing::UNKNOWN;

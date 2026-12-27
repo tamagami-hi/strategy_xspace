@@ -97,6 +97,24 @@ fn a_minute_is_handed_over_the_second_it_is_over_and_not_before() {
 }
 
 #[test]
+fn the_newest_second_is_told_from_the_first_on_and_across_the_minutes() {
+    let mut keeper = Keeper::of(of_the_day());
+    keeper.hear_index(2_440_000, open() - 30);
+    assert_eq!(keeper.newest(), None);
+    for second in [0, 30, 59, 60, 61] {
+        hear(&mut keeper, open() + second);
+        keeper.turn(open() + second);
+        let (index, vix) = indices_at(second as i64, 0);
+        let newest = keeper.newest().unwrap();
+        assert_eq!(newest.second, open() + second);
+        assert_eq!(newest.closes.index, Some(index as f64 / 100.0));
+        assert_eq!(newest.closes.vix, Some(vix as f64 / 100.0));
+    }
+    keeper.turn(after(2));
+    assert_eq!(keeper.newest().unwrap().second, after(1) + 1);
+}
+
+#[test]
 fn the_first_whole_minute_after_a_start_in_between_is_the_next_one() {
     assert_eq!(ends(&from_ticks(80, 300)), [3, 4, 5]);
     assert_eq!(ends(&from_ticks(0, 120)), [1, 2]);

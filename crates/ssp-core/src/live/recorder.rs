@@ -5,7 +5,7 @@ use crate::archive::tail::{Tail, TailError};
 use crate::live::cutting::Cutting;
 use crate::live::day::DayOf;
 use crate::live::minute::{Minute, Source};
-use crate::live::rows::Row;
+use crate::live::rows::{Newest, Row};
 use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -69,6 +69,10 @@ impl Recorder {
 
     pub fn day(&self) -> Option<&DayOf> {
         self.of.as_ref()
+    }
+
+    pub fn newest(&self) -> Option<Newest> {
+        self.cutting.newest()
     }
 
     pub fn refused_frames(&self) -> u64 {

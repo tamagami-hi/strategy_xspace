@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::live::cutting::Cutting;
 use crate::live::day::DayOf;
 use crate::live::minute::{Minute, Source};
-use crate::live::rows::{Cell, Row};
+use crate::live::rows::{Cell, Newest, Row};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -126,6 +126,10 @@ impl Keeper {
             }
         }
         self.cutting.cut_what_is_over(&self.of, now);
+    }
+
+    pub fn newest(&self) -> Option<Newest> {
+        self.cutting.newest()
     }
 
     pub fn made(&mut self) -> Vec<Minute> {

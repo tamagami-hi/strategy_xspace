@@ -2,6 +2,7 @@ use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::frame::ChainFrame;
+use crate::whatif::played::{Closes, rupees};
 use std::sync::Arc;
 
 pub const KEPT: [Column; 2] = [
@@ -26,7 +27,23 @@ pub struct Row {
     pub puts: Vec<Cell>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Newest {
+    pub second: u64,
+    pub closes: Closes,
+}
+
 impl Row {
+    pub fn newest(&self) -> Newest {
+        Newest {
+            second: self.second(),
+            closes: Closes {
+                index: rupees(self.spot),
+                vix: rupees(self.vix),
+            },
+        }
+    }
+
     pub fn of_frame(frame: &ChainFrame<'_>, axis: Option<&Arc<[i64]>>) -> Self {
         let same = axis.filter(|axis| axis.iter().copied().eq(frame.strikes()));
         let side = |side| {

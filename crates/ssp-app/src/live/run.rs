@@ -11,7 +11,7 @@ use sqlx::PgPool;
 use ssp_core::archive::layout::{Underlying, running_files};
 use ssp_core::exchange::Exchange;
 use ssp_core::live::followed::Followed;
-use ssp_core::live::recorder::{Asked, RecorderError};
+use ssp_core::live::recorder::{Asked, Recorder, RecorderError};
 use ssp_core::tables::{HolidayRow, SessionRow};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -127,6 +127,7 @@ impl Following {
                     continue;
                 }
             };
+            live.reach(underlying, followed.recorder().and_then(Recorder::newest));
             if held(&followed) != had
                 && let Some(day) = followed.day()
             {

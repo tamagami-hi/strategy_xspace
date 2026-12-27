@@ -1,6 +1,6 @@
 use crate::live::day::DayOf;
 use crate::live::minute::{Minute, Source};
-use crate::live::rows::Row;
+use crate::live::rows::{Newest, Row};
 use crate::whatif::spot::MINUTE;
 use std::collections::BTreeMap;
 
@@ -52,6 +52,11 @@ impl Cutting {
 
     pub(super) fn late_rows(&self) -> u64 {
         self.late_rows
+    }
+
+    pub(super) fn newest(&self) -> Option<Newest> {
+        let held = self.rows.last_key_value().map(|(_, (_, row))| row);
+        held.or(self.before.as_ref()).map(Row::newest)
     }
 
     pub(super) fn made(&mut self) -> Vec<Minute> {

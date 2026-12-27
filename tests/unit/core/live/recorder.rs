@@ -88,6 +88,18 @@ fn assert_same_row(ours: &DayColumns, frame: usize, archived: &DayColumns, at: u
 }
 
 #[test]
+fn the_newest_row_of_the_file_is_told_before_its_minute_is_over() {
+    let running = Running::empty();
+    let mut recorder = Recorder::of(running.path().to_path_buf(), asked());
+    assert!(recorder.newest().is_none());
+    running.write(1, &raw_of(&every_second(0, 76), EXPIRY));
+    recorder.read_on(open() + 76).unwrap();
+    let newest = recorder.newest().unwrap();
+    assert_eq!(newest.second, open() + 75);
+    assert_eq!(newest.closes.index, Some(24_552.25));
+}
+
+#[test]
 fn every_minute_of_the_running_file_is_the_minute_that_the_archive_gives() {
     let running = Running::empty();
     running.write(1, &raw_of(&a_morning(), EXPIRY));

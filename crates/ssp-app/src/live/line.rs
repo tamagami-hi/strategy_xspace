@@ -205,8 +205,9 @@ impl Book {
     }
 
     pub fn turn(&mut self, second: u64) {
-        for kept in self.kept.values_mut() {
+        for (underlying, kept) in &mut self.kept {
             kept.keeper.turn(second);
+            self.live.reach(*underlying, kept.keeper.newest());
             let made = kept.keeper.made();
             if !made.is_empty() {
                 self.live.hand(*kept.keeper.day(), made);
