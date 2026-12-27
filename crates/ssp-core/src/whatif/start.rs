@@ -1,6 +1,8 @@
+use crate::tables::SessionRow;
 use crate::whatif::answered::Answered;
 use crate::whatif::behind::{Behind, Form};
-use crate::whatif::days::{Day, TradingDays};
+use crate::whatif::days::{Day, Index, TradingDays};
+use crate::whatif::events::{Earlier, Entered};
 use crate::whatif::ground::Ground;
 use crate::whatif::judge::Timed;
 use crate::whatif::known::{Before, Evening, Known, NotKnown};
@@ -43,6 +45,9 @@ pub struct Start {
     pub trading: TradingDays,
     pub pivots: Option<Pivots>,
     pub next_opening: Option<u64>,
+    entered: Vec<Entered>,
+    index: Index,
+    sessions: Vec<SessionRow>,
     evening: Evening,
     timed: Timed,
 }
@@ -90,12 +95,19 @@ impl Start {
         Ok(Self {
             pivots,
             next_opening: next.map(|hours| hours.open),
+            entered: Vec::new(),
+            index,
+            sessions: ground.sessions().to_vec(),
             day,
             behind,
             evening: before.evening,
             timed,
             trading,
         })
+    }
+
+    pub fn with_events(self, entered: Vec<Entered>) -> Self {
+        Self { entered, ..self }
     }
 
     pub fn known(&self, day: &impl PlayedDay, second: u64) -> Result<Known, NotKnown> {
@@ -105,6 +117,16 @@ impl Start {
             evening: self.evening,
         };
         Known::at(day, second, before)
+    }
+
+    pub fn earlier<'a>(&'a self, table: &'a PastTable) -> Earlier<'a> {
+        Earlier {
+            index: self.index,
+            table,
+            trading: &self.trading,
+            sessions: &self.sessions,
+            entered: &self.entered,
+        }
     }
 
     pub fn hours(&self) -> Hours {

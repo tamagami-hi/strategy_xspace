@@ -124,6 +124,22 @@ pub async fn named_days(pool: &PgPool, underlying: &str) -> sqlx::Result<Vec<Nam
     .await
 }
 
+#[derive(Debug, Clone, FromRow)]
+pub struct Entry {
+    pub date: Date,
+    pub kind: String,
+    pub description: String,
+    pub underlying: Option<String>,
+}
+
+pub async fn entries(pool: &PgPool) -> sqlx::Result<Vec<Entry>> {
+    sqlx::query_as(
+        "select date, kind, description, underlying from market_events order by date, id",
+    )
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn has_year(pool: &PgPool, year: i32) -> sqlx::Result<bool> {
     sqlx::query_scalar(
         "select exists (select 1 from market_events where extract(year from date) = $1)",

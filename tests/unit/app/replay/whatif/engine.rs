@@ -5,6 +5,7 @@ use crate::replay::whatif::whatif_world::{OPENS_AT, ends};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
 use ssp_core::candles::replay_day::CandleReplayDay;
+use ssp_core::whatif::events::Kind;
 
 pub(crate) const LATE: u64 = 345;
 
@@ -71,6 +72,25 @@ fn a_picture_holds_two_thousand_paths_and_its_charts_are_read_along_the_same_thr
         let beyond: u16 = straddle.grid.beyond[row].iter().sum();
         assert_eq!(counted + beyond, 2_000, "{row}");
     }
+}
+
+#[test]
+fn the_day_s_own_events_are_explained_and_no_other_index_s() {
+    let ready = Ready::shared();
+    let (_, picture) = drawn(&ready);
+    let kinds: Vec<Kind> = picture.explained.iter().map(|one| one.kind).collect();
+    assert!(!kinds.contains(&Kind::Budget), "{kinds:?}");
+    let policy = picture
+        .explained
+        .iter()
+        .find(|one| one.kind == Kind::Policy);
+    let policy = policy.unwrap();
+    assert_eq!(policy.at_ts, Some((ends(LATE) + 5 * 60) * 1_000));
+    assert_eq!(
+        (policy.earlier.days, policy.earlier.without_a_minute),
+        (2, 0)
+    );
+    assert_eq!(policy.quarter_hour.unwrap().days, 2);
 }
 
 #[test]

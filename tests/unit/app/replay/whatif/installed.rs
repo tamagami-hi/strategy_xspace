@@ -36,7 +36,34 @@ pub(crate) fn rows() -> Rows {
             rate_ppb: 60_000_000,
         }],
         holidays: holidays(),
+        events: entries(),
     }
+}
+
+fn entries() -> Vec<Entry> {
+    let of = |date, kind: &str, words: &str, underlying: Option<&str>| Entry {
+        date,
+        kind: kind.to_string(),
+        description: words.to_string(),
+        underlying: underlying.map(str::to_string),
+    };
+    vec![
+        of(
+            date!(2026 - 02 - 06),
+            "policy",
+            "RBI policy decision, 10:00",
+            None,
+        ),
+        of(
+            date!(2026 - 06 - 05),
+            "policy",
+            "RBI policy decision, 10:00",
+            None,
+        ),
+        of(DAY, "policy", "a made-up decision, 15:05", None),
+        of(DAY, "budget", "of another index", Some("BANKNIFTY")),
+        of(DAY, "results", "no event of its own kind", None),
+    ]
 }
 
 pub(crate) fn folders(world: &World) -> Folders {

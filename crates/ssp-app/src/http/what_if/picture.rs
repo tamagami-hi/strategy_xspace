@@ -7,6 +7,7 @@ use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Chart, NOT_LISTED, Of, PATH
 use crate::replay::whatif::installed::Installed;
 use crate::replay::whatif::shelf::View;
 use serde_json::{Map, Value, json};
+use ssp_core::whatif::cloud::Edges;
 use ssp_core::whatif::lines::{Reached, Row, row};
 use ssp_core::whatif::picture::LINES;
 use ssp_core::whatif::pivots::{Pivots, to_the_step};
@@ -15,6 +16,8 @@ use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::turns::{Counted, DaysThatTurn, HARD, LEGS};
 
 pub(super) const ADDED: &str = "added";
+const HALTED: &str = "halted";
+const UNPRICED: &str = "a_path_without_a_price";
 const FURTHER_APART: &str = "further_apart_than_95_of_100_days";
 const PAISE: f64 = 100.0;
 const MILLIONTHS: f64 = 1_000_000.0;
@@ -166,6 +169,22 @@ fn undrawn(name: &str, reason: &str) -> Value {
     })
 }
 
+fn open_edges(edges: &Edges, halted: usize) -> Map<String, Value> {
+    let reason = match halted {
+        0 => UNPRICED,
+        _ => HALTED,
+    };
+    let edges = [
+        ("edges.lower", &edges.lower),
+        ("edges.middle", &edges.middle),
+        ("edges.upper", &edges.upper),
+    ];
+    let is_open = |edge: &[f32]| edge.iter().any(|level| !level.is_finite());
+    let open = edges.into_iter().filter(|(_, edge)| is_open(edge));
+    open.map(|(name, _)| (name.to_string(), json!(reason)))
+        .collect()
+}
+
 fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
     let (name, unit) = name_of(of);
     let found = |of: Of| {
@@ -197,6 +216,7 @@ fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
             }
         }
     }
+    missing.extend(open_edges(&chart.edges, picture.paths.halted));
     held["missing"] = Value::Object(missing);
     Ok(held)
 }
@@ -221,6 +241,11 @@ fn turns(picture: &Picture, found: &DaysThatTurn) -> Value {
     if few.contains(&true) {
         missing["turn_ts"] = json!("fewer_than_100_paths");
     }
+    let size = |size: f64| size.is_finite().then(|| to_thousandths(size));
+    let [on_the_paths, on_past_days] = found.sizes.map(size);
+    if on_past_days.is_none() {
+        missing["moves_beside_a_usual_day"] = json!("no_past_run");
+    }
     json!({
         "until_ts": at(known.hours().open, found.until),
         "least_leg_percent": to_thousandths(LEGS[HARD] * found.usual * PERCENT),
@@ -233,6 +258,10 @@ fn turns(picture: &Picture, found: &DaysThatTurn) -> Value {
             "down_and_up": past(past_down),
             "up_and_down": past(past_up),
             "either_way": found.past_days.either,
+        },
+        "moves_beside_a_usual_day": {
+            "on_the_paths": on_the_paths,
+            "on_past_days": on_past_days,
         },
         "premiums": null,
         "missing": missing,
@@ -260,9 +289,8 @@ fn ago(view: &View) -> Value {
 
 fn halted(picture: &Picture) -> Value {
     let paths = &picture.paths;
-    let ended = |minute: &usize| paths.spot(*minute).iter().any(|level| level.is_nan());
-    let first = (0..paths.minutes()).find(ended);
-    let from = first.map(|minute| at(picture.known.second(), minute));
+    let from = paths.first_halt();
+    let from = from.map(|minute| at(picture.known.second(), minute));
     json!({"paths": paths.halted, "from_ts": from})
 }
 
@@ -305,6 +333,10 @@ pub(super) fn answer(
             "upper": Unit::Level.all(&first.upper),
         })
     });
+    let missing = match &picture.turns {
+        Ok(_) => json!({}),
+        Err(why) => json!({"turns": why.name()}),
+    };
     Ok(json!({
         "version": view.shown.version,
         "minute_ts": known.second() * MILLIS,
@@ -318,6 +350,12 @@ pub(super) fn answer(
         "expected": expected(picture),
         "halted": halted(picture),
         "ranked": closest.map(Closest::told),
-        "turns": picture.turns.as_ref().map(|found| turns(picture, found)),
+        "turns": picture.turns.as_ref().ok().map(|found| turns(picture, found)),
+        "explained": picture.explained,
+        "missing": missing,
     }))
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/http/what_if_picture.rs"]
+mod tests;

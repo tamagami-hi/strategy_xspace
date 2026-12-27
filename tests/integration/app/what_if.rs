@@ -12,10 +12,12 @@ mod kept;
 mod offer;
 mod reading;
 mod spread;
+mod unseen;
 
 const LATE: u64 = 345;
 const LEFT: usize = 16;
 const LONG: Duration = Duration::from_secs(180);
+const BETWEEN_LOOKS: Duration = Duration::from_millis(100);
 const LARGEST_ANSWER: usize = 1024 * 1024;
 const ENTERS: &str = "01a18e00-0000-7000-8000-00000000000a";
 
@@ -104,8 +106,8 @@ impl Held {
             if state["minute_ts"] == json!(ends(minute) * 1_000) {
                 return state;
             }
-            assert!(began.elapsed() < LONG, "{state}");
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            assert!(began.elapsed() < LONG, "{} {}", read.status, read.text);
+            tokio::time::sleep(BETWEEN_LOOKS).await;
         }
     }
 }
@@ -229,53 +231,25 @@ async fn a_start_answers_its_setting_and_the_charts_that_are_asked_for() {
     let expected = &body["expected"];
     let percent = |name: &str| expected[name].as_f64().unwrap();
     assert!(percent("options_percent") > 0.0 && percent("half_of_the_paths_percent") > 0.0);
-    assert!(
-        expected["further_apart_than_95_of_100_days"].is_boolean(),
-        "{expected}"
-    );
+    let further = "further_apart_than_95_of_100_days";
+    assert_eq!(expected[further], Value::Null);
+    assert_eq!(expected["missing"][further], "under_30_minutes_left");
     assert_eq!(body["turns"]["on_the_paths"]["down_and_up"]["of"], 2_000);
+    let lively = &body["turns"]["moves_beside_a_usual_day"];
+    for of in ["on_the_paths", "on_past_days"] {
+        assert!(lively[of].as_f64().unwrap() > 0.0, "{lively}");
+    }
+    assert_eq!(body["missing"], json!({}));
+    let budget = &body["explained"][0];
+    assert_eq!(
+        (&budget["kind"], &budget["at_ts"]),
+        (&json!("budget"), &Value::Null)
+    );
+    assert_eq!(budget["missing"]["at_ts"], "minute_not_entered");
     let path = format!("{REPLAYS}/{id}/what-if");
     let dropped = held.app.call(Method::DELETE, &path, &held.ann, None).await;
     assert_eq!(dropped.status, 204);
     assert_eq!(held.picture(&id, "spot").await.status, 404);
-}
-
-#[tokio::test]
-async fn the_whole_day_after_the_minute_altered_changes_no_answer() {
-    let world = World::new();
-    let held = Held::of(&world).await;
-    let mut answers = Vec::new();
-    let id = held.opened(Some("candles"), LATE).await;
-    held.put(&id, json!({"seed": 417})).await;
-    let of = format!("spot,atm_straddle,atm_iv,futures_gap,pe:{OPENS_AT}");
-    answers.push(held.picture(&id, &of).await);
-    drop(held);
-    let mut other = levels(DAY);
-    for level in &mut other[LATE as usize + 1..] {
-        *level += 40_000;
-    }
-    write_chain(&world.candles(), &other);
-    let nifty = ("NIFTY", "NSE:NIFTY50-INDEX");
-    write_index(&world.candles(), nifty, DAY, &other[..=WHOLE]);
-    let held = Held::of(&world).await;
-    let id = held.opened(Some("candles"), LATE).await;
-    held.put(&id, json!({"seed": 417})).await;
-    answers.push(held.picture(&id, &of).await);
-    assert_eq!(answers[0].status, 200, "{}", answers[0].text);
-    assert!(
-        answers[0].text == answers[1].text,
-        "the minute's picture changed"
-    );
-    held.go_to(&id, ends(LATE + 1)).await;
-    held.drawn_at(&id, LATE + 1).await;
-    let later = held.picture(&id, &of).await;
-    assert!(
-        later.body["charts"][0]["edges"]["lower"][0]
-            .as_i64()
-            .unwrap()
-            > 0
-    );
-    assert!(later.text != answers[0].text);
 }
 
 #[tokio::test]

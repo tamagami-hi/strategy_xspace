@@ -1,6 +1,7 @@
 use crate::check_whatif_exam::chosen;
 use crate::check_whatif_redraw::FORM;
 use crate::config::AppConfig;
+use crate::db::market_events::{self, Entry};
 use crate::db::tables::{self, TablesError};
 use crate::replay::whatif::drawer::Drawer;
 use sqlx::PgPool;
@@ -9,6 +10,7 @@ use ssp_core::whatif::along_spreads::SpreadTable;
 use ssp_core::whatif::answered::{Answered, Method};
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
+use ssp_core::whatif::events::Entered;
 use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::known::NotKnown;
@@ -37,6 +39,7 @@ pub struct Rows {
     pub sessions: Vec<SessionRow>,
     pub rates: Vec<RiskFreeRateRow>,
     pub holidays: Vec<HolidayRow>,
+    pub events: Vec<Entry>,
 }
 
 impl Rows {
@@ -45,7 +48,18 @@ impl Rows {
             sessions: tables::sessions(pool).await?,
             rates: tables::risk_free_rates(pool).await?,
             holidays: tables::holidays(pool).await?,
+            events: market_events::entries(pool).await?,
         })
+    }
+
+    fn entered(&self, index: Index) -> Vec<Entered> {
+        let is_its = |event: &&Entry| {
+            let underlying = event.underlying.as_deref();
+            underlying.is_none_or(|name| name == index.name())
+        };
+        let events = self.events.iter().filter(is_its);
+        let entered = events.map(|event| Entered::of(event.date, &event.kind, &event.description));
+        entered.flatten().collect()
     }
 
     fn tables<'a>(&'a self, admin_sha256: &'a str) -> Tables<'a> {
@@ -133,7 +147,8 @@ impl Installed {
         }
         let ground = self.as_it_stands(rows).map_err(NoStart::Unread)?;
         let held = (&ground, &self.table, &self.answered);
-        Start::of(held, &self.candles, (date, expiry), FORM)
+        let start = Start::of(held, &self.candles, (date, expiry), FORM)?;
+        Ok(start.with_events(rows.entered(ground.index())))
     }
 }
 

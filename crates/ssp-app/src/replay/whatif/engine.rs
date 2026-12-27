@@ -4,6 +4,7 @@ use ssp_core::archive::chain::columns::Side;
 use ssp_core::whatif::added::{Added, Adds, NoLine};
 use ssp_core::whatif::alike::{LEAST_PAST_DAYS, enough_past};
 use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, edges_beside, grid};
+use ssp_core::whatif::events::{Explained, explained};
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
 use ssp_core::whatif::paths::{Dice, Paths, paths};
@@ -13,7 +14,7 @@ use ssp_core::whatif::priced::{Expected, NotPriced, expected};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::threads::spread;
-use ssp_core::whatif::turns::{DaysThatTurn, days_that_turn};
+use ssp_core::whatif::turns::{DaysThatTurn, NotCounted, days_that_turn};
 use std::sync::Arc;
 
 pub const PATHS: usize = 2_000;
@@ -52,7 +53,8 @@ pub struct Picture {
     pub edges: Edges,
     pub lines: [usize; LINES],
     pub alike: Option<usize>,
-    pub turns: Option<DaysThatTurn>,
+    pub turns: Result<DaysThatTurn, NotCounted>,
+    pub explained: Vec<Explained>,
     pub added: Option<Result<Added, &'static str>>,
     pub expected: Result<Expected, NotPriced>,
 }
@@ -124,7 +126,12 @@ pub fn draw(
         edges: around,
         expected: expected(&known, &setting.start.behind, &paths, LEAST_PAST_DAYS),
         added: added(installed, setting, (&known, &paths)),
-        turns: days_that_turn(&known, &setting.start.behind, &paths).ok(),
+        turns: days_that_turn(&known, &setting.start.behind, &paths),
+        explained: explained(
+            &known,
+            setting.start.earlier(&installed.table),
+            (&paths, &setting.start.behind),
+        ),
         known,
         paths,
         alike,

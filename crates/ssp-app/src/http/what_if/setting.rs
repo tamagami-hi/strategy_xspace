@@ -6,6 +6,7 @@ use crate::replay::whatif::engine::PATHS;
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::shelf::{Shelf, Shown};
 use serde_json::{Value, json};
+use ssp_core::whatif::events::FEW_PAST_DAYS;
 use ssp_core::whatif::form::{After, Key, Way};
 use ssp_core::whatif::known::Known;
 use ssp_core::whatif::picture::at_the_money;
@@ -15,7 +16,6 @@ use time::Date;
 
 const PAISE: f64 = 100.0;
 const NO_MOVE: f64 = 0.0;
-const FEW_PAST_DAYS: usize = 140;
 const HALF_AN_HOUR: u64 = 30 * MINUTE;
 const DAY_KINDS: [(&str, &str); 3] = [
     ("budget", "budget_day"),

@@ -7,6 +7,7 @@ use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::whatif::cloud::edges;
 use ssp_core::whatif::paths::Paths;
 use ssp_core::whatif::priced::NotPriced;
+use ssp_core::whatif::turns::NotCounted;
 
 pub(crate) struct Minutes {
     ready: Arc<Ready>,
@@ -54,7 +55,8 @@ fn picture(known: Arc<Known>, level: f32) -> Picture {
         edges: edges(&paths.spots()),
         lines: [0, 1, 1],
         alike: None,
-        turns: None,
+        turns: Err(NotCounted::TooLate),
+        explained: Vec::new(),
         added: None,
         expected: Err(NotPriced::NotReachedYet),
         known,
