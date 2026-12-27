@@ -20,19 +20,21 @@ pub struct PinSeen {
     pub near: AShare,
 }
 
-pub fn most_open_interest(day: &CandleReplayDay, second: u64) -> Option<f64> {
-    let frame = day.closed_by(second)?;
-    let held = |place: usize| {
-        let of = |side| day.leg(frame, side, place)?.oi();
-        [Side::Call, Side::Put]
-            .into_iter()
-            .filter_map(of)
-            .sum::<u64>()
+fn most_held(strikes: &[i64], held: impl Fn(Side, usize) -> Option<u64>) -> Option<f64> {
+    let both = |place: usize| {
+        let each = [Side::Call, Side::Put].into_iter();
+        each.filter_map(|side| held(side, place)).sum::<u64>()
     };
-    let strikes = day.strikes().iter().enumerate();
-    let most = strikes.map(|(place, strike)| (held(place), *strike));
+    let strikes = strikes.iter().enumerate();
+    let most = strikes.map(|(place, strike)| (both(place), *strike));
     let (held, strike) = most.max_by_key(|(held, strike)| (*held, std::cmp::Reverse(*strike)))?;
     (held > 0).then_some(strike as f64 / PAISE)
+}
+
+pub fn most_open_interest(day: &CandleReplayDay, second: u64) -> Option<f64> {
+    let frame = day.closed_by(second)?;
+    let held = |side: Side, place: usize| day.leg(frame, side, place)?.oi();
+    most_held(day.strikes(), held)
 }
 
 pub fn pin_seen<D: PlayedDay>(start: &Start<'_, D>, strike: f64) -> Option<PinSeen> {

@@ -58,3 +58,15 @@ fn the_strike_with_the_most_open_interest_is_the_one_a_count_by_hand_finds() {
     let by_hand = (most.0 > 0).then_some(most.1 as f64 / 100.0);
     assert_eq!(most_open_interest(&day, second), by_hand);
 }
+
+#[test]
+fn calls_and_puts_of_a_strike_count_together_and_the_lower_of_two_alike_wins() {
+    let strikes = [1_360_000, 1_365_000, 1_370_000, 1_375_000];
+    let held = |side: Side, place: usize| match side {
+        Side::Call => [Some(100), Some(60), None, Some(90)][place],
+        Side::Put => [Some(20), Some(70), Some(130), None][place],
+    };
+    assert_eq!(most_held(&strikes, held), Some(13_650.0));
+    assert_eq!(most_held(&strikes[..1], held), Some(13_600.0));
+    assert_eq!(most_held(&strikes, |_, _| Some(0)), None);
+}

@@ -68,3 +68,17 @@ fn both_groups_judge_together_and_each_closes_itself_alone() {
     let failed = |group: &str| marks.iter().any(|mark| mark.group == group && !mark.passes);
     assert!(holds(&marks) && failed(LEFT[1]) && !failed(LEFT[0]));
 }
+
+#[test]
+fn the_real_price_is_that_of_the_end_and_not_of_the_start() {
+    let mut dearer = play(1);
+    dearer.today.heights[90..]
+        .iter_mut()
+        .for_each(|height| *height *= 3.0);
+    let found = asked((&dearer, &dearer.today), REMEMBERS, &[30], |start| {
+        priced_seen(start)
+    });
+    let found = found[0].found.clone().unwrap().unwrap().unwrap();
+    let [an_hour_later, close] = found.stands[0].map(Option::unwrap);
+    assert!(an_hour_later.under > 150 && close.under > 150);
+}

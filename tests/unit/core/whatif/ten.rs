@@ -89,3 +89,11 @@ fn weights_fall_from_the_nearest_and_never_all_to_nothing() {
     let by_hand = (-10.0 * (30.1_f64.powi(2) - 900.0)).exp();
     assert!((found[1] / by_hand - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn a_path_has_moved_by_the_log_of_its_last_known_level() {
+    let levels = [[100.0_f32, 100.0], [110.0, 90.0], [121.0, f32::NAN]];
+    let columns = Columns::of(2, levels.as_flattened());
+    assert!((moved(&columns, 0, 1, 2) - 1.1_f64.ln()).abs() < 1e-6);
+    assert!((moved(&columns, 1, 0, 2) - 0.9_f64.ln()).abs() < 1e-6);
+}

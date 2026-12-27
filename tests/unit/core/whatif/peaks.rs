@@ -73,6 +73,7 @@ fn before_a_quarter_to_ten_and_late_on_an_expiry_day_nothing_is_asked() {
     assert!(asks(320, 0).is_some_and(|start| start < 345));
     assert_eq!(asks(335, 0), None);
     assert!(asks(335, 1).is_some_and(|start| (345..=360).contains(&start)));
+    assert_eq!(asks(355, 1), None);
 }
 
 #[test]
@@ -173,4 +174,46 @@ fn four_counts_judge_and_the_other_four_are_shown() {
     let twice: Vec<PeaksSeen> = (0..200).map(|at| day(at, at % 4 < 2)).collect();
     assert_eq!(peaks_json(&twice)["passes"], json!(false));
     assert_eq!(peaks_json(&[])["passes"], json!(false));
+}
+
+#[test]
+fn a_move_that_takes_longer_than_an_hour_is_no_fast_one() {
+    let falls = |minutes: usize| {
+        let low = 25_000.0 * (1.0 - 1.2 * FAST);
+        let turns = [
+            (0, 25_000.0),
+            (60, 25_000.0),
+            (60 + minutes, low),
+            (300, 25_000.0),
+            (375, 25_000.0),
+        ];
+        given_back(&day(&turns), 1).is_some()
+    };
+    assert!(falls(60) && !falls(80));
+}
+
+#[test]
+fn the_peak_is_that_of_the_move_and_the_start_itself_is_not_its_coming_back() {
+    let of = |dear: Option<usize>| {
+        let mut play = play(1);
+        fallen(&mut play, 0.7);
+        let closes: Vec<Option<f64>> = play.today.logs.iter().map(|log| Some(log.exp())).collect();
+        let found = given_back(&closes, 1).unwrap();
+        let dear = dear.map(|before| found.start - before);
+        dear.into_iter()
+            .for_each(|at| play.today.heights[at] *= 4.0);
+        let seen = asked((&play, &play.today), REMEMBERS, &[found.start], |start| {
+            peaks_seen(start, found).unwrap()
+        });
+        let seen = seen[0].found.clone().unwrap();
+        assert!(seen.found.began > 5);
+        let peaks: Vec<f64> = seen.asked.iter().map(|asked| asked.peak).collect();
+        let back = seen.asked.iter().filter(|asked| asked.again.real).count();
+        (found.start, peaks, back)
+    };
+    let (start, peaks, back) = of(None);
+    assert_eq!((of(Some(start - 5)).1, back), (peaks.clone(), 0));
+    let (_, dearer, back) = of(Some(0));
+    assert!(dearer.iter().zip(&peaks).all(|(now, then)| now > then));
+    assert_eq!(back, 0);
 }

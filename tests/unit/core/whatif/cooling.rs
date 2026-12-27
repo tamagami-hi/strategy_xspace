@@ -8,7 +8,7 @@ fn fallen(days_left: usize, low: usize) -> Play {
     let start = play.today.logs[30];
     for at in 31..play.today.logs.len() {
         let fallen = (at.min(low) - 30) as f64 / (low - 30) as f64;
-        let back = at.saturating_sub(low) as f64 * 0.00001;
+        let back = at.saturating_sub(low) as f64 * 0.00008;
         play.today.logs[at] = start - 0.012 * fallen + back;
     }
     play
@@ -32,8 +32,13 @@ fn after_a_hard_fall_the_height_an_hour_later_is_held_against_the_rule() {
     });
     let (seen, by_hand) = found[0].found.clone().unwrap();
     let [fall, rise] = seen.ways;
-    assert!((fall.unwrap().real - by_hand).abs() < 0.01);
+    assert!(
+        (fall.unwrap().real - by_hand).abs() < 0.01,
+        "{fall:?} {by_hand}"
+    );
     assert!(rise.is_none());
+    let (alike, stands) = (fall.unwrap().alike, fall.unwrap().stands);
+    assert!((2..LEAST_PATHS).contains(&alike) && stands.is_none());
     let paths = seen.joined.map(|(_, _, count)| count);
     assert!(fall.unwrap().alike as f64 <= paths[0] + paths[1]);
 }
@@ -92,4 +97,25 @@ fn six_counts_judge_falls_and_rises_each_by_themselves() {
     let failed = cooling_marks(&of(0.7));
     let failed: Vec<_> = failed.iter().filter(|mark| !mark.passes).collect();
     assert!(failed.len() == 3 && failed.iter().all(|mark| mark.group == "after_a_rise"));
+}
+
+#[test]
+fn a_leg_that_is_not_hard_is_not_asked() {
+    let asks = |hard: f64| {
+        let mut play = fallen(1, 100);
+        let start = play.today.logs[30];
+        let found = asked((&play, &play.today), REMEMBERS, &[30], |start| {
+            turns_until(start.known, start.behind, 30).unwrap().1
+        });
+        let size = hard * HARD_LEG * found[0].found.clone().unwrap();
+        for at in 31..play.today.logs.len() {
+            play.today.logs[at] = start - size * (at.min(100) - 30) as f64 / 70.0;
+        }
+        let found = asked((&play, &play.today), REMEMBERS, &[30], |start| {
+            let seen = cooled_seen(start, &start.read.smiles()).unwrap();
+            seen.ways[0].is_some()
+        });
+        found[0].found.clone().unwrap()
+    };
+    assert_eq!([asks(1.02), asks(0.98)], [true, false]);
 }
