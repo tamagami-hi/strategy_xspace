@@ -15400,8 +15400,10 @@
           "id": "15 What is known at a minute: the guard",
           "track": "whatif",
           "status": "landed",
-          "commit": "77f3b2b",
-          "also": [],
+          "commit": "238fe9f",
+          "also": [
+            "77f3b2b"
+          ],
           "checked": "tip",
           "landedAt": "2026-12-26T17:00:18.600Z"
         },
@@ -15418,12 +15420,16 @@
           "id": "17 The 2,000 paths, index and volatility together",
           "track": "whatif",
           "status": "landed",
-          "commit": "174ede0",
+          "commit": "843421c",
           "also": [
+            "174ede0",
             "38bc008",
             "7a2dee4",
             "81fffa1",
+            "9e73e88",
+            "a646e92",
             "acc91e6",
+            "b02d0e1",
             "f5c4df9"
           ],
           "checked": "tip",
@@ -15433,8 +15439,9 @@
           "id": "18 The cloud, the edges, the lines and their table",
           "track": "whatif",
           "status": "landed",
-          "commit": "6816cbb",
+          "commit": "7c27249",
           "also": [
+            "6816cbb",
             "8d9be57"
           ],
           "checked": "tip",
@@ -15455,8 +15462,16 @@
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
           "track": "whatif",
           "status": "landed",
-          "commit": "a66d71a",
-          "also": [],
+          "commit": "6e5d05e",
+          "also": [
+            "20fb80a",
+            "4f5e07c",
+            "a66d71a",
+            "b1f3912",
+            "cb51ac6",
+            "e682ee9",
+            "e86b43a"
+          ],
           "checked": "tip",
           "deferred": [
             {
@@ -15488,13 +15503,13 @@
         },
         {
           "id": "23 The what-if inside the replay session",
-          "track": "whatifroutes",
+          "track": "whatifjoin",
           "status": "planned",
           "also": []
         },
         {
           "id": "24 The routes",
-          "track": "whatifroutes",
+          "track": "whatifjoin",
           "status": "planned",
           "also": []
         },
@@ -15506,44 +15521,76 @@
         },
         {
           "id": "26 a chart with a cloud",
-          "track": "pagecloud",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "1546106",
+          "also": [
+            "cd4ca1d"
+          ],
           "brief": "docs/plans/next/board/e34-what-if/page.md; T26 to T32 after gates B and C",
           "cites": [
             "UI-30",
             "UI-29"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "27 the page, its question and its clock",
-          "track": "pagelist",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "473b50a",
+          "also": [
+            "16930af",
+            "45d21d4",
+            "72e03f3",
+            "d506c0a",
+            "d95cfbe",
+            "decf196"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "28 the long page of charts",
-          "track": "pagelist",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "87c46f5",
+          "also": [],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "29 the added line, the table of the lines and the switches",
-          "track": "pageline",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "b77d643",
+          "also": [
+            "e1dfb63"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "30 the chain, and why a price moved",
-          "track": "pagecloud",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "3bbaff1",
+          "also": [
+            "5aaf1a2",
+            "df9eddb"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "31 trust, warnings and states",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "3dcff1d",
+          "also": [],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "32 The manual, the documents, the journeys",
@@ -15673,19 +15720,24 @@
         },
         {
           "id": "42 Time's part and the Greeks on the page",
-          "track": "pagetime",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "45d4ee2",
+          "also": [
+            "c9c06b4"
+          ],
           "brief": "Beside a contract's chart: its price split into worth now and time value; what time takes in the next 15 and 60 minutes, by 15:00 and until the expiry, with 1 day left by today's close and by tomorrow's 09:20 too; the move of the index that makes it good, always beside it; a dashed line if nothing moves; the table of the Greeks. Never called income, never for a whole strategy (stage two).",
           "cites": [
             "ENG-32",
             "UI-30",
             "UI-32"
           ],
+          "checked": "tip",
           "accept": [
             "the option loses it and its seller keeps it: both said",
             "the page says in one line why Replay and the Simulator show another theta"
-          ]
+          ],
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "40 What time alone takes, and its proof",
@@ -15712,7 +15764,7 @@
         },
         {
           "id": "43 The peak of a fast move, and what it takes now",
-          "track": "whatifpeak",
+          "track": "whatifjoin",
           "status": "planned",
           "also": [],
           "cites": [
@@ -15733,21 +15785,31 @@
         },
         {
           "id": "45 How often the peak comes back, and its check",
-          "track": "main",
-          "status": "planned",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "96b6963",
           "also": [],
           "cites": [
             "ENG-33"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "46 The peak beside the contract, on the page",
-          "track": "pagetime",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "933df07",
+          "also": [
+            "1466ffa",
+            "2543504",
+            "572593e"
+          ],
           "cites": [
             "ENG-33"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "47 The clock that learns",
@@ -15798,7 +15860,8 @@
         {
           "id": "49 The last half hour of a monthly expiry day by its own size",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0703a1a",
           "also": [],
           "brief": "Drawn from every past day's last half hour, sized for the kind of day: monthly and weekly expiry days each by their own number, pulled toward every day's by how few they are, the ratio to the power n / (n + 30). Built last of the six. Weekly days were added on 2026-12-26, before any path was built.",
           "paths": [
@@ -15808,11 +15871,13 @@
           "cites": [
             "ENG-36"
           ],
+          "checked": "tip",
           "accept": [
             "the real size against the drawn one: its 90% range holds 1, for monthly and for weekly expiry days each",
             "the spread of the settlement mean against the real one is in the pass",
             "days that are no expiry day are unchanged to the byte"
-          ]
+          ],
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "50 The rule's dials choose their memory",
@@ -15916,8 +15981,9 @@
         },
         {
           "id": "55 The pivot levels as marks with their counts",
-          "track": "pageline",
-          "status": "planned",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "1da30e3",
           "also": [],
           "brief": "UI-33: the levels of the session before on the spot chart, each with how many of the 2,000 paths reach it by the close; the reach check beside T21's tables. After the paths and the page's charts.",
           "paths": [
@@ -15926,7 +15992,9 @@
           ],
           "cites": [
             "UI-33"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "56 The bent rule judged by real prices, the night by a number of its own",
@@ -15961,8 +16029,11 @@
           "id": "57 Days that turn: a test of the paths",
           "track": "whatif",
           "status": "landed",
-          "commit": "11be75f",
-          "also": [],
+          "commit": "6d67ff8",
+          "also": [
+            "11be75f",
+            "37ea1e2"
+          ],
           "brief": "ENG-44: what a turn is (a hard leg and the way back, the same words for a real day and a path) and two marks, written into market.md before any day is counted: turns come as often in the paths as on the real open days, and volatility cools after the low or the high as widely. Built with T20, run with T21. 22 December 2026 is read by no test.",
           "paths": [
             "crates/ssp-core/src/whatif/**",
@@ -15987,9 +16058,13 @@
         },
         {
           "id": "58 Days that turn, on the page",
-          "track": "pagetime",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "81b528b",
+          "also": [
+            "694d3e4",
+            "808213b"
+          ],
           "brief": "ENG-44 (3): how many of the 2,000 paths fall hard and come back, and rise hard and fall back; what the contracts in view are worth on those paths now, at the turn and at the end; beside it the count of past days; the words that which of them comes is not foretold.",
           "paths": [
             "ui/**",
@@ -15998,10 +16073,12 @@
           "cites": [
             "ENG-44"
           ],
+          "checked": "tip",
           "accept": [
             "the counts on the page are the ones of the paths in view",
             "the page says that which of them comes is not foretold"
-          ]
+          ],
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "60 Prices eight at a time in the measuring",
@@ -16059,9 +16136,10 @@
           "id": "62 The plan in line with what was decided and found on 26 December",
           "track": "whatif",
           "status": "landed",
-          "commit": "eb72db7",
+          "commit": "30d6202",
           "also": [
             "3ef62a9",
+            "eb72db7",
             "efcc746"
           ],
           "brief": "README.md, page.md and measure.md of the plan: what research-in-the-build lists as missing or contradicting, documents only",
@@ -16070,7 +16148,7 @@
         },
         {
           "id": "63 The days of the trial are read by no test",
-          "track": "whatifroutes",
+          "track": "whatifjoin",
           "status": "planned",
           "also": [],
           "brief": "ENG-46: 28 December 2026 and 18 to 24 December are left out of every question on locked days, as 27 October and 22 December are",
@@ -16086,10 +16164,11 @@
           "id": "64 The paths ranked by how close the market runs to them, and the test of the ten closest",
           "track": "whatif",
           "status": "landed",
-          "commit": "ff51f14",
+          "commit": "b2ac07d",
           "also": [
             "44e2cf1",
-            "8750e3d"
+            "8750e3d",
+            "ff51f14"
           ],
           "brief": "UI-35: a kept picture held against every minute since, a score from 1 to 100 of the fit so far, the ten closest in the state and the picture; the test on free days against ten by chance from a fresh picture of the same minute, marks fixed beforehand",
           "cites": [
@@ -16107,26 +16186,35 @@
         },
         {
           "id": "65 The ten closest paths on the page, the market as candles",
-          "track": "pagecloud",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "b45f4ec",
+          "also": [
+            "64e6101",
+            "f5d1f68"
+          ],
           "brief": "UI-35: neutral candles with a line through the closes; upper extreme green, lower extreme red, normal white or dark; the ten closest paths with rank, colour and score, their table in the tab Lines, \"Closest so far\"",
           "cites": [
             "UI-35",
             "UI-34",
             "UI-3"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "66 The warnings and notices explain their events",
-          "track": "whatifevents",
-          "status": "planned",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "8c28352",
           "also": [],
           "brief": "UI-36: what the event is, its minute, how many earlier days of its kind and how far they moved beside what the paths draw, what the paths do not know, the days to open; counted when the answer is made, nothing written into the code",
           "cites": [
             "UI-36",
             "ENG-46"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-27T01:15:29.857Z"
         },
         {
           "id": "67 The finished build held against every research",
@@ -16142,7 +16230,7 @@
         },
         {
           "id": "68 Priced in, the expected size, and the table of moves against volatility",
-          "track": "whatifparts",
+          "track": "whatifjoin",
           "status": "planned",
           "also": [],
           "brief": "the fields `priced_in`, `expected` and the table of moves of answers.md, in the engine beside steps.rs; the page shows them in T30",
@@ -16152,7 +16240,7 @@
         },
         {
           "id": "69 The added line",
-          "track": "whatifparts",
+          "track": "whatifjoin",
           "status": "planned",
           "also": [],
           "brief": "T18's last part: one line added to the three, of four kinds (an ordinary day, a target, a move by the close, a named extreme day), added.rs, with its bend",
@@ -16162,12 +16250,58 @@
         },
         {
           "id": "70 Spreads along a line",
-          "track": "whatifparts",
+          "track": "whatifjoin",
           "status": "planned",
           "also": [],
           "brief": "T19's last part: the spread of a contract along a line from T11's table",
           "cites": [
             "ENG-46"
+          ]
+        },
+        {
+          "id": "71 Live prices: the day's token, the lists, one websocket, the running day collected",
+          "track": "whatiflive",
+          "status": "planned",
+          "also": [],
+          "brief": "PRJ-29",
+          "cites": [
+            "PRJ-29"
+          ]
+        },
+        {
+          "id": "72 A what-if on the running day, beside the replay",
+          "track": "whatifrunning",
+          "status": "planned",
+          "also": [],
+          "brief": "PRJ-29: the live day in the session, drawn once a minute for the underlyings with a chart",
+          "cites": [
+            "PRJ-29"
+          ]
+        },
+        {
+          "id": "73 The switch between historical and live data, by the second or by the minute",
+          "track": "pagelive",
+          "status": "planned",
+          "also": [],
+          "brief": "PRJ-29, the page's side",
+          "cites": [
+            "PRJ-29"
+          ]
+        },
+        {
+          "id": "74 The end of a running day: live off, the last picture kept, the replay offered",
+          "track": "pagelive",
+          "status": "planned",
+          "also": [],
+          "brief": "PRJ-31: at the session's end live turns itself off and stays off that day; the page keeps its last picture, also over a restart of the app; when the day's compressed file is in the archive the page says that it is a snapshot and offers the replay, and the minutes that live used are compared with the archived ones",
+          "cites": [
+            "PRJ-31"
+          ],
+          "accept": [
+            "the switch is off after the session's end and refuses with a reason",
+            "the last picture is there after a reload and after a restart of the app",
+            "the notice appears once the archive holds the day, not before, and leads to its replay",
+            "the number of minutes that differ from the archive is said"
           ]
         },
         {

@@ -4765,6 +4765,39 @@
         "agent": "claude-opus-5-6"
       },
       "openedAt": "2026-12-26T20:25:17.632Z"
+    },
+    {
+      "name": "whatiflive",
+      "branch": "track/whatiflive",
+      "worktree": ".temp/worktrees/whatiflive",
+      "purpose": "E34: live prices for What if: the day's token, the instrument lists, one websocket, the running day collected",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T20:57:45.506Z"
+    },
+    {
+      "name": "pagelive",
+      "branch": "track/pagelive",
+      "worktree": ".temp/worktrees/pagelive",
+      "purpose": "E34: the switch between historical and live data on the What if page, the end of a running day, and the page against the real server",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-27T00:05:43.203Z"
+    },
+    {
+      "name": "whatifrunning",
+      "branch": "track/whatifrunning",
+      "worktree": ".temp/worktrees/whatifrunning",
+      "purpose": "E34: a what-if on the running day, one drawing per index, expiry and minute shared by everyone who looks",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-27T01:06:07.213Z"
     }
   ]
 }

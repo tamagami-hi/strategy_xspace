@@ -656,8 +656,16 @@
       "section": "Decided",
       "text": "**StrategySpace reads only what tickvault has saved and compressed in the archive, never its live folder** (was row 32): \"A day exists for StrategySpace once its file is in the archive.\"",
       "since": "the operator, 2026-10-31",
-      "status": "in force: no code reads the capture folder; `SSP_LIVE_DIR` left both env examples in `7ed4b86`, and the archive-only plan/manual correction is published with B4 DATA (2026-11-03). This close changes no environment/example code; B10 still builds no live reader",
-      "state": "in force"
+      "status": "in force, but for What if on the running day (PRJ-31, 2026-12-27)",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-26T21:10:35.667Z",
+      "statusVia": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-26T21:10:35.667Z"
+      }
     },
     {
       "id": "FEED-4",
@@ -8669,6 +8677,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-26T20:45:47.534Z"
+      },
       "accept": [
         "the ten closest paths carry a rank, a score from 1 to 100 and a colour of their own, in both themes and not by colour alone",
         "the score of a path uses no minute after the replay's own, and none is shown in the first 15 minutes",
@@ -8712,6 +8723,100 @@
         "crates/ssp-app/src/replay/**",
         "ui/src/whatif/**",
         "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "PRJ-29",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**What if also runs on the market of the running day, over a websocket of its own to Zerodha** (2026-12-27). A switch on the page chooses between historical data and live data; under historical data the operator chooses seconds (the archive) or minutes (the candles). The day's access token is fetched from the operator's own token service at 08:32:07, on trading days only, never on a holiday, a Saturday or a Sunday unless the exchange holds a session then. With it the app opens one websocket, shared by everybody, subscribes what the day's instrument lists say, and takes its prices from it; the 2,000 paths are drawn once a minute and only for the underlyings that have a chart open, indices only for now. The instrument lists are the copies that tickvault has already saved on the server that morning; they are not downloaded again while they are there. The data bus is not used. The address and the keys stand in the .env, which is the operator's. Of tickvault's running folder nothing but the instrument lists is read, so FEED-3 stands for prices. The connection reads the market and nothing else: no order is ever sent (rule 1), and the token is never stored, logged or shown.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-27, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T20:57:44.922Z",
+      "said": "\"there will be a switch on this page which when turned on will connect to live [...] i will set the url and the 4 keys in the .env file for this project or these can go in the admin side of this. then once the access token is fetched, the web socket will be connected with the required instrument subscription list and data will come from it. and as we have previous data the charts and all work out from there. also the 2000 paths are drawn every minute only, for the underlyings that we have a chart for. so far this is for index only so subscription list has to be worked from zerodha csv files [...] if they can be used from the server itself no need to download again. also the token fetch should happen at 8:32:07 for the trading days only, not for the holidays or saturday and sunday [...]. the switch should be like between (historical data, live data. for historical data there should be option to select seconds data and minutes data, the 2 types of data that we have in the historical data archive and ohlc folder.\"; \"i don't want to use the data bus instead we will be using websockets\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T20:58:14.838Z"
+      },
+      "accept": [
+        "the switch offers historical and live data, and under historical data seconds and minutes",
+        "the token is fetched at 08:32:07 on a trading day and never on a day without a session",
+        "one websocket for the whole app, whoever looks",
+        "the lists on the server are used and nothing is downloaded while they are there",
+        "no key and no token appears in a log, an answer, a file or the repository",
+        "a test shows that the app knows no way to send an order"
+      ],
+      "paths": [
+        "crates/ssp-app/src/live/**",
+        "ui/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "PRJ-30",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The live connection opens by itself on every trading day** (2026-12-27), before the market does, whether anybody looks or not, so that the day is whole from 09:15 on whenever the page is switched to live data (PRJ-29). The switch chooses what the page shows; it neither opens nor closes the connection. On a day without a session nothing is fetched and nothing is connected.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-27, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T21:00:47.049Z",
+      "said": "\"yes connect by itself every trading day.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T21:18:42.938Z"
+      },
+      "accept": [
+        "on a trading day the connection stands before 09:15 without anybody opening the page",
+        "on a holiday, a Saturday or a Sunday without a session neither the token nor the connection is asked for",
+        "a switch to live data at any hour shows the day from 09:15 on"
+      ],
+      "paths": [
+        "crates/ssp-app/src/live/**"
+      ]
+    },
+    {
+      "id": "PRJ-31",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**A running day is never saved twice, and it ends as a snapshot until its replay is ready** (2026-12-27). What the app has not taken from its own connection, such as the morning before live was turned on, it reads from the file that tickvault is writing that day, uncompressed and unfinished, read only. From then on the day's prices stay in memory; the app writes no market data. After the market closes, live turns itself off and cannot be turned on again that day, and the page keeps its last results. When the day's compressed file is found in the archive, the page says that it shows a snapshot and that the replay of that day is available, and the replay takes over. This widens FEED-3 and replaces the last but one sentence of PRJ-29 for What if on the running day only: backtests, replays, the store and the market data API still read finished, archived days alone. Of tickvault's running folder only the index files and the instrument lists are read, never its state.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-27, not built; its details may still be improved by what is measured",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T21:10:35.081Z",
+      "said": "\"lets say the app is connected and live is not turned on and later lets say at 11:00 then the data from 9:15 to 11:00 is lost. but i don't to save till that points data twice cause market data downloader already saves that, so the read comes from that days freshly saved uncompressed incomplete day's data. and moving forward 11:00 the data's can stay in ram (we will change this if required later) now after the market closes strategy space what will be at halt for the live switch which will automatically turn off and can't be on for that day. now the current results for whatif page stays, and when the compressed file is detechted only then the page gets a notification that the page (what if) is a snapshot, replay is available for the dat, then goes the replay part. at least this is how i have thought of it. you discuss with [...] and you guys can improve this according to the resources testing and your own ideas.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T21:18:42.177Z"
+      },
+      "accept": [
+        "live turned on at 11:00 shows the day from 09:15 on, without a minute missing or counted twice at the seam",
+        "the app writes no market data to any disk",
+        "the running folder is mounted read only, without its state folder, and its files are only read",
+        "after the close the switch is off and cannot be turned on again that day, and the last results stay on the page",
+        "when the day's compressed file is in the archive the page says that it is a snapshot and offers the replay",
+        "no other part of the app reads a running file"
+      ],
+      "paths": [
+        "crates/ssp-app/src/live/**",
+        "crates/ssp-core/src/archive/**",
+        "ui/src/whatif/**"
       ]
     }
   ],
