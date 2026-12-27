@@ -144,9 +144,16 @@ pub fn priced_marks(seen: &[PricedSeen]) -> Vec<Mark> {
     marks
 }
 
+fn judging(marks: &[Mark]) -> impl Iterator<Item = &Mark> {
+    marks.iter().filter(|mark| mark.group == BOTH)
+}
+
 pub fn holds(marks: &[Mark]) -> bool {
-    let mut judging = marks.iter().filter(|mark| mark.group == BOTH);
-    judging.all(|mark| mark.passes)
+    judging(marks).all(|mark| mark.passes)
+}
+
+pub fn watched(marks: &[Mark]) -> usize {
+    judging(marks).filter(|mark| mark.is_to_watch()).count()
 }
 
 #[cfg(test)]

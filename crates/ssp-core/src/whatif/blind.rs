@@ -1,7 +1,7 @@
 use crate::sweep::seeded::SplitMix64;
 use crate::whatif::equations::solved;
 use crate::whatif::judging::Start;
-use crate::whatif::mark::{TO_WATCH, alike};
+use crate::whatif::mark::{MOST_TIMES, alike};
 use crate::whatif::ways::{WHOLE, logs, whole};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -129,7 +129,7 @@ pub fn told_apart(seen: &[BlindSeen]) -> Option<(usize, usize)> {
 
 pub fn told_apart_json(seen: &[BlindSeen]) -> Value {
     let found = told_apart(seen);
-    let band = |days: usize| alike(days, 1.0 / SHOWN as f64, TO_WATCH);
+    let band = |days: usize| alike(days, 1.0 / SHOWN as f64, MOST_TIMES);
     json!({
         "judges": false,
         "shown_a_day": SHOWN,

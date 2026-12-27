@@ -65,7 +65,19 @@ fn an_edge_is_judged_by_its_own_side_and_named_to_watch_before_it_fails() {
         let days = stands(1_410, |day| if day < outside { 0.0 } else { 0.5 });
         edges("B3", named(true), &days).swap_remove(0)
     };
-    assert_eq!((low(24).passes, low(24).word), (true, Some("to_watch")));
-    assert!(low(21).word.is_none() && !low(25).passes && !low(4).passes);
-    assert_eq!(low(25).json()["band"], json!([5.0, 24.0]));
+    for outside in [4, 25, 28] {
+        let mark = low(outside);
+        assert!(mark.passes && mark.is_to_watch(), "{outside}");
+    }
+    for outside in [5, 14, 24] {
+        let mark = low(outside);
+        assert!(mark.passes && mark.word.is_none(), "{outside}");
+    }
+    for outside in [3, 29] {
+        let mark = low(outside);
+        assert!(!mark.passes && mark.word.is_none(), "{outside}");
+    }
+    let told = low(25).json();
+    assert_eq!(told["band"], json!([4.0, 28.0]));
+    assert_eq!(told["narrower_band"], json!([5.0, 24.0]));
 }

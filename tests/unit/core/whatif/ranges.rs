@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::seen::tests::Made;
+use std::collections::BTreeSet;
 
 const DAYS: usize = 420;
 
@@ -41,6 +42,13 @@ fn days_drawn_as_the_paths_are_pass_every_mark_and_wilder_ones_fail_at_both_edge
         assert_eq!(failed(&right, mark), [] as [String; 0], "{mark}");
     }
     let asked = gate(&right);
+    let between = right.iter().filter(|mark| mark.is_to_watch());
+    let between = between.filter(|mark| mark.group == ALL_DAYS);
+    assert_eq!(asked.watched.len(), between.count());
+    let by_luck = |mark: &&Mark| mark.narrower.is_some();
+    let named = right.iter().filter(by_luck).map(|mark| mark.mark);
+    let named: Vec<&str> = named.collect::<BTreeSet<&str>>().into_iter().collect();
+    assert_eq!(named, ["B10", "B3", "B4", "B6", "B7"]);
     let earlier = (1..=9).map(|half| format!("B8 {}", clock_of(half)));
     let mut missing: Vec<String> = earlier.collect();
     missing.push(format!("B9 {PINNED}"));

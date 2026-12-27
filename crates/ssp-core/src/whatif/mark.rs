@@ -3,8 +3,10 @@ use serde_json::{Value, json};
 
 pub const EDGE: usize = 100;
 pub const FIVE_IN_100: usize = 20;
+pub const BY_LUCK: f64 = 0.999;
 pub const EVERY_TIME: f64 = 0.99;
-pub const TO_WATCH: f64 = 0.95;
+pub const MOST_TIMES: f64 = 0.95;
+const TO_WATCH: &str = "to_watch";
 const A_QUARTER: usize = 4;
 const MANY_DAYS: usize = 140;
 const MANY_FOR_THE_HALF: usize = 400;
@@ -21,6 +23,7 @@ pub struct Mark {
     pub days: usize,
     pub found: f64,
     pub band: [f64; 2],
+    pub narrower: Option<[f64; 2]>,
     pub passes: bool,
     pub word: Option<&'static str>,
 }
@@ -30,6 +33,10 @@ pub struct Named<'a> {
     pub what: &'a str,
     pub group: &'static str,
     pub all: bool,
+}
+
+fn is_in([low, high]: [f64; 2], found: f64) -> bool {
+    low <= found && found <= high
 }
 
 impl Mark {
@@ -45,9 +52,30 @@ impl Mark {
             days,
             found,
             band,
-            passes: band[0] <= found && found <= band[1],
+            narrower: None,
+            passes: is_in(band, found),
             word: None,
         }
+    }
+
+    pub fn by_luck(
+        named: (&'static str, &str, &'static str),
+        (days, found): (usize, f64),
+        narrower: f64,
+        band: impl Fn(f64) -> [f64; 2],
+    ) -> Self {
+        let mark = Self::of(named, days, (found, band(BY_LUCK)));
+        let narrower = band(narrower);
+        let is_between = mark.passes && !is_in(narrower, found);
+        Self {
+            narrower: Some(narrower),
+            word: is_between.then_some(TO_WATCH),
+            ..mark
+        }
+    }
+
+    pub fn is_to_watch(&self) -> bool {
+        self.word == Some(TO_WATCH)
     }
 
     pub fn with(self, word: Option<&'static str>) -> Self {
@@ -62,6 +90,7 @@ impl Mark {
             "days": self.days,
             "found": self.found,
             "band": self.band,
+            "narrower_band": self.narrower,
             "passes": self.passes,
             "word": self.word,
         })
@@ -89,7 +118,7 @@ pub fn ranges([ninety, half]: [&'static str; 2], of: Named<'_>, stands: &[Stands
     let many = of.all || days >= MANY_DAYS;
     let allowed = match many {
         true => shares([0.85, 0.95]),
-        false => alike(days, 0.9, TO_WATCH),
+        false => alike(days, 0.9, MOST_TIMES),
     };
     let first = Mark::of(
         (ninety, of.what, of.group),
@@ -109,15 +138,12 @@ pub fn edges(name: &'static str, of: Named<'_>, stands: &[Stands]) -> Vec<Mark> 
     if days == 0 {
         return Vec::new();
     }
-    let bands = [EVERY_TIME, TO_WATCH].map(|level| alike(days, 1.0 / EDGE as f64, level));
+    let band = |level: f64| alike(days, 1.0 / EDGE as f64, level);
     let each = SIDES.map(|(side, is_outside)| {
         let outside = stands.iter().filter(|stands| is_outside(**stands, EDGE));
-        let outside = outside.count() as f64;
+        let found = (days, outside.count() as f64);
         let what = format!("{side} at {}", of.what);
-        let mark = Mark::of((name, &what, of.group), days, (outside, bands[0]));
-        let narrow = bands[1][0] <= outside && outside <= bands[1][1];
-        let watch = (mark.passes && !narrow).then_some("to_watch");
-        mark.with(watch)
+        Mark::by_luck((name, &what, of.group), found, EVERY_TIME, band)
     });
     each.to_vec()
 }

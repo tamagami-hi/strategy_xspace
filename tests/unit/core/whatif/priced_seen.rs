@@ -67,6 +67,12 @@ fn both_groups_judge_together_and_each_closes_itself_alone() {
     let marks = priced_marks(&lopsided);
     let failed = |group: &str| marks.iter().any(|mark| mark.group == group && !mark.passes);
     assert!(holds(&marks) && failed(LEFT[1]) && !failed(LEFT[0]));
+    assert_eq!(watched(&marks), 0);
+    let low = (0..10).map(|at| day(at % 2, 0.0));
+    let between: Vec<PricedSeen> = right.iter().cloned().chain(low).collect();
+    let marks = priced_marks(&between);
+    assert!(holds(&marks));
+    assert_eq!(watched(&marks), PRICED.len() * ENDS.len());
 }
 
 #[test]

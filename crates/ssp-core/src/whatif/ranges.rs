@@ -1,7 +1,7 @@
 use crate::whatif::hours_after::{AFTER, HoursAfter, Sums, beside};
 use crate::whatif::luck::{Stands, pairs, pairs_by_luck};
 use crate::whatif::mark::{
-    EVERY_TIME, FIVE_IN_100, Mark, Named, SIDES, TO_WATCH, alike, counts, edges, ranges,
+    BY_LUCK, EVERY_TIME, FIVE_IN_100, MOST_TIMES, Mark, Named, SIDES, alike, counts, edges, ranges,
 };
 use crate::whatif::pin::PINNED;
 use crate::whatif::seen::{AtTheEnd, ENDS, RIVALS, Seen};
@@ -74,22 +74,28 @@ fn in_a_row(all: &Group<'_>, marks: &mut Vec<Mark>) {
             .iter()
             .map(|at| !at.stands.is_within(FIVE_IN_100))
             .collect();
-        let [_, most] = pairs_by_luck(&missed, TO_WATCH, SEED);
-        let found = (pairs(&missed) as f64, [0.0, most as f64]);
-        marks.push(Mark::of(("B7", name, all.name), missed.len(), found));
+        let band = |level: f64| [0.0, pairs_by_luck(&missed, level, SEED)[1] as f64];
+        let found = (missed.len(), pairs(&missed) as f64);
+        marks.push(Mark::by_luck(
+            ("B7", name, all.name),
+            found,
+            MOST_TIMES,
+            band,
+        ));
     }
 }
 
 fn whole_days(all: &Group<'_>, marks: &mut Vec<Mark>) {
     let days = all.days.len();
-    let allowed = alike(days, 1.0 / FIVE_IN_100 as f64, EVERY_TIME);
+    let band = |level: f64| alike(days, 1.0 / FIVE_IN_100 as f64, level);
     for (of, name) in WHOLE.iter().enumerate() {
         for (side, is_outside) in SIDES {
             let outside = all.days.iter();
             let outside = outside.filter(|day| is_outside(day.whole[of], FIVE_IN_100));
             let what = format!("{name} {side}");
-            let found = (outside.count() as f64, allowed);
-            marks.push(Mark::of(("B6", &what, all.name), days, found));
+            let found = (days, outside.count() as f64);
+            let named = ("B6", &*what, all.name);
+            marks.push(Mark::by_luck(named, found, EVERY_TIME, band));
         }
     }
 }
@@ -135,12 +141,17 @@ fn widening(all: &Group<'_>, marks: &mut Vec<Mark>) {
 fn by_shares(all: &Group<'_>, marks: &mut Vec<Mark>) {
     let fast: Vec<_> = all.days.iter().map(|day| day.fast_and_outside).collect();
     let turned: Vec<_> = all.days.iter().filter_map(|day| day.turned).collect();
-    for (mark, what, days, level) in [("B4", FAST, fast, TO_WATCH), ("B10", TURNED, turned, TURNS)]
-    {
+    for (mark, what, days, level) in [
+        ("B4", FAST, fast, MOST_TIMES),
+        ("B10", TURNED, turned, TURNS),
+    ] {
         let shares: Vec<f64> = days.iter().map(|day| day.paths).collect();
-        let count = days.iter().filter(|day| day.real).count() as f64;
-        let found = (count, counts(&shares, level));
-        marks.push(Mark::of((mark, what, all.name), days.len(), found));
+        let found = (
+            days.len(),
+            days.iter().filter(|day| day.real).count() as f64,
+        );
+        let band = |level: f64| counts(&shares, level);
+        marks.push(Mark::by_luck((mark, what, all.name), found, level, band));
     }
 }
 
@@ -198,6 +209,7 @@ pub struct Gate {
     pub passes: bool,
     pub missing: Vec<String>,
     pub failed: Vec<String>,
+    pub watched: Vec<String>,
 }
 
 fn asked_for() -> Vec<(&'static str, String)> {
@@ -222,16 +234,17 @@ fn asked_for() -> Vec<(&'static str, String)> {
 }
 
 pub fn marks_asked() -> String {
-    let levels = [EVERY_TIME, TO_WATCH, TURNS, WITHIN_A_TENTH];
+    let levels = [BY_LUCK, EVERY_TIME, MOST_TIMES, TURNS, WITHIN_A_TENTH];
     format!("{:?} {levels:?} {AFTER_WITHIN:?}", asked_for())
 }
 
 pub fn gate(marks: &[Mark]) -> Gate {
-    let (mut missing, mut failed) = (Vec::new(), Vec::new());
+    let (mut missing, mut failed, mut watched) = (Vec::new(), Vec::new(), Vec::new());
     for (mark, what) in asked_for() {
         let mut found = marks.iter();
         let name = format!("{mark} {what}");
         match found.find(|held| (held.mark, &held.what, held.group) == (mark, &what, ALL_DAYS)) {
+            Some(held) if held.is_to_watch() => watched.push(name),
             Some(held) if held.passes => {}
             Some(held) if held.days > 0 => failed.push(name),
             _ => missing.push(name),
@@ -241,6 +254,7 @@ pub fn gate(marks: &[Mark]) -> Gate {
         passes: missing.is_empty() && failed.is_empty(),
         missing,
         failed,
+        watched,
     }
 }
 

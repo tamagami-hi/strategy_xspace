@@ -82,3 +82,26 @@ fn a_third_passes_by_its_own_marks_and_never_without_a_day() {
     let none = judged(&[], &[Part::Marks]);
     assert!(!none.gate.passes && none.thirds == [false; 3]);
 }
+
+#[test]
+fn the_marks_between_the_two_limits_are_counted_for_the_first_line() {
+    let right = judged(&found(|_| 1.0), &[Part::Marks]);
+    let named = right.json["gate"]["to_watch"].as_array().unwrap();
+    assert_eq!(
+        (right.to_watch, right.gate.watched.len()),
+        (named.len(), named.len())
+    );
+    let said = |to_watch: usize| {
+        Judged {
+            to_watch,
+            ..judged(&[], &[])
+        }
+        .said_to_watch()
+    };
+    let words = [
+        "No mark holds by the wider limit alone.",
+        "1 mark holds by the wider limit alone.",
+        "3 marks hold by the wider limit alone.",
+    ];
+    assert_eq!([0, 1, 3].map(said), words);
+}

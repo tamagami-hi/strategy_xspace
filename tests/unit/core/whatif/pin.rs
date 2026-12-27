@@ -25,6 +25,7 @@ fn an_expiry_day_that_settles_near_the_strike_is_counted_with_its_paths() {
     assert!(near.near.paths > 0.0 && far.near.paths == 0.0);
     let mark = pin_mark(&[near, far]);
     assert_eq!((mark.mark, mark.found, mark.days), ("B9", 1.0, 2));
+    assert!(mark.narrower.is_some());
 }
 
 #[test]

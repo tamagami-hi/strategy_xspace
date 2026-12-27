@@ -6,7 +6,7 @@ use crate::whatif::mark::Mark;
 use crate::whatif::parts::{Part, Parts};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
-use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks};
+use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks, watched};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks};
 use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::seen::Seen;
@@ -36,10 +36,21 @@ pub struct Judged {
     pub gate: Gate,
     pub later_years: Gate,
     pub prices_hold: Option<bool>,
+    pub to_watch: usize,
     pub thirds: [bool; THIRDS.len()],
     pub last_half: Option<bool>,
     pub blind: Option<[Value; 2]>,
     pub json: Value,
+}
+
+impl Judged {
+    pub fn said_to_watch(&self) -> String {
+        match self.to_watch {
+            0 => "No mark holds by the wider limit alone.".to_string(),
+            1 => "1 mark holds by the wider limit alone.".to_string(),
+            many => format!("{many} marks hold by the wider limit alone."),
+        }
+    }
 }
 
 impl AllDays<'_> {
@@ -152,11 +163,18 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     let later = all.marks(DECIDES, |year| NOT_CHOSEN_ON.contains(&year));
     let (gate, later_years) = (gate(&every), crate::whatif::ranges::gate(&later));
     let mut json = Map::new();
-    let gated = |gate: &Gate| json!({"passes": gate.passes, "missing": gate.missing, "failed": gate.failed});
+    let gated = |gate: &Gate| {
+        json!({
+            "passes": gate.passes,
+            "missing": gate.missing,
+            "failed": gate.failed,
+            "to_watch": gate.watched,
+        })
+    };
     let starts = every_start().into_iter();
     let starts = starts.map(|start| (clock(start), all.start(start)));
     json.insert("starts".to_string(), Value::Object(starts.collect()));
-    let mut prices_hold = None;
+    let (mut prices_hold, mut to_watch) = (None, gate.watched.len());
     if asked.contains(&Part::Prices) {
         let priced: Vec<PricedSeen> = all.at(
             DECIDES,
@@ -165,6 +183,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         );
         let marks = priced_marks(&priced);
         prices_hold = Some(!marks.is_empty() && holds(&marks));
+        to_watch += watched(&marks);
     }
     if asked.contains(&Part::Marks) {
         json.insert("gate".to_string(), gated(&gate));
@@ -216,6 +235,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         gate,
         later_years,
         prices_hold,
+        to_watch,
         thirds,
         last_half,
         blind,

@@ -1,6 +1,6 @@
 use crate::whatif::cloud::Columns;
 use crate::whatif::judging::Start;
-use crate::whatif::mark::{TO_WATCH, counts};
+use crate::whatif::mark::{MOST_TIMES, counts};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::seen::usual_move;
 use serde_json::{Value, json};
@@ -100,7 +100,7 @@ fn table(held: &[Reached]) -> Value {
         "reached": held.iter().filter(|one| one.real).count(),
         "the_paths_say": shares.iter().sum::<f64>(),
     });
-    found["right_in_95_of_100"] = json!(counts(&shares, TO_WATCH));
+    found["right_in_95_of_100"] = json!(counts(&shares, MOST_TIMES));
     found
 }
 

@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::candles::replay_day::CandleReplayDay;
 use crate::whatif::judging::Start;
-use crate::whatif::mark::{Mark, TO_WATCH, counts};
+use crate::whatif::mark::{MOST_TIMES, Mark, counts};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::ranges::ALL_DAYS;
 use crate::whatif::seen::AShare;
@@ -65,11 +65,10 @@ pub fn pin_seen<D: PlayedDay>(start: &Start<'_, D>, strike: f64) -> Option<PinSe
 pub fn pin_mark(seen: &[PinSeen]) -> Mark {
     let shares: Vec<f64> = seen.iter().map(|day| day.near.paths).collect();
     let count = seen.iter().filter(|day| day.near.real).count() as f64;
-    Mark::of(
-        ("B9", PINNED, ALL_DAYS),
-        seen.len(),
-        (count, counts(&shares, TO_WATCH)),
-    )
+    let named = ("B9", PINNED, ALL_DAYS);
+    Mark::by_luck(named, (seen.len(), count), MOST_TIMES, |level| {
+        counts(&shares, level)
+    })
 }
 
 #[cfg(test)]
