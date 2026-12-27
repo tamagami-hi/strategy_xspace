@@ -1,5 +1,6 @@
 import type { ChainAnswer, PictureAnswer } from '../../api/types/whatif'
 import { ReadFailure } from '../../components/ReadFailure'
+import { whyMissing } from '../reasonWords'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/whatIfWhy.module.css'
 import { LineChoice } from '../LineChoice'
@@ -42,7 +43,12 @@ function Prices({ chain, times, shown, onChart }: { chain: ChainAnswer; times: n
   const near = aroundTheMoney(chain)
   const rows = isWhole ? chain.strikes : near
   if (chain.strikes.length === 0) {
-    return <p className={styles.held}>No option had traded before the start, so there is no chain.</p>
+    const { missing = {} } = chain
+    return (
+      <p className={styles.held}>
+        {missing.strikes === undefined ? 'No option had traded before the start, so there is no chain.' : `There is no chain at this minute: ${whyMissing(missing, 'strikes')}.`}
+      </p>
+    )
   }
   return (
     <div ref={measure} className={styles.block}>

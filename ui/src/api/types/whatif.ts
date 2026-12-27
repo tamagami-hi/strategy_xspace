@@ -259,6 +259,7 @@ export interface ChainAnswer {
   spot_paise: WhatIfPaise
   at_the_money_paise: WhatIfPaise
   strikes: readonly { strike_paise: number; ce: ChainPrice; pe: ChainPrice }[]
+  missing?: Missing
 }
 
 export type Force = 'index_paise' | 'time_paise' | 'volatility_paise' | 'smile_paise' | 'futures_gap_paise'

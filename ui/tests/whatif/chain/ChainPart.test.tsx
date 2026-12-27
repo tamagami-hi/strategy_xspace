@@ -202,6 +202,13 @@ describe('the tab Chain', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it('says why a line has no chain at that minute, as the server names it', async () => {
+    const empty = { spot_paise: null, at_the_money_paise: null, strikes: [], missing: { strikes: 'not_reached_yet' as const } }
+    openChain({ [`GET ${chainPath('normal', THREE)}`]: chainAt('normal', THREE, empty) })
+    expect(await screen.findByText('There is no chain at this minute: the replay has not gone further yet.')).toBeInTheDocument()
+    expect(screen.queryByText(/No option had traded/)).not.toBeInTheDocument()
+  })
+
   it('says what could not be read, and shows no other line in its place', async () => {
     const failed = json({ error: { code: 'internal', message: 'the server stumbled', details: [] } }, 500)
     openChain({ ...NORMAL, [`GET ${chainPath('upper', THREE)}`]: failed })
