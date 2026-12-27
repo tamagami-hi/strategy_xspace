@@ -33,7 +33,7 @@ All six or none. With one missing or unusable nothing is fetched and nothing is 
 
 ## The folders
 
-Compose mounts three folders of `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (`recorder_root` in `paths.json`) into the app, each read-only: `INDICES` and `INDICES_FnO` under `/data/running`, and `_instruments` at `/data/instruments`. The folder above them holds tickvault's own state and is never mounted. A deploy, a reload and the test stack's `up` refuse to start when one is missing. Nothing here ever makes one.
+Compose mounts two folders of `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (`recorder_root` in `paths.json`) into the app, each read-only: `INDICES` at `/data/running/INDICES` and `_instruments` at `/data/instruments`. The folder above them holds tickvault's own state and is never mounted. A deploy, a reload and the test stack's `up` refuse to start when one is missing. Nothing here ever makes one.
 
 ## What the status says
 

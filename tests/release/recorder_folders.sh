@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tickvault's running day (PRJ-31): three folders by name, read-only, in the app
+# tickvault's running day (PRJ-31): two folders by name, read-only, in the app
 # alone, live and test; never their parent, never made by docker or a script; a
 # deploy, a reload and the test's up refuse a missing one by name; and the test
 # stack's gate lets nothing else of that tree in.
@@ -39,8 +39,9 @@ for key in cache_root app_data market_root registry_root lots_root; do
     check "a folder inside $key is refused" "$(status_of "$(with ".data.recorder_root = .data.$key + \"/running\"")")" 1
 done
 
-FOLDERS=(INDICES INDICES_FnO _instruments)
-mkdir -p "$WORK/archive" "$WORK/span" "$WORK/rates" "$WORK/ohlc" "$WORK/cache" "$WORK/data" "$WORK/home/market" \
+FOLDERS=(INDICES _instruments)
+UNREAD=(_state INDICES_FnO)
+mkdir -p "$WORK/recorder/INDICES_FnO" "$WORK/archive" "$WORK/span" "$WORK/rates" "$WORK/ohlc" "$WORK/cache" "$WORK/data" "$WORK/home/market" \
     "$WORK/home/registry" "$WORK/home/lots" "$WORK/recorder/_state"
 for folder in "${FOLDERS[@]}"; do mkdir "$WORK/recorder/$folder"; done
 rendered() {
@@ -52,7 +53,6 @@ rendered() {
 }
 expected="$(jq -nc --arg r "$WORK/recorder" '[
     [$r + "/INDICES", "/data/running/INDICES", "bind", true, false],
-    [$r + "/INDICES_FnO", "/data/running/INDICES_FnO", "bind", true, false],
     [$r + "/_instruments", "/data/instruments", "bind", true, false]]')"
 mounted='[.services.app.volumes[] | select(.source // "" | startswith($r))
     | [.source, .target, .type, .read_only // false, .bind.create_host_path // false]] | sort'
@@ -64,7 +64,7 @@ rendered ssp_test "$TEST_STACK/compose.ssp_test.yml" > "$WORK/test.json"
 check "test: compose reads the file" "$?" 0
 for stack in live test; do
     config="$WORK/$stack.json"
-    check "$stack: the app mounts the three folders, read-only and never made" \
+    check "$stack: the app mounts the two folders, read-only and never made" \
         "$(jq -c --arg r "$WORK/recorder" "$mounted" "$config")" "$expected"
     check "$stack: no other service mounts any of them" "$(jq --arg r "$WORK/recorder" "$others" "$config")" 0
     check "$stack: the app reads the running files there" \
@@ -93,9 +93,11 @@ gated() {
 }
 altered() { jq "$1" --arg r "$WORK/recorder" "$WORK/test.json" > "$WORK/altered.json"; gated "$WORK/altered.json"; }
 one='.services.app.volumes |= map(if .target == "/data/running/INDICES" then'
-check "the gate lets the three in" "$(gated "$WORK/test.json")" "status 0"
+check "the gate lets the two in" "$(gated "$WORK/test.json")" "status 0"
 check "the gate refuses the folder over them" "$(status_of "$(altered "$one .source = \$r else . end)")")" 1
-check "the gate refuses tickvault's state" "$(status_of "$(altered "$one .source = \$r + \"/_state\" else . end)")")" 1
+for folder in "${UNREAD[@]}"; do
+    check "the gate refuses $folder" "$(status_of "$(altered "$one .source = \$r + \"/$folder\" else . end)")")" 1
+done
 check "the gate refuses a writable one" "$(status_of "$(altered "$one .read_only = false else . end)")")" 1
 check "the gate refuses one that docker may make" \
     "$(status_of "$(altered "$one .bind.create_host_path = true else . end)")")" 1
@@ -123,8 +125,8 @@ upped() {
 }
 compose="$STACK/compose.strategy_space.yml"
 grep -v RECORDER "$compose" > "$WORK/before.yml"
-check "a deploy finds the three" "$(status_of "$(asserted "$WORK/recorder" "$compose")")" 0
-check "up finds the three" "$(status_of "$(upped "$WORK/recorder")")" 0
+check "a deploy finds the two" "$(status_of "$(asserted "$WORK/recorder" "$compose")")" 0
+check "up finds the two" "$(status_of "$(upped "$WORK/recorder")")" 0
 for folder in "${FOLDERS[@]}"; do
     rmdir "$WORK/recorder/$folder"
     found="$(asserted "$WORK/recorder" "$compose")"

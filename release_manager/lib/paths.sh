@@ -238,7 +238,7 @@ paths_validate_data() {
     paths_validate_data_home "$file" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
     paths_validate_rates "$file" "$rates" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
 
-    # tickvault's running folder (PRJ-31): three folders inside it are mounted
+    # tickvault's running folder (PRJ-31): two folders inside it are mounted
     # read-only, so nothing the app writes may share a tree with it.
     recorder="$(paths_get "$file" .data.recorder_root)" || return 1
     _paths_absolute_under .data.recorder_root "$recorder" || return 1

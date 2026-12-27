@@ -110,10 +110,10 @@ check_rates_folder() {
     say "rates folder present"
 }
 
-# tickvault's running day (PRJ-31): three of its folders, never made here.
+# tickvault's running day (PRJ-31): two of its folders, never made here.
 check_recorder_folders() {
     local folder
-    for folder in INDICES INDICES_FnO _instruments; do
+    for folder in INDICES _instruments; do
         [[ -d "$1/$folder" ]] || die "no recorder folder $1/$folder: tickvault makes it, nothing here does"
     done
     say "recorder folders present"

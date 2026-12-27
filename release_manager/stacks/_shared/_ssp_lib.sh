@@ -328,13 +328,13 @@ ssp_warn_rates_folder() {
 }
 
 # ssp_assert_recorder_folders — before a deploy or a reload of a release that
-# mounts tickvault's running day (PRJ-31). The three folders are tickvault's own,
+# mounts tickvault's running day (PRJ-31). The two folders are tickvault's own,
 # so none is ever made here. A rollback asks for none: compose refuses a missing
 # folder by itself, and makes none.
 ssp_assert_recorder_folders() {
     grep -qs 'SSP_RECORDER_ROOT' "${P[compose_file]}" || return 0
     local folder
-    for folder in INDICES INDICES_FnO _instruments; do
+    for folder in INDICES _instruments; do
         [[ -d "${P[data_recorder]}/$folder" ]] \
             || die "recorder folder missing: ${P[data_recorder]}/$folder — tickvault makes it; nothing here does"
     done

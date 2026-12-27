@@ -148,17 +148,11 @@ services:
         bind:
           create_host_path: false
       # tickvault's running day (PRJ-31): its unfinished index files and its
-      # instrument lists, three folders by name and never their parent, which
+      # instrument lists, two folders by name and never their parent, which
       # holds its state. Read-only, never made by docker.
       - type: bind
         source: ${SSP_RECORDER_ROOT:?SSP_RECORDER_ROOT must be set by the deploy script}/INDICES
         target: /data/running/INDICES
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${SSP_RECORDER_ROOT}/INDICES_FnO
-        target: /data/running/INDICES_FnO
         read_only: true
         bind:
           create_host_path: false
