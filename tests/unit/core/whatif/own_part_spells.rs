@@ -14,6 +14,7 @@ fn day(days_left: usize, lively: f64, [real, lent]: [f64; 2]) -> OwnPartSeen {
         on_the_paths: [None; 3],
         pieces: Default::default(),
         small: [None; 3],
+        on_the_side: Default::default(),
         lent: [among; 5],
         years: BTreeMap::new(),
     };

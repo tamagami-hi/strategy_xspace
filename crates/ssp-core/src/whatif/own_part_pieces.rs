@@ -89,12 +89,17 @@ impl SmallMoves {
         )
     }
 
-    pub fn beside<D>(&self, start: &Start<'_, D>, minute: usize) -> [Option<Among>; SMALL] {
+    pub fn beside<D>(
+        &self,
+        start: &Start<'_, D>,
+        minute: usize,
+        among: &[usize],
+    ) -> [Option<Among>; SMALL] {
         let real = since(&self.real, (self.from, self.from + minute));
         std::array::from_fn(|of| {
-            let own = |path: usize| (start.paths.small(path, minute)[of], 1.0);
+            let own = |path: &usize| (start.paths.small(*path, minute)[of], 1.0);
             let read = !self.real.is_never_read(of);
-            let among = || Among::of((0..start.paths.count).map(own), real[of]);
+            let among = || Among::of(among.iter().map(own), real[of]);
             read.then(among)?
         })
     }

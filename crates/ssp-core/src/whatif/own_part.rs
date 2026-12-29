@@ -3,10 +3,10 @@ use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{SMALL, Small};
 use crate::whatif::judging::Start;
 use crate::whatif::known::NotKnown;
-use crate::whatif::own_part_pieces::{
-    Pieces, SMALL_MOVES, SmallMoves, pieces, pieces_told, small_moves_told,
-};
+use crate::whatif::own_part_pieces::{Pieces, SmallMoves, pieces, pieces_told, small_moves_told};
+use crate::whatif::own_part_side::{OnTheSide, THEIR_SIDE, on_the_side, side_told};
 use crate::whatif::own_part_spells::{at_the_shares, spells_json};
+use crate::whatif::own_part_years::{OfAYear, lenders_told, mean, share_with_a_rule};
 use crate::whatif::paths::{Swap, swapped, today};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::price::Pricer;
@@ -67,23 +67,13 @@ impl Among {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct OfAYear {
-    pub weight: f64,
-    pub ratio: f64,
-    pub by_its_own_clock: f64,
-    pub ruled: f64,
-    pub by_its_own_rule: f64,
-    pub by_both: f64,
-    pub small: Small,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct AtAnEnd {
     pub went: f64,
     pub on_the_paths: [Option<Among>; PLACES.len()],
     pub pieces: Pieces,
     pub small: [Option<Among>; SMALL],
+    pub on_the_side: OnTheSide,
     pub lent: [Option<Among>; LENT.len()],
     pub years: BTreeMap<i32, OfAYear>,
 }
@@ -166,13 +156,16 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
         let price = |paths| Pricer::new(known, behind, paths, dialled);
         let (drawn, alone, there) = (price(paths)?, price(&alone)?, price(&there)?);
         let height = known.cut().height;
-        let own_at = |place: f64| {
+        let went = f64::from(way[minute]) - f64::from(way[0]);
+        let every: Vec<usize> = (0..paths.count).collect();
+        let side = on_the_side(paths, minute, went);
+        let own_at = |place: f64, among: &[usize]| {
             let x = place * height;
             let at =
                 |of: &Pricer<'_>, path: usize| of.at_place(x, &of.path_at(path, minute), minute);
             let came = (real.at(x)? / at(&there, 0)).ln();
-            let own = |path: usize| ((at(&drawn, path) / at(&alone, path)).ln(), 1.0);
-            Among::of((0..paths.count).map(own), came)
+            let own = |path: &usize| ((at(&drawn, *path) / at(&alone, *path)).ln(), 1.0);
+            Among::of(among.iter().map(own), came)
         };
         let ruled = there.at_place(0.0, &there.path_at(0, minute), minute);
         let ratio = (real.height / ruled).ln();
@@ -218,15 +211,19 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
             }
         }
         Ok(Some(AtAnEnd {
-            went: f64::from(way[minute]) - f64::from(way[0]),
-            on_the_paths: PLACES.map(|(_, place)| own_at(place)),
+            went,
+            on_the_paths: PLACES.map(|(_, place)| own_at(place, &every)),
             pieces: pieces(
                 [&drawn, &alone, &there],
                 (minute, paths.count),
                 height,
                 |x| real.at(x),
             ),
-            small: self.small.beside(self.start, minute),
+            small: self.small.beside(self.start, minute, &every),
+            on_the_side: OnTheSide {
+                places: PLACES.map(|(_, place)| own_at(place, &side)),
+                small: self.small.beside(self.start, minute, &side),
+            },
             lent: [
                 among(TODAY, |lender| lender.ratio, ratio),
                 among(
@@ -277,11 +274,6 @@ pub fn own_part_seen<D: PlayedDay, R: Dialled>(
     })
 }
 
-fn mean(values: impl Iterator<Item = f64>) -> Option<f64> {
-    let (sum, count) = values.fold((0.0, 0.0), |(sum, count), value| (sum + value, count + 1.0));
-    (count > 0.0).then(|| sum / count)
-}
-
 pub fn told(among: &[Among]) -> Value {
     let count = |holds: &dyn Fn(&Among) -> bool| among.iter().filter(|day| holds(day)).count();
     let at = |share: usize| mean(among.iter().map(|day| day.at[share]));
@@ -295,44 +287,6 @@ pub fn told(among: &[Among]) -> Value {
         "real_within_the_half": count(&|day| day.holds([MIDDLE - 1, MIDDLE + 1])),
         "real_within_90": count(&|day| day.holds([0, SHARES.len() - 1])),
     })
-}
-
-fn share_with_a_rule(years: &BTreeMap<i32, OfAYear>) -> f64 {
-    let sum = |of: fn(&OfAYear) -> f64| years.values().map(of).sum::<f64>();
-    sum(|held| held.ruled) / sum(|held| held.weight)
-}
-
-fn lenders_told(ends: &[&AtAnEnd]) -> Value {
-    let years: BTreeSet<i32> = ends
-        .iter()
-        .flat_map(|end| end.years.keys())
-        .copied()
-        .collect();
-    let each = years.into_iter().map(|year| {
-        let held: Vec<&OfAYear> = ends.iter().filter_map(|end| end.years.get(&year)).collect();
-        let of = |sum: fn(&OfAYear) -> f64| mean(held.iter().map(|held| sum(held) / held.weight));
-        let share = ends.iter().map(|end| {
-            let whole: f64 = end.years.values().map(|held| held.weight).sum();
-            end.years.get(&year).map_or(0.0, |held| held.weight) / whole
-        });
-        let ruled = |sum: fn(&OfAYear) -> f64| {
-            let held = held.iter().filter(|held| held.ruled > 0.0);
-            mean(held.map(|held| sum(held) / held.ruled))
-        };
-        let told = json!({
-            "share_of_the_weight": mean(share.filter(|share| share.is_finite())),
-            "ratio": of(|held| held.ratio),
-            "by_the_clock_of_its_own_day": of(|held| held.by_its_own_clock),
-            "by_the_rule_of_its_own_year": ruled(|held| held.by_its_own_rule),
-            "by_both_of_its_own_time": ruled(|held| held.by_both),
-            "how_far_its_small_moves_go": SMALL_MOVES.iter().enumerate().map(|(of, name)| {
-                let far = held.iter().map(|held| held.small[of] / held.weight);
-                ((*name).to_string(), json!(mean(far.filter(|far| far.is_finite()))))
-            }).collect::<Map<String, Value>>(),
-        });
-        (year.to_string(), told)
-    });
-    Value::Object(each.collect())
 }
 
 fn group_told(days: &[&OwnPartSeen], went: impl Fn(f64) -> bool) -> Value {
@@ -349,6 +303,7 @@ fn group_told(days: &[&OwnPartSeen], went: impl Fn(f64) -> bool) -> Value {
         }
         of.extend(pieces_told(&ends));
         of.insert("small_moves".to_string(), small_moves_told(&ends));
+        of.insert(THEIR_SIDE.to_string(), side_told(&ends));
         for (lent, name) in LENT.iter().enumerate() {
             let held = ends.iter().filter_map(|end| end.lent[lent]);
             of.insert((*name).to_string(), told(&held.collect::<Vec<Among>>()));

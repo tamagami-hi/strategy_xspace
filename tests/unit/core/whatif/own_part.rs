@@ -203,6 +203,7 @@ fn day(date: Date, days_left: usize, (real, went): (f64, f64)) -> OwnPartSeen {
         on_the_paths: [among; PLACES.len()],
         pieces: [[None; 4], [among; 4]],
         small: [None; SMALL],
+        on_the_side: Default::default(),
         lent: [among, None, among, None, None],
         years: BTreeMap::from([(2021, of(3.0, 0.2)), (2022, of(1.0, 0.1))]),
     };
