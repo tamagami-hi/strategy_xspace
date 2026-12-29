@@ -63,7 +63,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const work = useRef<HTMLDivElement>(null)
   const play = useRef<HTMLButtonElement>(null)
   useWorkTop(root, work)
-  const { view, moves: stream } = useReplayStream(id, grid)
+  const { view, moves: stream } = useReplayStream(id)
   const moves = useReplayMoves(id, grid, stream)
   const kept = useKept()
   const { replay: held, note } = useKeptReplay()

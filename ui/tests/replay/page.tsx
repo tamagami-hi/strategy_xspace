@@ -1,10 +1,11 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Catalogue, InstrumentEntry, MarketStatus } from '../../src/api/types'
+import type { ReplayControl, ReplayState } from '../../src/api/types/replay'
 import { type Later, type Route, type Sent, json } from '../pages/admin/serve'
 import { FakeEventSource } from '../support/fakeEventSource'
 import { CLOSED, renderAt } from '../support/routed'
-import { ATM, CHAIN, GRID, T0, stubFrames } from './fixtures'
+import { ATM, CHAIN, GRID, T0, state, stubFrames } from './fixtures'
 
 export const DAY = '2026-10-29'
 export const PATH = `/replay?date=${DAY}&underlying=NIFTY`
@@ -71,6 +72,29 @@ export const PICKING: Record<string, Route> = {
   'GET /api/v1/strategies/s1/versions/3': json({ version: 3, spec: {} }),
 }
 
+export const CONTROL = 'POST /api/v1/replays/r1/control'
+
+export function standIn(start: ReplayState = state(0, { playing: false })) {
+  const published: ReplayState[] = []
+  const after = (now: ReplayState, control: ReplayControl): ReplayState => {
+    switch (control.action) {
+      case 'play':
+        return { ...now, playing: now.ts < GRID.last_ts }
+      case 'pause':
+        return { ...now, playing: false }
+      case 'seek':
+        return { ...now, ts: control.ts, chain_version: now.chain_version + 1 }
+      default:
+        return now
+    }
+  }
+  const route: Route = (body) => {
+    published.push(after(published.at(-1) ?? start, body as ReplayControl))
+    return Response.json({ state: published.at(-1) })
+  }
+  return { route, published }
+}
+
 export function futuresPath(underlying: string, date = DAY, kind: 'FUT' | 'SFUT' = 'FUT') {
   return `/api/v1/market/instruments?underlying=${encodeURIComponent(underlying)}&kind=${kind}&date=${date}&limit=12`
 }
@@ -111,7 +135,7 @@ export function replayRoutes<Answer extends Route | Later = Route>(overrides: Re
       pnl: null,
       chain_version: 0,
     }),
-    'POST /api/v1/replays/r1/control': json({ state: {} }),
+    [CONTROL]: standIn().route,
     'DELETE /api/v1/replays/r1': () => new Response(null, { status: 204 }),
     ...overrides,
   }

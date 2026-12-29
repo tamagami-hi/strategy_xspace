@@ -107,7 +107,7 @@ function DeskShown({ session, days, onDay, state, moves, error, dropped }: Shown
 
 export function SimulatorDesk({ session, days, onDay }: DeskProps) {
   const { id, grid } = session
-  const { view, moves: stream } = useReplayStream(id, grid)
+  const { view, moves: stream } = useReplayStream(id)
   const moves = useReplayMoves(id, grid, stream)
   useKeys(moves, grid.step_seconds ?? 1)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)

@@ -115,7 +115,7 @@ export function WhatIfDesk({
   useWorkTop(root, split)
   useFocusKept(play)
   const stacked = useStacked(root)
-  const { view, moves: stream } = useReplayStream(id, grid)
+  const { view, moves: stream } = useReplayStream(id)
   const moves = useReplayMoves(id, grid, stream)
   useKeys(moves, MINUTE, !isLive)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
