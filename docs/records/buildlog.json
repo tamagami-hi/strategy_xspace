@@ -5196,6 +5196,33 @@
         "share runs before 1 October 2018 list the charges that stand in and are then refused for want of a session row",
         "not checked: an index with a stand-in, and a stand-in lot carried over an ordinary split"
       ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "E37",
+      "title": "Our own IV in the replay and the simulator on candle days",
+      "date": "2026-12-30",
+      "markdown": "",
+      "commits": [
+        "1540595",
+        "470bc34",
+        "39a5a63",
+        "a3a8f14"
+      ],
+      "built": "The chain, the payoff with its chance of profit, the book's Greeks, delta stops and delta alerts of a candle day take IV, Greeks and forward from our own pricing of the minute's closes, and so does the split of a run's profit. Each candle choice says what it changes, a run keeps the IV at each entry by the user's choice, and a replay loses no jump on a slow line.",
+      "verified": [
+        {
+          "what": "real expiry days on the test stack",
+          "check": "the simulator over the API and in a browser: nothing earned at the index's own level, one IV and one delta everywhere, stops and an alert at the right minute; the build before showed the fault on the same day"
+        },
+        {
+          "what": "no backtest changes",
+          "check": "the golden runs under every IV form are the same bytes before and after"
+        }
+      ],
+      "open": [
+        "not on live yet: it goes there with the next release, on the operator's word"
+      ]
     }
   ]
 }

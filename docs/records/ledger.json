@@ -16838,7 +16838,8 @@
         {
           "id": "99 what a start before 09:45 rests on, said in Basis and the manual",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "fb4965e",
           "also": [],
           "brief": "before 09:30 the engine takes India VIX of the evening before, and Basis said that it stood there at that minute; before 09:45 the width rests on few minutes of the day. Words only, no figure changes",
           "paths": [
@@ -16846,9 +16847,29 @@
             "ui/tests/whatif/basis/**",
             "docs/manual/what-if.md"
           ],
+          "checked": "tip",
           "accept": [
             "at 09:29 Basis names the evening before, at 09:30 the minute itself",
             "from 09:45 on no word is added"
+          ],
+          "landedAt": "2026-12-29T23:09:13.980Z"
+        },
+        {
+          "id": "100 how much a start before 09:45 may take from the day so far",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "a count alone, its mark settled before: whether the size of the day so far should weigh less before 09:45, one number for all starts. No figure of the engine changes; building it is the operator's decision",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/check_whatif*",
+            "tests/**",
+            "docs/plans/next/board/e34-what-if/market.md"
+          ],
+          "accept": [
+            "every picture from 09:45 on is the same to the last digit",
+            "the mark stands in market.md before the count runs",
+            "the locked days are not read"
           ]
         },
         {

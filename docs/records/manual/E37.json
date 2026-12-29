@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "milestone": "E37",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "4 on real days on the test stack, then close",
+      "who": "the main session, over the API and in a browser on the test stack",
+      "build": "1.12.1-dev.2661.g5e1d67002",
+      "steps": [
+        "an expiry afternoon of 2023 and one of 2025 opened in the simulator on candles, a straddle sold at the money: it has earned nothing at the index's own level",
+        "the chain, the at-the-money IV line and the payoff tell one IV, the chain and the payoff one delta",
+        "a delta stop beyond the right delta stays quiet, one within it closes the leg, a delta alert fires at the minute it should",
+        "the build before was asked the same and showed the fault on the same day",
+        "the simulator page opened on the day: the chain's columns say that IV and delta are our own, no error on the page"
+      ],
+      "result": "pass",
+      "attachments": [],
+      "by": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "at": "2026-12-29T22:56:32.328Z"
+    }
+  ]
+}
