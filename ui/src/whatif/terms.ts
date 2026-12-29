@@ -19,15 +19,19 @@ const GAMMA: Term = ['Gamma', 'How much delta itself changes when the index move
 const VEGA: Term = ['Vega', 'How much the premium changes when IV rises by one percentage point.']
 const THETA: Term = ['Theta', 'What one day of passing time takes from the premium.']
 const TIME_VALUE: Term = ['Time value', 'The part of a premium above what the option would pay if it expired now.']
+const SETTLEMENT: Term = [
+  'Settlement',
+  'What an option is paid by when it expires: the average of the index over the last half hour. The paths take it from the minutes and the exchange from every trade, so an option that ends right at its strike can be paid a few rupees more or less than a path says.',
+]
 const PIVOT: Term = ['Pivot, R1 to R3, S1 to S3', 'Levels computed from the high, low and close of the day before.']
 const TURN: Term = ['Turn', 'A hard move that takes back at least three quarters of itself.']
 
 export const TERMS: Readonly<Record<string, readonly Term[]>> = {
-  charts: [PATHS, CLOUD, BAND, MIDDLE, NORMAL, EXTREMES, CLOSEST, ATM, STRADDLE, IV, INDIA_VIX, PIVOT],
+  charts: [PATHS, CLOUD, BAND, MIDDLE, NORMAL, EXTREMES, CLOSEST, ATM, STRADDLE, SETTLEMENT, IV, INDIA_VIX, PIVOT],
   lines: [PATHS, CLOUD, MIDDLE, NORMAL, EXTREMES, CLOSEST, AVERAGE_GAP, STRADDLE, INDIA_VIX, PIVOT],
-  chain: [PATHS, ATM, IV, SPREAD],
+  chain: [PATHS, ATM, SETTLEMENT, IV, SPREAD],
   why: [ATM, STRADDLE, IV, SMILE, DELTA, GAMMA, VEGA, THETA],
-  time: [TIME_VALUE, SMILE, DELTA, GAMMA, VEGA, THETA],
+  time: [TIME_VALUE, SETTLEMENT, SMILE, DELTA, GAMMA, VEGA, THETA],
   turns: [PATHS, TURN, STRADDLE, INDIA_VIX],
   basis: [PATHS, BAND, INDIA_VIX],
 }

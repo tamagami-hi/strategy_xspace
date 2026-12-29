@@ -1,6 +1,6 @@
-import type { Time } from 'lightweight-charts'
+import { type Time, createSeriesMarkers } from 'lightweight-charts'
 import type { ChartTheme } from '../../charts/chartTheme'
-import { tsAt } from '../../charts/chartTime'
+import { chartTime, tsAt } from '../../charts/chartTime'
 import { rootFontPixels } from '../../charts/figures'
 import { istSeconds, istTime } from '../../format/time'
 import { advanceCandles } from '../../replay/charts/candleDay'
@@ -12,6 +12,7 @@ import { grownBy } from '../../replay/charts/paneReading'
 import { type Shown, createCloud } from './cloud'
 import { type DayClock, NO_CLOCK, minuteOf, placeIn, tsOf } from './dayClock'
 import { type NamedLine, type RealPrice, type Told, priceAt, toldAt } from './reading'
+import { NO_STRIKES, type Strikes, changesOf, strikesOn } from './strikes'
 
 const SMALL_REM = { width: 28, height: 15 }
 const MOST_MARKS = 4
@@ -20,6 +21,7 @@ const TICK_REM = 0.6875
 const MARKS_APART = 2.5
 const WITH_SECONDS = 4
 const LEAST_BAR = 2
+const A_DOT = { position: 'belowBar', shape: 'circle', size: 0.5 } as const
 const UNSEEN = 'transparent'
 const NO_GRID = { vertLines: { visible: false }, horzLines: { visible: false } }
 const HELD_IN_VIEW = { lockVisibleTimeRangeOnResize: true, allowShiftVisibleRangeOnWhitespaceReplacement: false }
@@ -60,9 +62,10 @@ interface Progress {
   key: string
   drawn: Drawn
   candles: Candle[]
+  strikes: Strikes
 }
 
-const NOT_BEGUN: Progress = { key: '', drawn: NOTHING_DRAWN, candles: [] }
+const NOT_BEGUN: Progress = { key: '', drawn: NOTHING_DRAWN, candles: [], strikes: NO_STRIKES }
 
 function marksApart(height: number, root: number) {
   if (height >= SMALL_REM.height * root) {
@@ -108,7 +111,7 @@ export function createWhatIfPane(
   const pane = createPaneChart(box, style, theme, (pointed) =>
     pointed === null ? onPoint(null, null) : onPoint(minuteOf(pointed.time, clock), cloud.pathAt(pointed.x, pointed.y)),
   )
-  const { chart, price, cloud } = pane.attach((made, priced) => {
+  const { chart, price, cloud, dots } = pane.attach((made, priced) => {
     const timeFormatter = (time: Time) => {
       const minute = minuteOf(Number(time), clock)
       return minute === null ? '' : clock.width === 1 ? istSeconds(minute) : istTime(minute)
@@ -118,11 +121,11 @@ export function createWhatIfPane(
       return start > clock.last ? '' : type === WITH_SECONDS ? istSeconds(start) : istTime(start)
     }
     made.applyOptions({ ...PAGE_SCROLLS, autoSize: false, grid: NO_GRID, localization: { timeFormatter }, timeScale: { ...HELD_IN_VIEW, tickMarkFormatter } })
-    return { chart: made, price: priced, cloud: createCloud(made, theme) }
+    return { chart: made, price: priced, cloud: createCloud(made, theme), dots: createSeriesMarkers(priced, []) }
   })
   const scale = chart.timeScale()
 
-  const real = (): RealPrice => ({ candles: progress.candles, position, bars: style === 'candles' && !isSmall })
+  const real = (): RealPrice => ({ candles: progress.candles, strikes: progress.strikes, position, bars: style === 'candles' && !isSmall })
 
   function beside(): NamedLine[] {
     const line = shown.closest.find(({ path }) => path === above)
@@ -141,6 +144,10 @@ export function createWhatIfPane(
     }
     scale.setVisibleLogicalRange({ from: placeIn(place.from, clock), to: placeIn(place.to, clock) })
     seen.current = place
+  }
+
+  function dotted() {
+    dots.setMarkers(changesOf(progress.strikes).map((start) => ({ ...A_DOT, time: chartTime(start), color: colours.muted })))
   }
 
   function dressed() {
@@ -178,7 +185,8 @@ export function createWhatIfPane(
       const line = width === 1 ? seconds(series, from, until).points : bars.map(({ start, candle }) => ({ ts: start, value: candle?.close ?? null }))
       pane.drawLine(line, fresh)
     }
-    return { drawn, candles: grownBy(fresh ? [] : progress.candles, changed) }
+    const strikes = strikesOn(fresh ? NO_STRIKES : progress.strikes, series, clock, [from.next, drawn.next])
+    return { drawn, candles: grownBy(fresh ? [] : progress.candles, changed), strikes }
   }
 
   return {
@@ -186,6 +194,7 @@ export function createWhatIfPane(
       colours = next
       pane.setTheme(next)
       dressed()
+      dotted()
       cloud.setTheme(next)
     },
     setFloor: (fraction) => pane.setFloor(fraction),
@@ -221,6 +230,7 @@ export function createWhatIfPane(
       const place = seen.current
       const key = `${day.key} ${clock.width}`
       const isFresh = progress.key !== key || day.until < progress.drawn.to
+      const { strikes } = progress
       position = day.position
       const { series } = day
       if (series !== undefined) {
@@ -228,6 +238,9 @@ export function createWhatIfPane(
       } else if (isFresh) {
         pane.drawLine([], true)
         progress = NOT_BEGUN
+      }
+      if (progress.strikes !== strikes) {
+        dotted()
       }
       const hasRest = day.until > position
       if (hasRest !== isWhole) {

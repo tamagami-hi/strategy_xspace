@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { tsAt } from '../../../src/charts/chartTime'
+import { chartTime, tsAt } from '../../../src/charts/chartTime'
 import type { DaySeries } from '../../../src/replay/charts/daySeries'
 import { dayClock } from '../../../src/whatif/charts/dayClock'
 import { type SeenHolder, createWhatIfPane } from '../../../src/whatif/charts/whatIfPane'
@@ -101,6 +101,28 @@ describe('the market on a chart of What if', () => {
     expect(chart.data()).toHaveLength(3)
     expect(pane.told(closeOf(9)).real).toBe('')
     expect(label()).toEqual({ lastValueVisible: true })
+  })
+
+  it('has a dot in a neutral colour under each minute in which the strike of its straddle changed, and names the strike', () => {
+    const strike = MINUTES.map((_, at) => (at < 2 ? 2_500_000 : at < 5 ? 2_505_000 : 2_510_000))
+    const { pane, chart, day } = paneOf('candles', { series: { ...SERIES, strike } })
+    const dots = () => {
+      const drawn = chart.markers.setMarkers.mock.calls.map(([markers]) => markers as { shape: string }[])
+      return drawn.findLast((markers) => markers.some(({ shape }) => shape === 'circle'))
+    }
+    const dot = (minute: number, { muted }: typeof THEME) => ({ time: chartTime(closeOf(minute - 1)), position: 'belowBar', shape: 'circle', size: 0.5, color: muted })
+    expect(dots()).toEqual([dot(3, THEME)])
+    pane.drawReal({ ...day, position: closeOf(7), until: closeOf(7) })
+    expect(dots()).toEqual([dot(3, THEME), dot(6, THEME)])
+    pane.setTheme(OTHER_THEME)
+    expect(dots()).toEqual([dot(3, OTHER_THEME), dot(6, OTHER_THEME)])
+    expect(pane.told(closeOf(2)).real).toMatch(/ {2}strike 25,000$/)
+    expect(pane.told(closeOf(3)).real).toMatch(/ {2}strike 25,050$/)
+  })
+
+  it('has no dot where the chart has no strike', () => {
+    const { chart } = paneOf('candles')
+    expect(chart.markers.setMarkers.mock.calls.flatMap(([markers]) => markers as unknown[])).toEqual([])
   })
 
   it('is one line, not two, where the chart is a line', () => {

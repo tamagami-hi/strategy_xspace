@@ -103,7 +103,7 @@ India VIX may be added like any other: the real one only. **No path is drawn on 
 
 **What it rests on,** the tab Basis. What is known of the day's events, how many past days stand behind the paths with the warning when they are few, the tests that have an outcome, the tool's own record once there is one, the trading halts and on how many fast days the spreads rest. The rule's numbers, the days of each stretch of a path and what is not built yet are not on the page.
 
-**What the words mean.** Every tab, Charts too, ends in a closed list of the words that tab uses, each with one meaning everywhere.
+**What the words mean.** Every tab, Charts too, ends in a closed list of the words that tab uses, each with one meaning everywhere. "Settlement" says there that the paths take it from the minutes and the exchange from every trade, so an option that ends right at its strike can be paid a few rupees more or less than a path says.
 
 ### What is said of chances
 
@@ -136,7 +136,7 @@ The page's sentences, so that they are the same everywhere:
 | no path is close | "None of the 2,000 paths has stayed close to the market (within 14 points on average)." |
 | events not entered | "Nobody has entered the events of 2021, so this day may be one." |
 | a bent line | "Hardly any drawn path gets there. This one is pushed." |
-| under the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth." |
+| under the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed." The strike of a bar stands beside its price. |
 | beside the choice of the at-the-money straddle in Time and Why | "held at 25,000" |
 | a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
 | the chain with the spread left out | "Without the spread: whoever buys pays more, whoever sells gets less." |

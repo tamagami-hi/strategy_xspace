@@ -3,6 +3,7 @@ import type { Candle } from '../../../src/replay/charts/candles'
 import { dayClock } from '../../../src/whatif/charts/dayClock'
 import { type Drawing, drawingOf } from '../../../src/whatif/charts/picture'
 import { type RealPrice, priceAt, toldAt as toldKept } from '../../../src/whatif/charts/reading'
+import { NO_STRIKES } from '../../../src/whatif/charts/strikes'
 import { OPEN, SPOT_ANSWER, answer, closeOf, lineOf, spotWith } from '../madePicture'
 
 const CLOCK = dayClock({ first_ts: closeOf(1), last_ts: closeOf(5) }, 60)
@@ -17,7 +18,7 @@ function candle(minute: number, close: number): Candle {
   return { start: closeOf(minute - 1), open: close - 1, high: close + 2, low: close - 2, close, seconds: 60 }
 }
 
-const REAL: RealPrice = { candles: [candle(1, 24_400), candle(3, 24_431.2)], position: closeOf(3), bars: true }
+const REAL: RealPrice = { candles: [candle(1, 24_400), candle(3, 24_431.2)], strikes: NO_STRIKES, position: closeOf(3), bars: true }
 
 describe('the reading of a chart', () => {
   it('is the newest bar while nothing is pointed at', () => {
@@ -62,7 +63,7 @@ describe('the reading of a chart', () => {
 
   it('reads a second of a per-second day as itself, and the paths at the last minute drawn before it', () => {
     const clock = dayClock({ first_ts: OPEN + 1_000, last_ts: closeOf(5) }, 1)
-    const real = { candles: [{ ...candle(3, 100), start: closeOf(3) + 7_000 }], position: closeOf(3) + 7_000, bars: false }
+    const real = { candles: [{ ...candle(3, 100), start: closeOf(3) + 7_000 }], strikes: NO_STRIKES, position: closeOf(3) + 7_000, bars: false }
     expect(toldAt(closeOf(3) + 7_000, clock, real, DRAWING)).toMatchObject({ when: '09:18:07', real: '100.00' })
     expect(toldAt(closeOf(4) + 30_000, clock, real, DRAWING).paths).toContain('Edges 98.00 to 102.00')
   })

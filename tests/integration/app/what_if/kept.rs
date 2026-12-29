@@ -28,7 +28,7 @@ async fn the_ten_closest_paths_are_of_the_kept_picture_and_go_on_from_the_presen
     assert_eq!(ranked["missing"]["closest"], "too_early");
     assert_eq!(first["charts"][0]["ranked"], Value::Null);
     held.go_to(&id, ends(EARLY + 20)).await;
-    let state = held.drawn_at(&id, EARLY + 20).await;
+    held.drawn_at(&id, EARLY + 20).await;
     let later = held.picture(&id, "spot,atm_straddle").await.body;
     let ranked = &later["ranked"];
     assert_eq!(ranked["since_ts"], json!(ends(EARLY) * 1_000));
@@ -56,15 +56,22 @@ async fn the_ten_closest_paths_are_of_the_kept_picture_and_go_on_from_the_presen
                 .all(|path| path.as_array().unwrap().len() == 21)
         );
     }
-    for chart in later["charts"].as_array().unwrap() {
-        let start = &chart["edges"]["lower"][0];
-        let paths = chart["ranked"].as_array().unwrap();
-        assert!(paths.iter().all(|path| &path[0] == start));
+    held.go_to(&id, ends(EARLY + 22)).await;
+    let state = held.drawn_at(&id, EARLY + 22).await;
+    let again = held.picture(&id, "spot,atm_straddle").await.body;
+    for picture in [&later, &again] {
+        for chart in picture["charts"].as_array().unwrap() {
+            let start = &chart["edges"]["lower"][0];
+            let paths = chart["ranked"].as_array().unwrap();
+            assert!(!paths.is_empty() && paths.iter().all(|path| &path[0] == start));
+        }
     }
+    let start = |picture: &Value| picture["charts"][0]["edges"]["lower"][0].clone();
+    assert_ne!(start(&later), start(&again), "the present has gone on");
     assert_eq!(held.keep(&id, 1).await.status, 409, "it has been replaced");
     let version = state["version"].as_u64().unwrap();
     let kept = held.keep(&id, version).await;
-    let since = ends(EARLY + 20) * 1_000;
+    let since = ends(EARLY + 22) * 1_000;
     assert_eq!(kept.body, json!({"version": version, "since_ts": since}));
     let anew = held.picture(&id, "spot").await.body["ranked"].clone();
     assert_eq!(

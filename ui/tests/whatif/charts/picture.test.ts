@@ -161,7 +161,7 @@ describe("the engine's own example", () => {
 
 describe('the chart of the at-the-money straddle', () => {
   it('says that its strike moves with each path, and the straddle at one strike does not', () => {
-    const rolling = 'Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth.'
+    const rolling = 'Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed.'
     const picture = answer({ charts: ['atm_straddle', 'straddle:2500000'].map((of) => ({ ...answer().charts[0], of, missing: {} })) })
     expect(notesOf(picture, { kind: 'atm_straddle' }, true)).toEqual([rolling])
     expect(notesOf(picture, { kind: 'straddle', strike: 2_500_000 }, true)).toEqual([])

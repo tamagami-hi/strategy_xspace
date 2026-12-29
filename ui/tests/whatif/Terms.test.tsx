@@ -21,7 +21,12 @@ describe('what the words mean', () => {
 
   it('names only the words the tab uses', () => {
     render(<Terms tab="chain" />)
-    expect(named()).toEqual(['Paths', 'ATM', 'IV', 'Spread'])
+    expect(named()).toEqual(['Paths', 'ATM', 'Settlement', 'IV', 'Spread'])
+  })
+
+  it('says that an option right at its strike can settle a little otherwise than on a path', () => {
+    render(<Terms tab="charts" />)
+    expect(screen.getByText(/^What an option is paid by when it expires: .* can be paid a few rupees more or less than a path says\.$/)).toBeInTheDocument()
   })
 
   it('says of the band how many paths lie between its lines', () => {
