@@ -75,6 +75,20 @@ fn a_file_that_shrank_vanished_or_is_another_is_told_apart() {
 }
 
 #[test]
+fn a_file_put_in_the_place_of_a_deleted_one_is_another_each_time() {
+    let (running, raw) = (Running::empty(), three());
+    let name = "INDICES/NIFTY/the-day.bin".to_string();
+    running.write_over(1, &raw);
+    for _ in 0..200 {
+        let mut tail = tail(&running);
+        read(&mut tail).unwrap();
+        std::fs::remove_file(running.file(1)).unwrap();
+        running.write_over(1, &raw);
+        assert_eq!(read(&mut tail), Err(TailError::Replaced(name.clone())));
+    }
+}
+
+#[test]
 fn a_length_that_no_record_has_is_refused_and_not_waited_for() {
     let (running, mut raw) = (Running::empty(), three());
     let at = raw.len();

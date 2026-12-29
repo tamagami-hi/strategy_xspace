@@ -26,7 +26,7 @@ pub struct Tail<F: Format> {
     file: SegmentFile,
     format: F,
     header: Option<F::Header>,
-    inode: Option<u64>,
+    opened: Option<File>,
     offset: u64,
     is_given_up: bool,
     refusals: BTreeMap<FrameRefusal, u64>,
@@ -38,7 +38,7 @@ impl<F: Format> Tail<F> {
             file,
             format,
             header: None,
-            inode: None,
+            opened: None,
             offset: 0,
             is_given_up: false,
             refusals: BTreeMap::new(),
@@ -81,12 +81,16 @@ impl<F: Format> Tail<F> {
 
     fn new_part(&mut self) -> Result<impl Read + use<F>, TailError> {
         let mut file = File::open(&self.file.path).map_err(|error| self.unread(&error))?;
-        let held = file.metadata().map_err(|error| self.unread(&error))?;
-        let is_another = self.inode.is_some_and(|inode| inode != held.ino());
+        let told = |file: &File| file.metadata().map_err(|error| self.unread(&error));
+        let held = told(&file)?;
+        let before = self.opened.as_ref().map(told).transpose()?;
+        let is_another = before.is_some_and(|before| before.ino() != held.ino());
         if is_another || held.len() < self.offset {
             return Err(TailError::Replaced(self.name()));
         }
-        self.inode = Some(held.ino());
+        if self.opened.is_none() {
+            self.opened = Some(file.try_clone().map_err(|error| self.unread(&error))?);
+        }
         file.seek(SeekFrom::Start(self.offset))
             .map_err(|error| self.unread(&error))?;
         let new = file.take(held.len() - self.offset);
