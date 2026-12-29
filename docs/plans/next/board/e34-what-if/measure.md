@@ -19,6 +19,7 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 | `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
 | `marks.rs` | the marks |
 | `laid.rs`, `laid_report.rs`, `day_parts.rs` | NIFTY's rule laid on BANKNIFTY and FINNIFTY; an expiry day by its parts |
+| `later.rs`, `later_report.rs`, `right_rule.rs` | the days with 2 or more left, told by group; how often a right rule holds the marks |
 | `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
 | `rule.rs` | the rule as a file, read by the page's engine |
 
@@ -303,6 +304,32 @@ Why the average leads: the rule is made right on the mean, while rupees missed a
 **Run on NIFTY's free days on 26 December 2026: all three passed,** and the three marks of the price rule with them.
 
 Each of the two reports holds one half and names the other. What a pass is worth: these are the days on which the form was thought of. It says that the table, made from shapes, also fits the premiums; the days that made nothing say the rest: BANKNIFTY's and FINNIFTY's first (ENG-47, T61), 2024 last.
+
+## Every day before the expiry
+
+(ENG-54, the operator, 29 December 2026: "this engine is not just for dte 0 or 1 ... it should run on all days", "see what other (including everyday before expiry) days adds, and optimise it with backpropagation if required". T95.) The page prices options on every day of a week, and the marks judge the last two alone. From 2 days left on there is one group, "2 or more", with one drift, one time dial and one answer for a fall and for a rise, no usual smile and no mark. This section asks what those days add once they are told apart. Written before anything of it is run.
+
+**What it is not expected to mend:** how wide the prices spread over the paths. The usual smile says where the middle of a far option moves as time runs; how far the paths' prices lie apart comes from what is lent to the height, the tilt and the bend on each of them. So a range too wide after this is no failure of the usual smile, and a range that fits is no proof of it.
+
+**The groups:** **2**, **3** and **4 or more** trading days left; a day lies in one. The days with 0 and 1 left are not touched by anything here: their numbers, their marks and their files stay the same to the byte.
+
+### First: what those days add
+
+`check whatif later --rule <rule.json>` reads the free days of the tested years, **tells and judges nothing.** The rule named gives the **shared** numbers, those of "2 or more". Beside them stand each group's **own:** drift, time dial and the two answers, made by the very steps of the rule from the days of that group alone, of the years before; the form of the answer is the rule's and is not chosen again. A group with fewer than 40 such days takes the shared ones, and the file names it.
+
+- **Missed, with both, on the same options:** in rupees and as a part of their time value, by group, length, falls and rises, below 1% and 1 to 3% from the forward, beside the two simple rules; and in how many of 100 redraws of whole days the own numbers miss less. Added up, the shared ones must give what the rule's own report has under `2_or_more`.
+- **The three marks, as they would read** for each group, with both.
+- **How often a right rule would hold them with so many days,** from the days themselves: every sum the marks read is set on nothing (A2 and A3: nothing missed on the mean; A1: as good as the better simple rule), whole days are drawn again 2,000 times, and counted is how often all three hold together. **A group in which that is 95 of 100 or more is judged by itself later on; else 2, 3 and 4 or more are judged together and each is shown.** The scatter of the days is all that enters it, so it can be read before the marks are.
+- **What is missed in one direction** (predicted less real), with the shared numbers. The cells, for each group: after 60 minutes and at the close, falls and rises, puts and calls, below half a percent, to 1% and to 3%: 24; and after 60 minutes, falls and rises, puts and calls, by part of the day: 12. A day counts once in a cell, with the mean over its options, and so does their time value; the figure is the one sum over the other. A cell with fewer than 40 days is shown and says nothing. **Outside luck** is a cell whose range from 20,000 redraws of whole days, 999 of 1,000, does not hold nothing. With 108 cells a right rule has one outside in about 1 run of 10. No cell is added after this is written.
+- **How the bend grows, by day and over the night.** The twelve gains of the usual smile ([above](#real-premiums-decide)), made for each group from its own days, and once more from the last minute of an evening to 09:20 of the next session, the same expiry, over the days left in the evening. If the bend rests over the night, the second are nothing while the first are not. Each with its range from 2,000 redraws and its days.
+
+### Then: the usual smile
+
+Only for 2 days and more, in two forms, made as for 0 and 1 day left: **one line for 2 days and more** (twelve gains shared by the three groups, a level of its own for each), and **each its own** (gains and levels). The first is the rule's; the second takes its place only if it misses at least 1 in 100 less in 95 of 100 redraws: the rupees missed after 60 and 135 minutes and at the close, up to 3% away, the three groups together, whole weeks drawn again. A year in which a group has fewer than 40 days before it has no usual smile there and keeps the time dial. With either, the drift and the answers of each group are made anew from its own days. A gain is never carried over a night. Either is judged beside the shared numbers by the marks above, by the group or together as the count of the right rule says.
+
+### A search by gradient
+
+Only if a cell of the table lies outside luck, with the usual smile in the rule; else nothing is searched and the report says so. What it may move: the drift, the answers, the levels and the gains of these groups. What it makes small: a day's miss in one direction in a cell, as a part of that cell's usual time value, squared, and beyond three usual sizes no longer squared but straight, so that no single day rules it. Each number is held toward its neighbour group's by a strength chosen on the years before. The judge stays another: the rupees missed on the same options, unsigned.
 
 ## The numbers that follow the days
 
