@@ -60,7 +60,11 @@ impl Lenders {
         })
     }
 
-    fn same_as(&self, walk: usize) -> Option<usize> {
+    pub fn weights(&self) -> &[f64] {
+        self.weights.shares()
+    }
+
+    pub fn same_as(&self, walk: usize) -> Option<usize> {
         let day = self.walks.binary_search(&walk).ok()?;
         self.lent[day].is_some().then_some(day)
     }

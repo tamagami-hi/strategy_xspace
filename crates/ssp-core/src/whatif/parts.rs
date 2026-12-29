@@ -3,6 +3,7 @@ use crate::whatif::behind::Form;
 use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::breaks::{BreaksSeen, WholeDays, breaks_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
+use crate::whatif::days_behind::{DaysBehindSeen, days_behind};
 use crate::whatif::given::LEARNS_AT;
 use crate::whatif::given_seen::{GivenSeen, LearntOf, given_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
@@ -48,10 +49,11 @@ pub enum Part {
     RealDays,
     Given,
     OwnPart,
+    DaysBehind,
 }
 
 impl Part {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -69,6 +71,7 @@ impl Part {
         Self::RealDays,
         Self::Given,
         Self::OwnPart,
+        Self::DaysBehind,
     ];
 
     pub fn name(self) -> &'static str {
@@ -90,6 +93,7 @@ impl Part {
             Self::RealDays => "real_days",
             Self::Given => "given",
             Self::OwnPart => "own_part",
+            Self::DaysBehind => "days_behind",
         }
     }
 
@@ -107,6 +111,7 @@ impl Part {
             | Self::Stacks
             | Self::Swap
             | Self::OwnPart
+            | Self::DaysBehind
             | Self::RealDays => {
                 vec![DECIDES]
             }
@@ -143,6 +148,7 @@ pub struct Parts {
     pub real_days: Option<RealDaysSeen>,
     pub given: Vec<GivenSeen>,
     pub own_part: Option<OwnPartSeen>,
+    pub days_behind: Option<DaysBehindSeen>,
 }
 
 #[derive(Default)]
@@ -188,6 +194,9 @@ impl Day {
         }
         if asks(Part::OwnPart) {
             parts.own_part = own_part_seen(start, |date| rule.for_day(date));
+        }
+        if asks(Part::DaysBehind) {
+            parts.days_behind = days_behind(start);
         }
         if asks(Part::Blind) {
             parts.blind = blind_seen(start);

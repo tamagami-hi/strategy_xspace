@@ -638,6 +638,18 @@ Tests: with nothing swapped the paths come back to the last bit; with one path's
 
 Tests: past days that grow dearer of themselves by a third and a real day by a tenth are told so at each place and in each telling; a past day told again has its own day's clock and the same prices; the four tellings differ from each other, and under [the form by the lender's own clock](#the-own-part-by-the-lenders-own-clock) those by the clock fall together; a day without a rule of its own is left out and its weight told; a tilt that wanders widens the far places and hardly the height alone; a real value among weighed ones by hand; the counts by group, direction and year. Controls: today's clock in the second telling; the rule's volatility of the path's index left out; the small moves left in.
 
+### The days behind each edge
+
+`days_behind.rs`, the part `days_behind` of `check whatif paths`. It judges nothing, and the marks stay with the dice. In the form `whole_day` a line of the index is one past day, brought to today's size, so its outcomes can be had without dice: every past day once, by its weight. From 09:45, after 15 and 60 minutes and at the close:
+
+- *the edge by weight:* the first outcome, from outside, at which the past days' weights reach one in 100. Beside it the edge of the drawn paths: how far it stands off, on how many days the real one lay beyond either, and on how many the two say something different. That is what the dice alone do, and what more paths would take away;
+- *the days that make the outer one in 100:* how many there are, how much of it the heaviest one carries, and how far the edge moves without that day. That is what the past alone does, and no number of paths takes it away;
+- *how many days the past is worth,* one over the sum of the squared shares.
+
+Distances are told in parts of the way from the start to the edge. A past day that cannot lend one of the later runs has no line to the end; a day on which such days hold more than a tenth of the weight is not asked, and counted. A line that a halt stops lies outside every other, as in the marks. The other forms join several days in a line, so nothing is told of them.
+
+Tests: each drawn line is the line of its past day to the last bit; a day without a minute later on ends at the join before it and is named; an edge on one heavy day and one made by four by hand. Control: the days without their weights.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.

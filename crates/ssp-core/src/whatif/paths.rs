@@ -12,9 +12,11 @@ use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::price::{LONGEST, alone};
 use crate::whatif::then::Then;
 use crate::whatif::walk::Walk;
+pub use each_day::{EachDay, each_day};
 use ready::{Along, Ready};
 
 mod different;
+mod each_day;
 mod ready;
 
 const PERCENT: f64 = 100.0;

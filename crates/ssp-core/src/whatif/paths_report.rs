@@ -3,6 +3,7 @@ use crate::whatif::breaks::{BreaksSeen, breaks_json};
 use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
 use crate::whatif::by_year::years_json;
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
+use crate::whatif::days_behind::{DaysBehindSeen, days_behind_json};
 use crate::whatif::given_seen::{GivenSeen, given_json};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
@@ -259,6 +260,13 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         json.insert(
             "the_own_part_of_volatility".to_string(),
             own_part_json(&own),
+        );
+    }
+    if asked.contains(&Part::DaysBehind) {
+        let days: Vec<DaysBehindSeen> = all.every(|parts| parts.days_behind.as_ref());
+        json.insert(
+            "the_days_behind_each_edge".to_string(),
+            days_behind_json(&days),
         );
     }
     if asked.contains(&Part::RealDays) {

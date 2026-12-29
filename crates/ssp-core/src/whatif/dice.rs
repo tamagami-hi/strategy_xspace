@@ -26,6 +26,10 @@ impl Weights {
         })
     }
 
+    pub fn shares(&self) -> &[f64] {
+        &self.shares
+    }
+
     fn by_their_sum(&self, share: f64) -> usize {
         let total = self.summed.last().copied().unwrap_or_default();
         let wanted = share * total;
