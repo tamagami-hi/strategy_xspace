@@ -15465,7 +15465,7 @@
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
           "track": "whatif",
           "status": "landed",
-          "commit": "c825a65",
+          "commit": "cd6cf71",
           "also": [
             "0d0e738",
             "1cd0ed3",
@@ -15477,6 +15477,7 @@
             "a589f80",
             "a66d71a",
             "b1f3912",
+            "c825a65",
             "cb51ac6",
             "d5d9175",
             "de88acc",
@@ -15660,8 +15661,11 @@
           "id": "34 Over the nights to the expiry, by the same marks",
           "track": "whatif",
           "status": "landed",
-          "commit": "457eed0",
+          "commit": "2644766",
           "also": [
+            "457eed0",
+            "7956cd1",
+            "b826cfb",
             "fbefec9"
           ],
           "checked": "tip",
@@ -16694,8 +16698,10 @@
           "id": "53 What if one share, or the banks, move",
           "track": "whatif",
           "status": "landed",
-          "commit": "1c3ab42",
-          "also": [],
+          "commit": "3e84054",
+          "also": [
+            "1c3ab42"
+          ],
           "brief": "ENG-39: the 2,000 paths moved to where they would stand if one of the five heaviest shares, or the banks as one, moved by x% in the next hour. After the paths (T17 to T21), before the page is closed.",
           "paths": [
             "crates/ssp-core/src/whatif/**"
@@ -16710,19 +16716,24 @@
         {
           "id": "95 the price rule on every day before the expiry",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "9356046",
+          "also": [
+            "349c275"
+          ],
           "brief": "ENG-54: the usual smile, the drift and the answers to a move for each number of days left; each measured by itself; made by gradient where the search in steps does not do",
           "cites": [
             "ENG-54",
             "ENG-38",
             "ENG-43"
           ],
+          "checked": "tip",
           "accept": [
             "each number of days left has its own marks in the report",
             "the numbers for 0 and 1 day left change only on a pass",
             "2024 is not read"
-          ]
+          ],
+          "landedAt": "2026-12-29T14:10:22.877Z"
         },
         {
           "id": "96 the test of two analyses in one folder waits for its turn at the lock",
