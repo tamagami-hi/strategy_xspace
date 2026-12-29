@@ -1,7 +1,8 @@
-use super::rolling::{in_paise, nearest_listed};
+use super::rolling::{Nearest, in_paise, nearest_listed};
 use super::tests::{Play, play};
 use super::*;
 use crate::whatif::behind::tests::{REMEMBERS, RULE};
+use crate::whatif::judging::WHOLE;
 use crate::whatif::paths::{Dice, paths};
 use std::collections::BTreeMap;
 
@@ -75,6 +76,102 @@ fn a_straddle_is_its_call_and_its_put_of_the_same_strike_to_the_last_bit() {
             let found: Vec<u32> = both.values.iter().map(|value| value.to_bits()).collect();
             assert_eq!(found, sums);
             assert_eq!((both.beyond, both.unpriced), (call.beyond, call.unpriced));
+        }
+    }
+}
+
+fn searched(listed: &[i64], index: f64) -> u64 {
+    nearest_listed(listed, index).unwrap_or(f64::NAN).to_bits()
+}
+
+#[test]
+fn from_any_strike_before_it_finds_the_one_a_search_of_the_whole_list_finds() {
+    let even = [100, 105, 110, 115, 120, 125].map(|strike| strike * 10);
+    let uneven = [1_000, 1_010, 1_015, 1_100, 1_101, 1_103, 1_250];
+    let lists: [&[i64]; 6] = [&even, &uneven, &uneven[..2], &uneven[..1], &[], &[-7, 0, 3]];
+    for listed in lists {
+        let nearest = Nearest::of(listed);
+        for paise in -200..=1_500 {
+            let index = f64::from(paise) / 100.0;
+            for before in 0..listed.len().max(1) {
+                let mut held = before;
+                let found = nearest.near(&mut held, index).to_bits();
+                assert_eq!(
+                    found,
+                    searched(listed, index),
+                    "{listed:?} {index} {before}"
+                );
+            }
+        }
+        for index in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e300, -1e300] {
+            assert!(nearest.near(&mut 0, index).is_nan());
+        }
+    }
+}
+
+#[test]
+fn a_path_that_jumps_over_strikes_or_leaves_the_list_and_comes_back_is_found_again() {
+    let listed = in_paise(&[24_000.0, 24_050.0, 24_100.0, 24_200.0, 24_500.0, 25_000.0]);
+    let nearest = Nearest::of(&listed);
+    let along = [
+        24_010.0,
+        24_900.0,
+        24_075.0,
+        24_075.01,
+        24_350.0,
+        24_750.0,
+        24_750.01,
+        24_150.0,
+        25_250.0,
+        25_250.01,
+        24_024.99,
+        23_974.99,
+        f64::NAN,
+        24_600.0,
+        23_975.0,
+    ];
+    let mut held = 0;
+    let found = along.map(|index| nearest.near(&mut held, index));
+    assert_eq!(
+        found.map(f64::to_bits),
+        along.map(|index| searched(&listed, index))
+    );
+    let named = found.map(|strike| if strike.is_nan() { 0 } else { strike as i64 });
+    let expected = [
+        24_000, 25_000, 24_050, 24_100, 24_200, 24_500, 25_000, 24_100, 25_000, 0, 24_000, 0, 0,
+        24_500, 24_000,
+    ];
+    assert_eq!(named, expected);
+}
+
+#[test]
+fn over_a_whole_day_of_two_thousand_paths_every_price_is_that_of_the_whole_search() {
+    for days_left in [0, 1] {
+        let Play { world, today } = play(days_left);
+        let (known, behind) = (world.known(&today, 31), world.behind(today.day, WHOLE));
+        let dice = Dice {
+            paths: 2_000,
+            ..DICE
+        };
+        let drawn = paths(&known, &behind, &RULE, dice).unwrap();
+        let pricer = Pricer::new(&known, &behind, &drawn, &RULE).unwrap();
+        let bits = |values: &[f32]| {
+            values
+                .iter()
+                .map(|value| value.to_bits())
+                .collect::<Vec<_>>()
+        };
+        let every = &known.prices().strikes;
+        let kept = |at: &usize| !matches!(at % 7, 2 | 3 | 5);
+        let uneven: Vec<f64> = (0..every.len()).filter(kept).map(|at| every[at]).collect();
+        for listed in [every, &uneven] {
+            let paise = in_paise(listed);
+            let whole = pricer.each_sum([Side::Call, Side::Put], |_, stand| {
+                nearest_listed(&paise, stand.spot).unwrap_or(f64::NAN)
+            });
+            assert_eq!(whole.len(), 345 * 2_000);
+            assert!(whole.iter().any(|value| !value.is_nan()));
+            assert_eq!(bits(&pricer.rolling_straddle(listed)), bits(&whole));
         }
     }
 }

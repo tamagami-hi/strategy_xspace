@@ -200,7 +200,7 @@ impl<'a> Pricer<'a> {
     }
 
     fn sum_of<const SIDES: usize>(&self, sides: [Side; SIDES], strike: f64) -> Priced {
-        let values = self.each_sum(sides, |_| strike);
+        let values = self.each_sum(sides, |_, _| strike);
         Priced {
             count: self.paths.count,
             unpriced: self.paths.without(&values),
@@ -212,12 +212,14 @@ impl<'a> Pricer<'a> {
     fn each_sum<const SIDES: usize>(
         &self,
         sides: [Side; SIDES],
-        strike: impl Fn(&PathAt) -> f64,
+        mut strike: impl FnMut(usize, &PathAt) -> f64,
     ) -> Vec<f32> {
         let count = self.paths.count;
         let mut values = vec![f32::NAN; count * self.minutes.len()];
         self.each_eight(|(at, paths), stands| {
-            let strikes = each(|lane| strike(&stands[lane]));
+            let last = paths.end - 1;
+            let path = |lane: usize| (paths.start + lane).min(last);
+            let strikes = std::array::from_fn(|lane| strike(path(lane), &stands[lane]));
             let found = self.eight((sides, &strikes), at, stands);
             for (lane, value) in values[at * count..][paths].iter_mut().enumerate() {
                 *value = found.iter().map(|found| found[lane] as f32).sum();
