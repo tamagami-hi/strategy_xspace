@@ -12,6 +12,8 @@ use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks, pas
 use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::seen::Seen;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
+use crate::whatif::stacks::{StacksSeen, stacks_json};
+use crate::whatif::stays::{StaysSeen, stays_json};
 use crate::whatif::ten::TenSeen;
 use crate::whatif::ten_marks::ten_json;
 use serde_json::{Map, Value, json};
@@ -226,6 +228,14 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     if asked.contains(&Part::Peaks) {
         let peaks: Vec<PeaksSeen> = all.every(|parts| parts.peaks.as_ref());
         json.insert("peaks_that_came_back".to_string(), peaks_json(&peaks));
+    }
+    if asked.contains(&Part::Stays) {
+        let stays: Vec<StaysSeen> = all.every(|parts| parts.stays.as_ref());
+        json.insert("the_closest_all_day".to_string(), stays_json(&stays));
+    }
+    if asked.contains(&Part::Stacks) {
+        let stacks: Vec<StacksSeen> = all.every(|parts| parts.stacks.as_ref());
+        json.insert("the_majority".to_string(), stacks_json(&stacks));
     }
     let mut last_half = None;
     if asked.contains(&Part::LastHalf) {

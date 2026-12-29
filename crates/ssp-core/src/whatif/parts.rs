@@ -14,6 +14,8 @@ use crate::whatif::seen::{Seen, day_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
 use crate::whatif::smiles::Smiles;
 use crate::whatif::spot::Hours;
+use crate::whatif::stacks::{StacksSeen, stacks_seen};
+use crate::whatif::stays::{STAYS_FROM, StaysSeen, stays_seen};
 use crate::whatif::ten::{KeptPicture, TenSeen, ten_seen};
 
 pub const READINGS: [usize; 4] = [90, 150, 210, 270];
@@ -30,10 +32,12 @@ pub enum Part {
     Blind,
     Peaks,
     LastHalf,
+    Stays,
+    Stacks,
 }
 
 impl Part {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 12] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -44,6 +48,8 @@ impl Part {
         Self::Blind,
         Self::Peaks,
         Self::LastHalf,
+        Self::Stays,
+        Self::Stacks,
     ];
 
     pub fn name(self) -> &'static str {
@@ -58,6 +64,8 @@ impl Part {
             Self::Blind => "blind",
             Self::Peaks => "peaks",
             Self::LastHalf => "last_half",
+            Self::Stays => "stays",
+            Self::Stacks => "stacks",
         }
     }
 
@@ -69,7 +77,8 @@ impl Part {
         match self {
             Self::Marks | Self::Prices | Self::Cooling => every_start(),
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
-            Self::Small | Self::Reached | Self::Blind => vec![DECIDES],
+            Self::Small | Self::Reached | Self::Blind | Self::Stacks => vec![DECIDES],
+            Self::Stays => STAYS_FROM.to_vec(),
             Self::Pin | Self::Peaks | Self::LastHalf => vec![],
         }
     }
@@ -87,6 +96,8 @@ pub struct Parts {
     pub blind: Option<BlindSeen>,
     pub peaks: Option<PeaksSeen>,
     pub last_half: Option<HalfSeen>,
+    pub stays: Option<StaysSeen>,
+    pub stacks: Option<StacksSeen>,
 }
 
 #[derive(Default)]
@@ -116,6 +127,12 @@ impl Day {
         }
         if asks(Part::Reached) {
             parts.reached = reached_seen(start);
+        }
+        if asks(Part::Stays) {
+            parts.stays = stays_seen(start);
+        }
+        if asks(Part::Stacks) {
+            parts.stacks = stacks_seen(start);
         }
         if asks(Part::Blind) {
             parts.blind = blind_seen(start);

@@ -39,10 +39,12 @@ fn where_the_market_takes_a_path_the_ten_know_more_than_the_nearest_ones() {
             .sum::<usize>()
     };
     assert_eq!([paths(0), paths(1), paths(2)], [160; 3]);
-    for misses in [found.first, found.as_they_stand, found.weighed] {
+    let drawn = found.first_as_drawn;
+    for misses in [found.first, drawn, found.as_they_stand, found.weighed] {
         assert!(misses.iter().all(|miss| *miss > 0.0 && miss.is_finite()));
     }
     assert!(found.nearest > 0.0 && found.by_chance > 0.0);
+    assert!(found.first != drawn && found.nearest != found.nearest_as_drawn);
 }
 
 #[test]
@@ -96,4 +98,37 @@ fn a_path_has_moved_by_the_log_of_its_last_known_level() {
     let columns = Columns::of(2, levels.as_flattened());
     assert!((moved(&columns, 0, 1, 2) - 1.1_f64.ln()).abs() < 1e-6);
     assert!((moved(&columns, 1, 0, 2) - 0.9_f64.ln()).abs() < 1e-6);
+}
+
+#[test]
+fn the_ten_are_judged_by_the_rest_that_is_made_anew_at_the_reading() {
+    let play = play(1);
+    let mut kept = None;
+    asked(
+        (&play, &play.today),
+        REMEMBERS,
+        &[30, 150],
+        |start| match &mut kept {
+            None => kept = Some(KeptPicture::of(start)),
+            Some(kept) => {
+                let found = ten_seen(kept, start).unwrap();
+                let every: Vec<usize> = (0..kept.paths.count).collect();
+                let again = (&kept.paths, &every[..], 1);
+                let again = onward(start.known, start.behind, start.dialled, again).unwrap();
+                let levels = kept.way.column().path(0);
+                let vix = start.known.india_vix().unwrap() / PERCENT;
+                let nearest = nearest_now(&kept.paths.spots(), 120, f64::from(levels[120]));
+                let minutes: Vec<usize> = (15..=225).step_by(15).collect();
+                let log = |from: f32, to: f32| (f64::from(to) / f64::from(from)).ln();
+                let each = minutes.iter().map(|minute| {
+                    let at = |path: &usize| log(again.spot(0)[*path], again.spot(*minute)[*path]);
+                    let mut moved: Vec<f64> = nearest.iter().map(at).collect();
+                    let real = log(levels[120], levels[120 + minute]);
+                    miss(&mut moved, real) / usual_move(vix, *minute)
+                });
+                let by_hand = each.sum::<f64>() / minutes.len() as f64;
+                assert!((found.nearest - by_hand).abs() < 1e-6, "{by_hand}");
+            }
+        },
+    );
 }

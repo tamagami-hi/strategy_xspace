@@ -1,7 +1,7 @@
 use crate::whatif::cloud::{Columns, edges};
 use crate::whatif::judging::Start;
 use crate::whatif::luck::miss;
-use crate::whatif::paths::Paths;
+use crate::whatif::paths::{Paths, onward};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::ranked::{Came, FALLS_BY, FIRST, Form, Kept, Ranked, ranked, score};
 use crate::whatif::real_way::RealWay;
@@ -12,6 +12,7 @@ use time::Date;
 
 const EVERY: usize = 15;
 const PERCENT: f64 = 100.0;
+const ALREADY_DRAWN: usize = 1;
 pub const SCORES: [u8; 5] = [20, 40, 55, 75, 90];
 pub const LATER: [Option<usize>; 3] = [Some(15), Some(60), None];
 
@@ -35,8 +36,10 @@ pub struct TenSeen {
     pub third: Option<usize>,
     pub read_at: usize,
     pub first: [f64; Form::ALL.len()],
+    pub first_as_drawn: [f64; Form::ALL.len()],
     pub as_they_stand: [f64; Form::ALL.len()],
     pub nearest: f64,
+    pub nearest_as_drawn: f64,
     pub by_chance: f64,
     pub weighed: [f64; Form::ALL.len()],
     pub worth: [[Worth; SCORES.len() + 1]; Form::ALL.len()],
@@ -223,16 +226,31 @@ pub fn ten_seen<D>(picture: &KeptPicture, fresh: &Start<'_, D>) -> Option<TenSee
     if minutes.is_empty() || nearest.len() < FIRST {
         return None;
     }
+    let named = found.iter().flat_map(|ranked| &ranked.first);
+    let named: Vec<usize> = named.chain(&nearest).copied().collect();
+    let again = (&picture.paths, &named[..], ALREADY_DRAWN);
+    let again = onward(fresh.known, fresh.behind, fresh.dialled, again).ok()?;
+    let again = again.spots();
+    let made_anew = |set: usize| {
+        later.miss(|minute| {
+            let paths = set * FIRST..(set + 1) * FIRST;
+            paths.map(|path| moved(&again, path, 0, minute)).collect()
+        })
+    };
     Some(TenSeen {
         date: fresh.known.date(),
         days_left: fresh.known.day().days_left,
         third: fresh.third(),
         read_at: fresh.paths.from,
-        first: each(&|ranked| later.miss(|minute| reading.moves_on(&ranked.first, minute))),
+        first: std::array::from_fn(made_anew),
+        first_as_drawn: each(&|ranked| {
+            later.miss(|minute| reading.moves_on(&ranked.first, minute))
+        }),
         as_they_stand: each(&|ranked| {
             later.miss(|minute| reading.as_they_stand(&ranked.first, minute))
         }),
-        nearest: later.miss(|minute| reading.moves_on(&nearest, minute)),
+        nearest: made_anew(Form::ALL.len()),
+        nearest_as_drawn: later.miss(|minute| reading.moves_on(&nearest, minute)),
         by_chance: later.miss(|minute| {
             let paths = 0..spots.paths();
             paths.map(|path| moved(&spots, path, 0, minute)).collect()

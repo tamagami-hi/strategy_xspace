@@ -87,8 +87,10 @@ fn table(days: &[&TenSeen]) -> Value {
     json!({
         "days": days.len(),
         "the_ten": by_form(|form| mean(days, |day| day.first[form])),
+        "the_ten_as_drawn_from_the_present_price": by_form(|form| mean(days, |day| day.first_as_drawn[form])),
         "the_ten_as_they_stand": by_form(|form| mean(days, |day| day.as_they_stand[form])),
         "nearest_now": mean(days, |day| day.nearest),
+        "nearest_now_as_drawn_from_the_present_price": mean(days, |day| day.nearest_as_drawn),
         "by_chance_from_the_fresh_picture": mean(days, |day| day.by_chance),
         "all_weighed_by_score": by_form(|form| mean(days, |day| day.weighed[form])),
     })
