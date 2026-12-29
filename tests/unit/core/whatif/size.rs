@@ -20,7 +20,7 @@ fn last_moves(logs: &[f64], vix: f64) -> (f64, f64) {
     )
 }
 
-fn walks_of(count: usize, seed: u64, size: impl Fn(f64, &[f64], f64) -> f64) -> Walks {
+pub(crate) fn walks_of(count: usize, seed: u64, size: impl Fn(f64, &[f64], f64) -> f64) -> Walks {
     let dates = dates(count);
     let trading = trading(&dates);
     let mut bell = Bell::new(seed);

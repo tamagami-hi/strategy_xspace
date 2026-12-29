@@ -97,6 +97,10 @@ fn half_log(ratio: f64) -> f64 {
     (ratio + STANDS_STILL).ln() / 2.0
 }
 
+fn came(usual: &Usual, day: &Walk, (at, to): (usize, usize), vix: f64) -> f64 {
+    half_log(day.squares(at, to) / (vix * vix * usual.between(at, to)))
+}
+
 fn hour_of(at: usize) -> f64 {
     let at = at.clamp(STARTS[0], STARTS[1]) as f64;
     (at - MIDDLE) / REACH
@@ -148,6 +152,12 @@ pub struct SizeFormula {
     numbers: [f64; NUMBERS],
     held: [(f64, f64); ASKED],
     knows_lately: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InParts {
+    pub rest: f64,
+    pub today: f64,
 }
 
 struct Sums {
@@ -214,6 +224,23 @@ impl SizeFormula {
     }
 
     pub fn size(&self, stand: &Stand<'_>) -> f64 {
+        let told: f64 = self.told(stand).iter().sum();
+        stand.vix * told.exp()
+    }
+
+    pub fn in_parts(&self, stand: &Stand<'_>) -> InParts {
+        let told = self.told(stand);
+        InParts {
+            rest: told[ONE] + told[YESTERDAY] + told[WEEK],
+            today: told[LAST_HOUR..YESTERDAY].iter().sum(),
+        }
+    }
+
+    pub fn came(&self, day: &Walk, run: (usize, usize), vix: f64) -> f64 {
+        came(&self.usual, day, run, vix)
+    }
+
+    fn told(&self, stand: &Stand<'_>) -> Asked {
         let mut asked = asked(&self.usual, stand);
         if !self.knows_lately {
             (asked[YESTERDAY], asked[WEEK]) = (0.0, 0.0);
@@ -229,12 +256,7 @@ impl SizeFormula {
             numbers[LAST_HOUR] *= REMEMBERS_AT_MOST / remembers;
             numbers[SO_FAR] *= REMEMBERS_AT_MOST / remembers;
         }
-        let told: f64 = numbers
-            .iter()
-            .zip(asked)
-            .map(|(number, asked)| number * asked)
-            .sum();
-        stand.vix * told.exp()
+        std::array::from_fn(|at| numbers[at] * asked[at])
     }
 
     pub fn movement(&self, stand: &Stand<'_>, to: usize) -> f64 {
@@ -265,8 +287,8 @@ impl Sums {
                 vix,
                 lately,
             };
-            let came = day.squares(at, to) / (vix * vix * usual.between(at, to));
-            self.add(weight, asked(usual, &stand), (at, half_log(came)));
+            let came = came(usual, day, (at, to), vix);
+            self.add(weight, asked(usual, &stand), (at, came));
             read = true;
         }
         read
@@ -275,4 +297,4 @@ impl Sums {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/size.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -34,7 +34,7 @@ fn made_dates() -> Vec<Date> {
     dates
 }
 
-fn rows(date: Date, seed: usize) -> Vec<PastMinute> {
+pub(crate) fn rows(date: Date, seed: usize) -> Vec<PastMinute> {
     let after = std::iter::successors(Some(date), |date| date.next_day());
     let week: Vec<Date> = after.take(7).collect();
     let thursday = week

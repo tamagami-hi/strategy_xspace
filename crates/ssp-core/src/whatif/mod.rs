@@ -40,6 +40,8 @@ pub mod decay;
 pub mod decay_report;
 pub mod dials_report;
 pub mod dice;
+pub mod early;
+pub mod early_report;
 pub mod ends;
 mod equations;
 pub mod errors;

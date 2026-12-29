@@ -40,8 +40,10 @@ use std::path::Path;
 use time::Date;
 
 mod ceiling;
+mod early;
 mod later;
 use ceiling::ceiling;
+use early::early;
 use later::later;
 
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -85,6 +87,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
         WhatIfArgs::Peak(args) => peaked(args, least),
         WhatIfArgs::Later(args) if args.ceiling => ceiling(args, least),
         WhatIfArgs::Later(args) => later(args, least),
+        WhatIfArgs::Early(args) => early(args, least),
         WhatIfArgs::Past(folders) => past(folders),
         WhatIfArgs::Shares(args) => shares(args),
         WhatIfArgs::Redraw(args) => redrawn(args, least),

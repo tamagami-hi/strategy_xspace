@@ -9,7 +9,9 @@ use ssp_core::whatif::lock::Question;
 use std::path::PathBuf;
 use std::str::FromStr;
 
+mod early;
 mod laid;
+pub use early::EarlyArgs;
 pub use laid::LaidArgs;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,6 +23,7 @@ pub enum WhatIfArgs {
     Exam(ExamArgs),
     Peak(PeakArgs),
     Later(LaterArgs),
+    Early(EarlyArgs),
     Past(Folders),
     Shares(SharesArgs),
     Redraw(RedrawArgs),
@@ -327,6 +330,7 @@ pub(crate) fn parse_whatif(
                 ceiling: given.is_set(CEILING),
             }))
         }
+        Some("early") => early::parsed(args).map(WhatIfArgs::Early),
         Some("redraw") => Ok(WhatIfArgs::Redraw(Given::read(args, &REDRAW)?.redraw()?)),
         Some("shares") => {
             let mut given = Given::read(args, &[WEIGHTS, MEMBERS])?;

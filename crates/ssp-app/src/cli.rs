@@ -50,7 +50,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check whatif later --rule <file> --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] [--finer] [--ceiling] \
                          | check whatif past --candles <dir> --admin <file> --out <dir> --commit <hash> \
-                         [--threads <n>] | check whatif shares --weights <file> --members <file> \
+                         [--threads <n>] | check whatif early --past <file> --candles <dir> --admin <file> --out <dir> \
+                         --commit <hash> [--threads <n>] | check whatif shares --weights <file> --members <file> \
                          --candles <dir> --admin <file> --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif redraw --day <YYYY-MM-DD> --minutes <HH:MM[,HH:MM]...> \
                          --past <file> --rule <file> [--archive <dir>] [--recent <dir>] \

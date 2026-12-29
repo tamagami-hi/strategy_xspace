@@ -244,6 +244,18 @@ L and D are the size of the last 60 minutes and of the day so far against the us
 - **Bounds:** what comes in is held within the range of the days it was made from, and c₁ + c₂ (and the number for the height) stay below 1 at every minute of the day, so that no path runs away. A line is held level before the first and after the last start it was made from.
 - **A spare, no form of its own:** if the longer runs win and fail at the joins, the formula is asked again each half hour inside the run.
 
+### A start before 09:45
+
+The numbers of the size are made from starts at 09:45 and every half hour after it, and every test starts there. A line is held level before the first start, so from 09:20 to 09:45 the day so far weighs as much with five minutes behind it as with thirty. **Asked: does it deserve a smaller share there?** (`early.rs`, `early_report.rs`; `check whatif early --past <folder>`, which reads the days of the past alone, draws no path and writes `early.json`.) Nothing of the engine changes by it.
+
+- **The share.** What the size owes to today, its part of the last hour, of the day so far, of the fall and of the rise, is multiplied by n/(n+k) over 30/(30+k), n the minutes since the opening. One number k, so that the share rises by itself and is 1 at 09:45. Asked are k = 0, which is the size as it is, 15, 30, 60 and 120, and no share at all.
+- **The miss** of a start is the distance, in the logarithm, between the size told and the one that came until the close; that of a day the mean of its three at 09:20, 09:25 and 09:30.
+- **k is chosen for each year on all days before it,** the one with the least miss. Judged are the years from 2020 on. A day that lacks one of the six starts is left out and counted, as the first after a day that is not held, since the evening's India VIX is missing. **The command itself reads no locked day and none after the locks' end,** whatever the folder holds, and the report counts the days it read and names those it did not.
+- **It passes** (settled on 30 December 2026, before anything was counted) when the chosen k misses at least 1 in 100 less than the size as it is in 90 of 100 redraws of the days, less in more than half of the years, and at none of the five starts from 09:20 to 09:40 more than 0.5 in 100 worse.
+- **If it passes, it is the operator's to say** whether it is built, since the engine was judged as it is. The share would then hold for today and for each past day alike, and from 09:45 on every picture would stay the same to the last digit, with a test that says so.
+
+Until then the page says it: [the tab Basis](page.md) names how little a picture before 09:45 rests on.
+
 ### Paths that differ in how lively their day is
 
 The operator agreed to this on 29 December 2026 (ENG-52). Real days differ in how lively they are, more than their first half hour and India VIX say; a path put together from many past days tends to the middling. Four forms are asked beside the plain one, `plain_60`, and no fifth. They were written down here before any of them drew a judged day.
