@@ -5,7 +5,7 @@ use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
-use crate::exposure::minutes::{MinuteBasis, Mixed};
+use crate::exposure::minutes::Mixed;
 use crate::exposure::rows::AttributionRow;
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
@@ -49,10 +49,6 @@ pub fn attribute(archive: &Path, stored: &StoredView, rates: &[RiskFreeRateRow])
 
 pub fn attribute_minutes(root: &Path, stored: &StoredView, sessions: &[SessionRow]) -> Attributed {
     let (empty, rates) = (tempfile::tempdir().unwrap(), rates());
-    let minutes = MinuteBasis {
-        folder: true,
-        iv: stored.iv,
-    };
     let mut part = Attribution::new(Given {
         view: "base",
         kind: stored.kind,
@@ -64,12 +60,12 @@ pub fn attribute_minutes(root: &Path, stored: &StoredView, sessions: &[SessionRo
             sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes,
+        candle_folder: true,
     });
     let opened = part.dates();
     let source = Mixed {
         seconds: stored.sources(empty.path()),
-        minutes: Some(stored.minute_days(root, stored.iv)),
+        minutes: Some(stored.minute_days(root)),
     };
     let stop = AtomicBool::new(false);
     walk(source, opened, &mut part, &mut |_, _| {}, &stop).unwrap();
@@ -93,7 +89,7 @@ pub fn attribute_in(
             sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes: MinuteBasis::default(),
+        candle_folder: false,
     });
     let opened = part.dates();
     let source = stored.sources(archive);
@@ -229,7 +225,6 @@ pub fn hand_view(trades: Vec<Trade>, days: Vec<ViewDay>) -> StoredView {
         underlying: "NIFTY".to_string(),
         kind: crate::exchange::UnderlyingKind::Index,
         exchange: Exchange::Nse,
-        iv: None,
         share_scales: Vec::new(),
     }
 }

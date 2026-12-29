@@ -31,6 +31,9 @@ const FIGURES = [
 const RUPEES = '₹'
 const NOT_IN_REPORT = 'not in this report'
 const DAYS_TABLE = 'attribution_days'
+const OUR_OWN = 'own'
+const MINUTES_IV =
+  "On the days of minute candles the volatility is our own, from each minute's close, whatever IV the run itself was given."
 const ABOUT =
   'The profit before charges, split into time decay, direction, movement, volatility, the prices filled at and what none ' +
   'of them explains. The market is read again at each fill and every 5 minutes while a trade was open: from the ' +
@@ -88,6 +91,7 @@ function AttributionTiles({ id }: { id: string }) {
       <TileGrid label="Where the profit came from" views={PARTS.map((name) => tileOf(name, found))} />
       <TileGrid label="How much was read" views={SHARES.map((name) => tileOf(name, found))} />
       {why && <p className={styles.unverified}>{why}</p>}
+      {found.items[`${ATTRIBUTION}.vega`]?.params?.minutes_iv === OUR_OWN && <p className={styles.note}>{MINUTES_IV}</p>}
       {held && <TileGrid label="Adjustments against holding on" views={[held]} />}
       {figures.length > 0 && (
         <div className={styles.figures}>

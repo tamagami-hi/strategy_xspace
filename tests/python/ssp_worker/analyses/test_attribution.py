@@ -290,6 +290,22 @@ def test_each_day_names_its_source_seconds_or_minutes():
     assert params["sources"] == {"seconds": 1, "minutes": 2}
 
 
+def test_a_split_with_a_day_of_minutes_says_that_their_iv_is_our_own():
+    days = [day_row(FIRST["date"], 100, data_source="candles")]
+    view = replace(viewed([FIRST]), daily=view_of(days).daily)
+    vega = compute(view, NONE, {}).items["attribution.vega"]
+    assert vega["params"]["minutes_iv"] == "own"
+    assert "worked out by us" in vega["method"]
+
+
+def test_a_split_of_seconds_alone_says_nothing_of_a_minute_s_iv():
+    days = [day_row(FIRST["date"], 100, data_source="store")]
+    view = replace(viewed([FIRST]), daily=view_of(days).daily)
+    params = compute(view, NONE, {}).items["attribution.vega"]["params"]
+    assert params["sources"] == {"seconds": 1}
+    assert "minutes_iv" not in params
+
+
 def test_a_day_the_view_does_not_list_names_no_source():
     out = compute(viewed([FIRST]), NONE, {})
     assert out.tables[DAYS].column("source").to_pylist() == [None]

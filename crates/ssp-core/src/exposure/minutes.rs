@@ -4,7 +4,6 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::backtest::scaled_days::ScaledDays;
-use crate::candles::iv::{CandleIv, IvForm};
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::{PathDayError, chain_place};
 use crate::candles::read::{ChainDay, read_chain};
@@ -22,16 +21,9 @@ use time::Date;
 pub const NO_MINUTE_FILE: &str = "no_minute_file";
 pub const MINUTE_DAY_NOT_OPENED: &str = "minute_day_not_opened";
 pub const NOT_IN_CHAIN_FILE: &str = "not_in_chain_file";
-pub const NO_IV_FORM: &str = "no_iv_form";
 pub const NO_CANDLE_FOLDER: &str = "no_candle_folder";
 const MILLIS: u64 = 1000;
 const COLUMNS: [Column; 1] = [Column::Price(PriceField::Ltp)];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct MinuteBasis {
-    pub folder: bool,
-    pub iv: Option<IvForm>,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MinuteDays {
@@ -41,7 +33,6 @@ pub struct MinuteDays {
     pub kind: UnderlyingKind,
     pub options: bool,
     pub quoted: Vec<QuotedMinutes>,
-    pub iv: Option<IvForm>,
     pub dates: BTreeSet<Date>,
     pub share_scales: Vec<ScaledDays>,
 }
@@ -58,17 +49,12 @@ impl MinuteDays {
         };
         let traded = ScaledDays::traded_on(&self.share_scales, date);
         let matrices = quoted_matrices(&self.root, date, (&self.quoted, traded))?;
-        let (columns, iv) = chain.unzip();
-        let opened = SourceDays::new(date, columns, matrices);
-        let opened = match iv.flatten() {
-            Some(iv) => opened.with_candle_iv(iv),
-            None => opened,
-        };
+        let opened = SourceDays::new(date, chain, matrices);
         within_budget(opened.heap_bytes(), DAY_BUDGET_BYTES)?;
         Ok(opened)
     }
 
-    fn chain(&self, date: Date) -> Result<(DayColumns, Option<CandleIv>), PathDayError> {
+    fn chain(&self, date: Date) -> Result<DayColumns, PathDayError> {
         let name = self
             .underlying
             .map(|underlying| underlying.name().to_string());
@@ -90,9 +76,7 @@ impl MinuteDays {
             Some(traded) => traded.chain(day),
             None => day,
         };
-        let iv = (self.iv == Some(IvForm::Fyers)).then(|| CandleIv::of(&day));
-        let columns = minute_columns(&day, underlying).of_underlying_kind(self.kind);
-        Ok((columns, iv))
+        Ok(minute_columns(&day, underlying).of_underlying_kind(self.kind))
     }
 }
 

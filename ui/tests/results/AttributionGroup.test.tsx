@@ -141,6 +141,20 @@ describe("where the profit came from", () => {
     expect(within(found).queryByRole('group', { name: 'An average adjustment against holding on' })).not.toBeInTheDocument()
   })
 
+  it('says that the volatility of the minutes is our own when the split says so, and nothing in an older one', async () => {
+    const vega = item({ value: 40, params: { sources: { minutes: 2 }, minutes_iv: 'own' } })
+    const report = { ...REPORT, items: { ...REPORT.items, 'attribution.vega': vega } }
+    const said = /On the days of minute candles the volatility is our own/
+    const figure = { [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/figures/attribution_stack`]: json(STACK) }
+    const now = opened({ ...figure, [`GET ${ATTRIBUTION}/report`]: json(report) })
+    expect(await within(await now.group()).findByText(said)).toBeVisible()
+    now.view.unmount()
+    const older = opened({ ...figure, [`GET ${ATTRIBUTION}/report`]: json(REPORT) })
+    const group = await older.group()
+    expect(await tileOf(group, 'From direction (delta)')).toContain('-₹1,250.50')
+    expect(within(group).queryByText(said)).toBeNull()
+  })
+
   it('names in words why the days of the report are unknown', async () => {
     const said = { unknown_days: { no_risk_free_rate: 397, no_market_data: 1 } }
     const unknown = item({ n: 0, params: { reason: '398 days are unknown', ...said } })

@@ -90,22 +90,19 @@ fn attribution_reads_the_shares_by_the_run_s_own_factor() {
         share_scales: Vec::new(),
         ..stored.clone()
     };
-    let days = stored.minute_days(stock.root.path(), None);
+    let days = stored.minute_days(stock.root.path());
     let spot = |days: &MinuteDays| {
         let day = days.open(DAYS[0]).unwrap();
         day.matrices()[0].price(0, 0, Leg::Spot, PriceField::Ltp)
     };
     assert_eq!(spot(&days), Some(TRADED));
-    assert_eq!(
-        spot(&held.minute_days(stock.root.path(), None)),
-        Some(TRADED / 2)
-    );
+    assert_eq!(spot(&held.minute_days(stock.root.path())), Some(TRADED / 2));
     let options = StoredView {
         share_scales: stored.share_scales.clone(),
         ..base_of(stock.ran(&straddle(), RANGE, &[bonus(true)]).folder.path())
     };
     let day = options
-        .minute_days(stock.root.path(), None)
+        .minute_days(stock.root.path())
         .open(DAYS[0])
         .unwrap();
     assert_eq!(day.chain().unwrap().spot(0), Some(TRADED));

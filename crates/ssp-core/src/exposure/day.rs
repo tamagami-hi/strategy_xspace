@@ -160,7 +160,7 @@ pub fn read_day(
     day: &Arc<SourceDays>,
     held: &[&Holding],
     carried: &mut BTreeMap<u32, Carried>,
-    (window, basis): (Window, ReadBasis<'_>),
+    (window, basis): (Window, ReadBasis),
 ) -> DayRead {
     let date = day.date();
     let mut view = View::new(Arc::clone(day));

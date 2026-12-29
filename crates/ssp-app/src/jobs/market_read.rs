@@ -13,7 +13,6 @@ use ssp_core::exposure::both::Both;
 use ssp_core::exposure::day::Market;
 use ssp_core::exposure::held_on::run::HeldOnRun;
 use ssp_core::exposure::held_on::{HeldOn, HeldOnGiven};
-use ssp_core::exposure::minutes::MinuteBasis;
 use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
 use ssp_core::margin::rows::MarginRecord;
@@ -194,10 +193,7 @@ fn read_attribution(
             sessions: &request.sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes: MinuteBasis {
-            folder: request.candles.is_some(),
-            iv: stored.iv,
-        },
+        candle_folder: request.candles.is_some(),
     });
     let run = HeldOnRun::read(&request.run).map_err(text)?;
     let held_on = HeldOn::new(HeldOnGiven {
@@ -213,7 +209,7 @@ fn read_attribution(
         output: &request.output,
         sources: stored.sources(&request.archive),
         store: request.store.as_ref(),
-        minutes: candles.map(|root| stored.minute_days(root, stored.iv)),
+        minutes: candles.map(|root| stored.minute_days(root)),
     };
     read_market(Both::new(part, held_on), place, progress, stop).map_err(text)
 }

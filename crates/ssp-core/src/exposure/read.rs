@@ -1,30 +1,25 @@
 use super::holding::Contract;
 use crate::archive::chain::columns::{PriceField, Side};
 use crate::archive::matrix::columns::Leg;
-use crate::candles::iv::{CandleIv, IvForm};
-use crate::greeks::{FramePricing, Greeks, PriceBasis, black76, frame_pricing_by, usable_mid};
+use crate::greeks::{FramePricing, Greeks, PriceBasis, frame_pricing_by, usable_mid};
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::matrix::MatrixSnapshot;
 use crate::view::{Holds, Snapshot, View};
 use time::Date;
 
 const FUTURE_DELTA: f64 = 1.0;
-const PAISE: f64 = 100.0;
 
-#[derive(Debug, Clone, Copy)]
-pub enum ReadBasis<'a> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadBasis {
     Quotes,
-    Minutes {
-        form: Option<IvForm>,
-        iv: Option<&'a CandleIv>,
-    },
+    Minutes,
 }
 
-impl ReadBasis<'_> {
-    fn price_basis(&self) -> PriceBasis {
+impl ReadBasis {
+    fn price_basis(self) -> PriceBasis {
         match self {
             Self::Quotes => PriceBasis::Mid,
-            Self::Minutes { .. } => PriceBasis::Close,
+            Self::Minutes => PriceBasis::Close,
         }
     }
 }
@@ -52,67 +47,29 @@ pub fn pricing_at<D: Holds>(
     view: &View<D>,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
-    basis: ReadBasis<'_>,
+    basis: ReadBasis,
 ) -> Option<FramePricing> {
     frame_pricing_by(&view.latest()?, rates, sessions, basis.price_basis()).ok()
-}
-
-fn minute_greeks(
-    chain: &Snapshot<'_>,
-    pricing: &FramePricing,
-    (side, position): (Side, usize),
-    (form, iv): (Option<IvForm>, Option<&CandleIv>),
-) -> Option<Greeks> {
-    match form? {
-        IvForm::Fyers => {}
-        _ => return pricing.greeks(chain, side, position).ok(),
-    }
-    let strike = chain.strikes()[position];
-    let sigma = iv?.at(chain.second(), strike, side)?;
-    let forward = pricing.forward_paise / PAISE;
-    let values = black76(
-        side,
-        forward,
-        strike as f64 / PAISE,
-        pricing.years,
-        pricing.rate,
-        sigma,
-    )
-    .ok()?;
-    Some(Greeks {
-        iv: sigma,
-        delta: values.delta,
-        gamma: values.gamma,
-        theta: values.theta,
-        vega: values.vega,
-        rho: values.rho,
-    })
 }
 
 fn priced(
     chain: &Snapshot<'_>,
     pricing: &FramePricing,
     (side, position): (Side, usize),
-    basis: ReadBasis<'_>,
+    basis: ReadBasis,
 ) -> Option<(f64, Greeks)> {
-    match basis {
-        ReadBasis::Quotes => Some((
-            usable_mid(chain, side, position)?,
-            pricing.greeks(chain, side, position).ok()?,
-        )),
-        ReadBasis::Minutes { form, iv } => {
-            let close = chain.price(side, PriceField::Ltp, position)?;
-            let greeks = minute_greeks(chain, pricing, (side, position), (form, iv))?;
-            Some((close as f64, greeks))
-        }
-    }
+    let price = match basis {
+        ReadBasis::Quotes => usable_mid(chain, side, position)?,
+        ReadBasis::Minutes => chain.price(side, PriceField::Ltp, position)? as f64,
+    };
+    Some((price, pricing.greeks(chain, side, position).ok()?))
 }
 
 pub fn read_contract<D: Holds>(
     view: &View<D>,
     pricing: Option<&FramePricing>,
     contract: &Contract,
-    basis: ReadBasis<'_>,
+    basis: ReadBasis,
 ) -> Option<Read> {
     match contract {
         Contract::Option {
@@ -161,9 +118,9 @@ fn quoted_price(
     snapshot: &MatrixSnapshot<'_>,
     row: usize,
     leg: Leg,
-    basis: ReadBasis<'_>,
+    basis: ReadBasis,
 ) -> Option<f64> {
-    if let ReadBasis::Minutes { .. } = basis {
+    if basis == ReadBasis::Minutes {
         return snapshot
             .price(row, leg, PriceField::Ltp)
             .map(|close| close as f64);
@@ -177,7 +134,7 @@ fn quoted_read(
     snapshot: &MatrixSnapshot<'_>,
     symbol: &str,
     expiry: Option<Date>,
-    basis: ReadBasis<'_>,
+    basis: ReadBasis,
 ) -> Option<Read> {
     let row = snapshot.row_of(symbol)?;
     let leg = leg_of(snapshot, row, expiry)?;

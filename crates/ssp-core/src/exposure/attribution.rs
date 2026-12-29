@@ -2,8 +2,7 @@ use super::day::{Market, Window, read_day, window_of};
 use super::holding::Holding;
 use super::leg::{Carried, Closed, Parts};
 use super::minutes::{
-    MinuteBasis, NO_CANDLE_FOLDER, NO_IV_FORM, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE, listed,
-    minute_dates, not_opened_reason,
+    NO_CANDLE_FOLDER, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE, listed, minute_dates, not_opened_reason,
 };
 use super::read::ReadBasis;
 use super::rows::{AttributionRecord, AttributionRow, BookRow, CONVENTION, RateRead, TIME_BASIS};
@@ -46,7 +45,7 @@ pub struct Given<'a> {
     pub trades: &'a [Trade],
     pub days: &'a [ViewDay],
     pub market: Market<'a>,
-    pub minutes: MinuteBasis,
+    pub candle_folder: bool,
 }
 
 pub struct Attribution<'a> {
@@ -169,19 +168,9 @@ impl<'a> Attribution<'a> {
         !needed || rate_in_force(self.given.market.rates, date).is_some()
     }
 
-    fn holds_option(&self, date: Date) -> bool {
-        let options = self.holdings.iter().filter(|h| h.is_option());
-        options.into_iter().any(|holding| holding.held_on(date))
-    }
-
     fn unopenable(&self, date: Date) -> Option<&'static str> {
-        let minutes = self.given.minutes;
-        match self.minute_dates.contains(&date) {
-            false => None,
-            true if !minutes.folder => Some(NO_CANDLE_FOLDER),
-            true if minutes.iv.is_none() && self.holds_option(date) => Some(NO_IV_FORM),
-            true => None,
-        }
+        let nowhere = self.minute_dates.contains(&date) && !self.given.candle_folder;
+        nowhere.then_some(NO_CANDLE_FOLDER)
     }
 
     fn unread_reason(&self, date: Date) -> &'static str {
@@ -242,13 +231,9 @@ impl<'a> Attribution<'a> {
         dates.filter(|earlier| *earlier < date).max()
     }
 
-    fn basis<'d>(&self, day: &'d SourceDays) -> ReadBasis<'d> {
-        let minute = self.minute_dates.contains(&day.date());
-        match minute {
-            true => ReadBasis::Minutes {
-                form: self.given.minutes.iv,
-                iv: day.candle_iv(),
-            },
+    fn basis(&self, day: &SourceDays) -> ReadBasis {
+        match self.minute_dates.contains(&day.date()) {
+            true => ReadBasis::Minutes,
             false => ReadBasis::Quotes,
         }
     }

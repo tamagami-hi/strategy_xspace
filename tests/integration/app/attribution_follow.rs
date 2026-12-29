@@ -10,7 +10,6 @@ use ssp_app::clock::Clock;
 use ssp_app::jobs::analysis;
 use ssp_app::jobs::builder::run_folder;
 use ssp_app::jobs::market_read::ATTRIBUTION;
-use ssp_core::exposure::minutes::NO_IV_FORM;
 use ssp_core::exposure::rows::{ATTRIBUTION_FILE, AttributionRow};
 use ssp_core::results::table::read_table;
 use std::path::Path;
@@ -219,11 +218,11 @@ async fn a_run_on_candles_alone_reads_its_days_from_the_minute_files() {
 }
 
 #[tokio::test]
-async fn a_candle_run_with_no_iv_form_says_so_and_never_no_market_data() {
-    let rows = candle_rows(Value::Null).await;
-    assert!(!rows.is_empty());
-    for row in &rows {
-        assert_eq!(row.unknown.as_deref(), Some(NO_IV_FORM), "{row:?}");
+async fn a_candle_run_s_split_is_on_our_own_iv_whatever_iv_form_the_run_has() {
+    let ours = candle_rows(json!("black76")).await;
+    assert!(ours.iter().all(|row| row.vega.is_some()), "{ours:?}");
+    for form in [json!("fyers"), Value::Null] {
+        assert_eq!(candle_rows(form.clone()).await, ours, "{form}");
     }
 }
 

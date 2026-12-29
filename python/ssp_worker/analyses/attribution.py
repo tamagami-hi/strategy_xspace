@@ -37,7 +37,8 @@ METHOD = {
     "delta": "Σ s·q·Δ·ΔF over each step, the Greeks those of its start",
     "gamma": "Σ s·q·½Γ·ΔF² over each step, the Greeks those of its start",
     "theta": "Σ s·q·Θ·days over each step, calendar time",
-    "vega": "Σ s·q·ν·Δσ over each step, each strike's own IV at the two reads",
+    "vega": "Σ s·q·ν·Δσ over each step, each strike's own IV at the two reads, "
+    "worked out by us on a day of minute candles too",
     "execution": "the fills and carried marks against the mid of their own frame",
     "residual": "the day's gross less the five parts, so the identity is exact",
     "unread": "the part of the residual no complete read covers",
@@ -53,6 +54,7 @@ NO_READS = "no read was made"
 NO_PERCENTAGE = "the view sets no slippage percentage"
 SOURCE = "source"
 MINUTES = "minutes"
+OWN_IV = "own"
 SECONDS = "seconds"
 FROM_CANDLES = "candles"
 
@@ -104,7 +106,8 @@ def counted(sources: list) -> dict:
     for source in sources:
         if source is not None:
             found[source] = found.get(source, 0) + 1
-    return {"sources": found} if found else {}
+    minutes_iv = {"minutes_iv": OWN_IV} if MINUTES in found else {}
+    return {"sources": found} | minutes_iv if found else {}
 
 
 def params_of(record: dict, rows: list[dict]) -> dict:

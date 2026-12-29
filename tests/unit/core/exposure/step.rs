@@ -3,7 +3,6 @@ use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use crate::backtest::support::{Bench, example, fields, files_in, sessions};
 use crate::exposure::attribution::{Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
-use crate::exposure::minutes::MinuteBasis;
 use crate::exposure::rows::{ATTRIBUTION_FILE, BOOK_FILE, RECORD_FILE};
 use crate::exposure::step::{Place, StepError, read_market};
 use crate::exposure::stored::StoredView;
@@ -31,7 +30,7 @@ fn part<'a>(
             sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes: MinuteBasis::default(),
+        candle_folder: false,
     })
 }
 

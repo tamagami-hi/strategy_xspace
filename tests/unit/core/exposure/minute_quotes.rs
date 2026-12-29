@@ -7,7 +7,7 @@ use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS}
 use crate::exposure::day::Market;
 use crate::exposure::holding::{Contract, Holding};
 use crate::exposure::minute_quotes::quoted_of;
-use crate::exposure::minutes::{MinuteBasis, Mixed, NO_MINUTE_FILE};
+use crate::exposure::minutes::{Mixed, NO_MINUTE_FILE};
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
 use crate::exposure::walk::walk;
@@ -51,7 +51,6 @@ fn minute_view(trade: Trade, gross: i64) -> StoredView {
         trades: vec![trade],
         days: vec![day],
         exchange: Exchange::Nse,
-        iv: None,
         share_scales: Vec::new(),
     }
 }
@@ -69,10 +68,6 @@ fn attribute(stored: &StoredView) -> Attributed {
     let empty = tempfile::tempdir().unwrap();
     let rates = rates();
     let sessions = with_equity_session();
-    let minutes = MinuteBasis {
-        folder: true,
-        iv: None,
-    };
     let mut part = Attribution::new(Given {
         view: "base",
         kind: stored.kind,
@@ -84,13 +79,13 @@ fn attribute(stored: &StoredView) -> Attributed {
             sessions: &sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes,
+        candle_folder: true,
     });
     let opened = part.dates();
     assert_eq!(opened, vec![DAY]);
     let source = Mixed {
         seconds: stored.sources(empty.path()),
-        minutes: Some(stored.minute_days(&candle_fixtures().join("SIDS"), None)),
+        minutes: Some(stored.minute_days(&candle_fixtures().join("SIDS"))),
     };
     let stop = AtomicBool::new(false);
     walk(source, opened, &mut part, &mut |_, _| {}, &stop).unwrap();

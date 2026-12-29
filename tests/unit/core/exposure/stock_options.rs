@@ -1,11 +1,10 @@
 use super::support::{ms, parts_sum, rates, row_on, view_day};
 use crate::backtest::support::sessions;
-use crate::candles::iv::IvForm;
 use crate::candles::support::candle_fixtures;
 use crate::exchange::{Exchange, UnderlyingKind};
 use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
-use crate::exposure::minutes::{MinuteBasis, Mixed};
+use crate::exposure::minutes::Mixed;
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
 use crate::exposure::walk::walk;
@@ -48,7 +47,6 @@ fn sold_put(symbol: &str, strike: i64) -> StoredView {
         trades: vec![sold],
         days: vec![day],
         exchange: Exchange::Nse,
-        iv: Some(IvForm::Black76),
         share_scales: Vec::new(),
     }
 }
@@ -67,15 +65,12 @@ fn attributed(stored: &StoredView) -> Attributed {
             sessions: &sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes: MinuteBasis {
-            folder: true,
-            iv: stored.iv,
-        },
+        candle_folder: true,
     });
     let opened = part.dates();
     let source = Mixed {
         seconds: stored.sources(empty.path()),
-        minutes: Some(stored.minute_days(&candle_fixtures().join("SIDS"), stored.iv)),
+        minutes: Some(stored.minute_days(&candle_fixtures().join("SIDS"))),
     };
     let stop = AtomicBool::new(false);
     walk(source, opened, &mut part, &mut |_, _| {}, &stop).unwrap();

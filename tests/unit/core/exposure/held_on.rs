@@ -15,7 +15,7 @@ use crate::exposure::day::Market;
 use crate::exposure::held_on::price::{ASK, BID, CLOSE, LTP, NO_FRAME, NO_PRICE};
 use crate::exposure::held_on::row::{HELD_ON_FILE, HeldOnRow};
 use crate::exposure::held_on::{HeldOn, HeldOnGiven};
-use crate::exposure::minutes::{MinuteBasis, Mixed, NO_CANDLE_FOLDER};
+use crate::exposure::minutes::{Mixed, NO_CANDLE_FOLDER};
 use crate::exposure::rows::{ATTRIBUTION_FILE, AttributionRow};
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
@@ -172,7 +172,7 @@ fn a_candle_day_is_held_to_the_close_moved_by_the_run_s_candle_slippage() {
     let empty = tempfile::tempdir().unwrap();
     let source = Mixed {
         seconds: stored.sources(empty.path()),
-        minutes: Some(stored.minute_days(&candle_fixtures().join("RUN"), None)),
+        minutes: Some(stored.minute_days(&candle_fixtures().join("RUN"))),
     };
     walk(
         source,
@@ -250,7 +250,7 @@ fn beside_the_attribution_it_opens_a_day_the_attribution_leaves_and_changes_none
             sessions: &sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes: MinuteBasis::default(),
+        candle_folder: false,
     });
     assert!(attribution.dates().is_empty());
     let held_on = HeldOn::new(HeldOnGiven {

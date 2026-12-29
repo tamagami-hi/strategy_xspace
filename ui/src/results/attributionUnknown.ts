@@ -13,7 +13,7 @@ const WHY: Record<string, string> = {
   no_minute_file: 'no 1-minute file holds the day',
   minute_day_not_opened: "the day's 1-minute file would not open",
   not_in_chain_file: "the day's chain file does not list the option",
-  no_iv_form: 'the run sets no candles.iv',
+  no_iv_form: 'split before it worked out the volatility of the minutes itself: ask for it again',
   no_candle_folder: 'SSP_CANDLES_DIR is unset',
 }
 

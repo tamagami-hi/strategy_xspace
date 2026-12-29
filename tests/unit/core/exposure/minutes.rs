@@ -2,18 +2,17 @@ use super::support::{
     Leg, Quote, STRIKE, frame, hand_trade, hand_view, ms, parts_sum, rates, row_on, view_day,
     write_day,
 };
+use crate::archive::chain::columns::Side as ChainSide;
 use crate::backtest::support::sessions;
-use crate::candles::iv::IvForm;
 use crate::candles::support::candle_fixtures;
 use crate::exposure::attribution::{Attributed, Attribution, Given, NO_MARKET_DATA, STEP_SECONDS};
 use crate::exposure::day::Market;
-use crate::exposure::minutes::{
-    MinuteBasis, Mixed, NO_CANDLE_FOLDER, NO_IV_FORM, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE,
-};
+use crate::exposure::minutes::{Mixed, NO_CANDLE_FOLDER, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE};
 use crate::exposure::read::{ReadBasis, pricing_at, read_contract};
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
 use crate::exposure::walk::walk;
+use crate::greeks::black76;
 use crate::results::daily::DataSource;
 use crate::results::fills::Side;
 use crate::results::trades::{OptionType, Trade};
@@ -61,15 +60,10 @@ fn monday_view(trade: Trade) -> StoredView {
     hand_view(vec![trade], vec![minute_day(MONDAY, Some(GROSS))])
 }
 
-fn basis(iv: Option<IvForm>) -> MinuteBasis {
-    MinuteBasis { folder: true, iv }
-}
-
 fn attribute(
     archive: &Path,
     candles: Option<&Path>,
     stored: &StoredView,
-    minutes: MinuteBasis,
 ) -> (Attributed, Vec<Date>) {
     let rates = rates();
     let sessions = sessions();
@@ -84,12 +78,12 @@ fn attribute(
             sessions: &sessions,
             step_seconds: STEP_SECONDS,
         },
-        minutes,
+        candle_folder: candles.is_some(),
     });
     let opened = part.dates();
     let source = Mixed {
         seconds: stored.sources(archive),
-        minutes: candles.map(|root| stored.minute_days(root, minutes.iv)),
+        minutes: candles.map(|root| stored.minute_days(root)),
     };
     let stop = AtomicBool::new(false);
     walk(source, opened.clone(), &mut part, &mut |_, _| {}, &stop).unwrap();
@@ -100,12 +94,7 @@ fn attribute(
 fn a_candle_day_is_read_from_the_1min_chain_and_its_parts_add_to_its_gross() {
     let empty = tempfile::tempdir().unwrap();
     let stored = monday_view(sold_call(MONDAY, time!(09:20:00), time!(10:00:00)));
-    let (attributed, opened) = attribute(
-        empty.path(),
-        Some(&run_week()),
-        &stored,
-        basis(Some(IvForm::Black76)),
-    );
+    let (attributed, opened) = attribute(empty.path(), Some(&run_week()), &stored);
     assert_eq!(opened, vec![MONDAY]);
     let row = row_on(&attributed, MONDAY);
     assert_eq!(row.unknown, None);
@@ -119,32 +108,28 @@ fn a_candle_day_is_read_from_the_1min_chain_and_its_parts_add_to_its_gross() {
 }
 
 #[test]
-fn a_minute_read_takes_the_strikes_close_and_the_iv_in_the_runs_form() {
+fn a_minute_read_takes_the_strikes_close_and_our_own_iv_never_the_one_fyers_saved() {
     let stored = monday_view(sold_call(MONDAY, time!(09:20:00), time!(10:00:00)));
-    let days = stored.minute_days(&run_week(), Some(IvForm::Fyers));
-    let day = Arc::new(days.open(MONDAY).unwrap());
+    let day = Arc::new(stored.minute_days(&run_week()).open(MONDAY).unwrap());
+    assert!(day.candle_iv().is_none());
     let mut view = View::new(Arc::clone(&day));
     view.advance(crate::clock::unix_second(MONDAY, time!(09:20:00)));
     let (rates, sessions) = (rates(), sessions());
     let contract = crate::exposure::holding::Holding::of(&stored.trades[0], stored.kind)
         .unwrap()
         .contract;
-    let read = |basis: ReadBasis<'_>| {
-        let pricing = pricing_at(&view, &rates, &sessions, basis);
-        read_contract(&view, pricing.as_ref(), &contract, basis).unwrap()
-    };
-    let fyers = read(ReadBasis::Minutes {
-        form: Some(IvForm::Fyers),
-        iv: day.candle_iv(),
-    });
-    assert_eq!(fyers.mid, ATM_CLOSE as f64);
-    assert!((fyers.sigma - (12.0 + 4.0 / 1000.0) / 100.0).abs() < 1e-12);
-    let black76 = read(ReadBasis::Minutes {
-        form: Some(IvForm::Black76),
-        iv: None,
-    });
-    assert_eq!(black76.mid, ATM_CLOSE as f64);
-    assert!((black76.sigma - fyers.sigma).abs() > 1e-6);
+    let pricing = pricing_at(&view, &rates, &sessions, ReadBasis::Minutes).unwrap();
+    let read = read_contract(&view, Some(&pricing), &contract, ReadBasis::Minutes).unwrap();
+    assert_eq!(read.mid, ATM_CLOSE as f64);
+    let (forward, strike) = (pricing.forward_paise / 100.0, STRIKE as f64 / 100.0);
+    let (years, rate) = (pricing.years, pricing.rate);
+    let again = black76(ChainSide::Call, forward, strike, years, rate, read.sigma).unwrap();
+    assert!(
+        (again.price - ATM_CLOSE as f64 / 100.0).abs() < 1e-9,
+        "{read:?}"
+    );
+    let saved = (12.0 + 4.0 / 1000.0) / 100.0;
+    assert!((read.sigma - saved).abs() > 1e-6, "{read:?}");
 }
 
 #[test]
@@ -155,12 +140,7 @@ fn a_strike_the_days_chain_file_does_not_list_is_unknown_and_says_so() {
         ..sold_call(MONDAY, time!(09:20:00), time!(10:00:00))
     };
     let stored = monday_view(outside);
-    let (attributed, _) = attribute(
-        empty.path(),
-        Some(&run_week()),
-        &stored,
-        basis(Some(IvForm::Black76)),
-    );
+    let (attributed, _) = attribute(empty.path(), Some(&run_week()), &stored);
     let row = row_on(&attributed, MONDAY);
     assert_eq!(row.unknown.as_deref(), Some(NOT_IN_CHAIN_FILE));
     assert_eq!(row.delta, None);
@@ -171,12 +151,7 @@ fn a_day_only_a_coarse_file_holds_is_unknown_as_having_no_minute_file() {
     let empty = tempfile::tempdir().unwrap();
     let trade = sold_call(FRIDAY, time!(09:20:00), time!(10:00:00));
     let stored = hand_view(vec![trade], vec![minute_day(FRIDAY, Some(GROSS))]);
-    let (attributed, opened) = attribute(
-        empty.path(),
-        Some(&coarse_week()),
-        &stored,
-        basis(Some(IvForm::Black76)),
-    );
+    let (attributed, opened) = attribute(empty.path(), Some(&coarse_week()), &stored);
     assert_eq!(opened, vec![FRIDAY]);
     assert_eq!(
         row_on(&attributed, FRIDAY).unknown.as_deref(),
@@ -185,20 +160,10 @@ fn a_day_only_a_coarse_file_holds_is_unknown_as_having_no_minute_file() {
 }
 
 #[test]
-fn a_candle_day_with_no_iv_form_or_no_candle_folder_says_which_and_opens_nothing() {
+fn a_candle_day_with_no_candle_folder_says_so_and_opens_nothing() {
     let empty = tempfile::tempdir().unwrap();
     let stored = monday_view(sold_call(MONDAY, time!(09:20:00), time!(10:00:00)));
-    let (attributed, opened) = attribute(empty.path(), Some(&run_week()), &stored, basis(None));
-    assert!(opened.is_empty());
-    assert_eq!(
-        row_on(&attributed, MONDAY).unknown.as_deref(),
-        Some(NO_IV_FORM)
-    );
-    let unset = MinuteBasis {
-        folder: false,
-        iv: Some(IvForm::Black76),
-    };
-    let (attributed, opened) = attribute(empty.path(), None, &stored, unset);
+    let (attributed, opened) = attribute(empty.path(), None, &stored);
     assert!(opened.is_empty());
     assert_eq!(
         row_on(&attributed, MONDAY).unknown.as_deref(),
@@ -234,12 +199,7 @@ fn a_hybrid_view_reads_its_seconds_day_from_the_archive_and_its_candle_day_from_
         vec![seconds, sold_call(MONDAY, time!(09:20:00), time!(10:00:00))],
         vec![friday, minute_day(MONDAY, Some(GROSS))],
     );
-    let (attributed, opened) = attribute(
-        archive.path(),
-        Some(&run_week()),
-        &stored,
-        basis(Some(IvForm::Black76)),
-    );
+    let (attributed, opened) = attribute(archive.path(), Some(&run_week()), &stored);
     assert_eq!(opened, vec![FRIDAY, MONDAY]);
     for (date, gross) in [(FRIDAY, seconds_gross), (MONDAY, GROSS)] {
         let row = row_on(&attributed, date);
