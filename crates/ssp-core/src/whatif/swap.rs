@@ -1,4 +1,5 @@
 use crate::whatif::fades::{GAP, Stood};
+use crate::whatif::gap_gains::{GapSeen, gaps_json};
 use crate::whatif::judging::Start;
 use crate::whatif::luck::Stands;
 use crate::whatif::mark::{EDGE, FIVE_IN_100};
@@ -157,7 +158,7 @@ fn groups_told(seen: &[SwapSeen], went: Option<usize>) -> Value {
     Value::Object(groups.into_iter().collect())
 }
 
-pub fn swap_json(seen: &[SwapSeen], later: &[WidthSeen]) -> Value {
+pub fn swap_json(seen: &[SwapSeen], later: &[WidthSeen], gaps: &[GapSeen]) -> Value {
     let went = WENT.iter().enumerate();
     let went = went.map(|(went, name)| (name.to_string(), groups_told(seen, Some(went))));
     json!({
@@ -166,6 +167,7 @@ pub fn swap_json(seen: &[SwapSeen], later: &[WidthSeen]) -> Value {
         "groups": groups_told(seen, None),
         "groups_by_where_the_index_stood_then": went.collect::<Map<String, Value>>(),
         "with_more_days_left": width_json(later),
+        "what_the_forward_gains_beyond_the_index": gaps_json(gaps),
         "last_trades_in_paise_on_expiry_day_where_the_paths_say_5": last_trades(seen),
     })
 }

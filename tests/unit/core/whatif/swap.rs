@@ -116,7 +116,7 @@ fn a_dearer_market_stands_above_whichever_part_is_taken_from_the_real_day() {
         assert!(reading.ticks[0][0].unwrap().rupees_over() > 0.0);
     }
     assert!(dearer.went.iter().all(Option::is_some));
-    let told = swap_json(&[dearer], &[]);
+    let told = swap_json(&[dearer], &[], &[]);
     let hour = &told["groups"]["1_day_left"]["straddle"]["60_minutes"];
     let both = &hour["both"];
     assert_eq!(
@@ -233,7 +233,7 @@ fn the_miss_is_told_in_rupees_with_its_ties_and_falls_and_rises_apart() {
         told_day(1, 20.0, [70.0, 100.0]),
         told_day(1, 0.0, [f64::NEG_INFINITY, 100.0]),
     ];
-    let told = swap_json(&days, &[]);
+    let told = swap_json(&days, &[], &[]);
     let of = |group: &Value, end: &str| {
         let both = &group["0_or_1_day_left"]["call_2_above"][end]["both"];
         [

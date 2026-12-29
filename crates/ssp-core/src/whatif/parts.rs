@@ -4,6 +4,7 @@ use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::breaks::{BreaksSeen, WholeDays, breaks_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::days_behind::{DaysBehindSeen, days_behind};
+use crate::whatif::gap_gains::{GapSeen, gap_seen};
 use crate::whatif::given::{BETWEEN, LEARNS_AT};
 use crate::whatif::given_seen::{GivenSeen, LearntOf, given_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
@@ -175,6 +176,7 @@ pub struct Parts {
     pub pays: Option<PaysSeen>,
     pub swap: Option<SwapSeen>,
     pub width: Option<WidthSeen>,
+    pub gap: Option<GapSeen>,
     pub real_days: Option<RealDaysSeen>,
     pub given: Vec<GivenSeen>,
     pub own_part: Option<OwnPartSeen>,
@@ -229,6 +231,7 @@ impl Day {
         if asks(Part::Swap) {
             parts.swap = swap_seen(start);
             parts.width = width_seen(start);
+            parts.gap = Some(gap_seen(start));
         }
         if asks(Part::OwnPart) {
             parts.own_part = own_part_seen(start, |date| rule.for_day(date));

@@ -288,10 +288,9 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     }
     if asked.contains(&Part::Swap) {
         let swap: Vec<SwapSeen> = all.every(|parts| parts.swap.as_ref());
-        json.insert(
-            "where_the_width_of_the_prices_comes_from".to_string(),
-            swap_json(&swap, &all.every(|parts| parts.width.as_ref())),
-        );
+        let width = all.every(|parts| parts.width.as_ref());
+        let told = swap_json(&swap, &width, &all.every(|parts| parts.gap.as_ref()));
+        json.insert("where_the_width_of_the_prices_comes_from".to_string(), told);
     }
     if asked.contains(&Part::OwnPart) {
         let own: Vec<OwnPartSeen> = all.every(|parts| parts.own_part.as_ref());

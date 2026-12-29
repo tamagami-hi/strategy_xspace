@@ -116,7 +116,7 @@ fn settled<D>(
     Some(std::array::from_fn(of))
 }
 
-fn minutes_asked(paths: &Paths) -> [Option<usize>; ENDS.len()] {
+pub(super) fn minutes_asked(paths: &Paths) -> [Option<usize>; ENDS.len()] {
     let last = paths.minutes() - 1;
     ENDS.map(|(_, minutes)| match minutes {
         None => Some(last),
