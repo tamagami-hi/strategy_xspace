@@ -26,6 +26,7 @@ from tools.fyers.ist import IST
 from tools.fyers.rawstore import Raw
 
 DEC = date(2026, 12, 29)
+HELD_LIVE = "NSE:SBIN26DEC800CE"
 DAY_AFTER = datetime(2026, 12, 30, 22, 0, tzinfo=IST)
 
 
@@ -117,7 +118,7 @@ def test_after_the_run_date_the_list_is_asked_and_the_top_up_asks_its_contracts(
     run.send = wide.send
     assert run("topup", "--stage", "4") == 0, run.text
     future, options = names(SBIN, DEC)
-    assert set(candles_asked(wide)) == {future, *options}
+    assert set(candles_asked(wide)) == {future, *options, HELD_LIVE}
     assert str(DEC) not in {d for _, d in lists_asked(wide)}
 
 

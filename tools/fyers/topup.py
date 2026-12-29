@@ -92,6 +92,23 @@ def missing_expired(
     return missing(held, series, span, series[1])
 
 
+def expired_and_held(
+    raw: Raw, held: dict[Series, int], span: Span, listed: frozenset[str]
+) -> dict[str, dict[Series, tuple]]:
+    found: dict[str, dict[Series, tuple]] = {}
+    for series in held:
+        underlying, expiry, _ = series
+        if underlying in listed and span.first <= expiry <= through(span):
+            window = missing_expired(raw, held, series, span)
+            if window:
+                found.setdefault(underlying, {})[series] = window
+    return found
+
+
+def endpoint_of(symbol: str) -> str:
+    return "expired" if symbol.endswith("FUT") else GREEKS
+
+
 def spot_jobs(spots: tuple[str, ...], held: dict[Series, int], span: Span) -> list:
     found = [(s, missing(held, ("", None, s), span, span.last)) for s in spots]
     return [(s, "history", "", *window) for s, window in found if window]
@@ -112,7 +129,9 @@ def expected(
     masters: dict[str, Master], raw: Raw, numbers: tuple[int, ...], span: Span
 ) -> dict[int, int]:
     held = held_until(raw, reaches(span.first))
-    again = without_expiry_in(raw, span, listed_in(masters, numbers).__contains__)
+    listed = listed_in(masters, numbers)
+    again = without_expiry_in(raw, span, listed.__contains__)
+    expired = expired_and_held(raw, held, span, listed)
     counts = {}
     for stage in stages(masters):
         if stage.number not in numbers:
@@ -120,13 +139,7 @@ def expected(
         jobs = spot_jobs(stage.spots, held, span)
         for underlying in stage.underlyings:
             jobs += live_jobs(masters, underlying, held, span)
-        since = [
-            series
-            for series in held
-            if series[0] in stage.underlyings
-            and span.first <= series[1] <= through(span)
-            and missing_expired(raw, held, series, span)
-        ]
+        since = [s for name in stage.underlyings for s in expired.get(name, ())]
         late = [series for series in again if series[0] in stage.underlyings]
         counts[stage.number] = len(jobs) + len(since) + len(late)
     return counts
@@ -152,21 +165,33 @@ class TopUp(Backfill):
         return []
 
     def expired_since(
-        self, underlying: str, held: dict[Series, int], span: Span
+        self,
+        underlying: str,
+        held: dict[Series, int],
+        span: Span,
+        by_name: dict[Series, tuple],
     ) -> list:
         if exchange_of(underlying) not in EXPIRED_FROM:
             return []
-        jobs = []
-        for expiry in self.expiries(underlying, span.first):
-            if expiry > span.last:
-                continue
-            for symbol, kind in self.contract_list(underlying, expiry):
-                series = (underlying, expiry, symbol)
-                window = missing_expired(self.raw, held, series, span)
-                endpoint = GREEKS if kind == "option" else "expired"
-                if window:
-                    jobs.append((symbol, endpoint, f"{underlying}/{expiry}", *window))
-        return jobs
+        listed = {
+            (underlying, expiry, symbol): ()
+            for expiry in self.expiries(underlying, span.first)
+            if expiry <= span.last
+            for symbol, _ in self.contract_list(underlying, expiry)
+        }
+        for series in listed:
+            listed[series] = missing_expired(self.raw, held, series, span)
+        unlisted = len(by_name.keys() - listed.keys())
+        if unlisted:
+            self.say(
+                f"{underlying}: FYERS' lists lack {unlisted} expired contracts held "
+                "while they were live; they are asked by name"
+            )
+        return [
+            (symbol, endpoint_of(symbol), f"{underlying}/{expiry}", *window)
+            for (_, expiry, symbol), window in {**by_name, **listed}.items()
+            if window
+        ]
 
     def run_topup(
         self, numbers: tuple[int, ...], masters: dict[str, Master], span: Span
@@ -179,6 +204,7 @@ class TopUp(Backfill):
         held = held_until(self.raw, reaches(span.first))
         listed = listed_in(masters, numbers)
         again = without_expiry_in(self.raw, span, listed.__contains__)
+        expired = expired_and_held(self.raw, held, span, listed)
         for stage in stages(masters):
             if stage.number not in numbers:
                 continue
@@ -190,7 +216,8 @@ class TopUp(Backfill):
             for underlying in stage.underlyings:
                 if not self.readable(underlying):
                     continue
-                jobs = self.expired_since(underlying, held, span)
+                by_name = expired.get(underlying, {})
+                jobs = self.expired_since(underlying, held, span, by_name)
                 jobs += live_jobs(masters, underlying, held, span)
                 self.say(f"{underlying}: {len(jobs)} contracts")
                 self.each(jobs)
