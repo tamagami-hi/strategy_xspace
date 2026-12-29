@@ -132,6 +132,8 @@ pub mod rule_ends;
 pub mod rules;
 pub mod search;
 pub mod seen;
+pub mod shock_timing;
+pub mod shock_timing_report;
 pub mod share_days;
 pub mod shares;
 pub mod size;

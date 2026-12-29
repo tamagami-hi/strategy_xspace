@@ -11,7 +11,7 @@ use crate::whatif::turns::{HARD_LEG, largest_leg, turns_until};
 use crate::whatif::ways::logs;
 use time::Date;
 
-const HOUR: usize = 60;
+pub const HOUR: usize = 60;
 const BY: usize = 300;
 const BY_ON_EXPIRY_DAY: usize = 285;
 const LEAST_PATHS: usize = 100;
@@ -32,7 +32,7 @@ pub struct CooledSeen {
     pub joined: [(f64, f64, f64); 2],
 }
 
-struct Legs<'a, D> {
+pub(super) struct Legs<'a, D> {
     start: &'a Start<'a, D>,
     usual: f64,
     until: usize,
@@ -67,7 +67,7 @@ impl<D> Legs<'_, D> {
 }
 
 impl<'a, D> Legs<'a, D> {
-    fn of(start: &'a Start<'a, D>) -> Option<Self> {
+    pub(super) fn of(start: &'a Start<'a, D>) -> Option<Self> {
         let (until, usual) = turns_until(start.known, start.behind, start.paths.from).ok()?;
         Some(Self {
             start,
@@ -76,7 +76,7 @@ impl<'a, D> Legs<'a, D> {
         })
     }
 
-    fn on_a_path(
+    pub(super) fn on_a_path(
         &self,
         (paths, path): (&Paths, usize),
         logs: &[f64],
@@ -89,6 +89,16 @@ impl<'a, D> Legs<'a, D> {
             tilt: tilt + paths.small(path, at)[TILT],
         });
         Some((turn, self.cooled(logs, turn, stood)?))
+    }
+
+    pub(super) fn on_the_real_day(&self, smiles: &Smiles) -> [Option<f64>; Way::ALL.len()] {
+        let logs = logs(&self.start.way.column(), 0);
+        Way::ALL.map(|way| {
+            let turn = self.turn(&logs, way)?;
+            let at = self.start.paths.from + turn;
+            let [then, now] = [at, at + HOUR].map(|at| smiles.minutes.get(at).copied().flatten());
+            self.cooled(&logs, turn, [then?, now?])
+        })
     }
 
     fn drawn(&self) -> Drawn {
@@ -144,13 +154,7 @@ impl Drawn {
 
 pub fn cooled_seen<D>(start: &Start<'_, D>, smiles: &Smiles) -> Option<CooledSeen> {
     let legs = Legs::of(start)?;
-    let logs = logs(&start.way.column(), 0);
-    let real = Way::ALL.map(|way| {
-        let turn = legs.turn(&logs, way)?;
-        let at = start.paths.from + turn;
-        let [then, now] = [at, at + HOUR].map(|at| smiles.minutes.get(at).copied().flatten());
-        legs.cooled(&logs, turn, [then?, now?])
-    });
+    let real = legs.on_the_real_day(smiles);
     Some(legs.drawn().beside(start.known, real))
 }
 

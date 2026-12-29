@@ -23,6 +23,8 @@ use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::right_tool::RightToolSeen;
 use crate::whatif::right_tool_report::right_tool_json;
 use crate::whatif::seen::Seen;
+use crate::whatif::shock_timing::TimingSeen;
+use crate::whatif::shock_timing_report::timing_json;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
 use crate::whatif::stacks::{StacksSeen, stacks_json};
 use crate::whatif::stays::{StaysSeen, stays_json};
@@ -307,6 +309,10 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
             "how_often_a_right_tool_holds".to_string(),
             right_tool_json(&days),
         );
+    }
+    if asked.contains(&Part::ShockTiming) {
+        let timing: Vec<TimingSeen> = all.every(|parts| parts.timing.as_ref());
+        json.insert("early_and_late_shocks".to_string(), timing_json(&timing));
     }
     if asked.contains(&Part::RealDays) {
         let days: Vec<RealDaysSeen> = all.every(|parts| parts.real_days.as_ref());

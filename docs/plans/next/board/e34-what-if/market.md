@@ -692,6 +692,16 @@ What it leaves out: the choice of the form comes before the marks and is not rep
 
 Tests: a drawn day is judged exactly as a real one that went the same way; its straddle closes at its settlement; blocks keep days alike that stand a week apart; the real days count by their order alone; paths of the days' own law hold nearly always, and far too narrow ones never. Controls: the ties left in; blocks of one day.
 
+### Shocks early and late in a run
+
+E34:92. `shock_timing.rs`, `shock_timing_report.rs`; the part `shock_timing` of `check whatif paths`, which is run only when it is named. A run's index and its volatility come from two past days. If the one had its hardest minute early and the other late, a path cools at the wrong time. This asks whether that happens, and changes nothing.
+
+For each hard leg on a path from 09:45, found as [the cooling](#the-two-tables-that-judge) finds it: does the largest one-minute move of the day that lent the index lie in the same half of the run as that of the day that lent the volatility, or in the other? The two groups are held beside each other, falls and rises apart, with the paths whose two days are one counted by themselves. Shown beside: by days left, whether a join lies in the hour after the turn, and how often the real day stands outside each group.
+
+**The figure that decides, written before it is run:** on the free days of 2020 to 2022 alone, for a fall and for a rise: per day, the mean cooling of the paths with the two in different halves less that of the others, where both have at least 30 paths; how many days have them is told, so that a "no" from too few days is not read as one. They cool unlike if 97.5 of 100 redraws of the days lie on one side **and** the mean difference is at least a quarter of the usual spread of the paths on a day **[p]**. If neither a fall nor a rise says so, the idea is dropped, and no other split is looked for. If one does, that is a finding and not yet a form.
+
+Tests: the half of the largest minute by hand; days that all jump early leave no path with the two apart, days that jump early and late in turn give both groups; every path the cooling counts is counted once; the figure that decides on days that agree, on days that disagree and on a difference too small to count; a year it may not read is left out. Control: the half counted from the open.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.

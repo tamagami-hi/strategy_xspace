@@ -22,6 +22,7 @@ use crate::whatif::reached::{ReachedSeen, reached_seen};
 use crate::whatif::right_tool::{RightToolSeen, right_tool_seen};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::seen::{Seen, day_seen};
+use crate::whatif::shock_timing::{TimingSeen, timing_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
 use crate::whatif::smiles::Smiles;
 use crate::whatif::spot::Hours;
@@ -54,6 +55,7 @@ pub enum Part {
     DaysBehind,
     Nights,
     RightTool,
+    ShockTiming,
 }
 
 impl Part {
@@ -100,12 +102,14 @@ impl Part {
             Self::DaysBehind => "days_behind",
             Self::Nights => "nights",
             Self::RightTool => "right_tool",
+            Self::ShockTiming => "shock_timing",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        let every = Self::ALL.into_iter().chain([Self::Nights, Self::RightTool]);
-        every.into_iter().find(|part| part.name() == name)
+        let by_name = [Self::Nights, Self::RightTool, Self::ShockTiming];
+        let mut every = Self::ALL.into_iter().chain(by_name);
+        every.find(|part| part.name() == name)
     }
 
     fn starts(self) -> Vec<usize> {
@@ -121,6 +125,7 @@ impl Part {
             | Self::DaysBehind
             | Self::Nights
             | Self::RightTool
+            | Self::ShockTiming
             | Self::RealDays => {
                 vec![DECIDES]
             }
@@ -160,6 +165,7 @@ pub struct Parts {
     pub days_behind: Option<DaysBehindSeen>,
     pub night: Option<Result<NightSeen, &'static str>>,
     pub right_tool: Option<RightToolSeen>,
+    pub timing: Option<TimingSeen>,
 }
 
 #[derive(Default)]
@@ -212,13 +218,19 @@ impl Day {
         if asks(Part::Blind) {
             parts.blind = blind_seen(start);
         }
-        if asks(Part::Small) || asks(Part::Cooling) {
+        if [Part::Small, Part::Cooling, Part::ShockTiming]
+            .into_iter()
+            .any(asks)
+        {
             let smiles = self.smiles.get_or_insert_with(|| start.read.smiles());
             if asks(Part::Small) {
                 parts.small = small_seen(start, smiles).ok();
             }
             if asks(Part::Cooling) {
                 parts.cooled = cooled_seen(start, smiles);
+            }
+            if asks(Part::ShockTiming) {
+                parts.timing = timing_seen(start, smiles);
             }
         }
         parts
