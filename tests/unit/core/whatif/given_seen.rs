@@ -63,7 +63,11 @@ fn the_five_heaviest_of_the_morning_and_the_banks_are_asked_by_their_place() {
     assert!(late.iter().all(|seen| seen.found == Err("no_prices")));
 }
 
-fn hour(at: usize, usual_hours: f64, tight: usize) -> Result<HourHeld, &'static str> {
+pub(crate) fn day_number(at: usize) -> Date {
+    Date::from_julian_day(2_458_000 + at as i32).unwrap()
+}
+
+pub(crate) fn hour(at: usize, usual_hours: f64, tight: usize) -> Result<HourHeld, &'static str> {
     let stands = |under: usize| Stands {
         under,
         alike: 0,
@@ -87,6 +91,7 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
     let days =
         |start: usize, place: usize, found: &dyn Fn(usize) -> Result<HourHeld, &'static str>| {
             let each = (0..1_000).map(|at| GivenSeen {
+                date: day_number(at),
                 place,
                 start,
                 found: found(at),
@@ -151,6 +156,9 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
         json!(true)
     );
     assert_eq!(adds_nothing["offered_at"]["banks"], json!([]));
+    let right = &told["starts"]["30"]["a_right_tool_holds_it"];
+    assert!(right["the_shares"]["if_each_stands_by_itself"].is_f64());
+    assert!(told["starts"]["150"]["a_right_tool_holds_it"]["the_banks"].is_null());
     let refused = &told["starts"]["150"]["the_heaviest"];
     assert_eq!(refused["refused"], json!({"no_weight": 1_000}));
     assert_eq!(refused["holds"], json!(false));

@@ -1,4 +1,5 @@
 use crate::whatif::given::{HOUR, Learnt, Refused, given, hours_then};
+use crate::whatif::given_right::{Hours, a_right_tool_holds};
 use crate::whatif::judging::Start;
 use crate::whatif::luck::{Stands, miss};
 use crate::whatif::mark::{Mark, Named, ranges};
@@ -9,7 +10,7 @@ use std::collections::BTreeMap;
 use time::Date;
 
 const RANGES: [&str; 2] = ["given_90", "given_half"];
-const LARGE_FROM: f64 = 2.0;
+pub(super) const LARGE_FROM: f64 = 2.0;
 const NOT_KNOWN: &str = "the_real_hour_is_not_whole";
 const SIZES: [&str; 2] = ["all_moves", "moves_of_2_usual_hours_or_more"];
 pub const PLACES: [&str; HEAVIEST + 1] = [
@@ -31,6 +32,7 @@ pub struct HourHeld {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct GivenSeen {
+    pub date: Date,
     pub place: usize,
     pub start: usize,
     pub found: Result<HourHeld, &'static str>,
@@ -53,12 +55,14 @@ pub fn given_seen<D>(
     movers: &[Mover],
     learnt: &mut LearntOf,
 ) -> Vec<GivenSeen> {
-    let placed = placed(movers, start.known.date()).into_iter();
+    let date = start.known.date();
+    let placed = placed(movers, date).into_iter();
     let each = placed.map(|(place, mover)| {
         let numbers = learnt
             .entry(mover.name.clone())
             .or_insert_with(|| Learnt::of(&hours_then(start.behind, mover)));
         GivenSeen {
+            date,
             place,
             start: start.paths.from,
             found: held(start, mover, numbers.as_ref()),
@@ -105,25 +109,30 @@ struct OfASize {
     told: Value,
 }
 
-fn of_a_size(place: usize, large: bool, hours: &[HourHeld]) -> OfASize {
-    let is_asked = |hour: &&HourHeld| !large || hour.usual_hours.abs() >= LARGE_FROM;
-    let hours: Vec<&HourHeld> = hours.iter().filter(is_asked).collect();
+pub(super) fn marks_of((place, large): (usize, bool), stands: &[Stands]) -> Vec<Mark> {
     let named = Named {
         what: SIZES[usize::from(large)],
         group: PLACES[place],
         all: !large,
     };
+    ranges(RANGES, named, stands)
+}
+
+fn of_a_size(place: usize, large: bool, hours: &[(Date, &HourHeld)]) -> OfASize {
+    let hours = hours.iter().map(|(_, hour)| *hour);
+    let is_asked = |hour: &&HourHeld| !large || hour.usual_hours.abs() >= LARGE_FROM;
+    let hours: Vec<&HourHeld> = hours.filter(is_asked).collect();
     let marks = |of: fn(&HourHeld) -> Stands| {
         let stands: Vec<Stands> = hours.iter().map(|hour| of(hour)).collect();
-        ranges(RANGES, named, &stands)
+        marks_of((place, large), &stands)
     };
     let (knowing, without) = (marks(|hour| hour.knowing), marks(|hour| hour.without));
     let json_of = |marks: &[Mark]| marks.iter().map(Mark::json).collect::<Vec<Value>>();
     let misses = [0, 1].map(|of| mean(hours.iter().map(|hour| hour.misses[of])));
     let less = misses[0].zip(misses[1]);
     OfASize {
-        holds: holds(&knowing),
-        holds_without: holds(&without),
+        holds: all_hold(&knowing),
+        holds_without: all_hold(&without),
         told: json!({
             "days": hours.len(),
             "knowing": json_of(&knowing),
@@ -133,7 +142,7 @@ fn of_a_size(place: usize, large: bool, hours: &[HourHeld]) -> OfASize {
     }
 }
 
-fn holds(marks: &[Mark]) -> bool {
+pub(super) fn all_hold(marks: &[Mark]) -> bool {
     !marks.is_empty() && marks.iter().all(|mark| mark.passes)
 }
 
@@ -171,6 +180,7 @@ pub fn given_told(seen: &[GivenSeen], from: &[usize]) -> (Value, HoldsAt) {
     for start in from.iter().copied() {
         let mut each = Map::new();
         let mut hold = [true; PLACES.len()];
+        let mut held: Vec<Hours<'_>> = Vec::new();
         for (place, name) in PLACES.iter().enumerate() {
             let its = seen
                 .iter()
@@ -178,8 +188,8 @@ pub fn given_told(seen: &[GivenSeen], from: &[usize]) -> (Value, HoldsAt) {
             let mut refused: BTreeMap<&str, usize> = BTreeMap::new();
             let mut hours = Vec::new();
             for seen in its {
-                match seen.found {
-                    Ok(hour) => hours.push(hour),
+                match &seen.found {
+                    Ok(hour) => hours.push((seen.date, hour)),
                     Err(why) => *refused.entry(why).or_default() += 1,
                 }
             }
@@ -193,7 +203,14 @@ pub fn given_told(seen: &[GivenSeen], from: &[usize]) -> (Value, HoldsAt) {
             told.insert(SIZES[0].to_string(), all.told);
             told.insert(SIZES[1].to_string(), large.told);
             each.insert(name.to_string(), Value::Object(told));
+            held.push(Hours { place, days: hours });
         }
+        let (shares, banks) = held.split_at(HEAVIEST);
+        let right = json!({
+            "the_shares": a_right_tool_holds(shares),
+            "the_banks": a_right_tool_holds(banks),
+        });
+        each.insert("a_right_tool_holds_it".to_string(), right);
         if hold[..HEAVIEST].iter().all(|holds| *holds) {
             holds.shares.push(start);
         }
@@ -208,4 +225,4 @@ pub fn given_told(seen: &[GivenSeen], from: &[usize]) -> (Value, HoldsAt) {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/given_seen.rs"]
-mod tests;
+pub(crate) mod tests;
