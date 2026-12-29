@@ -36,9 +36,14 @@ fn asked(places: &[Hours<'_>]) -> (usize, Vec<(usize, Vec<Asked>)>) {
     (days.len(), each)
 }
 
+fn as_far_along(drawn: u64, paths: usize) -> usize {
+    let places = paths as u128 + 1;
+    ((u128::from(drawn) * places) >> u64::BITS) as usize
+}
+
 fn holds(place: usize, asked: &[Asked], mut drawn: impl FnMut(usize) -> u64) -> bool {
     let each = asked.iter().map(|asked| Stands {
-        under: (drawn(asked.day) % (asked.paths as u64 + 1)) as usize,
+        under: as_far_along(drawn(asked.day), asked.paths),
         alike: 0,
         of: asked.paths,
     });

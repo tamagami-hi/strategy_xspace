@@ -8,11 +8,18 @@ fn days(count: usize, size: impl Fn(usize) -> f64) -> Vec<(Date, HourHeld)> {
 }
 
 fn told(days: &[(Date, HourHeld)], places: usize) -> [f64; 2] {
+    told_of(&vec![days; places])
+}
+
+fn told_of(places: &[&[(Date, HourHeld)]]) -> [f64; 2] {
     let of = |place: usize| Hours {
         place,
-        days: days.iter().map(|(date, hour)| (*date, hour)).collect(),
+        days: places[place]
+            .iter()
+            .map(|(date, hour)| (*date, hour))
+            .collect(),
     };
-    let places: Vec<Hours<'_>> = (0..places).map(of).collect();
+    let places: Vec<Hours<'_>> = (0..places.len()).map(of).collect();
     let told = a_right_tool_holds(&places);
     ["if_a_day_stands_alike_for_all", "if_each_stands_by_itself"]
         .map(|name| told[name].as_f64().unwrap())
@@ -33,6 +40,21 @@ fn a_right_tool_holds_one_place_nearly_always_and_five_the_less_the_more_they_di
         (each - one.powi(HEAVIEST as i32)).abs() < 0.06,
         "{each} {one}"
     );
+}
+
+#[test]
+fn a_day_stands_alike_for_shares_with_unlike_counts_of_paths() {
+    let counted = |paths: usize| {
+        let mut days = days(150, |_| -3.0);
+        let every = days.iter_mut();
+        every.for_each(|(_, hour)| hour.knowing.of = paths);
+        days
+    };
+    let unlike = [1_902, 1_874, 1_820, 1_741, 1_633].map(counted);
+    let [one, _] = told(&unlike[0], 1);
+    let [alike, each] = told_of(&unlike.each_ref().map(|days| &days[..]));
+    assert!((one - alike).abs() < 0.05, "{one} {alike} {each}");
+    assert!(each < one - 0.2, "{one} {alike} {each}");
 }
 
 #[test]
