@@ -85,10 +85,19 @@ pub enum Line {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum From {
     Line,
     File,
+}
+
+impl From {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Line => "line",
+            Self::File => "file",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

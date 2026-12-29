@@ -1,6 +1,7 @@
 use crate::jobs::hold::at_ist;
 use crate::live::desk::Live;
 use crate::live::hours::Hours;
+use crate::live::standing::From;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::live::around::{Around, instruments};
@@ -124,6 +125,7 @@ impl Book {
             close: unix(hours.close),
         });
         let when = When {
+            at: second,
             second,
             is_fresh: false,
         };
@@ -199,6 +201,7 @@ impl Book {
     pub fn hear(&mut self, heard: Heard, second: u64) -> Told {
         let (token, at) = (heard.token(), heard.at());
         let when = When {
+            at: at.min(second),
             second,
             is_fresh: at + OLDEST >= second && at <= second + AHEAD,
         };
@@ -248,6 +251,8 @@ impl Book {
         for (underlying, kept) in &mut self.kept {
             kept.keeper.turn(second);
             self.live.reach(*underlying, kept.keeper.newest());
+            self.live
+                .quote(*underlying, From::Line, kept.keeper.quotes());
             self.live.give(*underlying, kept.keeper.gives(second));
             let made = kept.keeper.made();
             if !made.is_empty() {

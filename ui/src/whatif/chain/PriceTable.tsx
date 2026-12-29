@@ -1,39 +1,17 @@
 import type { ChainAnswer, ChainPrice, WhatIfPaise } from '../../api/types/whatif'
 import { counted } from '../../format/counts'
-import { formatRupees } from '../../format/rupees'
 import { strikeText } from '../../format/strike'
 import { UNKNOWN, known } from '../../format/unknown'
 import styles from '../../styles/whatIfWhy.module.css'
 import { ivText } from '../ivText'
 import { premiumText } from '../lines/figureText'
-import { BEYOND_MARK, type Side, type Strike, chainName, optionName } from './chainWords'
+import { PriceButton, type Pressing } from './PriceButton'
+import { BEYOND_MARK, type Side, type Strike, chainName } from './chainWords'
 import { tradedAt } from './spreadWords'
 
 interface Shape {
   isWide: boolean
   hasSpread: boolean
-}
-
-interface Pressing {
-  shown: readonly string[]
-  onChart: (contract: string) => void
-}
-
-function PriceButton({ strike, side, paise, shown, onChart }: { strike: number; side: Side; paise: number } & Pressing) {
-  const contract = `${side}:${strike}`
-  const hasChart = shown.includes(contract)
-  const name = `${optionName(strike, side)}, ${formatRupees(paise)}`
-  return (
-    <button
-      type="button"
-      className={styles.price}
-      data-charted={hasChart}
-      aria-label={hasChart ? `${name}, has a chart` : `Chart of ${name}`}
-      onClick={() => onChart(contract)}
-    >
-      {premiumText(paise)}
-    </button>
-  )
 }
 
 function Spread({ price }: { price: ChainPrice }) {

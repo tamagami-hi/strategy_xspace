@@ -195,3 +195,38 @@ fn a_warning_is_told_once_and_ten_of_a_name_at_most() {
     let view = live.view(Reader::Admin, monday().open);
     assert_eq!(view["warnings"].as_array().unwrap().len(), 11);
 }
+
+#[test]
+fn the_lines_prices_stand_until_the_file_is_more_than_five_seconds_farther() {
+    let live = open_desk();
+    let nifty = named("NIFTY");
+    let of = |second| {
+        Some(Quotes {
+            expiry: MONDAY,
+            second,
+            index: None,
+            vix: None,
+            strikes: Vec::new(),
+        })
+    };
+    let told = || {
+        let (from, quotes) = live.quotes(nifty)?;
+        Some((from, quotes.second))
+    };
+    assert_eq!(told(), None);
+    for (from, second, expected) in [
+        (From::File, 90, (From::File, 90)),
+        (From::Line, 85, (From::Line, 85)),
+        (From::File, 91, (From::File, 91)),
+        (From::Line, 92, (From::Line, 92)),
+        (From::File, 97, (From::Line, 92)),
+        (From::File, 98, (From::File, 98)),
+    ] {
+        live.quote(nifty, from, of(second));
+        assert_eq!(told(), Some(expected));
+        live.quote(nifty, from, None);
+        assert_eq!(told(), Some(expected), "what is not there takes nothing");
+    }
+    live.begin(Today::NoSession(MONDAY.next_day().unwrap()));
+    assert_eq!(told(), None);
+}

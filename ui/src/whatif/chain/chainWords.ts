@@ -13,6 +13,7 @@ type Field = 'price' | 'at_the_start' | 'iv' | 'spread'
 export const SIDE_NAMES: Record<Side, string> = { ce: 'CE', pe: 'PE' }
 export const BEYOND_MARK = '†'
 export const BEYOND = `${BEYOND_MARK} Beyond the last strike that traded at the start.`
+export const PRESS = 'A press on a price adds its chart.'
 const SIDES: readonly Side[] = ['ce', 'pe']
 const AROUND = 10
 const NAMED_AT_MOST = 4
@@ -30,7 +31,13 @@ export function optionName(strike: number, side: Side) {
   return `${strikeText(strike)} ${SIDE_NAMES[side]}`
 }
 
-export function aroundTheMoney({ strikes, at_the_money_paise: atm }: ChainAnswer): readonly Strike[] {
+export function aroundTheMoney<Row extends { strike_paise: number }>({
+  strikes,
+  at_the_money_paise: atm,
+}: {
+  strikes: readonly Row[]
+  at_the_money_paise: number | null
+}): readonly Row[] {
   const middle = strikes.findIndex(({ strike_paise: strike }) => strike === atm)
   return middle < 0 ? strikes : strikes.slice(Math.max(0, middle - AROUND), middle + AROUND + 1)
 }

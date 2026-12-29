@@ -232,6 +232,36 @@ Every field is always there. `date` is today in India, `opens_ts` and `closes_ts
 
 `archive` is `null` until the archive holds the day's compressed file. Then it says how many of the minutes that live used differ from the archived ones.
 
+### The chain of the market now
+
+(T89.) `GET /api/v1/live/chain?underlying=NIFTY`, for every signed-in user, needs no session and no picture. The page asks every second while the tab shows it, every 10 seconds once the prices are more than a minute old:
+
+```json
+{
+  "underlying": "NIFTY",
+  "now_ts": 1798432030000,
+  "ts": 1798432030000,
+  "from": "line",
+  "expiry": "2026-12-29",
+  "index_paise": 2601235,
+  "vix_x100": 1250,
+  "at_the_money_paise": 2600000,
+  "strikes": [
+    {
+      "strike_paise": 2600000,
+      "ce": {"price_paise": 9950, "heard_ts": 1798432029000, "missing": null},
+      "pe": {"price_paise": null, "heard_ts": 1798432029000, "missing": "not_traded_today"}
+    }
+  ]
+}
+```
+
+- `strikes` are those that are followed: the nearest expiry, 50 on each side of the money. A side that is not listed is `null`.
+- `ts` is the newest second that the source has given; `now_ts` less `ts` is how old the whole chain is. Nothing is carried on: the page says when the prices stopped.
+- `from` is `line`, or `file` where the recorder's file is more than 5 seconds ahead of the line. The file does not say how old each price is, so `heard_ts` is `null` there.
+- `heard_ts` is the second the exchange last said anything of that option. `missing`: `not_traded_today`, where a last price could only be of another day, or `no_price_yet`.
+- Before the first price `ts`, `from`, `expiry`, the index and India VIX are `null` and `strikes` is empty. What is no index is `404`.
+
 ### A what-if on the running day
 
 It is a replay like any other, so that every route above answers for it under its id. `POST /api/v1/replays`:

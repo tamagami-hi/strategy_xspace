@@ -19,6 +19,7 @@ pub(crate) fn of_the_day() -> DayOf {
 
 pub(crate) fn fresh(second: u64) -> When {
     When {
+        at: second,
         second,
         is_fresh: true,
     }
@@ -190,7 +191,11 @@ fn what_is_not_of_now_is_known_and_makes_no_minute() {
         let mut keeper = Keeper::of(of_the_day());
         keeper.join(2_450_000, [true, false], open() - 1);
         for second in open() - 1..=after(1) {
-            let when = When { second, is_fresh };
+            let when = When {
+                at: second,
+                second,
+                is_fresh,
+            };
             keeper.hear_index(2_455_555, when);
             keeper.hear_leg((2_450_000, Side::Call), (500, 75), when);
         }
@@ -237,6 +242,7 @@ fn a_line_gives_its_minutes_while_index_and_options_are_of_now() {
     let mut keeper = Keeper::of(of_the_day());
     assert!(!keeper.gives(open()));
     let old = |second| When {
+        at: second,
         second,
         is_fresh: false,
     };

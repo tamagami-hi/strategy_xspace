@@ -184,6 +184,14 @@ test('live data follows the market once a minute, ends by itself and leads to th
   await expect(chart(page, 'NIFTY spot')).toBeVisible()
   expect(server.count(/^PUT .*\/what-if$/)).toBe(1)
 
+  await page.getByRole('tab', { name: 'Chain', exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'Live', exact: true })).toBeChecked()
+  await expect(page.getByRole('table', { name: 'Option chain of the market now' })).toBeVisible()
+  const chains = () => server.count(/^GET .*\/live\/chain\?underlying=NIFTY$/)
+  const asked = chains()
+  await expect.poll(chains, { message: 'the chain moves every second' }).toBeGreaterThanOrEqual(asked + 2)
+  await page.getByRole('tab', { name: 'Charts', exact: true }).click()
+
   server.live = CLOSED
   await expect(data(page).getByText(`This is a snapshot of ${TODAY}. The replay of this day is ready.`)).toBeVisible({ timeout: 15_000 })
   await expect(data(page).getByRole('button', { name: 'Live data' })).toHaveAttribute('aria-disabled', 'true')

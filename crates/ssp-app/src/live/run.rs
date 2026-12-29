@@ -6,7 +6,7 @@ use crate::live::desk::{Live, index_exchange};
 use crate::live::hours::{Hours, Today, today};
 use crate::live::line::INDICES;
 use crate::live::morning::Morning;
-use crate::live::standing::{Facts, For, LINE_LOST, Line};
+use crate::live::standing::{Facts, For, From, LINE_LOST, Line};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{Underlying, running_files};
 use ssp_core::exchange::Exchange;
@@ -128,6 +128,8 @@ impl Following {
                 }
             };
             live.reach(underlying, followed.recorder().and_then(Recorder::newest));
+            let quotes = followed.recorder().and_then(Recorder::quotes);
+            live.quote(underlying, From::File, quotes);
             if held(&followed) != had
                 && let Some(day) = followed.day()
             {

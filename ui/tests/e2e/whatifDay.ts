@@ -1,3 +1,4 @@
+import type { LiveChain, LiveQuote } from '../../src/api/types/live'
 import type { NewReplay, ReplayState } from '../../src/api/types/replay'
 import type { ChainAnswer, PictureAnswer, PictureChart, RankedPaths, ReadingAnswer, WhatIfOffer, WhatIfSetting } from '../../src/api/types/whatif'
 import { CHAIN, OFFER, PICTURE, READING, SETTING } from '../whatif/answers'
@@ -91,6 +92,7 @@ export class MadeDay {
   seed = SETTING.seed
   playing = false
   second = 0
+  asks = 0
   missing: readonly number[] = []
 
   readonly date: string
@@ -178,6 +180,24 @@ export class MadeDay {
 
   chain(ts: number): ChainAnswer {
     return { ...CHAIN, version: this.minute, ts }
+  }
+
+  liveChain(underlying: string): LiveChain {
+    this.asks += 1
+    const ts = this.at(this.minute) + this.asks * SECOND
+    const price = (paise: number): LiveQuote => ({ price_paise: paise, heard_ts: ts - SECOND, missing: null })
+    const at = [-2, -1, 0, 1, 2]
+    return {
+      underlying,
+      now_ts: ts,
+      ts,
+      from: 'line',
+      expiry: '2026-12-29',
+      index_paise: ATM + 1_000 + 5 * this.asks,
+      vix_x100: 1_250,
+      at_the_money_paise: ATM,
+      strikes: at.map((away) => ({ strike_paise: ATM + away * STEP, ce: price(10_000 - away * 2_000 + 5 * this.asks), pe: price(10_000 + away * 2_000 - 5 * this.asks) })),
+    }
   }
 
   reading(ts: number, contract: string): ReadingAnswer {

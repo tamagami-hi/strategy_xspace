@@ -2,6 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::live::cutting::{Cutting, HEARD_WITHIN};
 use crate::live::day::DayOf;
 use crate::live::minute::{Minute, Source};
+use crate::live::quotes::{Quote, Quotes};
 use crate::live::rows::{Cell, Newest, Row};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -10,6 +11,7 @@ const MILLIS: u64 = 1_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct When {
+    pub at: u64,
     pub second: u64,
     pub is_fresh: bool,
 }
@@ -18,12 +20,21 @@ pub struct When {
 struct Pair {
     listed: [bool; 2],
     heard: [Option<Cell>; 2],
+    at: [Option<u64>; 2],
 }
 
 impl Pair {
     fn is_heard(&self) -> bool {
         let mut sides = self.listed.iter().zip(&self.heard);
         self.listed.contains(&true) && sides.all(|(listed, heard)| !listed || heard.is_some())
+    }
+
+    fn quote(&self, side: Side) -> Option<Quote> {
+        let side = side as usize;
+        self.listed[side].then(|| Quote {
+            last: self.heard[side].and_then(|cell| cell.traded()),
+            heard: self.at[side],
+        })
     }
 }
 
@@ -92,6 +103,7 @@ impl Keeper {
         if let Some(pair) = self.pairs.get_mut(&strike) {
             let (last, volume) = (known(cell.0), cell.1);
             pair.heard[side as usize] = Some(Cell { last, volume });
+            pair.at[side as usize] = Some(when.at);
             if when.is_fresh {
                 self.heard_in = Some(when.second);
                 self.legs_heard_in = Some(when.second);
@@ -149,6 +161,21 @@ impl Keeper {
 
     pub fn newest(&self) -> Option<Newest> {
         self.cutting.newest()
+    }
+
+    pub fn quotes(&self) -> Option<Quotes> {
+        let second = self.index_heard_in.max(self.legs_heard_in)? + 1;
+        let index_in = self.index_heard_in;
+        let is_of_then = index_in.is_some_and(|heard| second - heard <= HEARD_WITHIN);
+        let sides = |pair: &Pair| [Side::Call, Side::Put].map(|side| pair.quote(side));
+        let pairs = self.pairs.iter();
+        Some(Quotes {
+            expiry: self.of.expiry,
+            second,
+            index: self.spot.filter(|_| is_of_then),
+            vix: self.vix,
+            strikes: pairs.map(|(strike, pair)| (*strike, sides(pair))).collect(),
+        })
     }
 
     pub fn gives(&self, now: u64) -> bool {

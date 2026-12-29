@@ -6,6 +6,7 @@ use crate::live::lists::tests::{leg_token, nfo, nse};
 use crate::live::settings::LiveSetup;
 use crate::live::standing::{Standing, State};
 use serde_json::json;
+use ssp_core::live::quotes::Quote;
 
 const STEP: i64 = 5_000;
 const NIFTY: u32 = 256_265;
@@ -138,6 +139,18 @@ fn a_minute_of_an_index_that_is_on_is_handed_over_with_its_legs() {
     assert_eq!((minute.index, minute.vix), (Some(2_451_000), Some(1_250)));
     assert_eq!(minute.calls, [Some(9_000)]);
     assert_eq!(minute.puts, [None]);
+    let (from, quotes) = live.quotes(named("NIFTY")).unwrap();
+    assert_eq!((from, quotes.second), (From::Line, at(61)));
+    assert_eq!((quotes.index, quotes.vix), (Some(2_451_000), Some(1_250)));
+    let quote = |last| {
+        let heard = Some(at(60));
+        Some(Quote { last, heard })
+    };
+    assert_eq!(
+        quotes.strikes,
+        [(2_450_000, [quote(Some(9_000)), quote(None)])],
+        "what has not traded today has no price of today"
+    );
     assert!(live.handed(named("NIFTY")).is_none());
     let stranger = heard(77, 1, 1, at(61));
     assert_eq!(book.hear(stranger, at(61)), Told::Nothing);

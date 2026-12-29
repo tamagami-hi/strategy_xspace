@@ -8,6 +8,7 @@ pub mod keeper;
 pub mod lists;
 pub mod minute;
 pub mod packet;
+pub mod quotes;
 pub mod recorder;
 pub mod rows;
 

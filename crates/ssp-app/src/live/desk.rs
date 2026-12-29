@@ -7,6 +7,7 @@ use ssp_core::archive::layout::Underlying;
 use ssp_core::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use ssp_core::live::day::{DayOf, RunningDay};
 use ssp_core::live::minute::Minute;
+use ssp_core::live::quotes::Quotes;
 use ssp_core::live::rows::Newest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -16,6 +17,7 @@ use time::OffsetDateTime;
 const MILLIS: i64 = 1_000;
 const COMES_WITHIN: u64 = 40;
 const MOST_OF_A_NAME: usize = 10;
+const THE_LINE_WINS_FOR: u64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NotTurnedOn {
@@ -49,6 +51,7 @@ struct Held {
     handed: BTreeMap<Underlying, Handed>,
     gives: BTreeSet<Underlying>,
     newest: BTreeMap<Underlying, Newest>,
+    quotes: BTreeMap<(Underlying, From), Arc<Quotes>>,
     warnings: BTreeSet<Warning>,
 }
 
@@ -102,6 +105,7 @@ impl Live {
                 handed: BTreeMap::new(),
                 gives: BTreeSet::new(),
                 newest: BTreeMap::new(),
+                quotes: BTreeMap::new(),
                 warnings: BTreeSet::new(),
             }),
             settings,
@@ -195,6 +199,24 @@ impl Live {
         }
     }
 
+    pub fn quotes(&self, underlying: Underlying) -> Option<(From, Arc<Quotes>)> {
+        let held = self.held();
+        let of = |from: From| Some((from, Arc::clone(held.quotes.get(&(underlying, from))?)));
+        match (of(From::Line), of(From::File)) {
+            (Some(line), Some(file)) if line.1.second + THE_LINE_WINS_FOR < file.1.second => {
+                Some(file)
+            }
+            (line, file) => line.or(file),
+        }
+    }
+
+    pub(super) fn quote(&self, underlying: Underlying, from: From, quotes: Option<Quotes>) {
+        if let Some(quotes) = quotes {
+            let mut held = self.held();
+            held.quotes.insert((underlying, from), Arc::new(quotes));
+        }
+    }
+
     pub(super) fn turned_on(&self) -> Vec<Underlying> {
         self.held().days.keys().copied().collect()
     }
@@ -210,6 +232,7 @@ impl Live {
             held.handed.clear();
             held.gives.clear();
             held.newest.clear();
+            held.quotes.clear();
             held.warnings.clear();
             held.line = before_the_line(self.settings.is_some());
             held.standing = Standing::UNKNOWN;
@@ -243,7 +266,7 @@ impl Live {
         let price = standing.last_price.map(|price| {
             json!({
                 "ts": millis(price.at),
-                "from": match price.from { From::Line => "line", From::File => "file" },
+                "from": price.from.name(),
             })
         });
         let days = held.days.iter();

@@ -128,6 +128,8 @@ export class MadeServer {
         return { ...this.offer, underlying: about.get('underlying') }
       case 'GET /api/v1/live/status':
         return this.live
+      case 'GET /api/v1/live/chain':
+        return day.liveChain(about.get('underlying') ?? '')
       case 'POST /api/v1/replays':
         return this.opened(body as NewReplay)
       case 'DELETE made':

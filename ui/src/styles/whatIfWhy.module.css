@@ -120,6 +120,12 @@
   color: var(--color-accent);
   text-decoration: underline solid;
 }
+.price[data-moved='up'] {
+  color: var(--color-gain);
+}
+.price[data-moved='down'] {
+  color: var(--color-loss);
+}
 .more {
   justify-self: start;
 }

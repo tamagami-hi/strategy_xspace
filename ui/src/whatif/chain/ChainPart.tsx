@@ -1,9 +1,9 @@
-import type { ChainAnswer, PictureAnswer } from '../../api/types/whatif'
+import type { ChainAnswer, PictureAnswer, WhatIfLineName } from '../../api/types/whatif'
 import { ReadFailure } from '../../components/ReadFailure'
 import { whyMissing } from '../reasonWords'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/whatIfWhy.module.css'
-import { LineChoice } from '../LineChoice'
+import { LineChoice, type ReadOn } from '../LineChoice'
 import { ReadAt } from '../ReadAt'
 import type { WhatIfPartProps } from '../part'
 import { pricesTrustText } from '../pricesTrust'
@@ -12,14 +12,16 @@ import { useInView } from '../useInView'
 import { useIsWide } from '../useIsWide'
 import { minuteOn, useLine } from '../useLine'
 import { usePointed } from '../usePointed'
+import { LiveChainNow } from './LiveChainNow'
+import { MoreStrikes } from './MoreStrikes'
 import { PriceTable } from './PriceTable'
 import { SpreadChoice } from './SpreadChoice'
-import { BEYOND, type Strike, aroundTheMoney, hasBeyond, indexText, leavesNothing, unknownNotes } from './chainWords'
+import { BEYOND, PRESS, type Strike, aroundTheMoney, hasBeyond, indexText, leavesNothing, unknownNotes } from './chainWords'
 import { NOTHING, NO_SPREAD, spreadNotes } from './spreadWords'
+import { useShownStrikes } from './useShownStrikes'
 
 const ALL_COLUMNS_REM = 30
 const START_BELOW = 'In small type below each price: the price at the start.'
-const PRESS = 'A press on a price adds its chart.'
 
 function chainAsked(replay: string, { version }: PictureAnswer, times: number, line: string, ts: number): Asked {
   return { path: `/api/v1/replays/${replay}/what-if/chain?line=${line}&ts=${ts}&spread=${times}&version=${version}`, subject: `${replay} ${line} ${times}` }
@@ -38,10 +40,9 @@ function notesOn(rows: readonly Strike[], times: number, isWide: boolean) {
 }
 
 function Prices({ chain, times, shown, onChart }: { chain: ChainAnswer; times: number } & Pick<WhatIfPartProps, 'shown' | 'onChart'>) {
-  const [isWhole, setWhole] = useKept('whatif:whole chain', false)
   const { isWide, measure } = useIsWide(ALL_COLUMNS_REM)
   const near = aroundTheMoney(chain)
-  const rows = isWhole ? chain.strikes : near
+  const rows = useShownStrikes(near, chain.strikes)
   if (chain.strikes.length === 0) {
     const { missing = {} } = chain
     return (
@@ -53,11 +54,7 @@ function Prices({ chain, times, shown, onChart }: { chain: ChainAnswer; times: n
   return (
     <div ref={measure} className={styles.block}>
       <PriceTable chain={chain} rows={rows} hasSpread={times > 0} isWide={isWide} shown={shown} onChart={onChart} />
-      {near.length < chain.strikes.length && (
-        <button type="button" className={styles.more} onClick={() => setWhole(!isWhole)}>
-          {isWhole ? `Show the ${near.length} around the money` : `Show all ${chain.strikes.length} strikes`}
-        </button>
-      )}
+      <MoreStrikes near={near.length} whole={chain.strikes.length} />
       {notesOn(rows, times, isWide).map((note) => (
         <p key={note} className={styles.small}>
           {note}
@@ -67,16 +64,13 @@ function Prices({ chain, times, shown, onChart }: { chain: ChainAnswer; times: n
   )
 }
 
-export function ChainPart({ session, offer, setting, picture, shown, onChart }: WhatIfPartProps) {
-  const { line, offered, choose } = useLine(setting)
+function ChainOnALine({ line, isSeen, session, offer, setting, picture, shown, onChart }: { line: WhatIfLineName; isSeen: boolean } & WhatIfPartProps) {
   const pointed = usePointed()
-  const { isInView, watch } = useInView()
   const [times, setTimes] = useKept('whatif:spread', 0)
   const minute = picture && minuteOn(line, pointed, picture, setting)
-  const query = useAnswer<ChainAnswer>(picture && minute && chainAsked(session.id, picture, times, line, minute.ts), isInView)
+  const query = useAnswer<ChainAnswer>(picture && minute && chainAsked(session.id, picture, times, line, minute.ts), isSeen)
   return (
-    <div ref={watch} className={styles.part}>
-      <LineChoice line={line} offered={offered} onLine={choose} />
+    <>
       <SpreadChoice times={times} onTimes={setTimes} />
       {picture === null && <p className={styles.held}>The chain is read with the first picture.</p>}
       {picture && minute && <ReadAt line={line} minute={minute} picture={picture} trust={line === 'real' ? null : pricesTrustText(offer)} />}
@@ -86,6 +80,31 @@ export function ChainPart({ session, offer, setting, picture, shown, onChart }: 
           <p>{indexText(query.data)}</p>
           <Prices chain={query.data} times={times} shown={shown} onChart={onChart} />
         </>
+      )}
+    </>
+  )
+}
+
+export function ChainPart(props: WhatIfPartProps) {
+  const { session, setting, shown, onChart } = props
+  const { line, offered, choose } = useLine(setting)
+  const { isInView, watch } = useInView()
+  const isRunning = session.live?.snapshot === false
+  const [wantsLive, setWantsLive] = useKept('whatif:live chain', true)
+  const isLive = isRunning && wantsLive
+  const read = (on: ReadOn) => {
+    setWantsLive(on === 'live')
+    if (on !== 'live') {
+      choose(on)
+    }
+  }
+  return (
+    <div ref={watch} className={styles.part}>
+      <LineChoice<ReadOn> line={isLive ? 'live' : line} offered={isRunning ? ['live', ...offered] : offered} onLine={read} />
+      {isLive ? (
+        <LiveChainNow underlying={session.underlying} isSeen={isInView} shown={shown} onChart={onChart} />
+      ) : (
+        <ChainOnALine line={line} isSeen={isInView} {...props} />
       )}
     </div>
   )

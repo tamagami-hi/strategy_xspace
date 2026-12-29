@@ -58,9 +58,13 @@ impl Cutting {
         self.late_rows
     }
 
-    pub(super) fn newest(&self) -> Option<Newest> {
+    pub(super) fn newest_row(&self) -> Option<&Row> {
         let held = self.rows.last_key_value().map(|(_, (_, row))| row);
-        held.or(self.before.as_ref()).map(Row::newest)
+        held.or(self.before.as_ref())
+    }
+
+    pub(super) fn newest(&self) -> Option<Newest> {
+        self.newest_row().map(Row::newest)
     }
 
     pub(super) fn made(&mut self) -> Vec<Minute> {

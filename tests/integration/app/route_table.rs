@@ -8,6 +8,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/v1/auth/logout"),
     ("GET", "/api/v1/auth/me"),
     ("GET", "/api/v1/live/status"),
+    ("GET", "/api/v1/live/chain"),
     ("POST", "/api/v1/auth/change-password"),
     ("GET", "/api/v1/admin/users"),
     ("POST", "/api/v1/admin/users"),

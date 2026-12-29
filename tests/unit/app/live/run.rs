@@ -118,6 +118,9 @@ async fn with_no_setting_at_all_the_recorders_file_carries_the_day_minute_by_min
     following.step(&live, &calendar, after(183)).await;
     let day = live.day(nifty()).unwrap();
     assert_eq!(day.newest(), Some(unix(after(180))));
+    let (from, quotes) = live.quotes(nifty()).unwrap();
+    assert_eq!((from, quotes.second), (From::File, unix(after(181))));
+    assert_eq!(quotes.strikes.len(), running::STRIKES.len());
     let index = day.closes(unix(after(180))).index.unwrap();
     assert!((index - 24_551.79).abs() < 1e-6, "{index}");
 }

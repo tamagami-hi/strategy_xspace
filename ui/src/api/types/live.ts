@@ -40,3 +40,27 @@ export interface LiveStatus {
   snapshots: readonly LiveSnapshot[]
   warnings: readonly LiveWarning[]
 }
+
+export interface LiveQuote {
+  price_paise: number | null
+  heard_ts: number | null
+  missing: 'not_traded_today' | 'no_price_yet' | null
+}
+
+export interface LiveStrike {
+  strike_paise: number
+  ce: LiveQuote | null
+  pe: LiveQuote | null
+}
+
+export interface LiveChain {
+  underlying: string
+  now_ts: number
+  ts: number | null
+  from: 'line' | 'file' | null
+  expiry: string | null
+  index_paise: number | null
+  vix_x100: number | null
+  at_the_money_paise: number | null
+  strikes: readonly LiveStrike[]
+}

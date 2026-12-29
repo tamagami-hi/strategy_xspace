@@ -33,6 +33,12 @@ pub struct Newest {
     pub closes: Closes,
 }
 
+impl Cell {
+    pub fn traded(&self) -> Option<i64> {
+        self.last.filter(|_| self.volume > 0)
+    }
+}
+
 impl Row {
     pub fn newest(&self) -> Newest {
         Newest {
