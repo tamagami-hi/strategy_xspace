@@ -30,7 +30,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29, the page's frame UI-3
 5. **Measured before released.** Nothing that draws a path or shows a price is released unless the volatility rule passes its marks ([measure.md](measure.md#the-pass-marks)). Its code may be built before (line 24).
 6. **2024 is locked, and everything from 1 September 2026.** They are opened once, at the end, and what they say stands.
 7. **The price of an option** is Black's formula on the forward the chain itself implies. The smile answers a move by one dial, set apart for falls and rises and by time left, not held between the two simple rules, and the passing of time by a second one and a drift of its own.
-8. **The paths** are past surprises scaled to the size expected now (India VIX, today so far, the last days), big jumps too, taken in runs of one to two hours, mostly from days that began with a similar India VIX. 2,000 at once.
+8. **The paths** are past surprises scaled to the size expected now (India VIX, today so far, the last days), big jumps too. Each follows the index of one past day from its minute to the close (ENG-55; until 29 December 2026 it took runs of one to two hours from several days), and days that began with a similar India VIX are taken more often. 2,000 at once.
 9. **The engine never sees the rest of the day.** It is given the data up to the minute and nothing else, and a test proves it.
 10. **Everything is made again at every minute,** the 2,000 paths, the edges and the three highlighted lines, **with the same dice,** so the picture moves because the market moved.
 11. **The edges** are, at every minute, the 20th lowest and the 20th highest of the 2,000 levels. **The three lines** are real paths: the one that stays nearest the lower edge all the way, the one nearest the middle, the one nearest the upper edge.
@@ -165,7 +165,7 @@ Each is the simplest that keeps the rules; say so in the report if one proves wr
 4. **Errors are counted in rupees and a dial is fitted in rupees,** since that is what is marked.
 5. **The index's real move is fed in as the index itself** (the forward moves in the same ratio), so no later option price reaches a prediction.
 6. **Volatility is counted per usual day on our own clock,** and turned into the yearly figure the app shows only where it is shown.
-7. **On a path the rule starts again with each run of one to two hours,** which is how it was measured. What volatility remembers from before is left to a second version.
+7. **On a path the rule starts once, at the minute the path starts,** because a path follows one past day to the close (ENG-55). With a form that changes its day on the way it starts again with each run of one to two hours. What volatility remembers from before is left to a second version.
 8. **Beyond the last strike that traded, the smile is held level and the price is marked.** A fitted curve (SVI) is the first improvement to try, by marks C.
 9. **A lock is opened once for each question:** once for the rule (gate A), once for the paths (gate B). Neither may be tuned on what the other showed. Two per-second days were opened by hand for study, 27 October and 22 December 2026, and count as read: no question judges them ([measure.md](measure.md#the-days-and-their-locks)).
 10. **A what-if is a replay with a picture attached,** of a candle day or of a per-second day; the app replays both already. It takes the replay's clock, speeds, stream and limit; no second kind of session, no table, no migration.
