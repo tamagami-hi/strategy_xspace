@@ -36,14 +36,14 @@ describe('the reading of a chart', () => {
     expect(toldAt(closeOf(5), CLOCK, REAL, DRAWING)).toEqual({
       when: '09:20',
       real: '',
-      paths: 'Edges 97.00 to 103.00  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20',
+      paths: 'Edges 97.00 to 103.00  90 of 100 paths 97.80 to 102.20  Half of the paths 99.10 to 100.80  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20',
     })
     expect(toldAt(closeOf(5), CLOCK, REAL, null)).toEqual({ when: '09:20', real: '', paths: '' })
   })
 
   it('is the bar of a minute still to come beside the paths where the whole real day is shown, and the bar of the replay while nothing is pointed at', () => {
     const whole = { ...REAL, candles: [...REAL.candles, candle(5, 24_440)] }
-    expect(toldAt(closeOf(5), CLOCK, whole, DRAWING)).toMatchObject({ real: 'O 24,439.00  H 24,442.00  L 24,438.00  C 24,440.00', paths: 'Edges 97.00 to 103.00  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20' })
+    expect(toldAt(closeOf(5), CLOCK, whole, DRAWING)).toMatchObject({ real: 'O 24,439.00  H 24,442.00  L 24,438.00  C 24,440.00', paths: 'Edges 97.00 to 103.00  90 of 100 paths 97.80 to 102.20  Half of the paths 99.10 to 100.80  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20' })
     expect(toldAt(null, CLOCK, whole, DRAWING)).toMatchObject({ when: '09:18', real: 'O 24,430.20  H 24,433.20  L 24,429.20  C 24,431.20' })
   })
 
@@ -57,7 +57,7 @@ describe('the reading of a chart', () => {
   it('says unknown for an unknown level, never 0, and nothing of a line that trading has halted', () => {
     const lines = [lineOf('lower', 10_000, null, null), ...SPOT_ANSWER.lines.slice(1)]
     const drawing = drawingOf(spotWith({ middle: [10_000, null, null], lines }), { kind: 'spot' })
-    expect(toldAt(closeOf(4), CLOCK, REAL, drawing).paths).toBe('Edges 98.00 to 102.00  Middle unknown  Upper extreme 101.90  Normal 100.00')
+    expect(toldAt(closeOf(4), CLOCK, REAL, drawing).paths).toBe('Edges 98.00 to 102.00  90 of 100 paths 98.50 to 101.50  Half of the paths 99.40 to 100.50  Middle unknown  Upper extreme 101.90  Normal 100.00')
   })
 
   it('reads a second of a per-second day as itself, and the paths at the last minute drawn before it', () => {
@@ -69,7 +69,7 @@ describe('the reading of a chart', () => {
 
   it('breaks its lines between the levels, never between a name and its number', () => {
     const { paths } = toldKept(closeOf(5), CLOCK, REAL, DRAWING)
-    expect(paths.split(/ +/).map((part) => part.replaceAll('\u00a0', ' '))).toEqual(['Edges 97.00 to 103.00', 'Middle 100.20', 'Upper extreme 103.10', 'Normal 100.30', 'Lower extreme 97.20'])
+    expect(paths.split(/ +/).map((part) => part.replaceAll('\u00a0', ' '))).toEqual(['Edges 97.00 to 103.00', '90 of 100 paths 97.80 to 102.20', 'Half of the paths 99.10 to 100.80', 'Middle 100.20', 'Upper extreme 103.10', 'Normal 100.30', 'Lower extreme 97.20'])
   })
 
   it('holds no percentage', () => {

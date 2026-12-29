@@ -49,6 +49,7 @@ fn a_distance_counts_by_the_width_of_its_minute() {
         lower: vec![-1.0, -100.0],
         middle: vec![0.0, 0.0],
         upper: vec![1.0, 100.0],
+        ..Edges::default()
     };
     let values = [0.9, 0.0, 0.0, 5.0];
     assert_eq!(nearest(&Columns::of(2, &values), &around)[1], 1);
@@ -98,6 +99,7 @@ fn an_ended_path_is_held_against_the_edge_where_it_stopped_and_an_unknown_width_
         lower: vec![0.0, -10.0, -10.0, -10.0],
         middle: vec![0.0, 0.0, 0.0, 0.0],
         upper: vec![0.0, 10.0, 10.0, 10.0],
+        ..Edges::default()
     };
     let values = [0.0, 0.0, -10.0, -7.0, gone, -9.0, gone, -9.0];
     assert_eq!(nearest(&Columns::of(2, &values), &around)[0], 0);

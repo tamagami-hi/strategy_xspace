@@ -48,11 +48,13 @@ function traceText(minute: number, { trace }: Drawing) {
   return trace === null || at === -1 ? [] : [`Edges as drawn an hour before ${edgesText(trace, at)}`]
 }
 
-function pathsTexts(minute: number, { minutes, edges, middle, lines }: Drawing) {
+function pathsTexts(minute: number, { minutes, edges, ninety, half, middle, lines }: Drawing) {
   const at = minutes.findLastIndex((each) => each <= minute)
   const running = lines.filter((line) => line.levels[at] !== null).toReversed()
   return [
     `Edges ${edgesText(edges, at)}`,
+    `90 of 100 paths ${edgesText(ninety, at)}`,
+    `Half of the paths ${edgesText(half, at)}`,
     `Middle ${levelText(middle[at])}`,
     ...running.map((line) => `${line.words} ${levelText(line.levels[at])}`),
   ]

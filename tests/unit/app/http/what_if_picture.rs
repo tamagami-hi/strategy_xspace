@@ -5,6 +5,7 @@ fn open(lower: &[f32], upper: &[f32], halted: usize) -> Value {
         lower: lower.to_vec(),
         middle: vec![2.0, 2.0],
         upper: upper.to_vec(),
+        ..Edges::default()
     };
     Value::Object(open_edges(&edges, halted))
 }

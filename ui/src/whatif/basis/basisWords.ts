@@ -36,6 +36,13 @@ export function alikeText({ minute_ts: minute, vix_x100: vix, past_days: { alike
     : `At ${at} India VIX stood at ${vixText(vix)}. ${days} had as much time left and one near it.`
 }
 
+export function differentText({ past_days: { by_run: runs } }: WhatIfSetting) {
+  const different = runs.flatMap((run) => (run.different === null ? [] : [run.different]))
+  return different.length === 0
+    ? null
+    : `Some of them are drawn more often than others, so together they say as much as ${counted(Math.min(...different), 'past days')} drawn equally often.`
+}
+
 export function fewText({ past_days: { alike, by_run: runs, few } }: WhatIfSetting) {
   return few ? `Few days: this rests on ${counted(Math.min(alike, ...runs.map(({ days }) => days)), 'past days')}.` : null
 }

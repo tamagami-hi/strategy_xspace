@@ -90,12 +90,14 @@ fn past_days(shown: &Shown) -> Value {
     let ts = |minute: usize| (open + minute as u64 * MINUTE) * MILLIS;
     let runs = picture.paths.runs.iter();
     let by_run = runs.clone().map(|drawn| {
-        json!({"from_ts": ts(drawn.run.from), "to_ts": ts(drawn.run.to), "days": drawn.days})
+        let different = drawn.different_days();
+        json!({"from_ts": ts(drawn.run.from), "to_ts": ts(drawn.run.to), "days": drawn.days,
+            "different": different.is_finite().then(|| different.round() as u64)})
     });
     json!({
         "alike": picture.alike,
         "by_run": by_run.collect::<Vec<Value>>(),
-        "few": runs.clone().any(|drawn| drawn.days < FEW_PAST_DAYS),
+        "few": runs.clone().any(|drawn| drawn.days.min(drawn.smile_days) < FEW_PAST_DAYS),
     })
 }
 

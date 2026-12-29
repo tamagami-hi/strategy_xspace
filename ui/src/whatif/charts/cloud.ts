@@ -24,6 +24,7 @@ const MINUTE_MS = 60_000
 const SECOND_MS = 1000
 const FIRST_CLOUD_ALPHA = 0.5
 const MIDDLE_DASH = [0.0625, 0.1875]
+const HALF_DASH = [0.25, 0.1875]
 
 export interface Shown {
   drawing: Drawing | null
@@ -126,7 +127,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
     if (shown.drawing === null) {
       return
     }
-    const { minute, minutes, edges, middle, grid, outline, trace } = shown.drawing
+    const { minute, minutes, edges, half, middle, grid, outline, trace } = shown.drawing
     const start = place.x(minute)
     const hair = { colour: colours.muted, rem: HAIR_REM, dash: SOLID }
     if (grid !== null) {
@@ -136,6 +137,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
     band(scope, trace, place, { ...hair, colour: colours.soft })
     rightOf(scope, start, () => {
       band(scope, { minutes, ...edges }, place, hair)
+      band(scope, { minutes, ...half }, place, { ...hair, dash: HALF_DASH })
       strokeLevels(scope, { minutes, levels: middle }, place, { ...hair, dash: MIDDLE_DASH })
     })
     stroke(scope, [{ x: start, y: 0 }, { x: start, y: scope.mediaSize.height }], { ...hair, colour: colours.axis })

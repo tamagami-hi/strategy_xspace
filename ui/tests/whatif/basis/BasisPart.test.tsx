@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PictureAnswer, WhatIfOffer, WhatIfSetting } from '../../../src/api/types/whatif'
 import { BasisPart } from '../../../src/whatif/basis/BasisPart'
@@ -47,8 +47,20 @@ describe('the past days that the paths rest on', () => {
     expect(part('The past days')).not.toHaveTextContent('Few days')
   })
 
+  it('count as fewer different days, by the run that has the fewest', () => {
+    shown()
+    expect(part('The past days')).toHaveTextContent('so together they say as much as 118 past days drawn equally often.')
+    const runs = [140, 96, null].map((different, at) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days: 149, different }))
+    cleanup()
+    shown(settingWith({ past_days: { alike: 151, by_run: runs, few: false } }))
+    expect(part('The past days')).toHaveTextContent('as much as 96 past days')
+    cleanup()
+    shown(settingWith({ past_days: { alike: 151, by_run: runs.slice(2), few: false } }))
+    expect(part('The past days')).not.toHaveTextContent('as much as')
+  })
+
   it('are called few with the fewest of them, only when the answer says so', () => {
-    const runs = [149, 93, 120].map((days, at) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days }))
+    const runs = [149, 93, 120].map((days, at) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days, different: null }))
     shown(settingWith({ past_days: { alike: 151, by_run: runs, few: true } }))
     expect(part('The past days')).toHaveTextContent('Few days: this rests on 93 past days.')
   })

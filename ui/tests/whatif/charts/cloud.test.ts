@@ -111,7 +111,7 @@ describe('a cloud on a chart', () => {
   it.each([
     ['light', THEME],
     ['dark', OTHER_THEME],
-  ])('draws under the candles, in the %s theme: the counts, the first cloud, the trace, the edges, the middle and the minute', (_, theme) => {
+  ])('draws under the candles, in the %s theme: the counts, the first cloud, the trace, the edges, the half, the middle and the minute', (_, theme) => {
     const { cloud, under } = cloudOn(theme)
     cloud.draw(drawn(answer()))
     const pixels = cloudPixels(GRID, theme.muted)
@@ -124,6 +124,8 @@ describe('a cloud on a chart', () => {
       { ...muted, colour: theme.soft, path: [[10, 85], [20, 82]] },
       { ...muted, from: START_X, path: [[20, 100], [30, 120], [40, 130]] },
       { ...muted, from: START_X, path: [[20, 100], [30, 80], [40, 70]] },
+      { ...muted, from: START_X, dash: [4, 3], path: [[20, 100], [30, 106], [40, 109]] },
+      { ...muted, from: START_X, dash: [4, 3], path: [[20, 100], [30, 95], [40, 92]] },
       { ...muted, from: START_X, dash: [1, 3], path: [[20, 100], [30, 99], [40, 98]] },
       { ...muted, colour: theme.axis, path: [[20, 0], [20, 200]] },
     ])

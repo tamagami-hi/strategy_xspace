@@ -1,4 +1,5 @@
 use crate::whatif::behind::Behind;
+use crate::whatif::by_kind::Kind;
 use crate::whatif::fast::FAST;
 use crate::whatif::hours_after::HoursAfter;
 use crate::whatif::judging::Start;
@@ -16,10 +17,11 @@ pub const ENDS: [(&str, Option<usize>); 3] = [
     ("60_minutes", Some(60)),
     ("close", None),
 ];
-pub const RIVALS: [&str; 3] = [
+pub const RIVALS: [&str; 4] = [
     "a_bell_at_india_vix",
     "past_days_unscaled",
     "a_bell_at_our_size",
+    "no_move_at_all",
 ];
 const PERCENT: f64 = 100.0;
 const TRADING_DAYS: f64 = 250.0;
@@ -60,6 +62,7 @@ pub struct Seen {
     pub ended: Option<usize>,
     pub paths_ended: usize,
     pub past_days: Option<[usize; 2]>,
+    pub kind: Option<Kind>,
     pub ends: [Option<AtTheEnd>; ENDS.len()],
     pub whole: [Stands; WHOLE.len()],
     pub half_hours: Vec<HalfHour>,
@@ -102,6 +105,7 @@ impl From<'_> {
                 bell_miss(usual, moved) / usual,
                 miss(&mut then, moved) / usual,
                 bell_miss(own, moved) / usual,
+                moved.abs() / usual,
             ],
         }
     }
@@ -198,7 +202,17 @@ pub fn seen(known: &Known, behind: &Behind, paths: &Paths, way: &RealWay) -> Opt
         after
     };
     let real_after = after(std::slice::from_ref(&real_logs));
+    let came_so_far = so_far
+        .logs()
+        .windows(2)
+        .map(|two| (two[1] - two[0]).powi(2));
+    let came_so_far = came_so_far.sum::<f64>().sqrt();
+    let kind = known.index().opened(known.hours().open).map(|opened| {
+        let sizes = (came_so_far, usual(0, start));
+        Kind::of((opened, known.evening().index), vix, sizes)
+    });
     Some(Seen {
+        kind,
         date: known.date(),
         start,
         days_left: known.day().days_left,

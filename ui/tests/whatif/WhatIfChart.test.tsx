@@ -83,7 +83,7 @@ describe('a chart of What if', () => {
     expect(screen.getByText('O 100.03 H 100.03 L 100.03 C 100.03')).toBeVisible()
     point(closeOf(5))
     expect(screen.getByText('09:20')).toBeVisible()
-    expect(screen.getByText('Edges 97.00 to 103.00 Middle 100.20 Upper extreme 103.10 Normal 100.30 Lower extreme 97.20')).toBeVisible()
+    expect(screen.getByText('Edges 97.00 to 103.00 90 of 100 paths 97.80 to 102.20 Half of the paths 99.10 to 100.80 Middle 100.20 Upper extreme 103.10 Normal 100.30 Lower extreme 97.20')).toBeVisible()
     expect(chartOf(NAME).setCrosshairPosition).toHaveBeenLastCalledWith(100.2, chartTime(closeOf(4)), chartOf(NAME).series())
     point(null)
     expect(chartOf(NAME).clearCrosshairPosition).toHaveBeenCalledOnce()

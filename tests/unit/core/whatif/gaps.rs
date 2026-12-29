@@ -18,6 +18,7 @@ fn around(half: f32) -> Edges {
         lower: level(-half),
         middle: level(0.0),
         upper: level(half),
+        ..Edges::default()
     }
 }
 

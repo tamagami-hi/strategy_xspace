@@ -15,6 +15,9 @@ fn the_edges_and_the_middle_of_forty_paths_are_those_counted_by_hand() {
     assert_eq!(edges.lower, [100.0, 100.0, 100.0]);
     assert_eq!(edges.middle, [100.0, 119.5, 139.0]);
     assert_eq!(edges.upper, [100.0, 139.0, 178.0]);
+    let [ninety, half] = &edges.inner;
+    assert_eq!(ninety, &[[100.0, 101.0, 102.0], [100.0, 138.0, 176.0]]);
+    assert_eq!(half, &[[100.0, 109.0, 118.0], [100.0, 130.0, 160.0]]);
     assert_eq!(columns.path(3), [100.0, 121.0, 142.0]);
 }
 
@@ -30,6 +33,9 @@ fn of_two_thousand_the_twentieth_a_side_is_the_edge_and_those_without_a_value_do
         *value = f32::NAN;
     }
     assert_eq!(of(&values), [1_009.0, 1_499.5, 1_990.0]);
+    let inner = edges(&Columns::of(2_000, &values)).inner;
+    let inner = inner.map(|both| both.map(|side| side[0]));
+    assert_eq!(inner, [[1_049.0, 1_950.0], [1_249.0, 1_750.0]]);
     values.fill(f32::NAN);
     assert!(of(&values).iter().all(|edge| edge.is_nan()));
 }

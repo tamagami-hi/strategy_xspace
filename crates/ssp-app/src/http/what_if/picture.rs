@@ -151,6 +151,7 @@ fn drawn(name: &str, unit: Unit, chart: &Chart) -> Value {
     json!({
         "of": name,
         "edges": {"lower": unit.all(&edges.lower), "upper": unit.all(&edges.upper)},
+        "bands": bands(unit, edges),
         "middle": unit.all(&edges.middle),
         "lines": lines.chain([json!(added)]).collect::<Vec<Value>>(),
         "grid": {
@@ -165,10 +166,17 @@ fn drawn(name: &str, unit: Unit, chart: &Chart) -> Value {
     })
 }
 
+fn bands(unit: Unit, edges: &Edges) -> Value {
+    let [nine_in_ten, half] = &edges.inner;
+    let of = |[lower, upper]: &[Vec<f32>; 2]| json!({"lower": unit.all(lower), "upper": unit.all(upper)});
+    json!({"nine_in_ten": of(nine_in_ten), "half": of(half)})
+}
+
 fn undrawn(name: &str, reason: &str) -> Value {
     json!({
         "of": name,
         "edges": {"lower": [], "upper": []},
+        "bands": {"nine_in_ten": {"lower": [], "upper": []}, "half": {"lower": [], "upper": []}},
         "middle": [],
         "lines": [null, null, null, null],
         "grid": null,

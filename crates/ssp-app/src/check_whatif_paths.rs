@@ -240,7 +240,9 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     write_json(&folder.path().join("paths.json"), &report).map_err(unwritten)?;
     let rests_on = choice.as_ref().map(Choice::says_what_it_rests_on);
     let each = choice.iter().flat_map(Choice::says_what_each_does);
-    let said = std::iter::once(first.clone()).chain(rests_on).chain(each);
+    let levels = found.as_ref().and_then(|found| found.levels.clone());
+    let said = std::iter::once(first.clone()).chain(rests_on);
+    let said = said.chain(each).chain(levels);
     let said: String = said.map(|line| format!("{line}\n")).collect();
     write(&folder, "paths.txt", &said)?;
     let blind = found.as_ref().and_then(|found| found.blind.as_ref());

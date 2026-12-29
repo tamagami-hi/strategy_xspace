@@ -16,6 +16,7 @@ export function lineOf(line: PathLineName, ...values: WhatIfPaise[]) {
 export const SPOT_ANSWER: PictureChart & { grid: CountGrid } = {
   of: 'spot',
   edges: { lower: [10_000, 9_800, 9_700], upper: [10_000, 10_200, 10_300] },
+  bands: { nine_in_ten: { lower: [10_000, 9_850, 9_780], upper: [10_000, 10_150, 10_220] }, half: { lower: [10_000, 9_940, 9_910], upper: [10_000, 10_050, 10_080] } },
   middle: [10_000, 10_010, 10_020],
   lines: [lineOf('lower', 10_000, 9_810, 9_720), lineOf('normal', 10_000, 10_000, 10_030), lineOf('upper', 10_000, 10_190, 10_310), null],
   grid: { from: 9_600, step: 200, counts: [[0, 0, 8, 0], [0, 2, 5, 1], [1, 3, 3, 1]], beyond: [NO_BEYOND, NO_BEYOND, NO_BEYOND] },
@@ -29,6 +30,7 @@ export const PUT_ANSWER: PictureChart = {
   ...SPOT_ANSWER,
   of: 'pe:2500000',
   edges: { lower: [5_000, 4_900, 4_800], upper: [5_000, 5_300, 5_500] },
+  bands: { nine_in_ten: { lower: [5_000, 4_920, 4_850], upper: [5_000, 5_200, 5_350] }, half: { lower: [5_000, 4_960, 4_940], upper: [5_000, 5_080, 5_120] } },
   middle: [5_000, 5_050, 5_060],
   lines: [
     lineOf('lower', 5_000, 5_280, 5_450),

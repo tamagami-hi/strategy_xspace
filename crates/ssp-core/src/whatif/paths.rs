@@ -13,6 +13,7 @@ use crate::whatif::then::Then;
 use crate::whatif::walk::Walk;
 use ready::{Along, Ready};
 
+mod different;
 mod ready;
 
 const PERCENT: f64 = 100.0;

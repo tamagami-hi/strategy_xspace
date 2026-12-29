@@ -74,6 +74,7 @@ It opens with two charts, **the spot above and the at-the-money straddle below;*
 | the added line | a colour of the palette | dashed |
 | the ten closest | ten colours of their own, none near the green, the red or the market's blue | the thinnest, solid; while one is pointed at it is wide and the others pale |
 | all other paths | the pale cloud | never as single lines |
+| the two edges, and where half of the paths stand | the neutral | hairlines: the edges solid, the half dashed; at the pointer also where 90 of 100 stand |
 
 ### The right column
 

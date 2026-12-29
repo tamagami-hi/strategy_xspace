@@ -1,4 +1,5 @@
 const ONE_IN: usize = 100;
+pub const INNER: [usize; 2] = [5, 25];
 pub const STEPS: usize = 160;
 const A_LITTLE: f32 = 0.02;
 
@@ -47,11 +48,12 @@ impl<'a> Columns<'a> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Edges {
     pub lower: Vec<f32>,
     pub middle: Vec<f32>,
     pub upper: Vec<f32>,
+    pub inner: [[Vec<f32>; 2]; INNER.len()],
 }
 
 pub fn placed(values: &mut [f32], place: usize) -> f32 {
@@ -95,11 +97,7 @@ pub fn edges(columns: &Columns<'_>) -> Edges {
 }
 
 pub fn edges_beside(columns: &Columns<'_>, index: &Columns<'_>) -> Edges {
-    let mut edges = Edges {
-        lower: Vec::new(),
-        middle: Vec::new(),
-        upper: Vec::new(),
-    };
+    let mut edges = Edges::default();
     let mut ended = Ended {
         first: vec![f32::NAN; columns.paths()],
         last: vec![f32::NAN; columns.paths()],
@@ -107,11 +105,17 @@ pub fn edges_beside(columns: &Columns<'_>, index: &Columns<'_>) -> Edges {
     for minute in 0..columns.minutes() {
         let mut values = ended.beyond(columns.at(minute), |path| !index.at(minute)[path].is_nan());
         let known = values.len();
-        let outside = (known / ONE_IN).max(1);
-        edges.lower.push(placed(&mut values, outside - 1));
-        edges
-            .upper
-            .push(placed(&mut values, known.wrapping_sub(outside)));
+        let mut both = |in_a_hundred: usize| {
+            let outside = (known * in_a_hundred / ONE_IN).max(1);
+            [outside - 1, known.wrapping_sub(outside)].map(|place| placed(&mut values, place))
+        };
+        let [lower, upper] = both(1);
+        edges.lower.push(lower);
+        edges.upper.push(upper);
+        for (inner, in_a_hundred) in edges.inner.iter_mut().zip(INNER) {
+            let sides = inner.iter_mut().zip(both(in_a_hundred));
+            sides.for_each(|(levels, level)| levels.push(level));
+        }
         let two = [known.wrapping_sub(1) / 2, known / 2];
         let [below, above] = two.map(|place| placed(&mut values, place));
         edges.middle.push(below + (above - below) / 2.0);

@@ -8,6 +8,7 @@ import { trustText } from '../turnWords'
 import {
   type Verdict,
   alikeText,
+  differentText,
   eveningText,
   eventsText,
   fewText,
@@ -66,6 +67,7 @@ function PastDays({ setting }: { setting: WhatIfSetting }) {
   return (
     <Block title="The past days">
       <p>{alikeText(setting)}</p>
+      <Held words={differentText(setting)} />
       <Held words={fewText(setting)} />
       <Held words={eveningText(setting)} />
     </Block>

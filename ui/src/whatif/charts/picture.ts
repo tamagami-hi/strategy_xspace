@@ -26,6 +26,8 @@ export interface Drawing {
   minute: number
   minutes: readonly number[]
   edges: PathEdges
+  ninety: PathEdges
+  half: PathEdges
   middle: readonly Level[]
   lines: readonly DrawnLine[]
   grid: Counts | null
@@ -129,6 +131,8 @@ export function drawingOf(answer: PictureAnswer, source: ChartSource): Drawing |
     minute,
     minutes: minutesFrom(minute, answer.minutes, step),
     edges: edgesOf(part.edges),
+    ninety: edgesOf(part.bands.nine_in_ten),
+    half: edgesOf(part.bands.half),
     middle: levelsOf(part.middle),
     lines: part.lines
       .filter((line) => line !== null)

@@ -19,6 +19,7 @@ pub mod bends_read;
 pub mod bent;
 pub mod between;
 pub mod blind;
+pub mod by_kind;
 pub mod cells;
 pub mod check;
 pub mod choice;

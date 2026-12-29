@@ -86,7 +86,7 @@ The four kinds of a line are `{"kind":"ordinary","which":7}` (1, 3, 5, 7 or 9: t
   "vix_x100": 1372,
   "vix_group": {"group": "middle", "trusted": null, "reason": "not_judged_yet"},
   "recorded_evening": null,
-  "past_days": {"alike": 151, "by_run": [{"from_ts": 1678872600000, "to_ts": 1678874400000, "days": 149}], "few": false},
+  "past_days": {"alike": 151, "by_run": [{"from_ts": 1678872600000, "to_ts": 1678874400000, "days": 149, "different": 118}], "few": false},
   "events": [{"day": "2023-03-15", "kind": "results", "words": "made up for this example"}],
   "strikes": {"at_the_money_paise": 2000000, "step_paise": 5000, "lowest_traded_paise": 1940000, "highest_traded_paise": 2060000},
   "rests_on": {
@@ -122,7 +122,7 @@ Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `
 - `another_day`: the prices are of another day than the start.
 - `not_drawn`: the drawing itself failed.
 
-`past_days.few` is a warning and no refusal: true when a single run rests on fewer than 140 past days. In `missing`, `halted` says that trading would have been halted by then, so the line has no price there, and `not_measured_so_far_ahead` that the rule was not measured for a time so far off. On `line=real` a price is the one that traded, so `not_traded` stands where none did in that minute, and `not_reached_yet` where the replay has not come so far; of the chain it stands under `strikes`. `range` says `it_traded` there. A line's `theta_next_hour_paise` is `null` with `past_the_expiry` where the next 60 minutes of trading go beyond the settlement.
+`by_run[].different` is how many past days, drawn equally often, would say as much as those the paths really took for that run: one over the chance that two paths took the same day. It is `null` where no two did. `past_days.few` is a warning and no refusal: true when a single run rests on fewer than 140 past days. In `missing`, `halted` says that trading would have been halted by then, so the line has no price there, and `not_measured_so_far_ahead` that the rule was not measured for a time so far off. On `line=real` a price is the one that traded, so `not_traded` stands where none did in that minute, and `not_reached_yet` where the replay has not come so far; of the chain it stands under `strikes`. `range` says `it_traded` there. A line's `theta_next_hour_paise` is `null` with `past_the_expiry` where the next 60 minutes of trading go beyond the settlement.
 
 ## What `state` says
 
@@ -321,6 +321,10 @@ As the server has it (T72), beyond what stands above:
         "lower": [2000455, 1998665, 1997920, 1997350, 1996870, 1996450, 1996065, 1995715, 1995385, 1995080, 1994790, 1994510, 1994245, 1993995, 1993750, 1993515, 1993285, 1993065, 1992850, 1992645, 1992440, 1992245, 1992050, 1991860, 1991675, 1991495, 1991320, 1991145, 1990975, 1990805, 1990640],
         "upper": [2000455, 2002285, 2003045, 2003625, 2004115, 2004550, 2004940, 2005300, 2005630, 2005945, 2006245, 2006525, 2006795, 2007055, 2007305, 2007545, 2007775, 2008000, 2008220, 2008435, 2008640, 2008845, 2009040, 2009235, 2009420, 2009605, 2009790, 2009965, 2010140, 2010310, 2010480]
       },
+      "bands": {
+        "nine_in_ten": {"lower": [2000455, 1999215, 1998700, 1998305, 1997970, 1997680, 1997415, 1997170, 1996940, 1996730, 1996530, 1996335, 1996155, 1995980, 1995810, 1995645, 1995485, 1995335, 1995185, 1995045, 1994900, 1994765, 1994630, 1994500, 1994370, 1994250, 1994125, 1994005, 1993885, 1993770, 1993655], "upper": [2000455, 2001750, 2002285, 2002695, 2003040, 2003350, 2003625, 2003880, 2004115, 2004335, 2004550, 2004745, 2004940, 2005120, 2005300, 2005470, 2005630, 2005790, 2005945, 2006095, 2006240, 2006385, 2006525, 2006660, 2006795, 2006925, 2007055, 2007180, 2007300, 2007420, 2007545]},
+        "half": {"lower": [2000455, 1999950, 1999735, 1999575, 1999440, 1999320, 1999210, 1999115, 1999020, 1998935, 1998850, 1998770, 1998695, 1998625, 1998555, 1998490, 1998425, 1998360, 1998300, 1998240, 1998185, 1998130, 1998075, 1998020, 1997970, 1997920, 1997870, 1997820, 1997770, 1997720, 1997675], "upper": [2000455, 2001035, 2001275, 2001460, 2001610, 2001750, 2001875, 2001990, 2002090, 2002195, 2002285, 2002375, 2002460, 2002545, 2002620, 2002700, 2002770, 2002840, 2002910, 2002980, 2003045, 2003110, 2003170, 2003230, 2003290, 2003350, 2003410, 2003465, 2003520, 2003570, 2003625]}
+      },
       "middle": [2000455, 2000500, 2000515, 2000530, 2000540, 2000550, 2000560, 2000570, 2000575, 2000585, 2000590, 2000595, 2000605, 2000610, 2000615, 2000620, 2000625, 2000630, 2000635, 2000640, 2000645, 2000650, 2000655, 2000660, 2000665, 2000670, 2000675, 2000680, 2000680, 2000685, 2000690],
       "lines": [
         {
@@ -502,6 +506,10 @@ As the server has it (T72), beyond what stands above:
         "lower": [13375, 13360, 13345, 13330, 13310, 13300, 13280, 13270, 13245, 13235, 13220, 13195, 13185, 13170, 13145, 13130, 13115, 13100, 13085, 13070, 13045, 13030, 13015, 13000, 12985, 12970, 12945, 12930, 12910, 12895, 12880],
         "upper": [13375, 13485, 13565, 13645, 13725, 13800, 13870, 13940, 14010, 14085, 14155, 14225, 14295, 14365, 14435, 14505, 14565, 14640, 14710, 14775, 14840, 14915, 14980, 15045, 15110, 15185, 15250, 15315, 15390, 15450, 15520]
       },
+      "bands": {
+        "nine_in_ten": {"lower": [13375, 13365, 13355, 13350, 13345, 13340, 13330, 13330, 13320, 13320, 13315, 13300, 13300, 13295, 13280, 13275, 13270, 13265, 13265, 13260, 13245, 13240, 13235, 13230, 13230, 13225, 13210, 13205, 13200, 13195, 13190], "upper": [13375, 13450, 13510, 13575, 13635, 13690, 13745, 13800, 13855, 13910, 13970, 14020, 14075, 14130, 14185, 14240, 14290, 14345, 14400, 14450, 14500, 14560, 14610, 14665, 14715, 14775, 14825, 14875, 14935, 14985, 15040]},
+        "half": {"lower": [13375, 13370, 13375, 13380, 13385, 13400, 13400, 13415, 13415, 13430, 13435, 13435, 13450, 13455, 13460, 13470, 13480, 13490, 13500, 13510, 13515, 13525, 13535, 13540, 13555, 13560, 13565, 13575, 13580, 13595, 13605], "upper": [13375, 13410, 13440, 13475, 13510, 13550, 13575, 13615, 13645, 13680, 13720, 13745, 13785, 13815, 13845, 13880, 13920, 13950, 13990, 14020, 14050, 14090, 14120, 14155, 14195, 14225, 14255, 14290, 14325, 14360, 14395]}
+      },
       "middle": [13375, 13375, 13385, 13405, 13420, 13440, 13450, 13475, 13490, 13510, 13530, 13540, 13565, 13580, 13595, 13615, 13640, 13655, 13680, 13695, 13715, 13735, 13755, 13775, 13800, 13815, 13830, 13850, 13870, 13895, 13915],
       "lines": [
         {
@@ -625,7 +633,7 @@ As the server has it (T72), beyond what stands above:
 
 - `grid`: `counts` has one row for each minute, from the lowest step up; **160 steps, shortened to 8 here.** The step's lower end is `from + step × its number`. `beyond` counts the paths under and over the grid. Each row with its two adds up to `paths` less those without a price.
 - `lines` keeps its order; the fourth entry is `null` without an added line. A `null` inside `values` is a minute after a halt.
-- `edges.lower` and `edges.upper` are the 20th path from below and from above **at that minute**, `middle` the middle one. They are no path.
+- `edges.lower` and `edges.upper` are the 20th path from below and from above **at that minute**, `middle` the middle one. They are no path. `bands` holds, by the same counting, the levels between which 90 of 100 paths and half of them stand at that minute.
 - **`atm_straddle` changes its strike:** at every minute each path has the call and the put at the listed strike nearest to its own index then, of two as near the lower, as the market's own at-the-money straddle has. A path that has left the listed strikes by more than half a step has no price from there on. `straddle:2000000` keeps its strike.
 - `tables` and `pivots` stand with `spot` alone. The straddle in `tables` is one pair, held to the close: that at the picture's own minute, whose strike is `held_strike_paise` beside them. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
 - `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.

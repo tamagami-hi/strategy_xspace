@@ -95,7 +95,7 @@ export interface WhatIfSetting {
   vix_x100: number | null
   vix_group: VixGroup | null
   recorded_evening: string | null
-  past_days: { alike: number; by_run: readonly { from_ts: number; to_ts: number; days: number }[]; few: boolean }
+  past_days: { alike: number; by_run: readonly { from_ts: number; to_ts: number; days: number; different: number | null }[]; few: boolean }
   events: readonly { day: string; kind: string; words: string }[]
   strikes: { at_the_money_paise: WhatIfPaise; step_paise: WhatIfPaise; lowest_traded_paise: WhatIfPaise; highest_traded_paise: WhatIfPaise }
   rests_on: { days: number | null; numbers: readonly RuleNumber[] }
@@ -161,6 +161,7 @@ export interface LineTable {
 export interface PictureChart {
   of: string
   edges: PathEdges
+  bands: { nine_in_ten: PathEdges; half: PathEdges }
   middle: readonly WhatIfPaise[]
   lines: readonly (PathLine | null)[]
   grid: CountGrid | null

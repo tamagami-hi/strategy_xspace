@@ -1,4 +1,5 @@
 use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
+use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
@@ -41,6 +42,7 @@ pub struct Judged {
     pub thirds: [bool; THIRDS.len()],
     pub last_half: Option<bool>,
     pub blind: Option<[Value; 2]>,
+    pub levels: Option<String>,
     pub json: Value,
 }
 
@@ -103,6 +105,8 @@ impl AllDays<'_> {
             let without = groups_without_a_day(&seen);
             report.insert("groups_without_a_day".to_string(), json!(without));
             report.insert("past_days_to_draw_from".to_string(), past_days(&seen));
+            report.insert("by_kind_of_day".to_string(), kinds_json(&seen));
+            report.insert("days_below_the_paths".to_string(), levels_json(&seen));
             let halted = seen.iter().filter(|day| day.ended.is_some());
             let halted: Vec<String> = halted.map(|day| day.date.to_string()).collect();
             report.insert("days_that_halted".to_string(), json!(halted));
@@ -249,6 +253,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         without_a_day: groups_without_a_day(&judged),
         thirds,
         last_half,
+        levels: said_of_the_levels(&judged),
         blind,
         json: Value::Object(json),
     }
