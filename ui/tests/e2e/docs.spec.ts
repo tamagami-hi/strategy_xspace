@@ -127,7 +127,7 @@ test('Copy all puts the seven manuals on the clipboard whole and says how much',
   expect(copied).toContain('\n\n---\n\n# Trading a day by hand: the option simulator\n')
   expect(copied).toContain('\n\n---\n\n# What if: the ways the rest of a day could go\n')
   expect(copied).toContain('\n\n---\n\n# Connect Claude\n')
-  expect(copied.split('\n---\n')).toHaveLength(6)
+  expect(copied.split('\n---\n')).toHaveLength(7)
   await expect(button).toHaveText('Copy all')
   await context.close()
 })
