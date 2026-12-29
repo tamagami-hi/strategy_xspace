@@ -5968,38 +5968,29 @@
       "id": "SRC-16",
       "group": "market_data",
       "section": "Decided",
-      "text": "**The candle chain's IV and Greeks: FYERS' own where the candle carries them, computed only in the gaps** (2026-12-17, replaced 2026-12-18): options whose kept Greek answers are null, and options that were live at the download's run date, are asked again from FYERS' expired endpoint with Greeks (E17 T1, T3). Where a minute's candle carries FYERS' IV or delta, that value is used and nothing is computed. Where it has none, on any date, the value is computed (Black-76, from the candle's close, the future and the repo rate in force) and shown as computed; with no rate in force or no forward it stays unknown with its reason.",
-      "since": "2026-12-18",
-      "status": "built: E17 and E20 for indices (81eca5e, fb6a1bc, 9311140, ece1574), a stock's chain in E31 T3 (37e4da81)",
-      "state": "built",
+      "text": "**On candle days the replay and the simulator work with our own IV** (2026-12-17, replaced 2026-12-18 and 2026-12-29): the option chain, the payoff with its chance of profit, the book's Greeks, delta stops and delta alerts, and the split of a finished run's profit take IV and Greeks worked out by us (Black-76, from the candle's close, the options' own forward and the repo rate in force), on every candle day and never from the IV that FYERS saved. Where ours cannot be worked out it stays unknown with its reason. A run, a sweep, a hold-out and a replay's strategy keep the user's choice of IV form and delta, so no backtest's trades or profit change; the setup page warns that FYERS' IV is far too low on expiry days before 2025. The candle files and the market data API keep handing on what FYERS saved, and options whose kept Greek answers are null are still asked again from FYERS' expired endpoint.",
+      "since": "2026-12-29",
+      "status": "decided, not built",
+      "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-25T09:12:52.573Z",
-      "said": "2026-12-17: \"i would prefer to ask fyers again but check if previous dates have any missing iv and greeks. if not then from 1sep 2026 moving forward ... we calculate.\" 2026-12-18, asked whether a candle run's delta should be Black-76 from each close or FYERS' own: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
+      "on": "2026-12-29T17:41:39.718Z",
+      "said": "\"Yes, use our IV\" (29 December 2026, after 23:09), to: \"Use our own IV in the replay and simulator on candle days, and add the missing sentences?\", with the proposal above it: our own IV in the replay and simulator on every candle day and in the split of a run's profit, which changes SRC-16; the missing sentences on the page with a warning on FYERS' IV before 2025; the choices left as they are, no backtest's trades or profit changed.",
       "via": {
-        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
         "track": "main",
-        "agent": "claude-opus-5-5"
-      },
-      "confirmed": {
-        "at": "2026-12-18T05:04:12.625Z"
+        "agent": "Opus 5.6"
       },
       "accept": [
-        "a candle carrying FYERS' delta reads exactly that delta, never a computed one",
-        "a candle without FYERS' delta reads Black-76's from its close on any date with a rate in force, marked computed",
-        "with no rate in force it stays unknown, naming no_risk_free_rate"
+        "A straddle sold at this second shows nothing earned at the index's own level, on an expiry day before 2024 too",
+        "The chain, the ATM IV line, the payoff, the delta stop and the delta alert tell one IV and one delta for the same option at the same minute",
+        "A run with FYERS' IV form gives the same trades and profit, byte for byte, before and after"
       ],
       "paths": [
-        "tools/fyers",
-        "crates/ssp-app/src/replay",
-        "crates/ssp-core/src/candles",
-        "crates/ssp-core/src/spec"
-      ],
-      "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
-        "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:52.573Z"
-      }
+        "crates/ssp-app/src/replay/**",
+        "crates/ssp-core/src/candles/**",
+        "crates/ssp-core/src/exposure/**",
+        "ui/src/pages/runs/**"
+      ]
     },
     {
       "id": "SRC-17",
@@ -9574,6 +9565,13 @@
       "was": "**The way What if makes its paths is reworked before the extras on the page** (2026-12-29). The paths did not pass their test on the open days: where the index goes holds, but whole days on the paths are too much alike in how lively they are, an hour after a fall is not lively enough, the first 15 minutes are too narrow, and some option prices on the last two days do not hold. The pass marks stay as they were written. The new forms are named before any day is read again, chosen on 2020 to 2022, and 2024 stays shut and judges at the end, on the operator's word. The faults already being mended (the evening from the recorder, the lines from the present price, the rolling straddle) go on; the page's extras wait.",
       "replaced": "2026-12-29, by ENG-52",
       "why": "the question told in short and the status brought up to date; the decision is the same"
+    },
+    {
+      "id": "SRC-16",
+      "group": "market_data",
+      "was": "**The candle chain's IV and Greeks: FYERS' own where the candle carries them, computed only in the gaps** (2026-12-17, replaced 2026-12-18): options whose kept Greek answers are null, and options that were live at the download's run date, are asked again from FYERS' expired endpoint with Greeks (E17 T1, T3). Where a minute's candle carries FYERS' IV or delta, that value is used and nothing is computed. Where it has none, on any date, the value is computed (Black-76, from the candle's close, the future and the repo rate in force) and shown as computed; with no rate in force or no forward it stays unknown with its reason.",
+      "replaced": "2026-12-29, by SRC-16",
+      "why": "FYERS' saved IV counts the time to 20:00 and not to 15:30 on days up to 2023, so on expiry afternoons it is far too low, and the replay and the simulator put it into our formula with the right time left"
     }
   ]
 }

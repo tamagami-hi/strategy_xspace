@@ -16627,10 +16627,11 @@
           "id": "91 paths that differ in how lively their day is",
           "track": "whatif",
           "status": "landed",
-          "commit": "ab64cb6",
+          "commit": "aefd536",
           "also": [
             "20b51c5",
             "6c4fab4",
+            "ab64cb6",
             "c97b5d8"
           ],
           "brief": "ENG-52: the paths' method reworked after the free days' answer of 29 December: a day's liveliness lasts from hour to hour, more after a fall, and the first 15 minutes are wide enough. At most three forms, named with their marks before a day is read; chosen on 2020 to 2022; the pass marks unchanged; 2024 judges last.",
@@ -17099,6 +17100,98 @@
             "locks"
           ],
           "landedAt": "2026-12-26T04:54:50.822Z"
+        }
+      ]
+    },
+    {
+      "id": "E37",
+      "stage": "E",
+      "group": "market_data",
+      "name": "Our own IV in the replay and the simulator on candle days",
+      "track": "main+whatif",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "own-iv",
+          "what": "chain, payoff, chance of profit, Greeks, delta stops and alerts on our own IV on every candle day"
+        },
+        {
+          "id": "own-split",
+          "what": "the split of a finished run's profit on our own IV"
+        },
+        {
+          "id": "words",
+          "what": "the missing sentences beside the candle choices and on the result page"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the replay and the simulator on our own IV on candle days",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "The option chain, the payoff with its chance of profit, the book's Greeks, delta stops and delta alerts take IV, Greeks and forward from our own pricing of the candle's close; the IV that FYERS saved is read by none of them. The market data API keeps what it hands on.",
+          "paths": [
+            "crates/ssp-app/src/replay/**",
+            "crates/ssp-core/src/candles/close_greeks.rs"
+          ],
+          "covers": [
+            "own-iv"
+          ],
+          "cites": [
+            "SRC-16"
+          ],
+          "accept": [
+            "a straddle sold at this second has earned nothing at the index's own level, on an expiry day before 2024 too",
+            "the chain, the ATM IV line, the payoff, the stop and the alert tell one IV and one delta for one option at one minute",
+            "an option that ours cannot price says why and never shows FYERS' figure"
+          ]
+        },
+        {
+          "id": "2 the split of a run's profit on our own IV",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "On candle days the split of a run's profit into its Greeks takes our own IV at each minute's close, whatever IV form the run was given; the run's trades and profit do not change and its files stay readable by the release before.",
+          "paths": [
+            "crates/ssp-core/src/exposure/**",
+            "crates/ssp-core/src/backtest/**"
+          ],
+          "covers": [
+            "own-split"
+          ],
+          "cites": [
+            "SRC-16"
+          ],
+          "accept": [
+            "a run with FYERS' IV form gives the same trades and profit, byte for byte, before and after",
+            "the split says that its IV is ours"
+          ]
+        },
+        {
+          "id": "3 the page says what each choice on candle data does",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "One plain sentence each: FYERS' IV is far too low on expiry days before 2025; the IV form also decides how often an entry rule is looked at; low first and high first are the index's, so a put meets the other one first (setup and result page); stops, targets and entries at every frame fill inside the minute; a sale never goes below 5 paise; what the bar timeframe does. The choices themselves stay as they are.",
+          "paths": [
+            "ui/src/pages/runs/**",
+            "ui/src/results/ViewNotes.tsx",
+            "docs/manual/**"
+          ],
+          "covers": [
+            "words"
+          ],
+          "cites": [
+            "SRC-16"
+          ]
+        },
+        {
+          "id": "4 on real days on the test stack, then close",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "The expiry days of the check looked at again on the test stack, the documents that describe the candle chain's IV brought in line, the milestone closed."
         }
       ]
     }
