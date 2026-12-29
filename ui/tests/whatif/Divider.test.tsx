@@ -65,20 +65,20 @@ describe('the line between the two sides', () => {
     expect(line).toHaveAttribute('aria-valuenow', '55')
   })
 
-  it('leaves the column its 20 rem, and the big charts enough to be read', () => {
+  it('leaves the column its 21 rem, and the big charts enough to be read', () => {
     const line = show()
     drag(line, 95)
     fireEvent.pointerUp(line, { pointerId: 1 })
     drag(line, 5)
     fireEvent.pointerUp(line, { pointerId: 1 })
-    expect(kept.told).toEqual([80, 27.75])
+    expect(kept.told).toEqual([79, 27.75])
   })
 
   it('moves by the keys, to both ends, and goes back to 65 to 35', async () => {
     const line = show()
     line.focus()
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowRight}{End}{Home}{Enter}')
-    expect(kept.told).toEqual([64, 63, 64, 80, 27.75, 65])
+    expect(kept.told).toEqual([64, 63, 64, 79, 27.75, 65])
     await userEvent.keyboard('{ArrowLeft}')
     await userEvent.dblClick(line)
     expect(kept.told.slice(-2)).toEqual([64, 65])
@@ -88,13 +88,13 @@ describe('the line between the two sides', () => {
     const line = show(55 * REM)
     line.focus()
     await userEvent.keyboard('{ArrowLeft}')
-    expect(kept.told[0]).toBe(62.64)
+    expect(kept.told[0]).toBe(60.82)
   })
 
   it('has a place at every width that has two sides', () => {
-    for (const width of [47.75, 60, 90, 160]) {
+    for (const width of [48.75, 60, 90, 160]) {
       const share = heldShare(65, width)
-      expect(((100 - share) / 100) * width).toBeGreaterThanOrEqual(19.99)
+      expect(((100 - share) / 100) * width).toBeGreaterThanOrEqual(20.99)
       expect((share / 100) * width).toBeGreaterThanOrEqual(26.99)
     }
   })

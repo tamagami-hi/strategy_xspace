@@ -4,7 +4,8 @@ import basis from '../../styles/whatIfBasis.module.css'
 import styles from '../../styles/whatIfTime.module.css'
 import { EventBlocks } from '../events/EventBlocks'
 import type { WhatIfPartProps } from '../part'
-import { notesOfTheDay } from '../laidNotes'
+import { notesOf } from '../charts/picture'
+import { notesOn, otherNotes } from '../laidNotes'
 import { trustText } from '../turnWords'
 import {
   type Verdict,
@@ -100,8 +101,25 @@ function Tested({ offer }: { offer: WhatIfOffer }) {
   )
 }
 
-function Laid({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSetting }) {
-  const laid = notesOfTheDay(offer, setting)
+function ChartNotes({ charts, picture, offer, setting }: Pick<WhatIfPartProps, 'charts' | 'picture' | 'offer' | 'setting'>) {
+  return charts.map(({ name, source }) => {
+    const notes = [...notesOf(picture, source), ...notesOn(source, offer, setting)]
+    return notes.length === 0 ? null : (
+      <Block key={name} title={name}>
+        {notes.map((words) => (
+          <p key={words}>{words}</p>
+        ))}
+      </Block>
+    )
+  })
+}
+
+function Laid({ charts, offer, setting }: Pick<WhatIfPartProps, 'charts' | 'offer' | 'setting'>) {
+  const laid = otherNotes(
+    offer,
+    setting,
+    charts.map(({ source }) => source),
+  )
   return laid.length === 0 ? null : (
     <Block title="Notes laid on this server">
       {laid.map((words) => (
@@ -137,16 +155,17 @@ function VixGroups({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSett
   )
 }
 
-export function BasisPart({ session, offer, setting, picture }: WhatIfPartProps) {
+export function BasisPart({ session, offer, setting, picture, charts }: WhatIfPartProps) {
   const isHaltExplained = picture?.explained?.some(({ kind }) => kind === 'halt') ?? false
   return (
     <div className={styles.part}>
       <EventBlocks session={session} offer={offer} setting={setting} picture={picture} />
       <Held words={eventsText(offer, setting)} />
       <Held words={trustText(offer)} />
+      <ChartNotes {...{ charts, picture, offer, setting }} />
       <PastDays setting={setting} />
       <Tested offer={offer} />
-      <Laid offer={offer} setting={setting} />
+      <Laid {...{ charts, offer, setting }} />
       <VixGroups offer={offer} setting={setting} />
       {picture !== null && !isHaltExplained && (
         <Block title="Trading halts">

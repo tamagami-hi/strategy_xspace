@@ -60,6 +60,7 @@ export function partProps(changed: Partial<WhatIfPartProps> = {}): WhatIfPartPro
     picture: PICTURE,
     position: THREE,
     shown: ['spot', 'atm_straddle'],
+    charts: [],
     switches: FIRST_SWITCHES,
     asking: false,
     refused: null,

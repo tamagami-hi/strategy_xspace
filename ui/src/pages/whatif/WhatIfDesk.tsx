@@ -23,12 +23,11 @@ import type { ShownChart } from '../../whatif/ChartCard'
 import { BigCharts, ChartList } from '../../whatif/ChartList'
 import { Divider, SHARE_VARIABLE } from '../../whatif/Divider'
 import { PlacedChart } from '../../whatif/PlacedChart'
-import { notesOn } from '../../whatif/laidNotes'
-import { Terms } from '../../whatif/Terms'
 import type { BegunWhatIf } from '../../whatif/begun'
 import { Announcements } from '../../whatif/events/Announcements'
+import { ShortWarnings } from '../../whatif/events/ShortWarnings'
 import { blockGoal } from '../../whatif/events/blockGoal'
-import { askedCharts, contentOfKey } from '../../whatif/contents'
+import { askedCharts, contentOfKey, namedCharts } from '../../whatif/contents'
 import { usePivotLines } from '../../whatif/pivots'
 import { BIG_LAYOUTS, rememberSwitches, rememberedSwitches } from '../../whatif/remembered'
 import { STACKED_BELOW_REM } from '../../whatif/share'
@@ -153,7 +152,7 @@ export function WhatIfDesk({
     blockGoal.ask(kind)
   }
   const draw = ({ id: place, ...chart }: ShownChart) => (
-    <PlacedChart chart={{ ...chart, session, position }} marks={offer.marks} laid={notesOn(chart.source, offer, setting)} seen={seenBy(place)} onExplain={explain} {...{ picture, switches, pivots }} />
+    <PlacedChart chart={{ ...chart, session, position }} seen={seenBy(place)} {...{ picture, switches, pivots }} />
   )
   const addChart = (contract: string) => {
     const content = contentOfKey(contract, ladder)
@@ -170,9 +169,10 @@ export function WhatIfDesk({
         <LayoutPicker layout={list.layout} offered={BIG_LAYOUTS} onLayout={list.lay} />
         <FullScreen of={page} onRefused={refusal.onRefused} isSmall />
       </div>
-      <StatusLine ts={position} state={state} noSpot={noSpot} live={live} picture={picture} isTested={offer.marks.paths === true}>
+      <StatusLine {...{ state, noSpot, live, picture }} ts={position} marks={offer.marks} warnings={<ShortWarnings picture={picture} onExplain={explain} />}>
         {!isEnded && <KeepPicture picture={picture} {...keeping} />}
       </StatusLine>
+      <Announcements picture={picture} position={position} after={after} onExplain={explain} />
       <div ref={split} className={chartStyles.split} data-stacked={stacked} style={{ [SHARE_VARIABLE]: `${list.share}%` } as CSSProperties}>
         <BigCharts list={list} day={day} onGoal={goal} onPointed={setPointed} draw={draw} />
         {!stacked && <Divider share={list.share} box={split} onShare={list.divide} />}
@@ -184,6 +184,7 @@ export function WhatIfDesk({
               {part.words !== undefined && <h2 className={styles.words}>{part.words}</h2>}
               <part.Body
                 {...{ session, offer, setting, live, picture, position, shown, switches }}
+                charts={namedCharts(list.charts, underlying, ladder)}
                 asking={whatIf.asking}
                 refused={whatIf.refused}
                 onAsk={(wish) => void whatIf.ask(wish)}
@@ -192,10 +193,8 @@ export function WhatIfDesk({
               />
             </>
           )}
-          <Terms tab={part?.id ?? CHARTS} />
         </Tabs>
         <div className={afloat.afloat}>
-          <Announcements picture={picture} position={position} after={after} onExplain={explain} />
           {older.open && begun.olderRule !== null && (
             <Notice name="the note on the rule" text={olderRuleWords(begun.olderRule, setting.rule_version)} after={after} onDismiss={older.dismiss} />
           )}

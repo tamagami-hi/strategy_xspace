@@ -84,7 +84,7 @@ export function WhatIfPage() {
   const line = (children?: ReactNode) => (
     <DataLine
       status={day.status}
-      isUnread={day.isUnread}
+      shut={day.shut}
       isLive={day.isRunning}
       source={question.source}
       onHistory={toHistory}

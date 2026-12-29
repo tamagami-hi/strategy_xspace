@@ -48,6 +48,7 @@ export function linesTab(change: Partial<WhatIfPartProps> = {}, routes: Paramete
     picture: PICTURE,
     position: THREE,
     shown: [],
+    charts: [],
     switches: FIRST_SWITCHES,
     asking: false,
     refused: null,

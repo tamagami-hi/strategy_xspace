@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { PARTS } from '../../src/pages/whatif/parts'
 
-const ORDER = ['Lines', 'Chain', 'Why', 'Time', 'Turns', 'Basis']
-const LONGEST = 5
+const ORDER = ['Lines', 'Chain', 'Why', 'Time', 'Turns', 'Basis', 'Dictionary']
 
 describe('the tabs of the column', () => {
-  it('stand once each, in the order of the plan, under names short enough for one row', () => {
+  it('stand once each, in the order of the plan, the last three with a longer name of their own', () => {
     const titles = PARTS.map(({ title }) => title)
     expect(titles).toEqual(ORDER)
     expect(new Set(PARTS.map(({ id }) => id)).size).toBe(PARTS.length)
-    expect(Math.max(...titles.map((title) => title.length))).toBeLessThanOrEqual(LONGEST)
-    expect(PARTS.find(({ title }) => title === 'Turns')?.words).toBe('Days that turn')
-    expect(PARTS.find(({ title }) => title === 'Basis')?.words).toBe('What it rests on')
+    expect(PARTS.map(({ words }) => words)).toEqual([undefined, undefined, undefined, undefined, 'Days that turn', 'What it rests on', 'What the words mean'])
   })
 })

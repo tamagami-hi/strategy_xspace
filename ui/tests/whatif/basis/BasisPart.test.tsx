@@ -90,6 +90,37 @@ describe('the past days that the paths rest on', () => {
   })
 })
 
+describe('what is to be known of the charts', () => {
+  const CHARTS = [
+    { name: 'NIFTY spot', source: { kind: 'spot' } },
+    { name: 'NIFTY ATM straddle', source: { kind: 'atm_straddle' } },
+    { name: 'India VIX', source: { kind: 'vix' } },
+  ] as const
+  const words = (name: string) =>
+    within(part(name))
+      .getAllByRole('paragraph')
+      .map((each) => each.textContent)
+
+  it('stands under the name of each, and a chart like any other is not named', () => {
+    shown({ charts: CHARTS, picture: null })
+    expect(screen.queryByRole('region', { name: 'NIFTY spot' })).toBeNull()
+    expect(words('NIFTY ATM straddle')).toEqual([expect.stringMatching(/^Each path changes to the strike at its own money/)])
+    expect(words('India VIX')).toEqual([expect.stringMatching(/^No path is drawn for a volatility/)])
+  })
+
+  it('holds what this picture lacks and what was laid beside the rule, which is then not listed again', () => {
+    const [spot, ...others] = PICTURE.charts
+    const notes = [
+      { about: 'paths', days_left: null, words: 'a made-up sentence' },
+      { about: 'near_options', days_left: null, words: 'another' },
+    ] as const
+    shown({ charts: CHARTS, ...pictureWith({ charts: [{ ...spot, beyond_traded_strikes: true }, ...others] }), ...offerWith({ notes: [...notes] }) })
+    expect(spot.of).toBe('spot')
+    expect(words('NIFTY spot')).toEqual(['Beyond the last strike that traded at the start.', 'a made-up sentence'])
+    expect(words('Notes laid on this server')).toEqual(['Options less than 1.5% from the money: another'])
+  })
+})
+
 describe('what has been tested', () => {
   it('has a row for a judged test alone, and says nothing of one that is not judged', () => {
     shown()

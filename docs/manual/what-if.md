@@ -18,8 +18,8 @@ Every signed-in user sees it. It sends no order, tests no strategy and stores no
 
 The first line of the page chooses the data:
 
-- **Historical data** is a past day, **By the second** (the archive) or **By the minute** (FYERS' minute candles). Pick the underlying, the **Day** and the **Minute**, and press **Start**.
-- **Live data** is the running day; see [below](#a-running-day).
+- **Historical data** is a past day, **By the second** (the archive) or **By the minute** (FYERS' minute candles). Pick the underlying, the **Day** and the **Minute**, and press **Start**. Every start throws new dice, so the coloured lines differ from one start to the next while the cloud hardly changes; the page's address keeps the dice.
+- **Live data** is the running day; see [below](#a-running-day). It opens by itself when the market does and shuts at the close.
 
 A replay has the link **What if, from this minute**. The page's address holds the whole question, so the same link opens the same picture.
 
@@ -105,11 +105,11 @@ Look where that line lies in the cloud. If hardly any path gets there, hardly an
 
 ## The two sides
 
-On the left stand one, two or four big charts, as the buttons above say. The index is always there. On the right a column with seven tabs scrolls by itself. Drag the line between the two to give either more room.
+On the left stand one, two or four big charts, as the buttons above say. The index is always there. On the right a column with eight tabs scrolls by itself. Drag the line between the two to give either more room.
 
-In the tab **Charts**, **Add a chart** adds as many small charts as you like: a call, a put, a straddle, the at-the-money straddle, a volatility or India VIX. The arrows move a chart up and down, the swap button changes places with a big one, and the page remembers the list. A strike is remembered by its distance from the index, so that the list makes sense on another day.
+In the tab **Charts**, the plus below the last chart adds as many small charts as you like: a call, a put, a straddle, the at-the-money straddle, a volatility or India VIX. The arrows move a chart up and down, the swap button changes places with a big one, and the page remembers the list. A strike is remembered by its distance from the index, so that the list makes sense on another day.
 
-Every tab ends in **What the words mean**, a closed list of the words it uses.
+The tab **Dictionary** says what the words of the page mean, tab by tab.
 
 ## Lines
 
@@ -157,7 +157,7 @@ How many of the 2,000 paths fall hard and come back, or rise hard and fall back,
 
 ## A running day
 
-Press **Live data** on a day with a session. The option chain moves with the market every second. **A picture is made once a minute,** when a whole minute has ended, and its paths begin there.
+Press **Live data** between the opening and the close of a session. The option chain moves with the market every second. **A picture is made once a minute,** when a whole minute has ended, and its paths begin there.
 
 The line at the top says where the prices come from, the app's own line to the exchange or the recorder's file, and how old the last one is. If the line breaks, it says so with the reason, and the picture that stands is the last one that could be drawn; a new one is tried with every whole minute. A minute without a price stays missing and is never filled with the price before it. With too many missing, nothing is drawn.
 
@@ -178,7 +178,7 @@ Past days whose India VIX was near today's are taken more often. No formula for 
 
 ## What it rests on
 
-The tab **Basis** tells what stands behind the picture you see: the events of the day that are known, how many past days had as much time left, which tests have an outcome, and, once there are some, notes laid down on this server about the tests. A warning also stands in the chart it is about. Press it to read the whole of it.
+The tab **Basis** tells what stands behind the picture you see: the events of the day that are known, how many past days had as much time left, which tests have an outcome, what is to be known of each chart you have on the page, and, once there are some, notes laid down on this server about the tests. What is special about the day also stands as a small button above the charts. Press it to read the whole of it.
 
 - **Few days:** the picture rests on few past days. Its edges may hang on one or two of them.
 - **Budget day, RBI day, the count of an election:** the paths do not know what is announced. Look at the earlier ones that the tab lists.

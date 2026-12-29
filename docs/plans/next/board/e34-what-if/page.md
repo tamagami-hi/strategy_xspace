@@ -28,12 +28,14 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 | The first line | the whole width, always there | [the data](#the-data): historical or live, by the second or by the minute |
 | The row on top | the whole width, always there | the question, the clock, the layout buttons; below them the line of [where it stands](#the-row-on-top) |
 | The left side | 65 of 100 at first (70 until 29 December 2026) | 1, 2 or 4 big charts. It never scrolls and keeps its size while the column does |
-| The right column | 35 of 100 at first, at least 20 rem | seven tabs in one row, with short names so that they fit 20 rem: Charts, Lines, Chain, Why, Time, Turns, Basis. The last two carry their whole names, "Days that turn" and "What it rests on", as the heading inside. It scrolls by itself |
+| The right column | 35 of 100 at first, at least 21 rem | eight tabs in one row: Charts, Lines, Chain, Why, Time, Turns, Basis, Dictionary. The last three carry their whole names, "Days that turn", "What it rests on" and "What the words mean", as the heading inside. Where the row is too narrow for them it scrolls sideways, with a shade at the side where more of them are. The column is a panel like any other of the project and scrolls by itself |
 
 - **All charts are one list in one order.** The first 1, 2 or 4 of it, as the layout says, are the big ones; the rest are the small ones in the tab Charts. Another layout moves the border and no chart.
-- **The line between the two sides** can be dragged, by the pointer or with the arrow keys, and its place is remembered. The column keeps at least its 20 rem, and the big charts enough to be read.
+- **The line between the two sides** can be dragged, by the pointer or with the arrow keys, and its place is remembered. The column keeps at least its 21 rem, and the big charts enough to be read.
 - **One pointer** runs through every chart, big and small, at the same minute, and the tabs follow it.
-- **Nothing that comes and goes changes the size of a big chart,** as on the replay page: a warning or a reason stands inside the frame of the chart it is about. **In a low frame a warning shows its head alone,** "Budget day" or "Few days": below 12 rem of height or 28 of width, and below 18 rem of height where several stand together. The whole sentence is the name of the button, and a press opens the tab Basis at its block.
+- **Nothing that comes and goes changes the size of a big chart,** as on the replay page: the line above the charts keeps its height, and only the notice of an announcement takes a line of its own, for its 15 minutes or until it is closed.
+- **No chart holds a notice** (UI-40, the operator, 30 December 2026: "i don't need a notification inside the chart"). A chart has its name, its line of values, its switches and the names of its lines. What is special about the day stands as its short name, "Budget day" or "Few days", in the line above the charts beside the word on the test; the whole sentence is the name of that button, and a press opens the tab Basis at its block. What is to be known of one chart stands in Basis under that chart's name. Only a chart that cannot be drawn, or that has no path at this minute, says why in its place.
+- **The ground of the page's own colour, without a grid, is the drawing's alone.** All else, the charts' heads, the column, its tabs and tables, wears the panels' colour of the project's themes.
 - **On a narrow screen,** below the 48 rem at which the side menu becomes a drawer, the two sides stand one below the other, the big charts first and then the tabs. The line between them is gone and the page scrolls as a whole; the row on top stays.
 
 ### The data
@@ -42,7 +44,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 **Live data** takes the place of the question: the index, since when it is live, the last price with its age and whether it came from the line or from the recorder's file, and how many minutes are missing, up to three of them named. There is no clock to move, no start and no new seed: the picture follows the market, drawn anew once a minute by the server and asked for once for each version. "Live" stands on every picture, and the warning above the charts as on any day. A replay with a strategy or with trades is closed only after a press; a page that is loaded anew goes on with the same picture, and its paths stay ranked from the minute they were. The other pages never show a live day.
 
-**The switch neither opens nor closes the line to the exchange.** It is shut while live data is off, on a day without a session, and after the close, and the reason stands beside it. While prices come from the recorder's file because the app's own line is not set up, the line says that in one sentence; an admin also reads how many settings are missing, and their names behind "Which?", which opens below the line. The server's `warnings` are counted beside them as notes and open with them, for everybody. A live what-if that the server has lost, as after a restart of the app, is opened again by itself with the next status that is read; the page then says once that added lines and kept pictures of before are gone.
+**The switch neither opens nor closes the line to the exchange.** It can be pressed from the opening to the close of a session alone, also while the server still waits for its line, because the recorder's file has the prices. At any other time, and while live data is off, it is shut, looks shut and says why: "Live data opens at 09:15." It opens and shuts by itself, by the server's clock and without a reload. An address that asks for live data outside a session opens on historical data and goes live with the opening. While prices come from the recorder's file because the app's own line is not set up, the line says that in one sentence; an admin also reads how many settings are missing, and their names behind "Which?", which opens below the line. The server's `warnings` are counted beside them as notes and open with them, for everybody. A live what-if that the server has lost, as after a restart of the app, is opened again by itself with the next status that is read; the page then says once that added lines and kept pictures of before are gone.
 
 **The end of the day** (PRJ-31). When the session has ended the switch goes back to historical data by itself and is shut for today. The last picture stays, also after a reload and until a newer live day has one, with "Snapshot of 2026-12-28" on it; nothing new can be drawn or kept on it. The line says "This is a snapshot of 2026-12-28.", and once the archive holds the day "The replay of this day is ready.", how many of its minutes differ from the archive, and a button that opens it by the second at the minute the live picture began. A start of another day takes its place; it is then offered again below the question.
 
@@ -50,7 +52,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 **The question.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar.
 
-**The line below it,** where it stands: the clock's time, the spot and India VIX; the minute the picture stands on, and how many minutes were left out; **"Keep this picture"** with "Paths ranked since 09:45" ([T65](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles)); on a per-second day also where the price stands among the paths at this second, counted from the lowest: "near the 80th path of 2,000". A place, not a chance. Where the page is narrower than 75 rem the line always holds two rows, so that no chart changes its size when a word comes or goes.
+**The line below it,** where it stands: the clock's time, the spot and India VIX; the minute the picture stands on, and how many minutes were left out; **"Keep this picture"** with "Paths ranked since 09:45" ([T65](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles)); on a per-second day also where the price stands among the paths at this second, counted from the lowest: "near the 80th path of 2,000". A place, not a chance. Where the page is narrower than 100 rem the line always holds two rows, so that no chart changes its size when a word comes or goes.
 
 **The layout buttons** are the replay's: one chart, two side by side, two one above the other, four. The replay's one large and two small is not offered.
 
@@ -78,7 +80,7 @@ It opens with two charts, **the spot above and the at-the-money straddle below;*
 
 ### The right column
 
-**Charts.** The small charts, one below the other, as many as wanted. **A plus, "Add a chart", stands at the end** and adds to the end of the list; there is no limit. Each can be moved up or down among the small ones, and removed. **The swap button takes a chart across the border with one press:** it changes places with a big one, each with its look. That is the big chart last pointed at, else the lowest one, and the button names it: "Swap with the at-the-money straddle". When a big chart is removed the list closes up, and the first small one becomes big.
+**Charts.** The small charts, one below the other, as many as wanted. **Each is as high as the column is wide,** also when the line between the two sides is moved. **A plus, "Add a chart" by name and tooltip alone, stands in the middle below the last one** and adds to the end of the list; there is no limit. Each can be moved up or down among the small ones, and removed. **The swap button takes a chart across the border with one press:** it changes places with a big one, each with its look. That is the big chart last pointed at, else the lowest one, and the button names it: "Swap with the at-the-money straddle". When a big chart is removed the list closes up, and the first small one becomes big.
 
 India VIX may be added like any other: the real one only. **No path is drawn on the chart of a volatility,** neither there nor on an IV (the operator, 29 December 2026), and the chart says why: the options' prices on the paths hold it already.
 
@@ -101,9 +103,9 @@ India VIX may be added like any other: the real one only. **No path is drawn on 
 
 **Days that turn,** the tab Turns ([market.md](market.md#days-that-turn)): how many of the 2,000 paths fall hard and come back, and how many rise hard and fall back; beside each, how many past days did the same from this hour. For the at-the-money put and call of the start and for each contract with a chart, on those paths alone: the price now, at the path's own low or high, and at 15:15 or the settlement, the middle one and where 90 of 100 lie. The low comes at another minute on each path, so the block says when, the middle and 90 of 100. Fewer than 100 such paths: the count alone. No premium after a turn stands there until B11 has passed.
 
-**What it rests on,** the tab Basis. What is known of the day's events, how many past days stand behind the paths with the warning when they are few, the tests that have an outcome, the operator's own notes on this rule and form ([`notes`](answers.md#the-offer): what a test on private prices has found is said by them and never by the page's own words), the tool's own record once there is one, the trading halts and on how many fast days the spreads rest. The rule's numbers, the days of each stretch of a path and what is not built yet are not on the page.
+**What it rests on,** the tab Basis. What is known of the day's events, how many past days stand behind the paths with the warning when they are few, what is to be known of each chart of the page, under its name, the tests that have an outcome, the operator's own notes on this rule and form ([`notes`](answers.md#the-offer): what a test on private prices has found is said by them and never by the page's own words), the tool's own record once there is one, the trading halts and on how many fast days the spreads rest. The rule's numbers, the days of each stretch of a path and what is not built yet are not on the page.
 
-**What the words mean.** Every tab, Charts too, ends in a closed list of the words that tab uses, each with one meaning everywhere. "Settlement" says there that the paths take it from the minutes and the exchange from every trade, so an option that ends right at its strike can be paid a few rupees more or less than a path says.
+**What the words mean,** the tab Dictionary beside Basis (the operator, 30 December 2026). Every word the page uses, once, under the name of the first tab that uses it, each with one meaning everywhere. "Settlement" says there that the paths take it from the minutes and the exchange from every trade, so an option that ends right at its strike can be paid a few rupees more or less than a path says.
 
 ### What is said of chances
 
@@ -117,8 +119,8 @@ The page's sentences, so that they are the same everywhere:
 
 | When | The page says |
 | --- | --- |
-| gates B and C are not passed | "Tried on open days, not yet on unseen ones", once, in the line above the charts |
-| a note is laid beside the rule | its words, in the frame of each chart it is about, on days with as many days left, and in the tab Basis |
+| gates B and C are not passed | "Tried on open days, not yet on unseen ones", once, in the line above the charts; once one has failed, "The paths have not passed their test" or "The options' prices have not passed their test" in its place |
+| a note is laid beside the rule | its words, in the tab Basis, under the name of each chart it is about or, where there is none, with what it is about, on days with as many days left |
 | always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
 | the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
 | the group has few days | "Few days: this rests on 93 past days." |
@@ -137,9 +139,9 @@ The page's sentences, so that they are the same everywhere:
 | no path is close | "None of the 2,000 paths has stayed close to the market (within 14 points on average)." |
 | events not entered | "Nobody has entered the events of 2021, so this day may be one." |
 | a bent line | "Hardly any drawn path gets there. This one is pushed." |
-| under the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed." The strike of a bar stands beside its price. |
+| in Basis, under the name of the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed." The strike of a bar stands beside its price. |
 | beside the choice of the at-the-money straddle in Time and Why | "held at 25,000" |
-| a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
+| in Basis, of a chart with a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
 | the chain with the spread left out | "Without the spread: whoever buys pays more, whoever sells gets less." |
 | the chain with it, 3 times as wide | "In small type below each price: what a buyer pays, what a seller gets, on how many past days that spread rests, and the price at the start." and "The spread is 3 times the one measured on those days." |
 | half of the spread is as much as the price | "gets nothing", and below the table "A seller gets nothing where half of the spread is as much as the price." |
@@ -165,7 +167,7 @@ The page's sentences, so that they are the same everywhere:
 | a part of the day whose proof is not trusted | "What time takes in the afternoon is not shown: on past days it did not fit the real premiums." |
 | theta beside the replay's | "For the next hour, counted by how much the market usually moves in it. The replay counts by the wall clock." |
 
-A warning stands beside the number it is about, with its count, never in a corner of its own.
+A warning of a tab stands beside the number it is about, with its count, never in a corner of its own.
 
 ## What is used again, and what must change
 
@@ -212,7 +214,7 @@ Read for this plan, under `ui/src/`:
 
 ### T27: the page, its question and its clock
 
-`pages/whatif/WhatIfPage.tsx` with [the frame](#the-frame-and-what-stands-where): the row on top, the left side with its layouts, the line between the two sides, the right column with its tabs; the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a replay, of candles or by the second. Tests: the page opens with the spot above the at-the-money straddle; from two places to four and back no chart changes its place in the list, and an empty place offers a chart; the line moved by the pointer and by the keys, held at the column's 20 rem and at the other end, and there again after a reload with the layout; what the replay page remembers is untouched; a tab that is not open asks for nothing; the address round trip, with its source; a day that the chosen data lacks says so and cannot be chosen; the place among the paths follows the second and no picture is asked for in between; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so. Control: let every tab ask.
+`pages/whatif/WhatIfPage.tsx` with [the frame](#the-frame-and-what-stands-where): the row on top, the left side with its layouts, the line between the two sides, the right column with its tabs; the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a replay, of candles or by the second. Tests: the page opens with the spot above the at-the-money straddle; from two places to four and back no chart changes its place in the list, and an empty place offers a chart; the line moved by the pointer and by the keys, held at the column's 21 rem and at the other end, and there again after a reload with the layout; what the replay page remembers is untouched; a tab that is not open asks for nothing; the address round trip, with its source; a day that the chosen data lacks says so and cannot be chosen; the place among the paths follows the second and no picture is asked for in between; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so. Control: let every tab ask.
 
 ### T28: the long page of charts
 

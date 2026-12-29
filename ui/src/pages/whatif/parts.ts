@@ -1,3 +1,4 @@
+import { DictionaryPart } from '../../whatif/DictionaryPart'
 import { TimePart } from '../../whatif/TimePart'
 import { TurnsPart } from '../../whatif/TurnsPart'
 import { BasisPart } from '../../whatif/basis/BasisPart'
@@ -13,4 +14,5 @@ export const PARTS: readonly WhatIfPart[] = [
   { id: 'time', title: 'Time', Body: TimePart },
   { id: 'turns', title: 'Turns', words: 'Days that turn', Body: TurnsPart },
   { id: 'basis', title: 'Basis', words: 'What it rests on', Body: BasisPart },
+  { id: 'dictionary', title: 'Dictionary', words: 'What the words mean', Body: DictionaryPart },
 ]

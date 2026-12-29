@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import type { PictureAnswer, Trusted } from '../api/types/whatif'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { PictureAnswer } from '../api/types/whatif'
 import { useChartTheme } from '../charts/chartTheme'
 import { ReadFailure } from '../components/ReadFailure'
 import { paneWidth } from '../replay/charts/candleDay'
@@ -13,7 +13,7 @@ import { closestLines } from './charts/closest'
 import { dayClock } from './charts/dayClock'
 import { type NamedLevel, drawnLevels } from './charts/levels'
 import { type MovedLine, NO_MOVED } from './charts/moved'
-import { drawingOf, notesOf, switched, whyNotDrawn } from './charts/picture'
+import { drawingOf, pictureKey, switched, whyNotDrawn } from './charts/picture'
 import { useDragged } from './charts/useDragged'
 import { useReadout } from './charts/useReadout'
 import { type SeenHolder, type WhatIfPane, createWhatIfPane } from './charts/whatIfPane'
@@ -35,12 +35,9 @@ export interface WhatIfChartProps {
   chart: ChartShown
   picture: PictureAnswer | null
   switches: Switches
-  trusted?: Trusted
   levels?: readonly NamedLevel[]
   moved?: readonly MovedLine[]
   seen?: SeenHolder
-  said?: ReactNode
-  laid?: readonly string[]
   onPointer: Listener
   watchPointer: (listener: Listener) => () => void
 }
@@ -48,7 +45,6 @@ export interface WhatIfChartProps {
 type DrawnProps = WhatIfChartProps & { seen: SeenHolder; style: Style }
 
 const NO_LEVELS: readonly NamedLevel[] = []
-const NOTHING_LAID: readonly string[] = []
 
 function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOVED }: DrawnProps) {
   const { session, source, look } = chart
@@ -68,7 +64,7 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOV
 }
 
 function DrawnChart(props: DrawnProps) {
-  const { chart, picture, switches, trusted, seen, said = null, laid = NOTHING_LAID, onPointer, watchPointer, style } = props
+  const { chart, picture, switches, seen, onPointer, watchPointer, style } = props
   const { session, source, name, position } = chart
   const box = useRef<HTMLDivElement>(null)
   const pane = useRef<WhatIfPane | null>(null)
@@ -150,9 +146,7 @@ function DrawnChart(props: DrawnProps) {
   }, [])
 
   const refused = whyNotDrawn(picture, source)
-  const live = refused === null && picture !== null ? liveNote(session) : null
-  const notes = picture === null || refused !== null ? [] : [...notesOf(picture, source, trusted), ...laid]
-  const warned = refused === null ? said : null
+  const live = refused === null && picture !== null && pictureKey(source) !== null ? liveNote(session) : null
   return (
     <div className={styles.chart}>
       <div className={styles.head}>
@@ -160,7 +154,6 @@ function DrawnChart(props: DrawnProps) {
           <span ref={readout.when} className={styles.when} /> <span ref={readout.real} />
         </p>
         {live !== null && <p className={styles.live}>{live}</p>}
-        {warned}
         {!isWhole && (
           <button type="button" onClick={() => setWhole(true)}>
             Whole day
@@ -168,11 +161,6 @@ function DrawnChart(props: DrawnProps) {
         )}
       </div>
       {refused !== null && <p className={styles.refused}>{refused}</p>}
-      {notes.map((note) => (
-        <p key={note} className={styles.note} title={note}>
-          {note}
-        </p>
-      ))}
       <ReadFailure what="The chart" query={day} />
       <div className={styles.plot}>
         <div

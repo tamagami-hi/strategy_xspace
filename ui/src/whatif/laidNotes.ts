@@ -38,7 +38,8 @@ export function notesOn(source: ChartSource, { notes }: Pick<WhatIfOffer, 'notes
   return notes.filter((note) => note.about === about && holdsWith(left)(note)).map(({ words }) => words)
 }
 
-export function notesOfTheDay({ notes }: Pick<WhatIfOffer, 'notes'>, { days_left: left }: Pick<Start, 'days_left'>): string[] {
+export function otherNotes({ notes }: Pick<WhatIfOffer, 'notes'>, { days_left: left, strikes }: Start, shown: readonly ChartSource[]): string[] {
+  const told = shown.map((source) => aboutOf(source, strikes.at_the_money_paise))
   const when = left === 0 ? 'on the expiry day' : `${counted(left, 'days')} before the expiry`
-  return notes.filter(holdsWith(left)).map(({ about, days_left: days, words }) => `${NAMES[about]}${days === null ? '' : `, ${when}`}: ${words}`)
+  return notes.filter((note) => holdsWith(left)(note) && !told.includes(note.about)).map(({ about, days_left: days, words }) => `${NAMES[about]}${days === null ? '' : `, ${when}`}: ${words}`)
 }

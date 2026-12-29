@@ -87,12 +87,12 @@ describe('an edge that is open for a part of the way', () => {
     expect(whyNotDrawn(one, SPOT)).toBeNull()
     expect(drawingOf(one, SPOT)?.edges.upper.at(-1)).toBeNull()
     expect(drawingOf(one, SPOT)?.edges.lower.at(-1)).not.toBeNull()
-    expect(notesOf(one, SPOT, null)).toEqual(['The upper edge is not known all the way: one path at least has no price there.'])
+    expect(notesOf(one, SPOT)).toEqual(['The upper edge is not known all the way: one path at least has no price there.'])
   })
 
   it('is named together with others of the same reason', () => {
     const halted = spotWith({ missing: { 'edges.lower': 'halted', 'edges.middle': 'halted', 'edges.upper': 'halted' } })
-    expect(notesOf(halted, SPOT, true)).toEqual(['The upper edge, the middle and the lower edge are not known all the way: trading is halted there.'])
+    expect(notesOf(halted, SPOT)).toEqual(['The upper edge, the middle and the lower edge are not known all the way: trading is halted there.'])
   })
 })
 
@@ -108,19 +108,7 @@ describe('why a chart has no paths', () => {
     const without = spotWith({ edges: { lower: [], upper: [] }, middle: [], lines: [null, null, null, null], grid: null as never, missing: { values: 'not_drawn' } })
     expect(drawingOf(without, SPOT)).toBeNull()
     expect(whyNotDrawn(without, SPOT)).toBe('No paths are drawn here: drawing it failed.')
-    expect(notesOf(without, SPOT, null)).toEqual([])
-  })
-
-  it.each<ChartSource>([{ kind: 'vix' }, { kind: 'atm_iv' }, { kind: 'pe_iv', strike: 2_500_000 }])('is said of a volatility before anything is asked: %o', (source) => {
-    const words = "No path is drawn for a volatility: the options' prices on the paths hold it already."
-    expect([null, answer()].map((picture) => whyNotDrawn(picture, source))).toEqual([words, words])
-    expect(drawingOf(answer(), source)).toBeNull()
-  })
-
-  it('is said of a content the paths price in no picture', () => {
-    const words = 'No path is drawn here: the paths price the index and its options, and nothing else.'
-    const others: ChartSource[] = [{ kind: 'strategy_mtm' }, { kind: 'candle_future', expiry: '2021-02-25' }]
-    expect(others.map((source) => whyNotDrawn(answer(), source))).toEqual([words, words])
+    expect(notesOf(without, SPOT)).toEqual([])
   })
 
   it('is nothing for a chart that is drawn or was not asked for yet', () => {
@@ -129,22 +117,33 @@ describe('why a chart has no paths', () => {
   })
 })
 
-describe('what stands beside a picture', () => {
-  it("is that its paths failed their test, and nothing while the offer's mark of them is not there", () => {
-    expect(notesOf(answer(), SPOT, undefined)).toEqual([])
-    expect(notesOf(answer(), SPOT, null)).toEqual([])
-    expect(notesOf(answer(), SPOT, false)).toEqual(['Test not passed'])
-    expect(notesOf(answer(), SPOT, true)).toEqual([])
+describe('what is to be known of a chart', () => {
+  it.each<ChartSource>([{ kind: 'vix' }, { kind: 'atm_iv' }, { kind: 'pe_iv', strike: 2_500_000 }])('is of a volatility that it has no path, before anything is asked: %o', (source) => {
+    const words = "No path is drawn for a volatility: the options' prices on the paths hold it already."
+    expect([null, answer()].map((picture) => notesOf(picture, source))).toEqual([[words], [words]])
+    expect([drawingOf(answer(), source), whyNotDrawn(answer(), source)]).toEqual([null, null])
+  })
+
+  it('is of a content the paths price in no picture that they do not', () => {
+    const words = 'No path is drawn here: the paths price the index and its options, and nothing else.'
+    const others: ChartSource[] = [{ kind: 'strategy_mtm' }, { kind: 'candle_future', expiry: '2021-02-25' }]
+    expect(others.map((source) => notesOf(answer(), source))).toEqual([[words], [words]])
   })
 
   it('is also that a price lies beyond the traded strikes, and how many paths have none', () => {
     const picture = spotWith({ beyond_traded_strikes: true, without_a_price: 12 }, { paths: 2_000 })
-    expect(notesOf(picture, SPOT, true)).toEqual(['Beyond the last strike that traded at the start.', '12 of 2,000 paths have no price here.'])
+    expect(notesOf(picture, SPOT)).toEqual(['Beyond the last strike that traded at the start.', '12 of 2,000 paths have no price here.'])
   })
 
-  it('is nothing where nothing is drawn', () => {
-    expect(notesOf(answer(), { kind: 'ce', strike: 1 }, null)).toEqual([])
-    expect(notesOf(answer(), SPOT, false)).toHaveLength(1)
+  it('is nothing of a chart like any other, nor of one that this picture does not hold', () => {
+    expect(notesOf(answer(), SPOT)).toEqual([])
+    expect(notesOf(null, SPOT)).toEqual([])
+    expect(notesOf(answer(), { kind: 'ce', strike: 1 })).toEqual([])
+  })
+
+  it('is only why there is no path where none is drawn, which the chart says itself', () => {
+    const without = spotWith({ missing: { edges: 'no_smile' }, beyond_traded_strikes: true, without_a_price: 3 })
+    expect([notesOf(without, SPOT), whyNotDrawn(without, SPOT)]).toEqual([[], 'No option around the index traded at this minute, so nothing is drawn.'])
   })
 })
 
@@ -163,7 +162,7 @@ describe('the chart of the at-the-money straddle', () => {
   it('says that its strike moves with each path, and the straddle at one strike does not', () => {
     const rolling = 'Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed.'
     const picture = answer({ charts: ['atm_straddle', 'straddle:2500000'].map((of) => ({ ...answer().charts[0], of, missing: {} })) })
-    expect(notesOf(picture, { kind: 'atm_straddle' }, true)).toEqual([rolling])
-    expect(notesOf(picture, { kind: 'straddle', strike: 2_500_000 }, true)).toEqual([])
+    expect([picture, answer(), null].map((each) => notesOf(each, { kind: 'atm_straddle' }))).toEqual([[rolling], [rolling], [rolling]])
+    expect(notesOf(picture, { kind: 'straddle', strike: 2_500_000 })).toEqual([])
   })
 })

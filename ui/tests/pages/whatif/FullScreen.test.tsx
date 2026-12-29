@@ -53,4 +53,14 @@ describe('the status line above the charts', () => {
     await begun(visit(LINK, {}, { ...THE_OFFER, marks: { ...THE_OFFER.marks, paths: true } }))
     expect(screen.queryByText('Tried on open days, not yet on unseen ones')).not.toBeInTheDocument()
   })
+
+  it.each([
+    [{ paths: false, prices: null }, 'The paths have not passed their test'],
+    [{ paths: false, prices: false }, 'The paths have not passed their test'],
+    [{ paths: true, prices: false }, "The options' prices have not passed their test"],
+  ])('says in its place that a test was not passed: %o', async (failed, words) => {
+    await begun(visit(LINK, {}, { ...THE_OFFER, marks: { ...THE_OFFER.marks, ...failed } }))
+    expect(screen.getByText(words)).toHaveAttribute('title', 'The tab Basis lists what has been tested.')
+    expect(screen.queryByText('Tried on open days, not yet on unseen ones')).not.toBeInTheDocument()
+  })
 })

@@ -16,11 +16,12 @@ export interface ChartsProps {
   draw: (shown: ShownChart) => ReactNode
 }
 
-function AddChart({ list, onGoal, className }: Pick<ChartsProps, 'list' | 'onGoal'> & { className: string }) {
+const ADD = 'Add a chart'
+
+function AddChart({ list, onGoal }: Pick<ChartsProps, 'list' | 'onGoal'>) {
   return (
-    <button type="button" data-does="add" className={className} onClick={() => onGoal({ place: list.add() })}>
+    <button type="button" data-does="add" aria-label={ADD} title={ADD} className={styles.add} onClick={() => onGoal({ place: list.add() })}>
       <PlusIcon />
-      Add a chart
     </button>
   )
 }
@@ -55,7 +56,7 @@ export function BigCharts({ list, day, onGoal, onPointed, draw }: ChartsProps & 
       ))}
       {Array.from({ length: big - shown.length }, (_, at) => (
         <div key={at} className={styles.empty}>
-          <AddChart list={list} onGoal={onGoal} className={styles.add} />
+          <AddChart list={list} onGoal={onGoal} />
         </div>
       ))}
     </div>
@@ -100,7 +101,7 @@ export function ChartList({
           onRemove={removal({ list, onGoal }, chart.id)}
         />
       ))}
-      <AddChart list={list} onGoal={onGoal} className={styles.add} />
+      <AddChart list={list} onGoal={onGoal} />
     </div>
   )
 }

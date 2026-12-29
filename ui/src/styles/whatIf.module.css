@@ -76,7 +76,7 @@
   border-radius: var(--radius-item);
   font-size: 0.8125rem;
 }
-@container (max-width: 75rem) {
+@container (max-width: 100rem) {
   .status {
     flex-wrap: wrap;
     align-content: start;

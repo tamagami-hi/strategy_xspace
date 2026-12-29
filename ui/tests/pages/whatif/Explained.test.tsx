@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Explained } from '../../../src/api/types/whatifEvents'
 import { BUDGET, FEW, LAST_HOUR, RBI } from '../../whatif/events/cases'
-import { START, THE_OFFER, card, pictureOf, settle, startAndDraw, stateAt } from './desk'
+import { START, THE_OFFER, pictureOf, settle, startAndDraw, stateAt } from './desk'
 
 vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInChart'))
 
@@ -29,15 +29,19 @@ async function open(explained: readonly Explained[]) {
   return started
 }
 
+function standing() {
+  return within(screen.getByRole('group', { name: 'Where it stands' }))
+}
+
 function revealed() {
   return scrolled.mock.results.map(({ value }) => value as string)
 }
 
-describe('a warning in the frame of a chart', () => {
+describe('a warning in the row above the charts', () => {
   it('is a button that opens the tab at its block, from any tab', async () => {
     await open([{ ...BUDGET, at_ts: SPEECH }, FEW, LAST_HOUR])
     await userEvent.click(screen.getByRole('tab', { name: 'Lines' }))
-    await userEvent.click(card('NIFTY spot').getByRole('button', { name: FEW_BUTTON }))
+    await userEvent.click(standing().getByRole('button', { name: FEW_BUTTON }))
     expect(screen.getByRole('tab', { name: 'Basis' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('region', { name: 'Few days' })).toHaveFocus()
     expect(revealed()).toEqual(['Few days'])
@@ -47,8 +51,8 @@ describe('a warning in the frame of a chart', () => {
     await open([{ ...BUDGET, at_ts: SPEECH }, FEW, LAST_HOUR])
     await userEvent.click(screen.getByRole('tab', { name: 'Basis' }))
     expect(revealed()).toEqual([])
-    await userEvent.click(card('NIFTY spot').getByRole('button', { name: FEW_BUTTON }))
-    await userEvent.click(card('NIFTY ATM straddle').getByRole('button', { name: /^The last hour of an expiry day/ }))
+    await userEvent.click(standing().getByRole('button', { name: FEW_BUTTON }))
+    await userEvent.click(standing().getByRole('button', { name: /^The last hour of an expiry day/ }))
     expect(revealed()).toEqual(['Few days', 'The last hour of an expiry day'])
     await userEvent.click(screen.getByRole('tab', { name: 'Lines' }))
     await userEvent.click(screen.getByRole('tab', { name: 'Basis' }))
@@ -57,7 +61,7 @@ describe('a warning in the frame of a chart', () => {
 
   it('goes to its block once: not again when the picture was away for a minute and is back', async () => {
     const { say, pictures } = await open([FEW])
-    await userEvent.click(card('NIFTY spot').getByRole('button', { name: FEW_BUTTON }))
+    await userEvent.click(standing().getByRole('button', { name: FEW_BUTTON }))
     await say(stateAt(2, { version: 2, refused: { reason: 'no_smile', ts: START + 2 * MINUTE } }))
     expect(screen.queryByRole('region', { name: 'Few days' })).not.toBeInTheDocument()
     pictures.reply = (keys) => Response.json({ ...pictureOf(keys, 3, 3), explained: [FEW] })
@@ -66,10 +70,11 @@ describe('a warning in the frame of a chart', () => {
     expect(revealed()).toEqual(['Few days'])
   })
 
-  it('stands in the frame of its own chart alone, and goes with its reason', async () => {
+  it('stands beside the word on the test, once and on no chart, and goes with its reason', async () => {
     const { pictures, say } = await open([FEW])
-    expect(card('NIFTY spot').getByRole('button', { name: FEW_BUTTON })).toBeVisible()
-    expect(card('NIFTY ATM straddle').queryByRole('button', { name: FEW_BUTTON })).not.toBeInTheDocument()
+    expect(standing().getByRole('button', { name: FEW_BUTTON })).toBeVisible()
+    expect(screen.getByText('Tried on open days, not yet on unseen ones').nextElementSibling).toBe(standing().getByRole('button', { name: FEW_BUTTON }))
+    expect(screen.getAllByRole('button', { name: FEW_BUTTON })).toHaveLength(1)
     pictures.reply = (keys) => Response.json({ ...pictureOf(keys, 3, 2), explained: [] })
     await say(stateAt(2, { version: 3 }))
     expect(screen.queryByRole('button', { name: FEW_BUTTON })).not.toBeInTheDocument()
@@ -77,13 +82,16 @@ describe('a warning in the frame of a chart', () => {
 })
 
 describe('the notice of an announcement on the page', () => {
-  it('floats when the clock passes the minute, asks for nothing of its own and opens the block', async () => {
+  it('stands in a line of its own above the charts when the clock passes the minute, asks for nothing and opens the block', async () => {
     const { say, sent, pictures, strays } = await open([POLICY])
     await say(stateAt(14, { version: 2, minute_ts: START + MINUTE }))
     expect(screen.queryByText(/the RBI announces its decision now/)).not.toBeInTheDocument()
     const before = [sent.length, pictures.asked.length]
     await say(stateAt(15, { version: 2, minute_ts: START + MINUTE }))
-    expect(screen.getByText(/^10:00: the RBI announces its decision now\./)).toBeVisible()
+    const notice = screen.getByText(/^10:00: the RBI announces its decision now\./)
+    expect(notice).toHaveAttribute('title', notice.textContent)
+    expect(notice.parentElement?.previousElementSibling).toBe(screen.getByRole('group', { name: 'Where it stands' }))
+    expect(notice.parentElement?.nextElementSibling).toContainElement(screen.getAllByRole('region', { name: /^Chart 1 of/ })[0])
     expect([sent.length, pictures.asked.length]).toEqual(before)
     await userEvent.click(screen.getByRole('button', { name: 'What stands behind it' }))
     expect(screen.getByRole('region', { name: 'RBI day' })).toHaveFocus()

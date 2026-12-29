@@ -146,7 +146,10 @@ describe('the charts of the column', () => {
 
   it('grow at their end, with the reader on the new one', async () => {
     await start()
-    await userEvent.click(screen.getByRole('button', { name: 'Add a chart' }))
+    const plus = screen.getByRole('button', { name: 'Add a chart' })
+    expect([plus.title, plus.textContent, plus.querySelectorAll('svg').length]).toEqual(['Add a chart', '', 1])
+    expect(plus.previousElementSibling).toBe(screen.getByRole('region', { name: 'Chart 3 of 3: NIFTY ATM IV' }))
+    await userEvent.click(plus)
     expect(names().at(-1)).toBe('NIFTY 14,200 CE')
     expect(screen.getByRole('region', { name: 'Chart 4 of 4: NIFTY 14,200 CE' })).toHaveFocus()
   })

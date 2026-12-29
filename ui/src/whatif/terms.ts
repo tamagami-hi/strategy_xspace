@@ -26,12 +26,11 @@ const SETTLEMENT: Term = [
 const PIVOT: Term = ['Pivot, R1 to R3, S1 to S3', 'Levels computed from the high, low and close of the day before.']
 const TURN: Term = ['Turn', 'A hard move that takes back at least three quarters of itself.']
 
-export const TERMS: Readonly<Record<string, readonly Term[]>> = {
-  charts: [PATHS, CLOUD, BAND, MIDDLE, NORMAL, EXTREMES, CLOSEST, ATM, STRADDLE, SETTLEMENT, IV, INDIA_VIX, PIVOT],
-  lines: [PATHS, CLOUD, MIDDLE, NORMAL, EXTREMES, CLOSEST, AVERAGE_GAP, STRADDLE, INDIA_VIX, PIVOT],
-  chain: [PATHS, ATM, SETTLEMENT, IV, SPREAD],
-  why: [ATM, STRADDLE, IV, SMILE, DELTA, GAMMA, VEGA, THETA],
-  time: [TIME_VALUE, SETTLEMENT, SMILE, DELTA, GAMMA, VEGA, THETA],
-  turns: [PATHS, TURN, STRADDLE, INDIA_VIX],
-  basis: [PATHS, BAND, INDIA_VIX],
-}
+export const DICTIONARY: readonly (readonly [tab: string, terms: readonly Term[]])[] = [
+  ['Charts', [PATHS, CLOUD, BAND, MIDDLE, NORMAL, EXTREMES, CLOSEST, ATM, STRADDLE, SETTLEMENT, IV, INDIA_VIX, PIVOT]],
+  ['Lines', [AVERAGE_GAP]],
+  ['Chain', [SPREAD]],
+  ['Why', [SMILE, DELTA, GAMMA, VEGA, THETA]],
+  ['Time', [TIME_VALUE]],
+  ['Turns', [TURN]],
+]

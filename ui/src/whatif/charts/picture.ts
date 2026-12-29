@@ -1,4 +1,4 @@
-import type { Missing, PathEdges, PathLineName, PictureAnswer, Trusted, WhatIfPaise } from '../../api/types/whatif'
+import type { Missing, PathEdges, PathLineName, PictureAnswer, WhatIfPaise } from '../../api/types/whatif'
 import type { ChartSource } from '../../replay/charts/source'
 import { reasonWords } from '../reasonWords'
 import type { Switches } from '../switches'
@@ -47,7 +47,6 @@ const LINE_WORDS: Record<PathLineName, string> = {
   added: 'Added line',
 }
 const HALTS = ', trading halts'
-const NOT_PASSED = 'Test not passed'
 const BEYOND_STRIKES = 'Beyond the last strike that traded at the start.'
 const ROLLS = 'Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed.'
 const NO_PATHS_OF_VOLATILITY = "No path is drawn for a volatility: the options' prices on the paths hold it already."
@@ -153,26 +152,26 @@ export function switched(drawing: Drawing, { cloud, outline, trace }: Switches):
 }
 
 export function whyNotDrawn(answer: PictureAnswer | null, source: ChartSource): string | null {
-  if (VOLATILITIES.includes(source.kind)) {
-    return NO_PATHS_OF_VOLATILITY
-  }
-  if (pictureKey(source) === null) {
-    return NOT_PRICED
-  }
   const reason = answer === null ? undefined : reasonOf(partOf(answer, source)?.missing ?? {})
   return reason === undefined ? null : (REASONS[reason] ?? `No paths are drawn here: ${reasonWords(reason)}.`)
 }
 
-export function trustNote(trusted: Trusted | undefined) {
-  return trusted === false ? [NOT_PASSED] : []
+function alwaysOf(source: ChartSource): string[] {
+  if (VOLATILITIES.includes(source.kind)) {
+    return [NO_PATHS_OF_VOLATILITY]
+  }
+  if (pictureKey(source) === null) {
+    return [NOT_PRICED]
+  }
+  return source.kind === 'atm_straddle' ? [ROLLS] : []
 }
 
-export function notesOf(answer: PictureAnswer, source: ChartSource, trusted: Trusted | undefined): string[] {
-  const part = partOf(answer, source)
-  if (part === undefined || reasonOf(part.missing) !== undefined) {
-    return []
+export function notesOf(answer: PictureAnswer | null, source: ChartSource): string[] {
+  const always = alwaysOf(source)
+  const part = answer === null ? undefined : partOf(answer, source)
+  if (answer === null || part === undefined || reasonOf(part.missing) !== undefined) {
+    return always
   }
   const unpriced = `${COUNT.format(part.without_a_price)} of ${COUNT.format(answer.paths)} paths have no price here.`
-  const rolls = source.kind === 'atm_straddle' ? [ROLLS] : []
-  return [...trustNote(trusted), ...rolls, ...openEdges(part.missing), ...(part.beyond_traded_strikes ? [BEYOND_STRIKES] : []), ...(part.without_a_price > 0 ? [unpriced] : [])]
+  return [...always, ...openEdges(part.missing), ...(part.beyond_traded_strikes ? [BEYOND_STRIKES] : []), ...(part.without_a_price > 0 ? [unpriced] : [])]
 }

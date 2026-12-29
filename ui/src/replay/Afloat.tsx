@@ -40,14 +40,15 @@ interface DismissibleProps {
   name: string
   after: RefObject<HTMLElement | null>
   onDismiss: () => void
+  className?: string
   children: ReactNode
 }
 
-export function Dismissible({ name, after, onDismiss, children }: DismissibleProps) {
+export function Dismissible({ name, after, onDismiss, className = styles.dismissible, children }: DismissibleProps) {
   const box = useFocusPassed(after)
   const label = `Hide ${name}`
   return (
-    <div ref={box} className={styles.dismissible}>
+    <div ref={box} className={className}>
       {children}
       <button type="button" data-variant="ghost" aria-label={label} title={label} onClick={onDismiss}>
         <CloseIcon />
@@ -56,7 +57,7 @@ export function Dismissible({ name, after, onDismiss, children }: DismissiblePro
   )
 }
 
-export function Notice({ text, ...rest }: Omit<DismissibleProps, 'children'> & { text: string }) {
+export function Notice({ text, ...rest }: Omit<DismissibleProps, 'className' | 'children'> & { text: string }) {
   return (
     <Dismissible {...rest}>
       <p role="status" className={styles.notice}>

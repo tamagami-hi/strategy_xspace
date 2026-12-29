@@ -1,16 +1,10 @@
 .terms {
-  margin-top: var(--space-snug);
-  padding: var(--space-1) var(--space-2);
-  color: var(--color-text-2);
-  font-size: var(--text-xs);
-}
-.terms summary {
-  cursor: pointer;
-}
-.terms dl {
   display: grid;
-  gap: var(--space-1);
-  margin: var(--space-2) 0 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: 0.8125rem;
 }
 .terms dt {
   color: var(--color-text);

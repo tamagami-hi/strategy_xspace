@@ -10,9 +10,19 @@ const NO_PAST =
 export const WAITING = 'Another picture is being drawn first. Yours comes next.'
 export const NOT_TESTED =
   'Tried on the past days that were open while What if was built, not yet judged on the days kept unseen: only to be looked at, on the test stack.'
-export const NOT_TESTED_SHORT = 'Tried on open days, not yet on unseen ones'
+const NOT_TESTED_SHORT = 'Tried on open days, not yet on unseen ones'
+const PATHS_FAILED = 'The paths have not passed their test'
+const PRICES_FAILED = "The options' prices have not passed their test"
+const SEE_BASIS = 'The tab Basis lists what has been tested.'
 export const WHAT_IT_DOES =
   'From any minute of a past day, What if draws thousands of ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
+
+export function testWords({ paths, prices }: Pick<WhatIfOffer['marks'], 'paths' | 'prices'>): readonly [short: string, whole: string] | null {
+  if (paths === false || prices === false) {
+    return [paths === false ? PATHS_FAILED : PRICES_FAILED, SEE_BASIS]
+  }
+  return paths === true ? null : [NOT_TESTED_SHORT, NOT_TESTED]
+}
 
 export function whyNothingIsOffered(offer: WhatIfOffer | undefined) {
   if (offer === undefined || offer.rule !== null) return null

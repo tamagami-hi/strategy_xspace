@@ -47,24 +47,18 @@
   color: var(--color-accent);
   font-size: var(--text-xs);
 }
-.refused,
-.note {
+.refused {
   flex: none;
   margin: 0;
   padding: 0 var(--space-2) var(--space-1);
   color: var(--color-text-2);
   font-size: var(--text-xs);
 }
-.note {
-  overflow: hidden;
-  color: var(--color-warning);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .plot {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
+  background: var(--color-bg);
 }
 .canvas {
   position: absolute;

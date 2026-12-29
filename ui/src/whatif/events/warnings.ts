@@ -2,8 +2,6 @@ import type { PictureAnswer } from '../../api/types/whatif'
 import type { EventKind, EventStretch, Explained } from '../../api/types/whatifEvents'
 import { countText, counted } from '../../format/counts'
 import { istTime } from '../../format/time'
-import type { ChartSource } from '../../replay/charts/source'
-import { pictureKey } from '../charts/picture'
 import { earlierDays, haltCount, hasCome, inOrder, timesText } from './kinds'
 
 export interface ShortWarning {
@@ -15,7 +13,6 @@ export interface ShortWarning {
 type Said = readonly [head: string, rest: string] | null
 type Counted = EventStretch & { middle_times: number }
 
-const OF_THE_PRICES: readonly EventKind[] = ['last_hour_of_expiry', 'last_half_hour_of_expiry']
 const LAST_HOUR: Said = ['The last hour of an expiry day', ' was judged by no mark: nothing vouches for these prices.']
 const MONTHLY: Said = ['Monthly expiry', ": its last half hour moves further than a weekly one's. The paths draw it so, and that has not passed its test yet."]
 
@@ -77,15 +74,12 @@ function saidOf(each: Explained, picture: PictureAnswer): Said {
   }
 }
 
-export function warningsFor(picture: PictureAnswer | null, source: ChartSource): ShortWarning[] {
-  if (picture === null || pictureKey(source) === null) {
+export function warningsFor(picture: PictureAnswer | null): ShortWarning[] {
+  if (picture === null) {
     return []
   }
-  const isPrice = source.kind !== 'spot'
-  return inOrder(picture.explained ?? [])
-    .filter(({ kind }) => OF_THE_PRICES.includes(kind) === isPrice)
-    .flatMap((each) => {
-      const said = saidOf(each, picture)
-      return said === null ? [] : [{ kind: each.kind, head: said[0], rest: said[1] }]
-    })
+  return inOrder(picture.explained ?? []).flatMap((each) => {
+    const said = saidOf(each, picture)
+    return said === null ? [] : [{ kind: each.kind, head: said[0], rest: said[1] }]
+  })
 }

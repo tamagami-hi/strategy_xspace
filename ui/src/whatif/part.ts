@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { PictureAnswer, WhatIfAsked, WhatIfOffer, WhatIfRefusedReason, WhatIfSetting, WhatIfState } from '../api/types/whatif'
 import type { ReplaySession } from '../replay/useReplaySession'
+import type { NamedChart } from './contents'
 import type { Switches } from './switches'
 
 export interface WhatIfPartProps {
@@ -11,6 +12,7 @@ export interface WhatIfPartProps {
   picture: PictureAnswer | null
   position: number
   shown: readonly string[]
+  charts: readonly NamedChart[]
   switches: Switches
   asking: boolean
   refused: WhatIfRefusedReason | null

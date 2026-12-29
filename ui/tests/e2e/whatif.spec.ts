@@ -16,6 +16,7 @@ const TABS = [
   ['Time', 'Time'],
   ['Turns', 'Days that turn'],
   ['Basis', 'What it rests on'],
+  ['Dictionary', 'What the words mean'],
 ] as const
 const TODAY = '2026-12-28'
 const at = (clock: string) => Date.parse(`${TODAY}T${clock}+05:30`)
@@ -42,6 +43,8 @@ const FROM_THE_FILE: LiveStatus = {
   missing_settings: ['TOKEN_URL', 'TOKEN_CF_CLIENT_ID', 'TOKEN_CF_CLIENT_SECRET', 'TOKEN_TOTP_SEED', 'KITE_API_KEY', 'KITE_USER_ID'].map((name) => `SSP_LIVE_${name}`),
 }
 const TWO_LINES_REM = 2.75
+const ROOM_PX = 1.5
+const ROLLING = /^Each path changes to the strike at its own money/
 const CLOSED: LiveStatus = {
   ...LIVE,
   now_ts: at('15:31:00'),
@@ -59,6 +62,27 @@ function data(page: Page) {
 
 async function remsHigh(line: Locator) {
   return line.evaluate((held) => held.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(document.documentElement).fontSize))
+}
+
+async function boxOf(held: Locator) {
+  const box = await held.boundingBox()
+  expect(box).not.toBeNull()
+  return box ?? { x: 0, y: 0, width: 0, height: 0 }
+}
+
+function groundOf(held: Locator) {
+  return held.evaluate((each) => getComputedStyle(each).backgroundColor)
+}
+
+function token(page: Page, name: string) {
+  return page.evaluate((asked) => {
+    const probe = document.createElement('i')
+    probe.style.backgroundColor = `var(${asked})`
+    document.body.append(probe)
+    const colour = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return colour
+  }, name)
 }
 
 function standing(page: Page) {
@@ -132,8 +156,51 @@ test('every tab opens on the same picture', async ({ page }) => {
     await expect(panel).toBeVisible()
     await expect(panel.getByRole('alert')).toHaveCount(0)
     await expect(panel).not.toHaveText('')
-    await expect(panel.getByText('What the words mean')).toBeAttached()
   }
+})
+
+test('the charts of the column are square, with the plus in the middle below them and no sentence inside', async ({ page }) => {
+  const server = await signedInWith(page)
+  await opened(page, server)
+  const column = page.getByRole('tabpanel', { name: 'Charts' })
+  const small = chart(page, 'NIFTY ATM IV')
+  const plus = column.getByRole('button', { name: 'Add a chart' })
+  const isSquare = async () => {
+    const { width, height } = await boxOf(small)
+    return Math.abs(width - height) <= ROOM_PX
+  }
+  const isCentred = async () => {
+    const [button, above] = [await boxOf(plus), await boxOf(small)]
+    return Math.abs(button.x + button.width / 2 - above.x - above.width / 2) <= ROOM_PX
+  }
+  await expect.poll(isSquare).toBe(true)
+  await plus.scrollIntoViewIfNeeded()
+  expect(await isCentred()).toBe(true)
+  const before = (await boxOf(small)).width
+  await page.getByRole('separator').press('ArrowLeft')
+  await expect.poll(async () => (await boxOf(small)).width).toBeGreaterThan(before)
+  await expect.poll(isSquare).toBe(true)
+
+  await expect(page.getByText(ROLLING)).toHaveCount(0)
+  const ground = await token(page, '--color-bg')
+  const panel = await token(page, '--color-surface')
+  const drawing = page.getByRole('img', { name: 'NIFTY spot' }).locator('..')
+  expect([await groundOf(drawing), await groundOf(chart(page, 'NIFTY spot')), await groundOf(small)]).toEqual([ground, panel, panel])
+  await page.getByRole('tab', { name: 'Basis', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'NIFTY ATM straddle', exact: true }).getByText(ROLLING)).toBeVisible()
+})
+
+test('live data opens and shuts by itself with the session', async ({ page }) => {
+  const server = await signedInWith(page, { ...LIVE, now_ts: at('03:26:00'), state: 'waiting', waiting_for: 'token', since_ts: null, last_price: null })
+  const live = data(page).getByRole('button', { name: 'Live data' })
+  await page.goto('/what-if')
+  await expect(data(page).getByText('Live data opens at 09:15.')).toBeVisible()
+  await expect(live).toHaveAttribute('aria-disabled', 'true')
+  server.live = { ...server.live, now_ts: at('09:14:55') }
+  await page.reload()
+  await expect(live).toHaveAttribute('aria-disabled', 'true')
+  await expect(live).toHaveAttribute('aria-disabled', 'false', { timeout: 10_000 })
+  await expect(data(page).getByText('Live data opens at 09:15.')).toHaveCount(0)
 })
 
 test('a kept picture stays the one that is ranked, and a reload finds the question, the charts and the layout', async ({ page }) => {

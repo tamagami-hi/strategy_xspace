@@ -37,7 +37,7 @@ export const SESSION: ReplaySession = {
 export const CHART: ChartShown = { session: SESSION, source: { kind: 'spot' }, name: NAME, look: { width: 60, style: 'candles' }, position: closeOf(3) }
 
 type Listener = (minute: number | null) => void
-type Extra = Partial<Pick<WhatIfChartProps, 'switches' | 'trusted' | 'laid' | 'levels' | 'seen' | 'said'>>
+type Extra = Partial<Pick<WhatIfChartProps, 'switches' | 'levels' | 'seen'>>
 
 export function shown(chart: Partial<ChartShown> = {}, picture: PictureAnswer | null = answer(), series: DaySeries | null = SPOT, extra: Extra = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

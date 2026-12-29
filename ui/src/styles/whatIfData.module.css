@@ -16,7 +16,7 @@
   display: inline-flex;
   flex: none;
   padding: 0.125rem;
-  background: var(--color-bg);
+  background: var(--color-surface);
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius-item);
 }

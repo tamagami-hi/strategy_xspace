@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pictureKey } from '../../src/whatif/charts/picture'
-import { type Content, askedCharts, contentOf, contentOfKey, distanceWords, nextContent, sourceOf, whyNoSource } from '../../src/whatif/contents'
+import { type Content, askedCharts, contentOf, contentOfKey, distanceWords, namedCharts, nextContent, sourceOf, whyNoSource } from '../../src/whatif/contents'
 
 const FEBRUARY = { strikes: [1_410_000, 1_415_000, 1_420_000, 1_425_000, 1_430_000], atm: 1_420_000 }
 const DECEMBER = { strikes: [2_590_000, 2_595_000, 2_600_000, 2_605_000, 2_610_000], atm: 2_605_000 }
@@ -47,6 +47,15 @@ describe('what a chart of the page shows', () => {
     expect(distanceWords(0)).toBe('at the money at the start')
     expect(distanceWords(-1)).toBe('1 strike below the money at the start')
     expect(distanceWords(4)).toBe('4 strikes above the money at the start')
+  })
+
+  it('names every chart that has something to show on this day, each name once', () => {
+    const charts = listed({ kind: 'spot' }, TWO_BELOW, { kind: 'ce', steps: 3 }, { kind: 'vix' }, { kind: 'spot' })
+    expect(namedCharts(charts, 'NIFTY', FEBRUARY)).toEqual([
+      { name: 'NIFTY spot', source: { kind: 'spot' } },
+      { name: 'NIFTY 14,100 PE', source: { kind: 'pe', strike: 1_410_000 } },
+      { name: 'India VIX', source: { kind: 'vix' } },
+    ])
   })
 
   it('asks for the charts that are near alone, each contract once, and never for a volatility, which has no paths', () => {

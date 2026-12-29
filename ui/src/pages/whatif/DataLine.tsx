@@ -2,8 +2,6 @@ import type { ReactNode } from 'react'
 import type { LiveStatus } from '../../api/types/live'
 import type { DaySource } from '../../api/types/replay'
 import styles from '../../styles/whatIfData.module.css'
-import { isRunning } from '../../whatif/live/liveDay'
-import { UNREAD, standWords } from '../../whatif/live/liveWords'
 import { LiveNotes } from './LiveLine'
 
 const BY: readonly (readonly [DaySource, string, string])[] = [
@@ -21,7 +19,7 @@ function Choice({ chosen, shut, hint, onPress, children }: { chosen: boolean; sh
 
 export interface DataLineProps {
   status: LiveStatus | undefined
-  isUnread: boolean
+  shut: string | null
   isLive: boolean
   source: DaySource
   onHistory: () => void
@@ -30,23 +28,15 @@ export interface DataLineProps {
   children?: ReactNode
 }
 
-function whyShut(status: LiveStatus | undefined, isUnread: boolean) {
-  if (status === undefined) {
-    return isUnread ? UNREAD : null
-  }
-  return isRunning(status) ? null : standWords(status)
-}
-
-export function DataLine({ status, isUnread, isLive, source, onHistory, onLive, onSource, children }: DataLineProps) {
-  const why = whyShut(status, isUnread)
-  const isShut = !isLive && (status === undefined || why !== null)
+export function DataLine({ status, shut, isLive, source, onHistory, onLive, onSource, children }: DataLineProps) {
+  const isShut = !isLive && (status === undefined || shut !== null)
   return (
     <div role="group" aria-label="The data" className={styles.line} data-live={isLive}>
       <div className={styles.choice}>
         <Choice chosen={!isLive} hint="Any past day that is held" onPress={onHistory}>
           Historical data
         </Choice>
-        <Choice chosen={isLive} shut={isShut} hint={why ?? "Today's market as it runs"} onPress={onLive}>
+        <Choice chosen={isLive} shut={isShut} hint={shut ?? "Today's market as it runs"} onPress={onLive}>
           Live data
         </Choice>
       </div>
@@ -60,9 +50,9 @@ export function DataLine({ status, isUnread, isLive, source, onHistory, onLive, 
         </div>
       )}
       {isLive && children}
-      {!isLive && why !== null && (
+      {!isLive && shut !== null && (
         <div className={styles.facts}>
-          <p role="status">{why}</p>
+          <p role="status">{shut}</p>
           {status !== undefined && <LiveNotes status={status} />}
         </div>
       )}

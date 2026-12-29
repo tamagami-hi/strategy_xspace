@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import type { ReplayState } from '../../api/types/replay'
-import type { PictureAnswer, WhatIfState } from '../../api/types/whatif'
+import type { PictureAnswer, WhatIfOffer, WhatIfState } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
 import { Clock } from '../../replay/Strip'
 import styles from '../../styles/whatIf.module.css'
-import { NOT_TESTED, NOT_TESTED_SHORT, WAITING, leftOutWords, nearWords, notDrawnWords } from '../../whatif/words'
+import { WAITING, leftOutWords, nearWords, notDrawnWords, testWords } from '../../whatif/words'
 
 function pictureWords(picture: PictureAnswer | null, live: WhatIfState | null) {
   if (live?.refused) {
@@ -24,28 +24,32 @@ export function StatusLine({
   noSpot,
   live,
   picture,
-  isTested,
+  marks,
   children,
+  warnings,
 }: {
   ts: number
   state: ReplayState | null
   noSpot: string | null
   live: WhatIfState | null
   picture: PictureAnswer | null
-  isTested: boolean
+  marks: WhatIfOffer['marks']
   children: ReactNode
+  warnings: ReactNode
 }) {
+  const tested = testWords(marks)
   const near = live?.near && picture && live.near.ts > picture.minute_ts ? `The real price is ${nearWords(live.near, picture.paths)}` : null
   return (
     <div className={styles.status} role="group" aria-label="Where it stands">
       <Clock ts={ts} state={state} noSpot={noSpot} />
       <p className={styles.fact}>{pictureWords(picture, live)}</p>
       {children}
-      {!isTested && (
-        <p className={styles.untested} title={NOT_TESTED}>
-          {NOT_TESTED_SHORT}
+      {tested !== null && (
+        <p className={styles.untested} title={tested[1]}>
+          {tested[0]}
         </p>
       )}
+      {warnings}
       {near !== null && <p className={styles.fact}>{near}</p>}
     </div>
   )

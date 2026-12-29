@@ -1,7 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartTime } from '../../src/charts/chartTime'
-import type { ChartSource } from '../../src/replay/charts/source'
 import { chartOf } from '../replay/lightweightCharts'
 import { SPOT_ANSWER, answer, closeOf, spotWith } from './madePicture'
 import { DAY, NAME, SESSION, canvas, clouds, enter, fresh, painted, pathEnds, pointAt, shown } from './shownChart'
@@ -46,21 +45,14 @@ describe('a chart of What if', () => {
     expect(clouds()).toHaveLength(2)
   })
 
-  it('says nothing of paths that are not judged, and of a failed test that it is not passed', () => {
-    const { again } = shown()
-    expect(screen.queryByText(/not tested yet/i)).toBeNull()
-    again({}, answer(), { trusted: false })
-    expect(screen.getByText('Test not passed')).toBeVisible()
-    again({}, answer(), { trusted: true })
-    expect(screen.queryByText('Test not passed')).toBeNull()
-  })
-
-  it('says beside its paths what was laid beside the rule, and not where nothing is drawn', () => {
-    const { again } = shown()
-    again({}, answer(), { laid: ['a made-up sentence'] })
-    expect(screen.getByText('a made-up sentence')).toBeVisible()
-    again({ source: { kind: 'vix' } }, answer(), { laid: ['a made-up sentence'] })
-    expect(screen.queryByText('a made-up sentence')).toBeNull()
+  it('has no sentence and no sign in it, whatever is to be known of it', () => {
+    const special = { kind: 'monthly_expiry' } as never
+    const { again } = shown({ source: { kind: 'atm_straddle' } }, answer({ explained: [special], charts: [{ ...SPOT_ANSWER, of: 'atm_straddle', beyond_traded_strikes: true, without_a_price: 3 }] }))
+    const written = () => [...document.querySelectorAll('p')].filter((each) => each.closest('[role="img"]') === null && each.textContent !== '').length
+    expect(pathEnds()).not.toEqual([])
+    expect([written(), screen.queryByRole('button')]).toEqual([1, null])
+    again({ source: { kind: 'vix' } }, answer())
+    expect([written(), screen.queryByRole('button')]).toEqual([1, null])
   })
 
   it('of a running day says that it is live, and of an ended one that it is a snapshot', () => {
@@ -74,14 +66,12 @@ describe('a chart of What if', () => {
     expect(screen.getByText('Snapshot of 2026-08-12')).toBeVisible()
     again({ session: SESSION }, answer())
     expect(screen.queryByText(/Live|Snapshot/)).toBeNull()
+    again({ session: live, source: { kind: 'vix' } }, answer())
+    expect(screen.queryByText('Live')).toBeNull()
   })
 
   it('says why no path is drawn, the real price going on', () => {
-    const vix: ChartSource = { kind: 'vix' }
-    const { again } = shown({ source: vix })
-    expect(screen.getByText(/^No path is drawn for a volatility/)).toBeVisible()
-    expect(chartOf(NAME).data()).toHaveLength(3)
-    again({ source: { kind: 'spot' } }, spotWith({ missing: { edges: 'no_smile' } }))
+    shown({}, spotWith({ missing: { edges: 'no_smile' } }))
     expect(screen.getByText('No option around the index traded at this minute, so nothing is drawn.')).toBeVisible()
     expect(chartOf(NAME).data()).toHaveLength(3)
   })

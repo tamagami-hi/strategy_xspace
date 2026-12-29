@@ -13,6 +13,11 @@ export interface Ladder {
   atm: number | null
 }
 
+export interface NamedChart {
+  name: string
+  source: ChartSource
+}
+
 const NO_START = 'The index is unknown at the start, so no strike can be counted from it.'
 export const FIRST_CONTENTS: readonly Content[] = [{ kind: 'spot' }, { kind: 'atm_straddle' }, { kind: 'atm_iv' }]
 
@@ -69,6 +74,14 @@ export function contentName(content: Content, underlying: string, ladder: Ladder
   }
   const source = sourceOf(content, ladder)
   return source !== null ? sourceName(source, underlying) : `${underlying} ${STRIKE_WORDS[content.kind]}, ${distanceWords(content.steps)}`
+}
+
+export function namedCharts(charts: readonly ListedChart[], underlying: string, ladder: Ladder): NamedChart[] {
+  const named = charts.flatMap(({ content }) => {
+    const source = sourceOf(content, ladder)
+    return source === null ? [] : [[contentName(content, underlying, ladder), source] as const]
+  })
+  return [...new Map(named)].map(([name, source]) => ({ name, source }))
 }
 
 export function askedCharts(charts: readonly ListedChart[], near: ReadonlySet<string>, ladder: Ladder): string[] {

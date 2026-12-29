@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trustOf } from '../../src/whatif/trust'
+import { trustNote, trustOf } from '../../src/whatif/trust'
 
 describe('whether a chart may be trusted', () => {
   it.each([
@@ -13,5 +13,9 @@ describe('whether a chart may be trusted', () => {
     [false, true, 'ce', false],
   ] as const)('with the paths %s and the prices %s, for %s, is %s', (paths, prices, kind, trusted) => {
     expect(trustOf({ paths, prices }, { kind })).toBe(trusted)
+  })
+
+  it('is said only of a test that was not passed', () => {
+    expect([false, null, true].map(trustNote)).toEqual([['Test not passed'], [], []])
   })
 })

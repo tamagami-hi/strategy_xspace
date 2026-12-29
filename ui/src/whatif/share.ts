@@ -1,5 +1,5 @@
 const LEAST_BIG_REM = 27
-const LEAST_COLUMN_REM = 20
+const LEAST_COLUMN_REM = 21
 const DIVIDER_REM = 0.75
 const WHOLE = 100
 const HUNDREDTHS = 100

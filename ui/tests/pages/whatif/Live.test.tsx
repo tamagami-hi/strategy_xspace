@@ -269,7 +269,7 @@ describe('the running day', () => {
 
   it('waits without a warning until the first minute that the server can draw, and then opens by itself', async () => {
     const early = (clock: string, minutes: number): LiveStatus => ({ ...LIVE, now_ts: at(clock), underlyings: LIVE.underlyings.map((each) => ({ ...each, minutes })) })
-    const { sent, tell } = visitLive({ ...WAITING, now_ts: at('09:14') }, { 'GET /api/v1/what-if/offer?underlying=NIFTY': () => Response.json({ ...THE_OFFER, starts: { ...THE_OFFER.starts, first: '09:20' } }) })
+    const { sent, tell } = visitLive({ ...WAITING, now_ts: at('09:15:20') }, { 'GET /api/v1/what-if/offer?underlying=NIFTY': () => Response.json({ ...THE_OFFER, starts: { ...THE_OFFER.starts, first: '09:20' } }) })
     expect(await screen.findByText('The first picture comes at 09:20.')).toBeInTheDocument()
     await tell(early('09:17:05', 2))
     expect(screen.getByText('The first picture comes at 09:20.')).toBeInTheDocument()

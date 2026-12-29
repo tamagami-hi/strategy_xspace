@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { LINK, THE_OFFER, THE_SETTING, begun, visit } from './desk'
 
@@ -6,7 +7,7 @@ vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInCha
 
 beforeEach(() => localStorage.clear())
 
-it('puts each note of the offer on the charts it is about', async () => {
+it('puts each note of the offer into Basis, under the names of the charts it is about, and none on a chart', async () => {
   const left = THE_SETTING.days_left
   await begun(
     visit(LINK, {}, {
@@ -15,10 +16,19 @@ it('puts each note of the offer on the charts it is about', async () => {
         { about: 'paths', days_left: null, words: 'on the paths' },
         { about: 'straddle', days_left: [left], words: 'on the straddle' },
         { about: 'straddle', days_left: [left + 1], words: 'of another day' },
+        { about: 'far_options', days_left: null, words: 'on far options' },
       ],
     }),
   )
-  expect(screen.getByRole('img', { name: 'Drawn: NIFTY spot' })).toHaveTextContent('on the paths')
-  expect(screen.getByRole('img', { name: 'Drawn: NIFTY ATM straddle' })).toHaveTextContent('on the straddle')
+  expect(screen.queryByText(/on the paths|on the straddle/)).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('tab', { name: 'Basis' }))
+  const under = (name: string) =>
+    within(screen.getByRole('region', { name }))
+      .getAllByRole('paragraph')
+      .map((each) => each.textContent)
+  expect(under('NIFTY spot')).toEqual(['on the paths'])
+  expect(under('NIFTY ATM straddle')).toEqual([expect.stringMatching(/^Each path changes to the strike at its own money/), 'on the straddle'])
+  expect(under('NIFTY ATM IV')).toEqual([expect.stringMatching(/^No path is drawn for a volatility/)])
+  expect(under('Notes laid on this server')).toEqual(['Options 1.5% from the money or further: on far options'])
   expect(screen.queryByText('of another day')).not.toBeInTheDocument()
 })

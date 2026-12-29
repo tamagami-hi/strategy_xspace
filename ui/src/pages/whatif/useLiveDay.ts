@@ -5,7 +5,10 @@ import { replayStore, useKeptReplay } from '../../replay/replayStore'
 import { LOST_GRACE_MS } from '../../replay/stream'
 import { useLasting } from '../../replay/useLasting'
 import type { WhatIfAddress } from '../../whatif/address'
-import { chosenIndex, dayToOpen, isRunning, rowOf, snapshotOf, waitsUntil } from '../../whatif/live/liveDay'
+import { whyShut } from '../../whatif/live/hours'
+import { chosenIndex, dayToOpen, rowOf, snapshotOf, waitsUntil } from '../../whatif/live/liveDay'
+import { UNREAD } from '../../whatif/live/liveWords'
+import { useServerTime } from '../../whatif/live/useServerTime'
 import { type WhatIf, wouldClose } from './useWhatIf'
 
 export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<WhatIf, 'live' | 'busy' | 'follow'>) {
@@ -13,10 +16,13 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
   const isAsked = address.data === 'live' || (address.underlying === undefined && live !== null)
   const read = useLiveStatus(isAsked)
   const status = read.data
+  const now = useServerTime(status, read.dataUpdatedAt)
+  const isUnread = read.isError && status === undefined
+  const shut = status === undefined ? null : whyShut(status, now)
   const underlying = chosenIndex(status, address.underlying ?? live?.underlying ?? null)
   const date = dayToOpen(status, underlying)
   const isHeld = live?.whatIf !== undefined && live.underlying === underlying && (date === null || date === live.date)
-  const mayRun = status === undefined ? !read.isError : isRunning(status)
+  const mayRun = !isUnread && shut === null
   const isShown = isAsked && (mayRun || isHeld || date !== null)
   const offered = useWhatIfOffer(isShown && underlying !== '' ? underlying : null)
   const { refetch: readOffer } = offered
@@ -68,7 +74,7 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
 
   return {
     status,
-    isUnread: read.isError && status === undefined,
+    shut: isUnread ? UNREAD : shut,
     isShown,
     isRunning: isShown && mayRun,
     underlying,

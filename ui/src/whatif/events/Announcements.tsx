@@ -3,7 +3,6 @@ import type { PictureAnswer } from '../../api/types/whatif'
 import type { EventKind, Explained } from '../../api/types/whatifEvents'
 import { istTime } from '../../format/time'
 import { Dismissible } from '../../replay/Afloat'
-import afloat from '../../styles/replayAfloat.module.css'
 import styles from '../../styles/whatIfEvents.module.css'
 import { BEHIND } from './ShortWarnings'
 import { MINUTE_MS, daysOf, earlierDays, isAnnounced, percentText } from './kinds'
@@ -66,14 +65,15 @@ function Announcement({ each, position, after, onExplain }: { each: Announced } 
   if (isClosed || earliest > at || position < at || position >= at + STANDS_MS) {
     return null
   }
+  const words = noticeText(each)
   return (
-    <Dismissible name={`the notice of ${istTime(at)}`} after={after} onDismiss={() => setClosed(true)}>
-      <div className={`${afloat.notice} ${styles.announced}`}>
-        <p role="status">{noticeText(each)}</p>
-        <button type="button" onClick={() => onExplain(kind)}>
-          {BEHIND}
-        </button>
-      </div>
+    <Dismissible name={`the notice of ${istTime(at)}`} after={after} onDismiss={() => setClosed(true)} className={styles.announced}>
+      <p role="status" title={words}>
+        {words}
+      </p>
+      <button type="button" onClick={() => onExplain(kind)}>
+        {BEHIND}
+      </button>
     </Dismissible>
   )
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { WhatIfNote } from '../../src/api/types/whatif'
-import { notesOfTheDay, notesOn } from '../../src/whatif/laidNotes'
+import type { ChartSource } from '../../src/replay/charts/source'
+import { notesOn, otherNotes } from '../../src/whatif/laidNotes'
 import { SETTING } from './answers'
 
 const ATM = 2_000_000
@@ -31,15 +32,20 @@ describe('the notes laid beside the rule', () => {
     expect(notesOn({ kind: 'ce', strike: ATM + 40_000 }, OFFER, start(1, null))).toEqual([])
   })
 
-  it('are listed with what they are about, and on which days where they do not hold on all', () => {
-    expect(notesOfTheDay(OFFER, start(0))).toEqual([
+  it('are listed with what they are about where no chart of the page is, and on which days where they do not hold on all', () => {
+    const FAR: ChartSource = { kind: 'ce', strike: ATM + 40_000 }
+    expect(otherNotes(OFFER, start(0), [])).toEqual([
       'The paths: on the paths',
       'The straddle, on the expiry day: on the straddle',
       'Options less than 1.5% from the money: near',
       'Options 1.5% from the money or further, on the expiry day: far',
     ])
-    expect(notesOfTheDay(OFFER, start(1)).at(-1)).toBe('Options 1.5% from the money or further, 1 day before the expiry: far')
-    expect(notesOfTheDay(OFFER, start(4))).toHaveLength(2)
-    expect(notesOfTheDay({ notes: [] }, start(0))).toEqual([])
+    expect(otherNotes(OFFER, start(0), [{ kind: 'spot' }, { kind: 'vix' }, FAR])).toEqual([
+      'The straddle, on the expiry day: on the straddle',
+      'Options less than 1.5% from the money: near',
+    ])
+    expect(otherNotes(OFFER, start(1), []).at(-1)).toBe('Options 1.5% from the money or further, 1 day before the expiry: far')
+    expect(otherNotes(OFFER, start(4), [])).toHaveLength(2)
+    expect(otherNotes({ notes: [] }, start(0), [])).toEqual([])
   })
 })
