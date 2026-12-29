@@ -6,6 +6,7 @@ from tools.fyers.files import write_json
 from tools.fyers.frames import write_frames
 from tools.fyers.ladder import STEPS, Step
 from tools.fyers.later import LEFT_FOUND, LEFT_STAGE, Later
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Raw
 from tools.fyers.sources import load_masters
 
@@ -80,6 +81,7 @@ def do_frames(options, world: World) -> int:
     step = next(s for s in STEPS if s.name == options.step)
     chosen = frame_stages(step, options.stage)
     left = left_stocks(out, chosen)
+    files = OwnFiles(world.candles())
     written = write_frames(
         raw,
         into,
@@ -88,13 +90,13 @@ def do_frames(options, world: World) -> int:
         step,
         options.start,
         options.end,
-        world.candles(),
+        files.codec,
         world.write,
         options.futures_only,
         Later(load_masters(raw)[1], left),
         frozenset(options.underlying or ()),
+        files,
     )
-    world.write(f"{written} day files written under {into / step.name}")
     if written and into == out:
         changed = {
             "by": "frames",
@@ -106,4 +108,5 @@ def do_frames(options, world: World) -> int:
             "files": written,
         }
         write_json(out / CHANGED, changed)
-    return 0
+    done = f"{written} day files written under {into / step.name}"
+    return files.told(world.write, done)

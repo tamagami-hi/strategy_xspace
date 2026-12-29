@@ -283,16 +283,15 @@ def test_again_builds_a_year_file_that_already_holds_every_day(tmp_path):
     assert [f.close for f in frames] == [(25,)]
 
 
-def test_an_unreadable_year_file_is_built_again(tmp_path):
+def test_an_unreadable_year_file_stays_as_nobody_can_say_whose_it_is(tmp_path):
     nifty_day(tmp_path, date(2024, 3, 27), [(20, 20, 20, 20)])
     target = tmp_path / "1DAY/INDEX/NSE/NIFTY/2024.bin"
     write_bytes(target, b"\x01\x00")
 
     outcome = days(tmp_path)
 
-    assert (outcome.written, outcome.kept) == (1, 0)
-    _, frames = read(target)
-    assert [f.close for f in frames] == [(20,)]
+    assert (outcome.written, outcome.kept) == (0, 0)
+    assert target.read_bytes() == b"\x01\x00"
 
 
 def test_a_day_fyers_has_a_daily_candle_for_takes_it_over_the_minutes(tmp_path):

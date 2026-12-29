@@ -195,7 +195,7 @@ def test_an_older_file_that_cannot_be_read_stays_and_its_day_is_named(banked, co
     outcome, said, _ = fno(banked, codec=codec())
     assert path.read_bytes() == b"\x03\x00\x00\x00abc"
     assert (outcome.written, outcome.kept) == (3, 1)
-    assert any(f"{MON} keeps its older file: it cannot be read: " in s for s in said)
+    assert any(f"{MON} keeps its older file: its source cannot be read" in s for s in said)
 
 
 def test_an_older_file_may_lose_a_live_futures_copied_candles_and_nothing_else(banked):

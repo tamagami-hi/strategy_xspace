@@ -4,13 +4,14 @@ from tools.fyers.candles import CandleHeader, Instrument, encode
 from tools.fyers.commands import World, masters_for
 from tools.fyers.dailyfetch import SPOT_STAGES
 from tools.fyers.daybars import SPOTS, Bars, Say, faults, prices
-from tools.fyers.dayfile import frames_of, write_bytes
+from tools.fyers.dayfile import frames_of
 from tools.fyers.groups import Group, groups
 from tools.fyers.ist import day_start, ist_day
 from tools.fyers.kept import Kept, kept_items, readable_rows
 from tools.fyers.ladder import STEPS
 from tools.fyers.masters import Master
-from tools.fyers.rawstore import Codec, Raw, relative
+from tools.fyers.ownfiles import OwnFiles
+from tools.fyers.rawstore import Raw, relative
 
 MONTH = next(step for step in STEPS if step.name == "1MONTH")
 FROM_MONTHS = "fyers 1M"
@@ -43,7 +44,8 @@ def month_bars(raw: Raw, items: list[Kept], say: Say) -> Bars:
     return found
 
 
-def write_group(out: Path, group: Group, bars: Bars, codec: Codec) -> int:
+def write_group(out: Path, group: Group, bars: Bars, files: OwnFiles) -> int:
+    codec, written = files.codec, 0
     years = sorted({month.year for held in bars.values() for month in held})
     for year in years:
         table = {
@@ -63,12 +65,12 @@ def write_group(out: Path, group: Group, bars: Bars, codec: Codec) -> int:
         parts = (MONTH.name, group.segment, group.exchange, group.folder, str(year))
         place = relative("/".join(p for p in parts if p), f".bin{codec.suffix}")
         frames = frames_of({symbol: table[symbol] for symbol in order}, order)
-        write_bytes(out / place, encode(header, frames, codec))
-    return len(years)
+        written += files.write(out / place, encode(header, frames, codec))
+    return written
 
 
 def write_months(
-    raw: Raw, out: Path, masters: dict[str, Master], codec: Codec, say: Say
+    raw: Raw, out: Path, masters: dict[str, Master], files: OwnFiles, say: Say
 ) -> int:
     by_symbol: dict[str, list[Kept]] = {}
     for item in kept_items(raw, MONTH):
@@ -79,7 +81,7 @@ def write_months(
         if group.segment not in SPOTS:
             continue
         mine = [k for s in sorted(group.symbols) for k in by_symbol.get(s, [])]
-        written += write_group(out, group, month_bars(raw, mine, say), codec)
+        written += write_group(out, group, month_bars(raw, mine, say), files)
     return written
 
 
@@ -88,6 +90,7 @@ def do_months(options, world: World) -> int:
     into = Path(options.into) if options.into else out
     raw = Raw(out, world.codec())
     masters = masters_for(raw, out)
-    written = write_months(raw, into, masters, world.candles(), world.write)
-    world.write(f"{written} year files written under {into / MONTH.name}")
-    return 0
+    files = OwnFiles(world.candles(), (FROM_MONTHS,))
+    written = write_months(raw, into, masters, files, world.write)
+    done = f"{written} year files written under {into / MONTH.name}"
+    return files.told(world.write, done)

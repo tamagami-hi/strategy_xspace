@@ -15,7 +15,6 @@ from tools.fyers.chain import (
     listed_expiries,
 )
 from tools.fyers.chainfile import ChainFrame, ChainHeader, encode_chain
-from tools.fyers.dayfile import write_bytes
 from tools.fyers.dayrows import HOLD_BYTES, DayRows
 from tools.fyers.files import read_json, write_json
 from tools.fyers.greeks import AGAIN
@@ -31,6 +30,7 @@ from tools.fyers.kept import (
     readable_rows,
 )
 from tools.fyers.ladder import Step
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Codec, Raw, relative
 
 EXPIRY = "EXPIRY"
@@ -38,6 +38,7 @@ RECORDS = "expiries"
 UNKEPT = "no option answer of it is kept"
 EMPTY_ANSWERS = "none of its kept answers holds a candle"
 QUIET = "no strike of its axis has a candle that day"
+OF_OTHERS = "the file there is of another source"
 UNLISTED = "no strike of the expiry had a candle by the first spot candle"
 Missed = dict[str, dict[date, list[date]]]
 
@@ -48,7 +49,7 @@ class Work:
     out: Path
     group: Group
     step: Step
-    codec: Codec
+    files: OwnFiles
     say: Callable[[str], None]
     hold_bytes: int
 
@@ -62,7 +63,7 @@ class Work:
 
     def path(self, day: date, expiry: date) -> Path:
         key = f"{self.step.name}/{EXPIRY}/{self.place}/{day:%Y}/{day}/{expiry}"
-        return self.out / relative(key, f".bin{self.codec.suffix}")
+        return self.out / relative(key, f".bin{self.files.codec.suffix}")
 
     def record_path(self, expiry: date) -> Path:
         return (
@@ -234,9 +235,12 @@ def write_expiry(work: Work, task: Task, market: DayRows) -> Written:
         held = Day(day, {**market.table(day), **rows.table(day)}, seen)
         chain = day_chain(work, task, book, held)
         if isinstance(chain, tuple):
-            write_bytes(work.path(day, task.expiry), encode_chain(*chain, work.codec))
-            written.append(day)
-        elif chain:
+            data = encode_chain(*chain, work.files.codec)
+            is_ours = work.files.write(work.path(day, task.expiry), data)
+            chain = "" if is_ours else OF_OTHERS
+            if is_ours:
+                written.append(day)
+        if chain:
             missed.setdefault(chain, []).append(day)
     rows.close()
     return Written(written, missed, answers)
@@ -275,8 +279,9 @@ def write_expiries(
     codec: Codec,
     say: Callable[[str], None],
     hold_bytes: int = HOLD_BYTES,
+    files: OwnFiles | None = None,
 ) -> Outcome:
-    work = Work(raw, out, group, step, codec, say, hold_bytes)
+    work = Work(raw, out, group, step, files or OwnFiles(codec), say, hold_bytes)
     mine = [k for k in index if group.selects(k)]
     missed: Missed = {}
     tasks = tasks_of(work, mine, window, missed)

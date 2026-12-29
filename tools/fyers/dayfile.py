@@ -44,12 +44,9 @@ def read_spill(spilled: Path) -> dict[str, dict[int, list]]:
     return table
 
 
-def write_day(
-    path: Path,
-    header: CandleHeader,
-    table: dict[str, dict[int, list]],
-    codec: Codec,
-) -> None:
+def day_bytes(
+    header: CandleHeader, table: dict[str, dict[int, list]], codec: Codec
+) -> bytes:
     order = [item.symbol for item in header.instruments]
     frames = frames_of({symbol: table[symbol] for symbol in order}, order)
-    write_bytes(path, encode(header, frames, codec))
+    return encode(header, frames, codec)

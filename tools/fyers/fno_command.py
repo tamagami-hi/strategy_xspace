@@ -11,6 +11,7 @@ from tools.fyers.fnobook import Place, places_of
 from tools.fyers.fnorecords import Range
 from tools.fyers.kept import KeptPlaces
 from tools.fyers.names import roots
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Raw
 
 STOCK_EXCHANGES = ("NSE", "BSE")
@@ -85,20 +86,21 @@ def do_fno(options, world: World) -> int:
     mine = share_of(options.part)
     raw = Raw(out, world.codec())
     known = roots(masters_for(raw, out))
+    files = OwnFiles(world.candles(LEVEL))
     collecting = gc.isenabled()
     gc.disable()
     try:
         places = KeptPlaces(raw, MINUTE)
         every = places_of(places.underlyings, known)
         chosen = chosen_from(every, options, world.write)
-        window, codec = Range(options.start, options.end), world.candles(LEVEL)
-        args = (raw, out, into, places, chosen, window, codec, world.write)
-        outcome = write_fno(*args, mine=mine)
+        window = Range(options.start, options.end)
+        args = (raw, out, into, places, chosen, window, files.codec, world.write)
+        outcome = write_fno(*args, mine=mine, files=files)
     finally:
         if collecting:
             gc.enable()
-    world.write(
+    done = (
         f"{outcome.written} day files written under {into / MINUTE.name}, "
         f"{outcome.kept} left as they were"
     )
-    return 0
+    return files.told(world.write, done)

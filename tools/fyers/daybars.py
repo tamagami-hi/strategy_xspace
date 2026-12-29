@@ -22,18 +22,20 @@ from tools.fyers.candles import (
     records,
 )
 from tools.fyers.dailyfetch import SPOT_STAGES
-from tools.fyers.dayfile import EMPTY, frames_of, write_bytes
+from tools.fyers.dayfile import EMPTY, frames_of
 from tools.fyers.groups import groups
 from tools.fyers.ist import day_start, ist_day
 from tools.fyers.kept import Kept, inside, kept_items, readable_rows
 from tools.fyers.ladder import STEPS
 from tools.fyers.masters import Master
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Codec, Raw
 
 MINUTES, DAYS = "1MIN", "1DAY"
 DAY_STEP = next(step for step in STEPS if step.name == DAYS)
 SPOTS = {"INDEX": "*/*/[0-9][0-9][0-9][0-9]", "EQUITY": "*/[0-9][0-9][0-9][0-9]"}
 FROM_DAYS, FROM_MINUTES, MIXED = "fyers 1D", "fyers 1MIN", "fyers 1D+1MIN"
+YEARS_OWN = (FROM_DAYS, FROM_MINUTES, MIXED)
 DAY_NAME = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
 BAR_FIELDS = 6
 CELL_FIELDS = ("flags", *PRICES, *COUNTS, *GREEKS)
@@ -330,7 +332,9 @@ def write_days(
     only: str = "",
     years: tuple[int, ...] = (),
     again: bool = False,
+    files: OwnFiles | None = None,
 ) -> Outcome:
+    files = files or OwnFiles(codec, YEARS_OWN)
     asked = spot_folder(only)
     chosen_places = places(out, masters, asked)
     by_symbol = daily_index(raw, {s for p in chosen_places for s in p.symbols})
@@ -344,6 +348,8 @@ def write_days(
             if not again and up_to_date(target, folder, daily, codec):
                 kept += 1
                 continue
+            if files.why_left(target) is not None:
+                continue
             year = year_of(place, folder, daily, codec, say)
             if not year.listed:
                 continue
@@ -351,7 +357,8 @@ def write_days(
             if not again and target.is_file() and target.read_bytes() == data:
                 kept += 1
                 continue
-            write_bytes(target, data)
+            if not files.write(target, data):
+                continue
             count = len(days_in(year.bars))
             say(f"{target.relative_to(out).as_posix()}: {count} days, {year.source}")
             written += 1

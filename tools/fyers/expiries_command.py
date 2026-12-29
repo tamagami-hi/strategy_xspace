@@ -6,6 +6,7 @@ from tools.fyers.expiries import EXPIRY, write_expiries
 from tools.fyers.groups import CHAIN, groups
 from tools.fyers.kept import KeptPlaces
 from tools.fyers.ladder import STEPS
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Raw
 
 UNDERLYINGS = ("NIFTY", "SENSEX")
@@ -44,13 +45,13 @@ def do_expiries(options, world: World) -> int:
         raise Usage("--from must not be after --to")
     raw = Raw(out, world.codec())
     places = KeptPlaces(raw, MINUTE)
-    written = 0
+    files, written = OwnFiles(world.candles()), 0
     for group in groups(masters_for(raw, out), (FIRST_STAGE,)):
         if group.segment != CHAIN or group.name not in chosen:
             continue
         index = [item for _, item in group.selected(places)]
         window = (options.start, options.end)
-        args = (raw, into, group, index, MINUTE, window, world.candles(), world.write)
-        written += write_expiries(*args).written
-    world.write(f"{written} day files written under {into / MINUTE.name / EXPIRY}")
-    return 0
+        args = (raw, into, group, index, MINUTE, window, files.codec, world.write)
+        written += write_expiries(*args, files=files).written
+    done = f"{written} day files written under {into / MINUTE.name / EXPIRY}"
+    return files.told(world.write, done)

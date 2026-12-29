@@ -1,7 +1,7 @@
 """The valid candle days of D73's fixtures; generate.py imports this module.
 
 Every file is written by tools/fyers' own writers where its `frames` would
-write it: candle files (BAR-5) through dayfile.write_day, chain files (BAR-6)
+write it: candle files (BAR-5) through dayfile.day_bytes, chain files (BAR-6)
 through chainfile.encode_chain and dayfile.write_bytes, each path from
 groups.Group.path. ``codec`` is the zstd codec of Python 3.14, or a plain one
 whose bodies generate.py checks under Python 3.13.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from tools.fyers.candles import CandleHeader, Instrument, encode
 from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_chain
-from tools.fyers.dayfile import frames_of, write_bytes, write_day
+from tools.fyers.dayfile import day_bytes, frames_of, write_bytes
 from tools.fyers.groups import CHAIN, FUTURES, Group
 from tools.fyers.ladder import STEPS
 from tools.fyers.names import folder_name
@@ -66,6 +66,10 @@ def chain_group(exchange: str, name: str, symbol: str) -> Group:
 
 
 EQUITY = Group("EQUITY", "NSE", "", frozenset(STOCKS), "", "equity", "")
+
+
+def write_day(path, header, table, codec) -> None:
+    write_bytes(path, day_bytes(header, table, codec))
 
 
 def write_candles(out, codec, group, segment, day, table, items, version=2) -> Path:

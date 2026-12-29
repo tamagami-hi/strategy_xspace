@@ -5,7 +5,7 @@ from pathlib import Path
 
 from tools.fyers.candles import CandleError, CandleHeader
 from tools.fyers.chain import write_chains
-from tools.fyers.dayfile import SOURCE, instrument_of, read_spill, write_day
+from tools.fyers.dayfile import SOURCE, day_bytes, instrument_of, read_spill
 from tools.fyers.groups import CHAIN, Group, groups
 from tools.fyers.ist import MINUTE
 from tools.fyers.kept import (
@@ -21,6 +21,7 @@ from tools.fyers.ladder import STEPS, Step
 from tools.fyers.later import Later, every_group
 from tools.fyers.leftrecords import record_for
 from tools.fyers.masters import Master
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Codec, Raw
 
 
@@ -38,7 +39,7 @@ def write_group(
     index: list[Kept],
     step: Step,
     window: tuple[date, date],
-    codec: Codec,
+    files: OwnFiles,
     say: Callable[[str], None],
 ) -> int:
     mine = inside([k for k in index if group.selects(k)], *window)
@@ -61,9 +62,9 @@ def write_group(
             SOURCE,
             listed,
         )
-        write_day(group.path(out, step, day, codec.suffix), header, table, codec)
+        path = group.path(out, step, day, files.codec.suffix)
+        written += files.write(path, day_bytes(header, table, files.codec))
         spilled.unlink()
-        written += 1
     shutil.rmtree(folder, ignore_errors=True)
     if kept:
         say(
@@ -79,12 +80,13 @@ def write_left(
     index: list[Kept],
     step: Step,
     asked: tuple[date, date],
-    codec: Codec,
+    files: OwnFiles,
     say: Callable[[str], None],
     futures_only: bool,
 ) -> int:
     name = f"{step.name} {group.segment} {group.exchange} {group.name}"
-    record = record_for(raw, out, group, index, step, asked, codec.suffix, say)
+    suffix = files.codec.suffix
+    record = record_for(raw, out, group, index, step, asked, suffix, say)
     if record is None:
         say(f"{name}: no contract has a kept candle from {asked[0]} to {asked[1]}")
         return 0
@@ -92,7 +94,7 @@ def write_left(
     if held is not None:
         say(f"{name}: {held} day files were up to date")
         return 0
-    args = (raw, out, group, index, step, record.window, codec, say)
+    args = (raw, out, group, index, step, record.window, files, say)
     written = write_chains(*args, futures_only)
     if not futures_only:
         record.keep()
@@ -124,7 +126,9 @@ def write_frames(
     futures_only: bool = False,
     later: Later | None = None,
     names: frozenset[str] = frozenset(),
+    files: OwnFiles | None = None,
 ) -> int:
+    files = files or OwnFiles(codec)
     places = KeptPlaces(raw, step)
     written = 0
     chosen = (
@@ -134,7 +138,7 @@ def write_frames(
     )
     for group in named(chosen, names, numbers):
         index = [item for _, item in group.selected(places)]
-        args = (raw, out, group, index, step, (first, last), codec, say)
+        args = (raw, out, group, index, step, (first, last), files, say)
         if later is not None and group.underlying in later.left:
             written += write_left(*args, futures_only)
         elif group.segment == CHAIN:

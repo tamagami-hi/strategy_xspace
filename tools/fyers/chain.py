@@ -12,10 +12,9 @@ from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_
 from tools.fyers.dayfile import (
     EMPTY,
     SOURCE,
+    day_bytes,
     instrument_of,
     read_spill,
-    write_bytes,
-    write_day,
 )
 from tools.fyers.groups import FUTURES, Group
 from tools.fyers.ist import day_start, days, ist_day
@@ -33,7 +32,8 @@ from tools.fyers.kept import (
 )
 from tools.fyers.ladder import Step
 from tools.fyers.names import option_parts
-from tools.fyers.rawstore import Codec, Raw
+from tools.fyers.ownfiles import OwnFiles
+from tools.fyers.rawstore import Raw
 from tools.fyers.rolls import own_since
 from tools.fyers.universe import VIX
 
@@ -218,15 +218,17 @@ def chain_at(
     return header, frames
 
 
-def futures_path(out: Path, group: Group, step: Step, day: date, codec: Codec) -> Path:
-    return replace(group, segment=FUTURES).path(out, step, day, codec.suffix)
+def futures_path(out: Path, group: Group, step: Step, day: date, suffix: str) -> Path:
+    return replace(group, segment=FUTURES).path(out, step, day, suffix)
 
 
-def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) -> int:
+def write_futures(
+    out: Path, group: Group, step: Step, held: Day, files: OwnFiles
+) -> bool | None:
     items = [held.seen[s].item for s in held.table if s in held.seen]
     futures = sorted(filter(is_future, items), key=lambda k: (k.expiry, k.symbol))
     if not futures:
-        return 0
+        return None
     listed = tuple(instrument_of(item, group) for item in futures)
     header = CandleHeader(
         step.name,
@@ -237,10 +239,8 @@ def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) 
         SOURCE,
         listed,
     )
-    write_day(
-        futures_path(out, group, step, held.day, codec), header, held.table, codec
-    )
-    return 1
+    path = futures_path(out, group, step, held.day, files.codec.suffix)
+    return files.write(path, day_bytes(header, held.table, files.codec))
 
 
 def unlisted(futures: Futures, reading: list[Kept]) -> list[str]:
@@ -249,14 +249,12 @@ def unlisted(futures: Futures, reading: list[Kept]) -> list[str]:
 
 
 def remove_unwritten(
-    out: Path, group: Group, step: Step, codec: Codec, span: tuple, kept: set[str]
+    out: Path, group: Group, step: Step, files: OwnFiles, span: tuple, kept: set[str]
 ) -> int:
-    unwritten = (day for day in days(*span) if day.isoformat() not in kept)
-    paths = (futures_path(out, group, step, day, codec) for day in unwritten)
-    gone = [path for path in paths if path.exists()]
-    for path in gone:
-        path.unlink()
-    return len(gone)
+    suffix = files.codec.suffix
+    unwritten = [day for day in days(*span) if day.isoformat() not in kept]
+    paths = [futures_path(out, group, step, day, suffix) for day in unwritten]
+    return sum([files.remove(path) for path in paths])
 
 
 def book_of(
@@ -289,7 +287,7 @@ def write_chains(
     index: list[Kept],
     step: Step,
     window: tuple[date, date],
-    codec: Codec,
+    files: OwnFiles,
     say: Callable[[str], None],
     futures_only: bool = False,
 ) -> int:
@@ -315,14 +313,14 @@ def write_chains(
     written, missed, kept = 0, {}, set()
     for spilled in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
         held = Day(date.fromisoformat(spilled.stem), read_spill(spilled), seen)
-        if write_futures(out, group, step, held, codec):
-            written += 1
+        futures_written = write_futures(out, group, step, held, files)
+        if futures_written is not None:
+            written += futures_written
             kept.add(spilled.stem)
         chain = "" if futures_only else chain_of(group, step, held, book)
         if isinstance(chain, tuple):
-            path = group.path(out, step, held.day, codec.suffix)
-            write_bytes(path, encode_chain(*chain, codec))
-            written += 1
+            path = group.path(out, step, held.day, files.codec.suffix)
+            written += files.write(path, encode_chain(*chain, files.codec))
         elif chain:
             missed.setdefault(chain, []).append(held.day)
         spilled.unlink()
@@ -333,7 +331,7 @@ def write_chains(
             f"{named}: {symbol} is not its month's last futures expiry; its rows "
             "are not written"
         )
-    removed = remove_unwritten(out, group, step, codec, window, kept)
+    removed = remove_unwritten(out, group, step, files, window, kept)
     if removed:
         files = f"{removed} futures day file{'s' if removed > 1 else ''}"
         say(f"{named}: removed {files} this pass no longer writes")

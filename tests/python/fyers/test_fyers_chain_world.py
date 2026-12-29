@@ -17,7 +17,9 @@ from tools.fyers.candles import (
     FLAG_THETA,
     FLAG_VEGA,
     FLAG_VOLUME,
+    CandleHeader,
     decode,
+    encode,
 )
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import Token
@@ -34,7 +36,8 @@ GAPPY_STRIKE = 1
 NIFTY_FUTURES = ["2026-09-29", "2026-10-27", "2026-11-24"]
 SEPTEMBER = date(2026, 9, 29)
 NOVEMBER = date(2026, 11, 24)
-STALE = b"written with the candles of other contracts"
+STALE_HEADER = CandleHeader("1MIN", "", "FUTURES", "NSE", "NIFTY", "fyers", ())
+STALE = encode(STALE_HEADER, (), Plain())
 
 
 class Direct:
@@ -256,9 +259,12 @@ def test_a_pass_removes_the_futures_day_files_it_no_longer_writes(tmp_path):
     folder.mkdir(parents=True)
     for day in ("2026-09-25", "2026-10-15"):
         (folder / f"{day}.bin").write_bytes(STALE)
+    others = STALE.replace(b"fyers", b"tyres")
+    (folder / "2026-10-16.bin").write_bytes(others)
     said = []
     frames_of(out, date(2026, 9, 28), DAY, said.append)
     assert not (folder / "2026-10-15.bin").exists()
+    assert (folder / "2026-10-16.bin").read_bytes() == others
     assert (folder / "2026-09-25.bin").read_bytes() == STALE
     assert any("1 futures day file" in line for line in said)
 

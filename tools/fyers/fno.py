@@ -26,6 +26,7 @@ from tools.fyers.fnorecords import (
 from tools.fyers.ist import ist_day
 from tools.fyers.kept import ANY_GREEK, KeptPlaces, is_live_future, preferred
 from tools.fyers.ladder import STEPS
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Codec, Raw, relative
 from tools.fyers.widefile import Grid, grid_of, lost_from, opened, wide_body
 
@@ -39,9 +40,13 @@ class Work:
     raw: Raw
     out: Path
     into: Path
-    codec: Codec
+    files: OwnFiles
     say: Callable[[str], None]
     hold_bytes: int
+
+    @property
+    def codec(self) -> Codec:
+        return self.files.codec
 
     def file(self, place: Place, segment: str, day: date) -> Path:
         key = f"{MINUTE.name}/{place.key(segment, day.year)}/{day}"
@@ -105,7 +110,11 @@ def settle(
 ) -> tuple[int, str | None]:
     grid = grid_of(len(header.instruments), pieces)
     body, path = wide_body(header, grid), work.into / file
-    older = next((p for p in (path, work.out / file) if p.is_file()), None)
+    there = [p for p in dict.fromkeys((path, work.out / file)) if p.is_file()]
+    why = next(filter(None, map(work.files.why_left, there)), None)
+    if why is not None:
+        return 0, why
+    older = next(iter(there), None)
     if older is not None:
         packed = older.read_bytes()
         same, why = lost_from_older(work, packed, body, header, grid, book)
@@ -305,8 +314,9 @@ def write_fno(
     say: Callable[[str], None],
     hold_bytes: int = HOLD_BYTES,
     mine: Callable[[str, int], bool] = lambda underlying, year: True,
+    files: OwnFiles | None = None,
 ) -> Outcome:
-    work = Work(raw, out, into, codec, say, hold_bytes)
+    work = Work(raw, out, into, files or OwnFiles(codec), say, hold_bytes)
     written = kept = 0
     for place in chosen:
         book = book_of(places, place, say)

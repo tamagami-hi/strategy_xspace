@@ -18,7 +18,7 @@ from tools.fyers.check import check_day, summary
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import load_credentials, load_token, save_token
 from tools.fyers.dailyfetch import SPOT_STAGES, DailyBackfill
-from tools.fyers.daybars import DAYS, OnlyRefused, write_days
+from tools.fyers.daybars import DAYS, YEARS_OWN, OnlyRefused, write_days
 from tools.fyers.estimate import dry_run
 from tools.fyers.files import append_line, write_json
 from tools.fyers.ist import IST
@@ -31,6 +31,7 @@ from tools.fyers.login import (
     exchange,
     new_state,
 )
+from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Codec, Raw, prepare
 from tools.fyers.report import status
 from tools.fyers.sources import begun_on, fetch_masters, load_masters, pinned, run_date
@@ -299,25 +300,27 @@ def masters_for(raw: Raw, out: Path) -> dict:
 
 def do_days(options, world: World) -> int:
     out = world.path(options.out, "FYERS_OUT", "out")
+    files = OwnFiles(world.candles(), YEARS_OWN)
     try:
         raw = Raw(out, world.codec())
         outcome = write_days(
             out,
             raw,
             masters_for(raw, out),
-            world.candles(),
+            files.codec,
             world.write,
             options.only or "",
             tuple(options.year or ()),
             options.again,
+            files,
         )
     except OnlyRefused as error:
         raise Usage(str(error)) from None
-    world.write(
+    done = (
         f"{outcome.written} year files written under {out / DAYS};"
         f" {outcome.kept} already held every day of their minutes"
     )
-    return 0
+    return files.told(world.write, done)
 
 
 def do_check(options, world: World) -> int:
