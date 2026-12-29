@@ -60,7 +60,10 @@ fn a_path_stands_with_the_shocks_of_its_two_days_in_one_half_or_in_two() {
     };
     let of_one_day: f64 = one.ways.iter().map(|way| way.of_one_day.paths).sum();
     let every: f64 = counted.joined.iter().map(|(_, _, count)| count).sum();
-    assert!(of_one_day > 0.0 && of_one_day < every / 10.0, "{of_one_day}");
+    assert!(
+        of_one_day > 0.0 && of_one_day < every / 10.0,
+        "{of_one_day}"
+    );
     let told = joined(0).paths + joined(1).paths + of_one_day;
     assert_eq!(told, every);
     for join in [0, 1] {
