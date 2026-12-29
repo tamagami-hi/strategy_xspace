@@ -12,6 +12,7 @@ import { LineTable, lineColumns } from './LineTable'
 import { LineWords } from './LineWords'
 import { ShareMoves } from './ShareMoves'
 import { realSpan, realWords, useRealDay } from './useRealDay'
+import { ONE_PAST_DAY } from './words'
 
 const NO_TRACE_YET = 'None yet: it begins 60 minutes after the start.'
 const DRAWN_BY_ITSELF = 'Live: the paths are drawn anew once a minute, by themselves.'
@@ -74,6 +75,7 @@ export function LinesPart(props: WhatIfPartProps) {
   return (
     <div className={styles.part}>
       <LineWords setting={setting} offer={offer} paths={picture?.paths ?? null} asking={asking || isEnded} onRemove={() => askFor(null)} />
+      <p className={styles.note}>{ONE_PAST_DAY}</p>
       {isEnded ? (
         <p className={styles.note}>{ENDED}</p>
       ) : (

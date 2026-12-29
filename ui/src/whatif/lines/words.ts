@@ -10,6 +10,7 @@ export const DRAWN_LINES: readonly (readonly [PathLineName, string, string])[] =
   ['normal', 'Normal', 'the path nearest the middle'],
   ['upper', 'Upper extreme', 'the path nearest the upper edge'],
 ]
+export const ONE_PAST_DAY = "Each line is one past day, brought to today's size, so two days can show the same line."
 export const KINDS: readonly (readonly [LineKind, string])[] = [
   ['ordinary', 'An ordinary day'],
   ['target', 'A target'],

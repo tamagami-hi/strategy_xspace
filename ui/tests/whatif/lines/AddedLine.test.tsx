@@ -6,6 +6,7 @@ import { OFFER, SETTING } from '../answers'
 import { SESSION, NO_LINE, columns, linesTab } from './page'
 
 const PUSHED = 'Hardly any drawn path gets there. This one is pushed.'
+const ONE_PAST_DAY = "Each line is one past day, brought to today's size, so two days can show the same line."
 const LATER = { day: '2025-04-07', words: 'made up, a later day' }
 const NAMED: WhatIfOffer = { ...OFFER, named_days: [...OFFER.named_days, LATER] }
 
@@ -30,6 +31,11 @@ describe('what each line is', () => {
     expect(screen.queryByText('Added', { selector: 'dt' })).toBeNull()
     act(() => put({ setting: SETTING }))
     expect(saidOf('Added')).toContain('reaches 20,050 by 15:20')
+  })
+
+  it('says right under the three lines why two days can show the same one', () => {
+    linesTab({ setting: NO_LINE })
+    expect(screen.getByText('Upper extreme', { selector: 'dt' }).closest('dl')?.nextElementSibling).toHaveTextContent(ONE_PAST_DAY)
   })
 })
 
