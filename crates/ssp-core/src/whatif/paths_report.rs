@@ -8,6 +8,7 @@ use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
 use crate::whatif::mark::Mark;
+use crate::whatif::own_part::{OwnPartSeen, own_part_json};
 use crate::whatif::parts::{Part, Parts, RealDaysSeen};
 use crate::whatif::pays::{PaysSeen, pays_json};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
@@ -250,6 +251,13 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         json.insert(
             "where_the_width_of_the_prices_comes_from".to_string(),
             swap_json(&swap),
+        );
+    }
+    if asked.contains(&Part::OwnPart) {
+        let own: Vec<OwnPartSeen> = all.every(|parts| parts.own_part.as_ref());
+        json.insert(
+            "the_own_part_of_volatility".to_string(),
+            own_part_json(&own),
         );
     }
     if asked.contains(&Part::RealDays) {

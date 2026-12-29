@@ -1,4 +1,6 @@
-use super::tests::{MadeDay, REMEMBERS, VIX, World, height_at, left, made_day, with_one};
+use super::tests::{
+    MadeDay, REMEMBERS, VIX, World, a_clock_that_changes, height_at, left, made_day, with_one,
+};
 use super::*;
 use crate::whatif::made::weekdays;
 use crate::whatif::walk::tests::Bell;
@@ -106,4 +108,25 @@ fn a_named_day_comes_with_the_trading_day_before_it() {
     assert_eq!(of(dates[70]), Some((dates[70], Some(dates[69]))));
     assert_eq!(of(dates[0]), Some((dates[0], None)));
     assert_eq!((of(dates[140]), of(dates[141])), (None, None));
+}
+
+#[test]
+fn a_past_day_is_told_again_by_the_clock_of_its_own_day() {
+    let (mut world, _) = with_one(1, |_| {});
+    world.past = a_clock_that_changes(date!(2022 - 05 - 16));
+    let dates = weekdays(date!(2022 - 01 - 03), 150);
+    let today = left(dates[140], dates[141], 1);
+    let behind = world.behind(today, REMEMBERS);
+    let own = behind.by_their_own_clocks(&world.table(), &world.around());
+    let ([Some(own)], [then]) = (&own[..], behind.alike()) else {
+        panic!("one day is alike and its own clock is known");
+    };
+    let day = world.days[own.walk].day;
+    let timed = world.timed(day);
+    assert_eq!(own.left, minutes_left(&timed.clock, timed.hours.open, 375));
+    assert_eq!(own.walk, then.walk);
+    assert!((own.left[100] - then.left[100]).abs() > 0.01);
+    let height = |then: &Then| then.height(100).unwrap();
+    let same = height(own) * own.left[100].sqrt() / (height(then) * then.left[100].sqrt());
+    assert!((same - 1.0).abs() < 1e-12);
 }

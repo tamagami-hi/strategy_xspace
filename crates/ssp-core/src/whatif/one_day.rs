@@ -72,12 +72,21 @@ impl<'a, D: PlayedDay> OneDay<'a, D> {
     }
 
     pub fn behind(&self, form: Form) -> Result<Behind, NotKnown> {
-        let known = judge::Known {
+        let of = (self.of, &self.timed);
+        Behind::of(
+            of,
+            self.around.table,
+            &self.around(),
+            &self.before.week,
+            form,
+        )
+    }
+
+    pub fn around(&self) -> judge::Known<'_> {
+        judge::Known {
             trading: &self.trading,
             ..self.around.known
-        };
-        let of = (self.of, &self.timed);
-        Behind::of(of, self.around.table, &known, &self.before.week, form)
+        }
     }
 
     pub fn known(&self, second: u64) -> Result<Known, NotKnown> {

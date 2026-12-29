@@ -583,6 +583,16 @@ Beside it, on expiry days: where the paths' middle price of a far option at the 
 
 Tests: with nothing swapped the paths come back to the last bit; with one path's own index given, every path takes it and that path keeps its volatility; by the rule alone one index has one volatility; a day that halts ends the paths. Control: leave the own part in the last reading.
 
+**The own part, looked at directly.** `own_part.rs`, the part `own_part` of `check whatif paths`. It judges nothing. A path's volatility is the rule's answer to its index, times the own part of a past day: that day's real volatility over the rule's. From 09:45, with 0 or 1 day left, after 60 minutes and at the close, on an expiry day at the last minute with a smile (15:00):
+
+- *the real day's own part* on the index as it went, at the money and two places below and above, a place being the height at the start;
+- *beside it the paths' own parts* as they are put on, each path on its own index: their middle, middle half and middle 90, and on how many days the real one lies above the middle and within each;
+- *at the money also straight from the past days,* weighed as the dice weigh them: as the ratio that is put on, and as the difference of the two volatilities in the height at the start;
+- *the same past days told by the clock of their own day* in place of today's. A clock learns, so a day of long ago may differ from today's clock only because the years do;
+- by days left, by the judged year, and by the past days' own years.
+
+Tests: past days that grow dearer of themselves by a third and a real day by a tenth are told so at each place and in each telling; a past day told again has its own day's clock and the same prices; a real value among weighed ones by hand; the counts by group and year. Controls: today's clock in the second telling; the rule's volatility of the path's index left out.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.

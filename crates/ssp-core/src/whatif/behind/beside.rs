@@ -1,7 +1,10 @@
 use super::{Behind, Then};
 use crate::whatif::average::Moment;
+use crate::whatif::clock::Clock;
+use crate::whatif::judge;
+use crate::whatif::past_table::PastTable;
 use crate::whatif::size::{SHORTEST_LEFT, SizeFormula, Stand};
-use crate::whatif::spot::{MINUTE, Minutes};
+use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use crate::whatif::walk::Walk;
 use time::Date;
 
@@ -56,6 +59,26 @@ impl Behind {
         let days = self.walks.days();
         let at = days.binary_search_by_key(&date, |walk| walk.date).ok()?;
         Some((&days[at], self.walks.day_before(at)))
+    }
+
+    pub fn by_their_own_clocks(
+        &self,
+        table: &PastTable,
+        around: &judge::Known<'_>,
+    ) -> Vec<Option<Then>> {
+        let days: Vec<_> = table.days_before(self.day.date).collect();
+        let of = |then: &Then| {
+            let (day, walk) = (&days[then.walk], self.walk(then));
+            let ahead = around.trading.through(day.date(), day.expiry())?;
+            let clock = Clock::for_day(around.past, ahead, around.index, around.sessions).ok()?;
+            let hours = Hours::of(around.sessions, around.index, day.date())?;
+            Some(Then::of(
+                day,
+                (then.walk, walk.last()),
+                (&clock, hours.open),
+            ))
+        };
+        self.alike().iter().map(of).collect()
     }
 
     pub fn between(&self, from: usize, to: usize) -> f64 {

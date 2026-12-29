@@ -88,6 +88,11 @@ impl Then {
         Some(height.exp() * weight.sqrt())
     }
 
+    pub fn height(&self, at: usize) -> Option<f64> {
+        let (height, _) = self.read(at).filter(|_| at <= self.unread_from)?;
+        Some(height.exp())
+    }
+
     fn read(&self, at: usize) -> Option<(f64, f64)> {
         let (below, beyond) = (at / EVERY, at % EVERY);
         let share = beyond as f64 / EVERY as f64;

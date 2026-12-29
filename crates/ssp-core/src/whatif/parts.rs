@@ -9,6 +9,7 @@ use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_seen};
 use crate::whatif::monthly::is_monthly;
+use crate::whatif::own_part::{OwnPartSeen, own_part_seen};
 use crate::whatif::pays::{PAYS_FROM, PaysSeen, pays_seen};
 use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_seen};
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
@@ -45,10 +46,11 @@ pub enum Part {
     Swap,
     RealDays,
     Given,
+    OwnPart,
 }
 
 impl Part {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -65,6 +67,7 @@ impl Part {
         Self::Swap,
         Self::RealDays,
         Self::Given,
+        Self::OwnPart,
     ];
 
     pub fn name(self) -> &'static str {
@@ -85,6 +88,7 @@ impl Part {
             Self::Swap => "swap",
             Self::RealDays => "real_days",
             Self::Given => "given",
+            Self::OwnPart => "own_part",
         }
     }
 
@@ -101,6 +105,7 @@ impl Part {
             | Self::Blind
             | Self::Stacks
             | Self::Swap
+            | Self::OwnPart
             | Self::RealDays => {
                 vec![DECIDES]
             }
@@ -136,6 +141,7 @@ pub struct Parts {
     pub swap: Option<SwapSeen>,
     pub real_days: Option<RealDaysSeen>,
     pub given: Vec<GivenSeen>,
+    pub own_part: Option<OwnPartSeen>,
 }
 
 #[derive(Default)]
@@ -174,6 +180,9 @@ impl Day {
         }
         if asks(Part::Swap) {
             parts.swap = swap_seen(start);
+        }
+        if asks(Part::OwnPart) {
+            parts.own_part = own_part_seen(start);
         }
         if asks(Part::Blind) {
             parts.blind = blind_seen(start);

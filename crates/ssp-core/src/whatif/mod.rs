@@ -87,6 +87,7 @@ pub mod numbers;
 pub mod one_day;
 pub mod openings;
 pub mod own;
+pub mod own_part;
 pub mod parts;
 pub mod past;
 pub mod past_day;

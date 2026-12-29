@@ -42,7 +42,7 @@ pub(crate) struct MadeDay {
 pub(crate) struct World {
     pub days: Vec<MadeDay>,
     pub trading: TradingDays,
-    past: Past,
+    pub past: Past,
     pub sessions: Vec<crate::tables::SessionRow>,
     rates: Vec<crate::tables::RiskFreeRateRow>,
     evenings: BTreeMap<Date, f64>,
@@ -286,7 +286,7 @@ fn lent(behind: &Behind, from: usize, to: usize) -> Option<Lent> {
     behind.lent(then, Run { from, to }, from, &RULE)
 }
 
-fn a_clock_that_changes(on: Date) -> Past {
+pub(crate) fn a_clock_that_changes(on: Date) -> Past {
     let days = weekdays(date!(2021 - 12 - 01), 160).into_iter();
     let made = days.map(|date| {
         let morning = if date < on { 0.001 } else { 0.002 };
