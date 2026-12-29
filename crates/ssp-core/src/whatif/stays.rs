@@ -7,6 +7,7 @@ use crate::whatif::paths::today;
 use crate::whatif::ranked::{FIRST, SCORED_FROM};
 use crate::whatif::seen::usual_move;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 use time::Date;
 
@@ -36,6 +37,8 @@ pub struct StaysSeen {
     pub usual: f64,
     pub ours: Closest,
     pub bell: Closest,
+    pub past_days: usize,
+    pub bell_of_as_many_days: Closest,
 }
 
 pub fn average_gaps(paths: &Columns<'_>, index: &Columns<'_>, minutes: (usize, usize)) -> Vec<f64> {
@@ -128,19 +131,24 @@ pub fn stays_seen<D>(start: &Start<'_, D>) -> Option<StaysSeen> {
     }
     let usual = usual_move(vix, until) * index;
     let size = behind.size(today(known).logs(), from, vix);
-    let drawn = (from, until, start.paths.count);
     let seed = u64::from(known.date().to_julian_day().unsigned_abs()) << 9 | from as u64;
-    let bells = bell_paths(behind, (index, size), drawn, seed);
+    let bell = |count: usize| {
+        let bells = bell_paths(behind, (index, size), (from, until, count), seed);
+        closest(&Columns::of(count, &bells), &real, (until, usual))
+    };
+    let first = start.paths.runs.first();
+    let days: BTreeSet<u32> = first
+        .into_iter()
+        .flat_map(|run| run.taken.clone())
+        .collect();
     Some(StaysSeen {
         date: known.date(),
         start: from,
         usual,
         ours: closest(&start.paths.spots(), &real, (until, usual)),
-        bell: closest(
-            &Columns::of(start.paths.count, &bells),
-            &real,
-            (until, usual),
-        ),
+        bell: bell(start.paths.count),
+        past_days: days.len(),
+        bell_of_as_many_days: bell(days.len()),
     })
 }
 
@@ -169,12 +177,13 @@ pub fn stays_json(seen: &[StaysSeen]) -> Value {
     let mut passes = false;
     for start in STAYS_FROM {
         let days: Vec<&StaysSeen> = seen.iter().filter(|day| day.start == start).collect();
-        let nearer: Vec<f64> = days
-            .iter()
-            .map(|day| day.bell.average - day.ours.average)
-            .collect();
         let weeks = ByWeek::of(days.iter().map(|day| day.date));
-        let share = weeks.share_above_nothing(&nearer);
+        let nearer = |bell: fn(&StaysSeen) -> Closest| {
+            let nearer = days.iter().map(|day| bell(day).average - day.ours.average);
+            weeks.share_above_nothing(&nearer.collect::<Vec<f64>>())
+        };
+        let share = nearer(|day| day.bell);
+        let past_days: usize = days.iter().map(|day| day.past_days).sum();
         if start == DECIDES {
             passes = share.is_some_and(|share| share >= NEEDED);
         }
@@ -186,6 +195,12 @@ pub fn stays_json(seen: &[StaysSeen]) -> Value {
             "nearer_than_the_bell_s_in": share,
             "the_closest": told(&days, |day| day.ours),
             "the_closest_of_a_bell": told(&days, |day| day.bell),
+            "different_past_days": past_days as f64 / days.len().max(1) as f64,
+            "of_a_bell_with_one_path_a_past_day": {
+                "judges": false,
+                "nearer_than_the_bell_s_in": nearer(|day| day.bell_of_as_many_days),
+                "the_closest": told(&days, |day| day.bell_of_as_many_days),
+            },
         });
         starts.insert(named, found);
     }

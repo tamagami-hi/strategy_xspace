@@ -82,6 +82,12 @@ fn a_day_that_takes_one_of_its_own_paths_finds_it_and_a_halted_morning_finds_non
         let found = seen(own.clone()).unwrap();
         assert_eq!((found.ours.path, found.ours.average), (40, 0.0));
         assert!(found.bell.average > 0.0 && found.usual > 0.0);
+        let mut days = start.paths.runs[0].taken.clone();
+        days.sort_unstable();
+        days.dedup();
+        assert!(days.len() < start.paths.count);
+        assert_eq!(found.past_days, days.len());
+        assert_ne!(found.bell, found.bell_of_as_many_days);
         let mut halted = own;
         halted[10..].fill(f32::NAN);
         assert_eq!(seen(halted), None);
@@ -106,6 +112,8 @@ fn days(ours: f64, bell: f64) -> Vec<StaysSeen> {
             usual: 200.0,
             ours: one(ours + more),
             bell: one(bell),
+            past_days: 700 + at as usize % 2 * 100,
+            bell_of_as_many_days: one(bell + 0.10),
         })
     };
     (0..60).flat_map(day).collect()
@@ -124,6 +132,12 @@ fn the_mark_holds_where_ours_lies_closer_than_the_bell_s_at_a_quarter_to_ten() {
         json!(60)
     );
     assert_eq!(near["starts"]["14:00"]["judges"], json!(false));
-    assert_eq!(stays_json(&days(0.18, 0.20))["passes"], json!(false));
+    let far = stays_json(&days(0.18, 0.20));
+    assert_eq!(far["passes"], json!(false));
+    let told = &far["starts"]["09:45"];
+    assert_eq!(told["different_past_days"], json!(750.0));
+    let beside = &told["of_a_bell_with_one_path_a_past_day"];
+    assert_eq!(beside["nearer_than_the_bell_s_in"], json!(1.0));
+    assert_eq!(beside["judges"], json!(false));
     assert_eq!(stays_json(&[])["passes"], json!(false));
 }
