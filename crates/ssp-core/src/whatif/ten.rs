@@ -7,6 +7,7 @@ use crate::whatif::ranked::{Came, FALLS_BY, FIRST, Form, Kept, Ranked, ranked, s
 use crate::whatif::real_way::RealWay;
 use crate::whatif::seen::usual_move;
 use crate::whatif::spot::MINUTE;
+use crate::whatif::stacks::one_a_past_day;
 use crate::whatif::vix_along::vix_along;
 use time::Date;
 
@@ -166,14 +167,14 @@ impl Reading<'_> {
     }
 }
 
-fn nearest_now(kept: &Columns<'_>, minute: usize, real: f64) -> Vec<usize> {
-    let levels = kept.at(minute).iter().enumerate();
-    let levels = levels.filter(|(_, level)| !level.is_nan());
-    let mut away: Vec<(f64, usize)> = levels
-        .map(|(path, level)| ((f64::from(*level) - real).abs(), path))
+fn nearest_now(kept: &Columns<'_>, first_days: &[u32], minute: usize, real: f64) -> Vec<usize> {
+    let levels = kept.at(minute).iter();
+    let away: Vec<f64> = levels
+        .map(|level| (f64::from(*level) - real).abs())
         .collect();
-    away.sort_by(|a, b| a.0.total_cmp(&b.0));
-    away.into_iter().take(FIRST).map(|(_, path)| path).collect()
+    let mut nearest = one_a_past_day(&away, first_days);
+    nearest.truncate(FIRST);
+    nearest
 }
 
 pub fn ten_seen<D>(picture: &KeptPicture, fresh: &Start<'_, D>) -> Option<TenSeen> {
@@ -201,6 +202,7 @@ pub fn ten_seen<D>(picture: &KeptPicture, fresh: &Start<'_, D>) -> Option<TenSee
     let index: Vec<Option<f64>> = (0..=read_at).map(level).collect();
     let around = edges(&kept);
     let beside = Kept::of(&picture.paths, &around);
+    let first_days = &picture.paths.runs.first()?.taken;
     let vix_came = picture.vix.first().copied().flatten();
     let vix_came = vix_came.zip(picture.vix.get(read_at).copied().flatten());
     let along = vix_along(&picture.paths, fresh.behind, read_at);
@@ -218,12 +220,13 @@ pub fn ten_seen<D>(picture: &KeptPicture, fresh: &Start<'_, D>) -> Option<TenSee
     let every: Vec<usize> = (0..kept.paths()).collect();
     let mut found = Vec::with_capacity(Form::ALL.len());
     for form in Form::ALL {
-        found.push(ranked(form, &beside, &came).ok()?);
+        found.push(ranked(form, (&beside, first_days), &came).ok()?);
     }
     let each = |of: &dyn Fn(&Ranked) -> f64| std::array::from_fn(|form| of(&found[form]));
-    let nearest = nearest_now(&kept, read_at, now);
+    let nearest = nearest_now(&kept, first_days, read_at, now);
     let spots = fresh.paths.spots();
-    if minutes.is_empty() || nearest.len() < FIRST {
+    let few = |paths: &Vec<usize>| paths.len() < FIRST;
+    if minutes.is_empty() || few(&nearest) || found.iter().any(|ranked| few(&ranked.first)) {
         return None;
     }
     let named = found.iter().flat_map(|ranked| &ranked.first);

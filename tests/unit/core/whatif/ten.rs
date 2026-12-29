@@ -117,7 +117,19 @@ fn the_ten_are_judged_by_the_rest_that_is_made_anew_at_the_reading() {
                 let again = onward(start.known, start.behind, start.dialled, again).unwrap();
                 let levels = kept.way.column().path(0);
                 let vix = start.known.india_vix().unwrap() / PERCENT;
-                let nearest = nearest_now(&kept.paths.spots(), 120, f64::from(levels[120]));
+                let nearest = nearest_now(
+                    &kept.paths.spots(),
+                    &kept.paths.runs[0].taken,
+                    120,
+                    f64::from(levels[120]),
+                );
+                let mut days: Vec<u32> = nearest
+                    .iter()
+                    .map(|path| kept.paths.runs[0].taken[*path])
+                    .collect();
+                days.sort_unstable();
+                days.dedup();
+                assert_eq!(days.len(), FIRST);
                 let minutes: Vec<usize> = (15..=225).step_by(15).collect();
                 let log = |from: f32, to: f32| (f64::from(to) / f64::from(from)).ln();
                 let each = minutes.iter().map(|minute| {

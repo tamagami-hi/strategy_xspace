@@ -40,13 +40,21 @@ fn held<'a>(spots: Columns<'a>, edges: &'a Edges) -> Kept<'a> {
     }
 }
 
+fn own(paths: usize) -> Vec<u32> {
+    (0..paths as u32).collect()
+}
+
 fn by_place(
     spots: &Columns<'_>,
     edges: &Edges,
     index: &[Option<f64>],
 ) -> Result<Ranked, NotRanked> {
     let came = Came { index, vix: None };
-    ranked(Form::Place, &held(*spots, edges), &came)
+    ranked(
+        Form::Place,
+        (&held(*spots, edges), &own(spots.paths())),
+        &came,
+    )
 }
 
 #[test]
@@ -68,6 +76,22 @@ fn the_path_the_market_takes_is_first_with_a_hundred_and_its_neighbours_follow()
         .collect();
     let none = by_place(&kept, &edges(&kept), &outside).unwrap();
     assert!(!none.one_is_near() && none.first.len() == FIRST);
+}
+
+#[test]
+fn of_paths_that_began_with_the_same_past_day_the_closest_alone_is_listed() {
+    let levels = columns(2_000, fan);
+    let spots = Columns::of(2_000, &levels);
+    let around = edges(&spots);
+    let kept = held(spots, &around);
+    let days: Vec<u32> = (0..2_000).map(|path| path / 4).collect();
+    let (index, vix) = (came(1_301, 30), None);
+    let came = Came { index: &index, vix };
+    let found = ranked(Form::Place, (&kept, &days), &came).unwrap();
+    assert_eq!(found.first[..3], [1_301, 1_299, 1_304]);
+    let listed: Vec<u32> = found.first.iter().map(|path| days[*path]).collect();
+    assert_eq!(listed.len(), FIRST);
+    assert!((1..FIRST).all(|at| !listed[..at].contains(&listed[at])));
 }
 
 #[test]
@@ -143,7 +167,7 @@ fn the_size_of_the_moves_counts_once_the_present_run_is_half_an_hour_old() {
             index: &real[..=until],
             vix: None,
         };
-        ranked(form, kept, &came).unwrap()
+        ranked(form, (kept, &own(kept.spots.paths())), &came).unwrap()
     };
     assert_eq!(first(Form::Place, &kept, 50).first[0], 199);
     let sized = first(Form::PlaceAndSize, &kept, 50);
@@ -167,7 +191,8 @@ fn the_volatility_that_came_is_the_third_and_missing_leaves_the_others() {
         .map(|at| Some(1_000.0 + f64::from(at % 2)))
         .collect();
     let changes: Vec<f32> = (0..200).map(|path| path as f32 / 1_000.0).collect();
-    let of = |form: Form, vix| ranked(form, &kept, &Came { index: &real, vix }).unwrap();
+    let days = own(kept.spots.paths());
+    let of = |form: Form, vix| ranked(form, (&kept, &days), &Came { index: &real, vix }).unwrap();
     let told = of(Form::PlaceSizeAndVix, Some((0.07, &changes[..])));
     assert_eq!(told.first[0], 70);
     assert_eq!(

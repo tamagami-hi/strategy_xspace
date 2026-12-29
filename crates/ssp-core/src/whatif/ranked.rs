@@ -1,5 +1,6 @@
 use crate::whatif::cloud::{Columns, Edges, edges};
 use crate::whatif::paths::Paths;
+use crate::whatif::stacks::one_a_past_day;
 
 pub const FIRST: usize = 10;
 pub const SCORED_FROM: usize = 15;
@@ -147,7 +148,11 @@ fn beside(real: f64, paths: &[f32]) -> Option<Vec<f64>> {
     (half > 0.0 && half.is_finite()).then(|| paths.iter().map(away).collect())
 }
 
-pub fn ranked(form: Form, kept: &Kept<'_>, came: &Came<'_>) -> Result<Ranked, NotRanked> {
+pub fn ranked(
+    form: Form,
+    (kept, first_days): (&Kept<'_>, &[u32]),
+    came: &Came<'_>,
+) -> Result<Ranked, NotRanked> {
     let last = came.index.len().saturating_sub(1);
     let until = last.min(kept.spots.minutes() - 1);
     if until < SCORED_FROM {
@@ -166,12 +171,7 @@ pub fn ranked(form: Form, kept: &Kept<'_>, came: &Came<'_>) -> Result<Ranked, No
     let away: Vec<f64> = (0..kept.spots.paths())
         .map(|path| of(path).sqrt())
         .collect();
-    let nan_last = |path: &usize| match away[*path] {
-        away if away.is_nan() => f64::INFINITY,
-        away => away,
-    };
-    let mut first: Vec<usize> = (0..away.len()).collect();
-    first.sort_by(|a, b| nan_last(a).total_cmp(&nan_last(b)));
+    let mut first = one_a_past_day(&away, first_days);
     first.truncate(FIRST);
     Ok(Ranked { until, away, first })
 }

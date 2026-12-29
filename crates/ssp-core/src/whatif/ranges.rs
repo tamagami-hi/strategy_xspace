@@ -223,11 +223,18 @@ pub fn past_days(seen: &[Seen]) -> Value {
             json!({"middle": counts.get(counts.len() / 2), "least": counts.first()})
         });
         let [index, smile] = each;
-        let fewest = group.days.iter().map(|day| day.fewest_smile_days);
-        let mut fewest: Vec<f64> = fewest.filter(|days| days.is_finite()).collect();
-        fewest.sort_by(f64::total_cmp);
-        let fewest = json!({"middle": fewest.get(fewest.len() / 2), "least": fewest.first()});
-        let told = json!({"index": index, "smile": smile, "different_smiles_drawn": fewest});
+        let fewest = |of: fn(&Seen) -> f64| {
+            let fewest = group.days.iter().map(|day| of(day));
+            let mut fewest: Vec<f64> = fewest.filter(|days| days.is_finite()).collect();
+            fewest.sort_by(f64::total_cmp);
+            json!({"middle": fewest.get(fewest.len() / 2), "least": fewest.first()})
+        };
+        let told = json!({
+            "index": index,
+            "smile": smile,
+            "different_days_drawn": fewest(|day| day.fewest_days),
+            "different_smiles_drawn": fewest(|day| day.fewest_smile_days),
+        });
         (group.name, told)
     };
     let groups = groups(seen);

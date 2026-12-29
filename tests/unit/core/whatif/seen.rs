@@ -1,6 +1,9 @@
 use super::*;
 use crate::whatif::behind::tests::REMEMBERS;
+use crate::whatif::judging::EVERY_DAY;
+use crate::whatif::judging::tests::asked;
 use crate::whatif::price::tests::{Play, play};
+use crate::whatif::ranges::past_days;
 use crate::whatif::walk::tests::Bell;
 
 pub(crate) const START: usize = 300;
@@ -133,4 +136,24 @@ fn a_time_that_falls_on_the_close_counts_once_and_a_day_that_halted_stands_beyon
     let way = vec![25_000.0; 61];
     let ends = made.seen(&short, way).ends;
     assert!(ends[1].is_none() && ends[2].unwrap().minutes == 60);
+}
+
+#[test]
+fn a_picture_says_on_how_many_different_past_days_it_rests_index_and_smile_apart() {
+    let play = play(1);
+    let found = asked((&play, &play.today), EVERY_DAY, &[30], |start| {
+        (start.paths.runs.clone(), day_seen(start).unwrap())
+    });
+    let (runs, seen) = found.into_iter().next().unwrap().found.unwrap();
+    let least = |of: fn(&RunDrawn) -> f64| runs.iter().map(of).fold(f64::INFINITY, f64::min);
+    let [index, smile] = [RunDrawn::different_days, RunDrawn::different_smile_days].map(least);
+    assert_eq!((seen.fewest_days, seen.fewest_smile_days), (index, smile));
+    assert!(index > 1.0 && index != smile);
+    let told = past_days(&[seen]);
+    let groups = told.as_object().unwrap().values();
+    let mut groups = groups.filter(|group| !group["index"]["least"].is_null());
+    let told = groups.next().unwrap();
+    let of = |days: f64| serde_json::json!({"middle": days, "least": days});
+    assert_eq!(told["different_days_drawn"], of(index));
+    assert_eq!(told["different_smiles_drawn"], of(smile));
 }
