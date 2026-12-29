@@ -17239,6 +17239,17 @@
           "landedAt": "2026-12-29T20:12:06.443Z"
         },
         {
+          "id": "6 the replay keeps every jump and the end of the day on a slow line",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "a3a8f14",
+          "also": [
+            "151a891"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-29T20:27:19.126Z"
+        },
+        {
           "id": "4 on real days on the test stack, then close",
           "track": "whatif",
           "status": "planned",
