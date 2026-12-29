@@ -29,7 +29,7 @@ impl Keeper {
         let mut failed: Option<OffsetDateTime> = None;
         let mut looked: Option<OffsetDateTime> = None;
         while self.what_if.is_set_up() {
-            let Some(desk) = self.what_if.desk().await else {
+            let Ok(desk) = self.what_if.desk().await else {
                 tokio::time::sleep(self.tick).await;
                 continue;
             };

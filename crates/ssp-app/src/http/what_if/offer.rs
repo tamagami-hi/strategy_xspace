@@ -32,6 +32,7 @@ const CASH_OPENS: Time = time!(9:15);
 const LAST_START: &str = "15:29";
 const NOT_OPENED: &str = "not_opened_yet";
 const UNREAD: &str = "unread";
+const NO_RULE: &str = "no_rule";
 
 #[derive(Debug, Deserialize)]
 pub struct OfferAsked {
@@ -182,10 +183,10 @@ fn lot_view(rows: &[LotSizeRow], underlying: &str) -> Vec<Value> {
         .collect()
 }
 
-async fn desk_for(state: &AppState, underlying: &str) -> Option<Arc<Desk>> {
-    let desk = state.what_if.desk().await?;
+async fn desk_for(state: &AppState, underlying: &str) -> Result<Arc<Desk>, &'static str> {
+    let desk = state.what_if.desk().await.map_err(|why| why.name())?;
     let is_its = desk.installed.ground.index().name() == underlying;
-    is_its.then_some(desk)
+    is_its.then_some(desk).ok_or(NO_RULE)
 }
 
 pub async fn offer(
@@ -204,11 +205,11 @@ pub async fn offer(
         .map(|sources| sources.archive.clone());
     let (of, kept) = (underlying.clone(), Arc::clone(&state.chain_expiries));
     let days = match &desk {
-        None => Days {
+        Err(_) => Days {
             watch: watch_view(None, None),
             ..Days::default()
         },
-        Some(desk) => {
+        Ok(desk) => {
             let installed = Arc::clone(&desk.installed);
             let data = state.app_data.clone();
             let rows = Rows::read(pool).await;
@@ -242,14 +243,18 @@ pub async fn offer(
     let entered = entered.map(|year| (year.to_string(), json!(with_events.contains(&year))));
     let refused = days.refused.iter();
     let refused = refused.map(|(day, reason)| json!({"day": day.to_string(), "reason": reason}));
-    let spreads = desk.as_ref().and_then(|desk| spreads_view(&desk.installed));
+    let (desk, why) = (desk.as_ref().ok(), desk.as_ref().err());
+    let spreads = desk.and_then(|desk| spreads_view(&desk.installed));
     let mut missing = json!({"vix_groups": NOT_JUDGED});
     if spreads.is_none() {
         missing["spreads"] = json!(NO_DAY_MEASURED);
     }
+    if let Some(why) = why {
+        missing["rule"] = json!(why);
+    }
     Ok(Json(json!({
         "underlying": underlying,
-        "rule": desk.as_ref().map(|desk| rule_view(&desk.installed)),
+        "rule": desk.map(|desk| rule_view(&desk.installed)),
         "expiry_days": listed(days.expiries),
         "first_day": held.first().map(Date::to_string),
         "refused": refused.collect::<Vec<Value>>(),

@@ -3,7 +3,7 @@ import type { WhatIfOffer } from '../../api/types/whatif'
 import styles from '../../styles/whatIf.module.css'
 import type { Question } from '../../whatif/address'
 import { rememberedStart } from '../../whatif/remembered'
-import { NOT_TESTED, NO_RULE, WHAT_IT_DOES } from '../../whatif/words'
+import { NOT_TESTED, WHAT_IT_DOES, whyNothingIsOffered } from '../../whatif/words'
 import { olderRuleOf, wholeQuestion } from './useAddress'
 import { whyNoStart } from './startDays'
 import type { WhatIf } from './useWhatIf'
@@ -29,9 +29,10 @@ export function BeforeStart({ offer, question, closes, start, snapshots, onSnaps
   const last = rememberedStart()
   const again = last && wholeQuestion(last)
   const why = whyNot(offer, question)
+  const nothing = whyNothingIsOffered(offer)
   return (
     <div className={styles.before}>
-      {offer?.rule === null && <p role="status">{NO_RULE}</p>}
+      {nothing !== null && <p role="status">{nothing}</p>}
       {closes !== null && <p>{closes}</p>}
       {why !== null && <p>{why}</p>}
       <p>{WHAT_IT_DOES}</p>

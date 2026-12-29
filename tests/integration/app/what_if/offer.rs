@@ -94,9 +94,33 @@ async fn an_underlying_without_a_rule_is_offered_no_day() {
     assert_eq!(offer["rule"], Value::Null);
     assert_eq!(offer["days"], json!({"minutes": [], "seconds": []}));
     assert_eq!(offer["first_day"], Value::Null);
+    assert_eq!(offer["missing"]["rule"], "no_rule");
     let path = OFFER.trim_end_matches("?underlying=");
     let unnamed = held.app.call(Method::GET, path, &held.ann, None).await;
     assert_eq!(unnamed.status, 400);
+}
+
+#[tokio::test]
+async fn a_past_that_lacks_a_year_draws_nothing_and_is_named() {
+    let world = World::new();
+    let years = std::fs::read_dir(world.table()).unwrap();
+    let years = years.map(|year| year.unwrap().path());
+    let mut years: Vec<_> = years
+        .filter(|year| year.extension().is_some_and(|kind| kind == "parquet"))
+        .collect();
+    years.sort();
+    assert!(years.len() > 1, "{years:?}");
+    std::fs::remove_file(&years[0]).unwrap();
+    let held = Held::of(&world).await;
+    let offer = offered(&held, "NIFTY").await;
+    assert_eq!(
+        (&offer["rule"], &offer["first_day"]),
+        (&Value::Null, &Value::Null)
+    );
+    assert_eq!(offer["missing"]["rule"], "no_past");
+    let id = held.opened(Some("candles"), LATE).await;
+    let start = refused_for(&held.put(&id, json!({"seed": 1})).await);
+    assert_eq!((start.0, start.2.as_str()), (422, "no_past"));
 }
 
 #[tokio::test]

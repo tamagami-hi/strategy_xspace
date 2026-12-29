@@ -18,6 +18,7 @@ const WORDS: Partial<Record<WhatIfReason, string>> = {
   no_price: 'the rule finds no price for it',
   no_day_measured: 'no past day measured it',
   no_rule: 'no rule is installed for it',
+  no_past: "the past's minutes are not all there",
   no_volatility: 'India VIX is not known',
   too_late: 'too little of the day is left',
   halted: 'trading is halted there',

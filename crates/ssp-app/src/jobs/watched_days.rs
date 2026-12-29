@@ -27,7 +27,7 @@ pub async fn add(
     inputs: &MarketInputs,
     stop: &Arc<AtomicBool>,
 ) -> Value {
-    let Some(desk) = what_if.desk().await else {
+    let Ok(desk) = what_if.desk().await else {
         return Value::Null;
     };
     let rows = match Rows::read(pool).await {

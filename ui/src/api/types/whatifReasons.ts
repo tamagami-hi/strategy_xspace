@@ -2,6 +2,7 @@ export type DayRefusedReason = 'before_the_rule' | 'locked' | 'other_expiry' | '
 export type WhatIfRefusedReason =
   | DayRefusedReason
   | 'no_rule'
+  | 'no_past'
   | 'no_smile'
   | 'no_index'
   | 'too_early'

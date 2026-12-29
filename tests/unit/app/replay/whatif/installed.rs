@@ -197,10 +197,13 @@ fn a_part_that_is_not_there_is_named_and_nothing_is_installed() {
         };
         Installed::read(&folders, &rows()).unwrap_err()
     };
-    assert!(at(empty.path().to_path_buf()).contains("rule.json"));
+    let no_rule = at(empty.path().to_path_buf());
+    assert_eq!(no_rule.name(), "no_rule");
+    assert!(no_rule.to_string().contains("rule.json"), "{no_rule}");
     std::fs::copy(ready.world.rule(), empty.path().join("rule.json")).unwrap();
     let why = at(empty.path().to_path_buf());
-    assert!(why.contains("minutes/NIFTY"), "{why}");
+    assert_eq!(why.name(), "no_past");
+    assert!(why.to_string().contains("minutes/NIFTY"), "{why}");
 }
 
 #[test]
@@ -228,13 +231,13 @@ fn a_table_of_spreads_may_be_missing_and_one_that_cannot_be_read_is_said() {
     };
     assert_eq!(read().unwrap().spreads, None);
     std::fs::write(folder.path().join("spreads.json"), "{}").unwrap();
-    let why = read().unwrap_err();
+    let why = read().unwrap_err().to_string();
     assert!(why.contains("spreads.json"), "{why}");
 }
 
 #[tokio::test]
 async fn a_caller_waits_for_the_reading_and_learns_when_there_is_no_rule() {
-    assert!(WhatIf::absent().desk().await.is_none());
+    assert!(WhatIf::absent().desk().await.is_err());
     let ready = Ready::shared();
     let reading = WhatIf::reading(folders(&ready.world), rows());
     let desk = reading.desk().await.unwrap();
@@ -243,7 +246,7 @@ async fn a_caller_waits_for_the_reading_and_learns_when_there_is_no_rule() {
         whatif: ready.world.path().join("nowhere"),
         ..folders(&ready.world)
     };
-    assert!(WhatIf::reading(nowhere, rows()).desk().await.is_none());
+    assert!(WhatIf::reading(nowhere, rows()).desk().await.is_err());
 }
 
 #[tokio::test]
@@ -265,7 +268,7 @@ async fn a_new_day_of_the_table_is_lent_to_the_next_caller_and_a_table_that_fail
     assert!(Arc::ptr_eq(&what_if.desk().await.unwrap(), &after));
     let absent = WhatIf::absent();
     absent.read_again(rows()).await.unwrap();
-    assert!(absent.desk().await.is_none() && !absent.is_set_up());
+    assert!(absent.desk().await.is_err() && !absent.is_set_up());
 }
 
 #[tokio::test]
@@ -274,7 +277,8 @@ async fn a_table_that_comes_later_is_taken_without_a_new_start() {
     let away = world.path().join("away");
     std::fs::rename(world.table(), &away).unwrap();
     let what_if = WhatIf::reading(folders(&world), rows());
-    assert!(what_if.desk().await.is_none() && what_if.is_set_up());
+    let why = what_if.desk().await.err().unwrap();
+    assert_eq!((why.name(), what_if.is_set_up()), ("no_past", true));
     std::fs::rename(&away, world.table()).unwrap();
     what_if.read_again(rows()).await.unwrap();
     assert!(matches!(what_if.standing(), Standing::Installed(_)));

@@ -64,7 +64,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 - `expiry_days` are the held days that are an expiry.
 - A day in neither list of `days` is not held; one in `refused` is held and cannot be started, with the reason: `before_the_rule`, `locked`, `other_expiry`, `unread`.
 - `watch` counts how the days since then went, under this rule's version ([T25](market.md)): `days` and `closed_outside` for the close from 09:45, `starts` for each start and end. With no day counted, `reason` is `not_opened_yet`, or `unread` when the file cannot be read.
-- `rule` is `null` when none is installed; the page then offers no start.
+- `rule` is `null` when nothing can be drawn; the page then offers no start. `missing.rule` says why: `no_rule` where none is installed, `no_past` where the table of past minutes lacks a year or no scan has gone through it yet.
 - `marks` are the tests that stand in the plan: `null` while a test has not been judged.
 
 ## A start, and changing it
@@ -119,7 +119,7 @@ A refusal is `422`:
 {"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": [{"code": "locked", "words": "2024-06-04 is kept unseen until the tool has been tested on it"}]}}
 ```
 
-Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `minutes_missing` (more than a tenth of the day's minutes so far, or of its last hour's), `line_out_of_reach`, `day_after_the_start`, `too_early` (before the fifth minute after the open has ended, 09:20: the option prices of past days begin there, and the words name the minute). `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, with its kept picture, its first outline and the trace of an hour ago, under a new version and drawn anew only when the minute has gone on. The others, one line each:
+Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `no_past`, `unread`, `no_smile`, `no_index`, `too_late`, `minutes_missing` (more than a tenth of the day's minutes so far, or of its last hour's), `line_out_of_reach`, `day_after_the_start`, `too_early` (before the fifth minute after the open has ended, 09:20: the option prices of past days begin there, and the words name the minute). `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, with its kept picture, its first outline and the trace of an hour ago, under a new version and drawn anew only when the minute has gone on. The others, one line each:
 
 - `few_past_days`: fewer than 100 past days alike to draw a run from, so there is no picture.
 - `no_past_run`: no past day holds the minutes that are to be drawn.

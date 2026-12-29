@@ -88,6 +88,31 @@ pub struct Installed {
     pub spreads: Option<SpreadTable>,
 }
 
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum NotInstalled {
+    #[error("no measured rule is installed")]
+    NotSetUp,
+    #[error("{0}")]
+    NoRule(String),
+    #[error("{0}")]
+    NoPast(String),
+}
+
+impl NotInstalled {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::NotSetUp | Self::NoRule(_) => "no_rule",
+            Self::NoPast(_) => "no_past",
+        }
+    }
+}
+
+impl From<String> for NotInstalled {
+    fn from(why: String) -> Self {
+        Self::NoRule(why)
+    }
+}
+
 fn spreads(folder: &Path, index: Index) -> Result<Option<SpreadTable>, String> {
     let path = folder.join(SPREADS_FILE);
     let named = |error: String| format!("{}: {error}", path.display());
@@ -99,7 +124,7 @@ fn spreads(folder: &Path, index: Index) -> Result<Option<SpreadTable>, String> {
 }
 
 impl Installed {
-    pub fn read(folders: &Folders, rows: &Rows) -> Result<Self, String> {
+    pub fn read(folders: &Folders, rows: &Rows) -> Result<Self, NotInstalled> {
         let chosen = chosen(&folders.whatif.join(RULE_FILE))?;
         let made_on = &chosen.rule.made_on;
         let index = Index::from_name(made_on);
@@ -108,7 +133,8 @@ impl Installed {
         let answered = Answered::read(&folders.whatif, method, &chosen.sha256)?;
         let table = folders.whatif.join(MINUTES).join(index.name());
         let past = read_table_of(&table);
-        let past = past.map_err(|error| format!("{}: {error}", table.display()))?;
+        let named = |error| NotInstalled::NoPast(format!("{}: {error}", table.display()));
+        let past = past.map_err(named)?;
         let tables = rows.tables(&chosen.rule.inputs.admin_sha256);
         let least = LeastDays::PLAN;
         let ground = Ground::read(&folders.candles, index, tables, least, READING_THREADS);
@@ -205,7 +231,7 @@ impl Drop for Desk {
 
 #[derive(Clone)]
 pub enum Standing {
-    Absent,
+    Absent(NotInstalled),
     BeingRead,
     Installed(Arc<Desk>),
 }
@@ -236,7 +262,7 @@ impl WhatIf {
 
     pub fn absent() -> Self {
         Self {
-            stands: watch::Sender::new(Standing::Absent),
+            stands: watch::Sender::new(Standing::Absent(NotInstalled::NotSetUp)),
             folders: None,
         }
     }
@@ -253,18 +279,18 @@ impl WhatIf {
                 Ok(desk) => Standing::Installed(desk),
                 Err(why) => {
                     tracing::warn!("what if: no rule is offered: {why}");
-                    Standing::Absent
+                    Standing::Absent(why)
                 }
             });
         });
         what_if
     }
 
-    pub async fn read_again(&self, rows: Rows) -> Result<(), String> {
+    pub async fn read_again(&self, rows: Rows) -> Result<(), NotInstalled> {
         let Some(folders) = self.folders.clone() else {
             return Ok(());
         };
-        self.desk().await;
+        self.desk().await.ok();
         let desk = desk_of(folders, rows).await?;
         self.stands.send_replace(Standing::Installed(desk));
         Ok(())
@@ -278,17 +304,18 @@ impl WhatIf {
         self.stands.borrow().clone()
     }
 
-    pub async fn desk(&self) -> Option<Arc<Desk>> {
+    pub async fn desk(&self) -> Result<Arc<Desk>, NotInstalled> {
         let mut stands = self.stands.subscribe();
         let read = stands.wait_for(|stands| !matches!(stands, Standing::BeingRead));
-        match read.await.ok()?.clone() {
-            Standing::Installed(desk) => Some(desk),
-            _ => None,
+        match read.await.as_deref() {
+            Ok(Standing::Installed(desk)) => Ok(Arc::clone(desk)),
+            Ok(Standing::Absent(why)) => Err(why.clone()),
+            _ => Err(NotInstalled::NotSetUp),
         }
     }
 }
 
-async fn desk_of(folders: Arc<Folders>, rows: Rows) -> Result<Arc<Desk>, String> {
+async fn desk_of(folders: Arc<Folders>, rows: Rows) -> Result<Arc<Desk>, NotInstalled> {
     let read = tokio::task::spawn_blocking(move || Installed::read(&folders, &rows)).await;
     let installed = read.map_err(|error| error.to_string())??;
     let days = installed.ground.trading().dates().len();

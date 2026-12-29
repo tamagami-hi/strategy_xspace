@@ -112,6 +112,13 @@ describe('before a start', () => {
     expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Day' })).not.toBeInTheDocument()
   })
+
+  it('has no Start while the past is not whole, and says that and no other reason', async () => {
+    visit('/what-if', {}, { ...THE_OFFER, rule: null, missing: { rule: 'no_past' } })
+    expect(await screen.findByText(/^The past's minutes are not all there/)).toBeInTheDocument()
+    expect(screen.queryByText(/No rule is installed/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
+  })
 })
 
 describe('a start', () => {

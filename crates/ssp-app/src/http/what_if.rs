@@ -19,7 +19,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::live::board::{Board, StartError};
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, Picture};
-use crate::replay::whatif::installed::{Desk, Rows};
+use crate::replay::whatif::installed::{Desk, NotInstalled, Rows};
 use crate::replay::whatif::shelf::{Answer, Asked, MOST_CHARTS, Shelf};
 use crate::replay::whatif::{NotSet, WhatIfAsked};
 use axum::Json;
@@ -41,6 +41,8 @@ use ranked::Closest;
 
 const REFUSED: &str = "what_if_refused";
 const NO_RULE: &str = "no measured rule is installed for this underlying";
+const NO_PAST: &str = "the table of past minutes is not whole, so there is nothing to draw from; \
+    the next market scan makes what is missing";
 const NO_EXPIRY: &str = "the day has no option chain whose expiry is known";
 const TAKEN: &str = "another what-if took this one's place";
 const STILL_DRAWN: &str = "the picture is still being drawn: ask again";
@@ -94,11 +96,17 @@ fn chain_of(day: &ReplayDay) -> Option<(Date, Date)> {
 
 async fn desk_of(state: &AppState, watched: &Watched) -> Result<Arc<Desk>, ApiError> {
     let desk = state.what_if.desk().await;
-    let desk = desk.filter(|desk| match watched {
+    let desk = desk.map_err(|why| match why {
+        NotInstalled::NoPast(_) => not_started(why.name(), NO_PAST),
+        _ => not_started(why.name(), NO_RULE),
+    })?;
+    let is_its = match watched {
         Watched::Index(index) => index.name() == desk.installed.ground.index().name(),
         Watched::Stock(_) => false,
-    });
-    desk.ok_or_else(|| not_started("no_rule", NO_RULE))
+    };
+    is_its
+        .then_some(desk)
+        .ok_or_else(|| not_started("no_rule", NO_RULE))
 }
 
 async fn start_of(state: &AppState, handle: &Handle, desk: &Desk) -> Result<Arc<Start>, ApiError> {

@@ -1,15 +1,22 @@
-import type { WhatIfNear, WhatIfRefusedReason } from '../api/types/whatif'
+import type { WhatIfNear, WhatIfOffer, WhatIfRefusedReason } from '../api/types/whatif'
 import { ApiError } from '../api/client'
 import { counted } from '../format/counts'
 import { istTime } from '../format/time'
 import { NO_PICTURE_WORDS } from './reasonWords'
 
-export const NO_RULE = 'No rule is installed, so nothing can be drawn.'
+const NO_RULE = 'No rule is installed, so nothing can be drawn.'
+const NO_PAST =
+  "The past's minutes are not all there, so there is nothing to draw from. The next market scan makes what is missing."
 export const WAITING = 'Another picture is being drawn first. Yours comes next.'
 export const NOT_TESTED = 'Not tested yet: only to be looked at, on the test stack.'
 export const NOT_TESTED_SHORT = 'Not tested yet'
 export const WHAT_IT_DOES =
   'From any minute of a past day, What if draws thousands of ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
+
+export function whyNothingIsOffered(offer: WhatIfOffer | undefined) {
+  if (offer === undefined || offer.rule !== null) return null
+  return offer.missing?.rule === 'no_past' ? NO_PAST : NO_RULE
+}
 
 type SaidByTheLines = 'line_out_of_reach' | 'day_after_the_start'
 
@@ -20,6 +27,7 @@ const REFUSED: Record<Exclude<WhatIfRefusedReason, SaidByTheLines>, string> = {
   other_expiry: 'its options expire in a way the tool does not price',
   unread: 'its files could not be read',
   no_rule: 'no rule is installed, so nothing can be drawn',
+  no_past: "the past's minutes are not all there, so there is nothing to draw from",
   no_smile: 'no option around the index traded at that minute',
   no_index: 'the index is unknown at that minute',
   too_early: 'it is too early in the day',

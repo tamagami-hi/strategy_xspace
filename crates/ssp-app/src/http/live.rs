@@ -31,7 +31,7 @@ fn refused(
 ) -> Option<&'static str> {
     let desk = match standing {
         Standing::BeingRead => return None,
-        Standing::Absent => return Some(NO_RULE),
+        Standing::Absent(why) => return Some(why.name()),
         Standing::Installed(desk) => desk,
     };
     if desk.installed.ground.index().name() != name {
