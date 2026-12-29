@@ -345,11 +345,13 @@ A sign says that a cell leans. It does not say that a search would gain by it. S
 
 **A search by gradient is built only if,** for one of these four, the numbers, the shifts or both together, taught by the other years and at the real forward, miss **at least 1 in 100 less**, and miss more than the shared ones in fewer than 5 of 100 redraws of whole weeks. 1 in 100 is what the usual smile's second form is asked for. The file says in how many redraws the 1 in 100 itself is reached. If none is, no search is built, and a lean that is left is told where the prices are shown. If one is, the search is judged walking forward, by 1 in 100 less in 95 of 100 redraws.
 
+**Run on the open days on 29 December 2026: no search is built.** From 2 days left on one set of numbers stays, and the lean that is left is told by the operator's own notes on the page ([answers.md](answers.md#the-offer)).
+
 Told beside it and deciding nothing: the same at the forward as the rule has it, whose difference is what the climb of the forward is worth; each length by itself; each cell's shift with its days; and the shifts, without the numbers, for 0 and 1 day left.
 
 ### A search by gradient
 
-Only if a cell of the table lies outside luck, with the usual smile in the rule, and there is enough to gain by the count above; else nothing is searched and the report says so. What it may move: the drift, the answers, the levels and the gains of these groups. What it makes small: a day's miss in one direction in a cell, as a part of that cell's usual time value, squared, and beyond three usual sizes no longer squared but straight, so that no single day rules it. Each number is held toward its neighbour group's by a strength chosen on the years before. The judge stays another: the rupees missed on the same options, unsigned.
+(Not built, by the count above. What follows is what it would have been.) Only if a cell of the table lies outside luck, with the usual smile in the rule, and there is enough to gain by the count above; else nothing is searched and the report says so. What it may move: the drift, the answers, the levels and the gains of these groups. What it makes small: a day's miss in one direction in a cell, as a part of that cell's usual time value, squared, and beyond three usual sizes no longer squared but straight, so that no single day rules it. Each number is held toward its neighbour group's by a strength chosen on the years before. The judge stays another: the rupees missed on the same options, unsigned.
 
 **What a miss points to,** written before the table is read. One cell alone is told and mends nothing: among 108 a right rule has one outside in about 1 run of 10. **A sign is two cells or more of one group that lie next to each other and miss the same way:** the same side, and neighbours in time, distance or part of the day. Of the signs that stand with a group's own numbers:
 
