@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ShareAnswer, ShareHour, ShareMover, ShareRefusedReason } from '../../../src/api/types/whatifShare'
-import { forgetKept } from '../../../src/pages/shell/kept'
+import { forgetKept, writeKept } from '../../../src/pages/shell/kept'
 import { movedLines } from '../../../src/whatif/charts/moved'
 import { OFFER, PICTURE } from '../answers'
 import { held, json } from '../../pages/admin/serve'
@@ -119,6 +119,28 @@ describe('the question what NIFTY does if a share moves', () => {
     expect(block().queryByText(/^If HDFCBANK falls 1%/)).toBeNull()
     next.answer(answer(hour({ paths: 1200 }), 2))
     expect(await block().findByText(/It rests on 1,200 of 2,000 paths\.$/)).toBeVisible()
+  })
+
+  it('takes the answer off as soon as something else is to move, so that no refusal stands beside it', async () => {
+    const shut = mover('HDFCBANK', { refused: 'not_tested', furthest_percent: null, usual_hour_percent: null })
+    const both = [mover('banks', { weight_percent: 31 }), shut]
+    linesTab({ offer: SHARES }, { [movers()]: json(answer(null, 1, both)), [asks('banks', -1)]: json(answer(hour({ of: 'banks' }), 1, both)) })
+    await ask('-1', 'banks')
+    await block().findByText(/^If the banks fall 1%/)
+    await userEvent.selectOptions(block().getByRole('combobox', { name: 'What moves' }), 'HDFCBANK')
+    expect(block().getByText(/has not passed its test/)).toBeVisible()
+    expect(block().queryByText(/^If the banks fall 1%/)).toBeNull()
+    expect(block().queryByRole('button', { name: 'Take it off' })).toBeNull()
+  })
+
+  it('comes back to the tab with what was asked, and says once why it is shut by now', async () => {
+    const shut = [mover('HDFCBANK'), mover('banks', { weight_percent: 31, refused: 'not_tested', furthest_percent: null })]
+    const none = hour({ of: 'banks', percent: 0.5, levels: null, without: null, paths: null, missing: 'not_tested' })
+    writeKept('whatif:r1:share', { of: 'banks', percent: 0.5 })
+    linesTab({ offer: SHARES }, { [movers()]: json(answer(null, 1, shut)), [asks('banks', 0.5)]: json(answer(none, 1, shut)) })
+    expect(await block().findByRole('combobox', { name: 'What moves' })).toHaveValue('banks')
+    await block().findByRole('button', { name: 'Take it off' })
+    await waitFor(() => expect(block().getAllByText(/has not passed its test/)).toHaveLength(1))
   })
 
   it('is taken off again', async () => {

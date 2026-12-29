@@ -19,10 +19,10 @@ function moveOf({ of, furthest_percent: furthest }: ShareMover, typed: string): 
   return furthest !== null && Math.abs(percent) > furthest ? `The largest move that was tested is ${plainPercent(furthest)}, up or down.` : { of, percent }
 }
 
-function Ask({ movers, isShown, onMove }: { movers: readonly ShareMover[]; isShown: boolean; onMove: (move: ShareMove | null) => void }) {
+function Ask({ movers, shown, onMove }: { movers: readonly ShareMover[]; shown: ShareMove | null; onMove: (move: ShareMove | null) => void }) {
   const problemId = useId()
-  const [chosen, setChosen] = useState(movers[0].of)
-  const [typed, setTyped] = useState(FIRST_PERCENT)
+  const [chosen, setChosen] = useState(shown?.of ?? movers[0].of)
+  const [typed, setTyped] = useState(shown === null ? FIRST_PERCENT : String(shown.percent))
   const [problem, setProblem] = useState<string | null>(null)
   const mover = movers.find(({ of }) => of === chosen) ?? movers[0]
   const { refused, furthest_percent: furthest } = mover
@@ -45,6 +45,7 @@ function Ask({ movers, isShown, onMove }: { movers: readonly ShareMover[]; isSho
             onChange={(event) => {
               setProblem(null)
               setChosen(event.target.value)
+              onMove(null)
             }}
           >
             {movers.map((each) => (
@@ -76,7 +77,7 @@ function Ask({ movers, isShown, onMove }: { movers: readonly ShareMover[]; isSho
       {refused === null && furthest !== null && <p className={styles.note}>{`Up to ${plainPercent(furthest)} either way: the largest move that was tested.`}</p>}
       {ends !== null && <p className={styles.note}>{ends}</p>}
       {refused === null ? <button type="submit">Show it</button> : <p>{shareRefusedWords(refused)}</p>}
-      {isShown && (
+      {shown !== null && (
         <button type="button" onClick={() => onMove(null)}>
           Take it off
         </button>
@@ -99,15 +100,16 @@ export function ShareMoves({ session, offer, picture }: WhatIfPartProps) {
     return null
   }
   const asked = hour.data?.asked ?? null
+  const isShut = movers.data?.movers.some(({ of, refused }) => of === asked?.of && refused !== null) === true
   const words = hour.data === undefined || asked === null ? [] : hourWords(hour.data, asked, session.underlying)
   return (
     <section className={styles.figures} aria-label="If a share moves">
       <h3 className={styles.closestTitle}>If a share moves</h3>
       <ReadFailure what="The shares" query={movers} />
-      {movers.data !== undefined && movers.data.movers.length > 0 && <Ask movers={movers.data.movers} isShown={move !== null} onMove={setMove} />}
+      {movers.data !== undefined && movers.data.movers.length > 0 && <Ask movers={movers.data.movers} shown={move} onMove={setMove} />}
       {movers.data?.movers.length === 0 && <p>No list of weights names a share for this day.</p>}
       <ReadFailure what="The answer" query={hour} />
-      {asked !== null && asked.missing !== null && <p>{shareRefusedWords(asked.missing)}</p>}
+      {asked !== null && asked.missing !== null && !isShut && <p>{shareRefusedWords(asked.missing)}</p>}
       {words.map((each) => (
         <p key={each}>{each}</p>
       ))}
