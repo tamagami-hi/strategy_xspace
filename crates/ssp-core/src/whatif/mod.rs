@@ -98,6 +98,7 @@ pub mod night_heights_report;
 pub mod nights;
 pub mod nights_report;
 pub mod nights_seen;
+pub mod notes;
 pub mod numbers;
 pub mod offered;
 pub mod one_day;

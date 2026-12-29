@@ -104,6 +104,15 @@ describe('what has been tested', () => {
     expect(rowsOf('What has been tested').at(-1)?.[0]).toBe('What time takes, on the expiry day, 09:30 to 12:00')
   })
 
+  it('lists what was laid beside the rule on days like this one, and says where it comes from', () => {
+    const view = shown()
+    expect(screen.queryByRole('region', { name: 'Notes laid on this server' })).toBeNull()
+    view.unmount()
+    shown(offerWith({ notes: [{ about: 'paths', days_left: null, words: 'a made-up sentence' }, { about: 'straddle', days_left: [99], words: 'another' }] }))
+    expect(part('Notes laid on this server')).toHaveTextContent('The paths: a made-up sentence')
+    expect(part('Notes laid on this server')).not.toHaveTextContent('another')
+  })
+
   it('does not call paths untested that have failed', () => {
     shown(offerWith({ marks: { ...OFFER.marks, paths: false } }))
     expect(screen.getByText('These paths have not passed their test.')).toBeVisible()

@@ -43,6 +43,7 @@ export const OFFER: WhatIfOffer = {
   watch: { since: '2026-09-01', days: 0, closed_outside: 0, reason: 'not_opened_yet' },
   spreads: { days: { fast_fall: 2, fast_rise: 3 } },
   lot_sizes: [{ from: '2021-07-01', units: 50 }],
+  notes: [],
   shares: false,
 }
 

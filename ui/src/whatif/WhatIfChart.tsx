@@ -40,6 +40,7 @@ export interface WhatIfChartProps {
   moved?: readonly MovedLine[]
   seen?: SeenHolder
   said?: ReactNode
+  laid?: readonly string[]
   onPointer: Listener
   watchPointer: (listener: Listener) => () => void
 }
@@ -47,6 +48,7 @@ export interface WhatIfChartProps {
 type DrawnProps = WhatIfChartProps & { seen: SeenHolder; style: Style }
 
 const NO_LEVELS: readonly NamedLevel[] = []
+const NOTHING_LAID: readonly string[] = []
 
 function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOVED }: DrawnProps) {
   const { session, source, look } = chart
@@ -66,7 +68,7 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOV
 }
 
 function DrawnChart(props: DrawnProps) {
-  const { chart, picture, switches, trusted, seen, said = null, onPointer, watchPointer, style } = props
+  const { chart, picture, switches, trusted, seen, said = null, laid = NOTHING_LAID, onPointer, watchPointer, style } = props
   const { session, source, name, position } = chart
   const box = useRef<HTMLDivElement>(null)
   const pane = useRef<WhatIfPane | null>(null)
@@ -149,7 +151,7 @@ function DrawnChart(props: DrawnProps) {
 
   const refused = whyNotDrawn(picture, source)
   const live = refused === null && picture !== null ? liveNote(session) : null
-  const notes = picture === null ? [] : notesOf(picture, source, trusted)
+  const notes = picture === null || refused !== null ? [] : [...notesOf(picture, source, trusted), ...laid]
   const warned = refused === null ? said : null
   return (
     <div className={styles.chart}>

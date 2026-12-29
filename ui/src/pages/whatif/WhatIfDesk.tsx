@@ -23,6 +23,7 @@ import type { ShownChart } from '../../whatif/ChartCard'
 import { BigCharts, ChartList } from '../../whatif/ChartList'
 import { Divider, SHARE_VARIABLE } from '../../whatif/Divider'
 import { PlacedChart } from '../../whatif/PlacedChart'
+import { notesOn } from '../../whatif/laidNotes'
 import { Terms } from '../../whatif/Terms'
 import type { BegunWhatIf } from '../../whatif/begun'
 import { Announcements } from '../../whatif/events/Announcements'
@@ -152,7 +153,7 @@ export function WhatIfDesk({
     blockGoal.ask(kind)
   }
   const draw = ({ id: place, ...chart }: ShownChart) => (
-    <PlacedChart chart={{ ...chart, session, position }} marks={offer.marks} seen={seenBy(place)} onExplain={explain} {...{ picture, switches, pivots }} />
+    <PlacedChart chart={{ ...chart, session, position }} marks={offer.marks} laid={notesOn(chart.source, offer, setting)} seen={seenBy(place)} onExplain={explain} {...{ picture, switches, pivots }} />
   )
   const addChart = (contract: string) => {
     const content = contentOfKey(contract, ladder)

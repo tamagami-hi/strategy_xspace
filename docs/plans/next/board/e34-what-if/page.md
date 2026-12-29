@@ -101,7 +101,7 @@ India VIX may be added like any other: the real one only. **No path is drawn on 
 
 **Days that turn,** the tab Turns ([market.md](market.md#days-that-turn)): how many of the 2,000 paths fall hard and come back, and how many rise hard and fall back; beside each, how many past days did the same from this hour. For the at-the-money put and call of the start and for each contract with a chart, on those paths alone: the price now, at the path's own low or high, and at 15:15 or the settlement, the middle one and where 90 of 100 lie. The low comes at another minute on each path, so the block says when, the middle and 90 of 100. Fewer than 100 such paths: the count alone. No premium after a turn stands there until B11 has passed.
 
-**What it rests on,** the tab Basis. What is known of the day's events, how many past days stand behind the paths with the warning when they are few, the tests that have an outcome, the tool's own record once there is one, the trading halts and on how many fast days the spreads rest. The rule's numbers, the days of each stretch of a path and what is not built yet are not on the page.
+**What it rests on,** the tab Basis. What is known of the day's events, how many past days stand behind the paths with the warning when they are few, the tests that have an outcome, the operator's own notes on this rule and form ([`notes`](answers.md#the-offer): what a test on private prices has found is said by them and never by the page's own words), the tool's own record once there is one, the trading halts and on how many fast days the spreads rest. The rule's numbers, the days of each stretch of a path and what is not built yet are not on the page.
 
 **What the words mean.** Every tab, Charts too, ends in a closed list of the words that tab uses, each with one meaning everywhere. "Settlement" says there that the paths take it from the minutes and the exchange from every trade, so an option that ends right at its strike can be paid a few rupees more or less than a path says.
 
@@ -118,6 +118,7 @@ The page's sentences, so that they are the same everywhere:
 | When | The page says |
 | --- | --- |
 | gates B and C are not passed | "Tried on open days, not yet on unseen ones", once, in the line above the charts |
+| a note is laid beside the rule | its words, in the frame of each chart it is about, on days with as many days left, and in the tab Basis |
 | always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
 | the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
 | the group has few days | "Few days: this rests on 93 past days." |

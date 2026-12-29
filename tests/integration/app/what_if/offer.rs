@@ -1,5 +1,9 @@
 use super::*;
+use crate::whatif_shares::DRAWN_BY;
 use crate::whatif_world::rule;
+use ssp_core::whatif::answered::Method as Drawn;
+use ssp_core::whatif::behind::Form;
+use ssp_core::whatif::notes::NOTES_FILE;
 
 const OFFER: &str = "/api/v1/what-if/offer?underlying=";
 
@@ -35,6 +39,7 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
         ),
         ("events_entered", json!({"2026": true})),
         ("spreads", json!({"days": {"fast_fall": 2, "fast_rise": 3}})),
+        ("notes", json!([])),
         (
             "watch",
             json!({
@@ -179,4 +184,21 @@ async fn a_start_before_the_first_one_offered_is_too_early_and_says_from_when() 
     held.go_to(&id, ends(5)).await;
     let start = held.put(&id, json!({"seed": 417})).await;
     assert_eq!(start.status, 200, "{}", start.text);
+}
+
+#[tokio::test]
+async fn the_notes_beside_the_rule_are_told_and_those_on_another_form_are_not() {
+    let notes = json!([
+        {"about": "far_options", "days_left": [0, 1], "words": "a made-up sentence"},
+        {"about": "paths", "days_left": null, "words": "another"},
+    ]);
+    for (form, told) in [(DRAWN_BY, notes.clone()), (Form::plain(60), json!([]))] {
+        let world = World::new();
+        let method = Drawn::of(&rule(&[2025, 2026]), form);
+        let laid = json!({"underlying": "NIFTY", "method": method, "notes": notes});
+        std::fs::write(world.folder().join(NOTES_FILE), laid.to_string()).unwrap();
+        let held = Held::of(&world).await;
+        assert_eq!(offered(&held, "NIFTY").await["notes"], told);
+        assert_eq!(offered(&held, "BANKNIFTY").await["notes"], json!([]));
+    }
 }

@@ -55,6 +55,14 @@ describe('a chart of What if', () => {
     expect(screen.queryByText('Test not passed')).toBeNull()
   })
 
+  it('says beside its paths what was laid beside the rule, and not where nothing is drawn', () => {
+    const { again } = shown()
+    again({}, answer(), { laid: ['a made-up sentence'] })
+    expect(screen.getByText('a made-up sentence')).toBeVisible()
+    again({ source: { kind: 'vix' } }, answer(), { laid: ['a made-up sentence'] })
+    expect(screen.queryByText('a made-up sentence')).toBeNull()
+  })
+
   it('of a running day says that it is live, and of an ended one that it is a snapshot', () => {
     const live = { ...SESSION, source: undefined, live: { snapshot: false, what_if: null } }
     const { again } = shown({ session: live })

@@ -57,7 +57,8 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
     }
   }},
   "spreads": {"days": {"fast_fall": 2, "fast_rise": 3}},
-  "lot_sizes": [{"from": "2021-07-01", "units": 50}]
+  "lot_sizes": [{"from": "2021-07-01", "units": 50}],
+  "notes": [{"about": "far_options", "days_left": [0, 1], "words": "a sentence of the operator's own"}]
 }
 ```
 
@@ -66,6 +67,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 - `watch` counts how the days since then went, under this rule's version ([T25](market.md)): `days` and `closed_outside` for the close from 09:45, `starts` for each start and end. With no day counted, `reason` is `not_opened_yet`, or `unread` when the file cannot be read.
 - `rule` is `null` when nothing can be drawn; the page then offers no start. `missing.rule` says why: `no_rule` where none is installed, `no_past` where the table of past minutes lacks a year or no scan has gone through it yet.
 - `marks` are the tests that stand in the plan: `null` while a test has not been judged.
+- `notes` are what the operator has laid beside the rule in `notes.json`, a file that is never in the repository: `{"underlying": "NIFTY", "method": …, "notes": […]}`, the `method` as in `answered.json`. `about` is `paths`, `straddle`, `near_options` or `far_options` (a strike 1.5% or further from the one at the money at the picture's minute **[p]**); `days_left` names the days it holds on, `null` for all. At most 12, each of 1 to 240 letters. Notes on another form of the paths or another rule, no file and a file that cannot be read are an empty list, the last with a warning in the server's log.
 
 ## A start, and changing it
 

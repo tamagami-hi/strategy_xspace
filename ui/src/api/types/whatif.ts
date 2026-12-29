@@ -38,6 +38,12 @@ export interface WhatIfRule {
   bends: boolean
 }
 
+export interface WhatIfNote {
+  about: 'paths' | 'straddle' | 'near_options' | 'far_options'
+  days_left: readonly number[] | null
+  words: string
+}
+
 export interface WhatIfOffer {
   underlying: string
   rule: WhatIfRule | null
@@ -59,6 +65,7 @@ export interface WhatIfOffer {
   watch: { since: string; days: number; closed_outside: number; reason?: WhatIfReason }
   spreads: { days: { fast_fall: number; fast_rise: number } } | null
   lot_sizes: readonly { from: string; units: number }[]
+  notes: readonly WhatIfNote[]
   shares: boolean
   missing?: Missing
 }

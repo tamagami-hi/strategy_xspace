@@ -4,6 +4,7 @@ import basis from '../../styles/whatIfBasis.module.css'
 import styles from '../../styles/whatIfTime.module.css'
 import { EventBlocks } from '../events/EventBlocks'
 import type { WhatIfPartProps } from '../part'
+import { notesOfTheDay } from '../laidNotes'
 import { trustText } from '../turnWords'
 import {
   type Verdict,
@@ -99,6 +100,17 @@ function Tested({ offer }: { offer: WhatIfOffer }) {
   )
 }
 
+function Laid({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSetting }) {
+  const laid = notesOfTheDay(offer, setting)
+  return laid.length === 0 ? null : (
+    <Block title="Notes laid on this server">
+      {laid.map((words) => (
+        <p key={words}>{words}</p>
+      ))}
+    </Block>
+  )
+}
+
 function VixGroups({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSetting }) {
   const groups = groupRows(offer, setting)
   const none = offer.vix_groups.length === 0 ? noGroupsText(offer) : null
@@ -134,6 +146,7 @@ export function BasisPart({ session, offer, setting, picture }: WhatIfPartProps)
       <Held words={trustText(offer)} />
       <PastDays setting={setting} />
       <Tested offer={offer} />
+      <Laid offer={offer} setting={setting} />
       <VixGroups offer={offer} setting={setting} />
       {picture !== null && !isHaltExplained && (
         <Block title="Trading halts">

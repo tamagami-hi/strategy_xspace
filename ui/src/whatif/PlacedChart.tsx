@@ -19,6 +19,7 @@ export function PlacedChart({
   picture,
   switches,
   marks,
+  laid,
   pivots,
   seen,
   onExplain,
@@ -27,6 +28,7 @@ export function PlacedChart({
   picture: PictureAnswer | null
   switches: Switches
   marks: WhatIfOffer['marks']
+  laid: readonly string[]
   pivots: readonly NamedLevel[]
   seen: SeenHolder
   onExplain: (kind: EventKind) => void
@@ -45,6 +47,7 @@ export function PlacedChart({
       picture={picture}
       switches={switches}
       trusted={trustOf(marks, source)}
+      laid={laid}
       levels={levels}
       moved={moved}
       seen={seen}

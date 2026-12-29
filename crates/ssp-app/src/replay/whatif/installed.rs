@@ -19,6 +19,7 @@ use ssp_core::whatif::judging::form_name;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::looking::{self, Asks, LaterDay, ToLookAt};
+use ssp_core::whatif::notes::{Note, Notes};
 use ssp_core::whatif::past_file::read_table_of;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::rule::ChosenRule;
@@ -82,6 +83,7 @@ pub struct Installed {
     pub rule: ChosenRule,
     pub rule_sha256: String,
     pub answered: Answered,
+    pub notes: Vec<Note>,
     pub table: PastTable,
     pub ground: Ground,
     pub candles: PathBuf,
@@ -125,6 +127,12 @@ fn spreads(folder: &Path, index: Index) -> Result<Option<SpreadTable>, String> {
     }
 }
 
+fn notes(folder: &Path, (index, method): (Index, Method)) -> Vec<Note> {
+    let read = Notes::read(folder, index, method);
+    let read = read.inspect_err(|why| tracing::warn!("what if: no note is shown: {why}"));
+    read.unwrap_or_default()
+}
+
 impl Installed {
     pub fn read(folders: &Folders, rows: &Rows) -> Result<Self, NotInstalled> {
         let chosen = chosen(&folders.whatif.join(RULE_FILE))?;
@@ -147,6 +155,7 @@ impl Installed {
             rule: chosen.rule,
             rule_sha256: chosen.sha256,
             answered,
+            notes: notes(&folders.whatif, (index, method)),
             candles: folders.candles.clone(),
             recorder: folders.recorder.clone(),
             spreads: spreads(&folders.whatif, index)?,

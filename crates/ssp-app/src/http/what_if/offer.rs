@@ -266,6 +266,7 @@ pub async fn offer(
         "events_entered": entered.collect::<Map<String, Value>>(),
         "watch": days.watch,
         "spreads": spreads,
+        "notes": desk.map_or(&[][..], |desk| &desk.installed.notes),
         "shares": desk.is_some_and(|desk| desk.installed.shares.is_some()),
         "lot_sizes": lot_view(&lots, &underlying),
         "missing": missing,
