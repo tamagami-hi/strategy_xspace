@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { AddedLine } from '../../../src/api/types/whatif'
-import { type LineDraft, firstDraft, lineOf, namedDays } from '../../../src/whatif/lines/added'
+import { type LineDraft, type LineSpan, firstDraft, lineOf, namedDays } from '../../../src/whatif/lines/added'
 import { addedWords } from '../../../src/whatif/lines/words'
 import { OFFER, SETTING } from '../answers'
 
-const SPAN = { day: SETTING.day, after_ts: SETTING.minute_ts, closes_ts: SETTING.closes_ts }
+const SPAN = { day: SETTING.day, after_ts: SETTING.minute_ts, closes_ts: SETTING.closes_ts, index_paise: 2_000_455 }
 const DRAFT = firstDraft(SPAN)
 
-function made(change: Partial<LineDraft>) {
-  return lineOf({ ...DRAFT, ...change }, SPAN)
+function made(change: Partial<LineDraft>, span: Partial<LineSpan> = {}) {
+  return lineOf({ ...DRAFT, ...change }, { ...SPAN, ...span })
 }
 
 function words(line: AddedLine) {
@@ -53,6 +53,21 @@ describe('the four kinds of an added line', () => {
     expect(made({ kind: 'target', level: '20050', at: '' })).toEqual(late)
     expect(made({ kind: 'target', level: '20050', at: '15:01' })).toHaveProperty('line')
     expect(made({ kind: 'target', level: '20050', at: '15:30' })).toHaveProperty('line')
+  })
+
+  it('takes a target by points above or below the present price', () => {
+    const target = { kind: 'target', at: '15:20' } as const
+    const at = (paise: number) => ({ line: { kind: 'target', level_paise: paise, at_ts: 1678873800000 } })
+    expect(made({ ...target, by: 'above', level: '120' })).toEqual(at(2_012_455))
+    expect(made({ ...target, by: 'below', level: '80.5' })).toEqual(at(1_992_405))
+    expect(made({ ...target, by: undefined, level: '20050' })).toEqual(at(2_005_000))
+    expect(made({ ...target, by: 'below', level: '' })).toEqual({ problem: 'Give how many points below the present price.', field: 'level' })
+    expect(made({ ...target, by: 'above', level: '-5' })).toEqual({ problem: 'Give how many points above the present price.', field: 'level' })
+    expect(made({ ...target, by: 'below', level: '20005' })).toEqual({ problem: 'That many points below lies under zero.', field: 'level' })
+    expect(made({ ...target, by: 'above', level: '120' }, { index_paise: null })).toEqual({
+      problem: 'The index has no price at this minute, so points cannot be counted from it. Give a level.',
+      field: 'level',
+    })
   })
 
   it('asks for a named day where none is chosen', () => {

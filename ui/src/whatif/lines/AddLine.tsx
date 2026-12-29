@@ -2,7 +2,8 @@ import { type FormEvent, useId, useState } from 'react'
 import type { AddedLine, WhatIfRefusedReason } from '../../api/types/whatif'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/whatIfLines.module.css'
-import { type DraftField, type LineDraft, type LineSpan, firstDraft, lineOf, namedDays } from './added'
+import { strikeText } from '../../format/strike'
+import { type DraftField, type LineDraft, type LineSpan, type TargetBy, firstDraft, levelOf, lineOf, namedDays } from './added'
 import { KINDS, type LineKind, MOVES, type NamedDay, ORDINARY, dayText, lineRefusedWords, moveWords } from './words'
 
 interface FieldsProps {
@@ -31,12 +32,31 @@ function OrdinaryFields({ draft, onDraft }: FieldsProps) {
   )
 }
 
-function TargetFields(props: FieldsProps) {
+const BY: readonly (readonly [TargetBy, string])[] = [
+  ['level', 'the level'],
+  ['above', 'points above'],
+  ['below', 'points below'],
+]
+
+function TargetFields({ index, ...props }: FieldsProps & { index: number | null }) {
   const { draft, onDraft } = props
+  const by = draft.by ?? 'level'
+  const reached = levelOf(draft, index)
+  const takeBy = (next: TargetBy) => onDraft((next === 'level') === (by === 'level') ? { by: next } : { by: next, level: '' })
   return (
     <div className={styles.pair}>
       <label>
-        Reaches
+        Goes to
+        <select value={by} onChange={(event) => takeBy(event.target.value as TargetBy)}>
+          {BY.map(([each, words]) => (
+            <option key={each} value={each}>
+              {words}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {by === 'level' ? 'Reaches' : 'Points'}
         <input
           type="number"
           min={0}
@@ -51,6 +71,7 @@ function TargetFields(props: FieldsProps) {
         By
         <input type="time" value={draft.at} onChange={(event) => onDraft({ at: event.target.value })} {...invalid(props, 'at')} />
       </label>
+      {by !== 'level' && typeof reached === 'number' && <p className={styles.note}>{`That is ${strikeText(reached)}.`}</p>}
     </div>
   )
 }
@@ -170,7 +191,7 @@ export function AddLine({
         </select>
       </label>
       {draft.kind === 'ordinary' && <OrdinaryFields {...fields} />}
-      {draft.kind === 'target' && <TargetFields {...fields} />}
+      {draft.kind === 'target' && <TargetFields {...fields} index={span.index_paise} />}
       {draft.kind === 'move' && <MoveFields {...fields} />}
       {draft.kind === 'day' && <DayFields {...fields} named={named} start={span.day} />}
       <button type="submit" aria-disabled={asking}>

@@ -26,6 +26,10 @@ function minuteOf({ live, picture, setting }: WhatIfPartProps) {
   return live?.minute_ts ?? picture?.minute_ts ?? setting.minute_ts
 }
 
+function indexAt(picture: WhatIfPartProps['picture']) {
+  return picture?.charts.find(({ of }) => of === 'spot')?.middle[0] ?? null
+}
+
 function notesFor({ picture, offer: { marks }, session: { live } }: WhatIfPartProps): SwitchNotes {
   return {
     realDay: live?.snapshot === false ? NOT_YET : null,
@@ -73,7 +77,7 @@ export function LinesPart(props: WhatIfPartProps) {
         <p className={styles.note}>{ENDED}</p>
       ) : (
         <AddLine
-          span={{ day, after_ts: minuteOf(props), closes_ts: closes }}
+          span={{ day, after_ts: minuteOf(props), closes_ts: closes, index_paise: indexAt(picture) }}
           named={offer.named_days}
           isAdded={line !== null}
           asking={asking}

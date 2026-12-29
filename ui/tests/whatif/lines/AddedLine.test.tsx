@@ -74,6 +74,22 @@ describe('one more line, and never two', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('takes a target by points and says the level it comes to', async () => {
+    const { onAsk } = linesTab({ setting: NO_LINE })
+    await choose('One more line', 'target')
+    await choose('Goes to', 'below')
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Points' }), '80')
+    expect(screen.getByText('That is 19,924.55.')).toBeVisible()
+    await press('Add the line')
+    const line = { kind: 'target', level_paise: 1_992_455, at_ts: SETTING.closes_ts }
+    expect(onAsk.mock.calls).toEqual([[{ seed: SETTING.seed, line }]])
+    await choose('Goes to', 'above')
+    expect(screen.getByText('That is 20,084.55.')).toBeVisible()
+    await choose('Goes to', 'level')
+    expect(screen.getByRole('spinbutton', { name: 'Reaches' })).toHaveValue(null)
+    expect(screen.queryByText(/^That is/)).toBeNull()
+  })
+
   it('lets a minute that the picture has passed no longer be chosen', async () => {
     const { onAsk, put } = linesTab({ setting: NO_LINE })
     act(() => put({ setting: { ...NO_LINE, minute_ts: SETTING.minute_ts + 25 * 60_000 }, picture: null }))

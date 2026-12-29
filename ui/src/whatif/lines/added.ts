@@ -2,9 +2,12 @@ import type { AddedLine } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
 import { DAY_REASONS, type LineKind, type NamedDay } from './words'
 
+export type TargetBy = 'level' | 'above' | 'below'
+
 export interface LineDraft {
   kind: LineKind
   which: string
+  by?: TargetBy
   level: string
   at: string
   percent: string
@@ -17,6 +20,7 @@ export interface LineSpan {
   day: string
   after_ts: number
   closes_ts: number
+  index_paise: number | null
 }
 
 export type DraftField = 'level' | 'at' | 'date'
@@ -28,18 +32,34 @@ const THE_DAY_ITSELF = 'this is the day itself'
 const CAME_LATER = 'it came after this day, so nothing of it was known yet'
 
 export function firstDraft({ closes_ts: closes }: LineSpan): LineDraft {
-  return { kind: 'ordinary', which: '5', level: '', at: istTime(closes), percent: '-3', date: '', sized: true, gap: false }
+  return { kind: 'ordinary', which: '5', by: 'level', level: '', at: istTime(closes), percent: '-3', date: '', sized: true, gap: false }
 }
 
 function timeOn(day: string, clock: string) {
   return Date.parse(`${day}T${clock}:00+05:30`)
 }
 
-function targetOf({ level, at }: LineDraft, { day, after_ts: after, closes_ts: closes }: LineSpan): DraftRead {
-  const paise = Math.round(Number(level) * PAISE_PER_RUPEE)
-  if (!(paise > 0)) {
-    return { problem: 'Give the level the index is to reach.', field: 'level' }
+export function levelOf({ by = 'level', level }: LineDraft, index: number | null): number | string {
+  const given = Math.round(Number(level) * PAISE_PER_RUPEE)
+  if (by === 'level') {
+    return given > 0 ? given : 'Give the level the index is to reach.'
   }
+  if (!(given > 0)) {
+    return `Give how many points ${by} the present price.`
+  }
+  if (index === null) {
+    return 'The index has no price at this minute, so points cannot be counted from it. Give a level.'
+  }
+  const reached = by === 'above' ? index + given : index - given
+  return reached > 0 ? reached : 'That many points below lies under zero.'
+}
+
+function targetOf(draft: LineDraft, { day, after_ts: after, closes_ts: closes, index_paise: index }: LineSpan): DraftRead {
+  const paise = levelOf(draft, index)
+  if (typeof paise === 'string') {
+    return { problem: paise, field: 'level' }
+  }
+  const { at } = draft
   const ts = timeOn(day, at)
   if (!(ts > after && ts <= closes)) {
     return { problem: `Choose a minute from ${istTime(after + MINUTE_MS)} to ${istTime(closes)}.`, field: 'at' }
