@@ -9,7 +9,7 @@ export const CANDLE_SETTINGS: readonly (readonly [string, string])[] = [
   ],
   [
     'Candle slippage',
-    'Every purchase fills this much higher and every sale this much lower, per unit. A sale never goes below one tick, 5 paise on an index option.',
+    'Every purchase fills this much higher and every sale this much lower, per unit, then rounded to the next tick against you. A sale never goes below one tick, 5 paise on an index option.',
   ],
   [
     'IV form',
@@ -23,6 +23,6 @@ export const CANDLE_SETTINGS: readonly (readonly [string, string])[] = [
 ]
 export const NOT_CHOSEN = 'The first four are not chosen for you.'
 export const FYERS_IV_WARNING =
-  "On expiry days before 2025 FYERS' IV is far too low, the more so the later in the day, and a rule on atm_iv reads it as it is. Ours is worked out from the close on every day."
+  "On expiry days before 2025 FYERS' IV is far too low, the more so the later in the day, and a rule on atm_iv reads it as it is. Ours is worked out from the close on every day. FYERS' delta is not touched by this."
 export const FYERS_ENTRY_IV_WARNING =
   "On expiry days before 2025 FYERS' IV is far too low, the more so the later in the day, so the volatility sold reads too low in the results of those days. Ours is worked out at the entry itself on every day."

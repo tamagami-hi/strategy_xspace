@@ -19,17 +19,17 @@ One place works it out: `candles::close_greeks::own_greeks` in `ssp-core`, on th
 
 Five readers take it from there, so they tell one IV and one delta for one option at one minute: the chain (`replay/candle_series.rs`), the lines `atm_iv`, `ce_iv` and `pe_iv` (`replay/candle_bars.rs`), the payoff with its chance of profit and the book's Greeks (`replay/payoff_market.rs`), and through `Market::of_candles` a leg's delta stop and target and a delta alert.
 
-**Unchanged:** `side_greeks`, for a run's `candles.delta` form `fyers` and for the market data API, which goes on handing on what FYERS saved; `spec::candle_iv` and `spec::candle_delta`, a run's own readers. A run's own delta does not take the other side.
+**Unchanged:** `side_greeks`, for a run's `candles.delta` form `fyers` and for the market data API, which goes on handing on what FYERS saved; `spec::candle_iv` and `spec::candle_delta`, a run's own readers. A run's own delta does not take the other side. An option that did not trade in the minute says so, `no_quote`.
 
 **Tests:** a made-up expiry afternoon of 2022 whose saved IV is far below the right one (`tests/support/expiry_afternoon.rs`): a straddle sold at that second shows 0 at the index's level; the chain, the at-the-money line, the payoff, the stop and the alert tell one figure; an option that ours cannot price says why.
 
 ## Task 2: the split of a run's profit on our own IV
 
-The split of a holding's profit into the index, time and volatility (`ssp-core::exposure`) prices each holding at its entry's and its exit's IV. On candles that is ours at each minute's close, whatever IV form the run has, and also for a run that has none. The stored split names its IV already; a new one says that it is ours. Control: a run with FYERS' IV form gives the same trades and profit, byte for byte, before and after.
+The split of a holding's profit into the index, time and volatility (`ssp-core::exposure`) prices each holding at its entry's and its exit's IV. On candles that is ours at each minute's close, whatever IV form the run has, and also for a run that has none. Where an option's close holds no volatility it takes the other side's, as the chain does: a deep leg on an expiry day would otherwise leave the whole run's split unknown. The one that read the minutes writes down whose IV they stand on, in the split's own file, and the page marks a split that was made before and offers to make it again. Control: a run that decides on the IV and the delta of its form, FYERS' and ours, equals its golden, recorded before this track (`ohlc_reads_fyers.json`, `ohlc_reads_black76.json`).
 
 ## Task 3: the page says what each choice on candle data does
 
-The setup's IV form, delta, candle path, slippage and bar timeframe each say in a sentence what they change, with a warning beside FYERS' IV on expiry days before 2025. The choices themselves stay as they are.
+The setup's IV form, delta, candle path, slippage and bar timeframe each say in a sentence what they change, with a warning beside FYERS' IV on expiry days before 2025, which FYERS' delta does not need. The note on fills says of each kind of order where it fills on candles, as the engine does it. The choices themselves stay as they are.
 
 ## Task 5: the user chooses whose IV a run keeps at each entry
 

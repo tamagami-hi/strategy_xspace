@@ -43,8 +43,12 @@ export function otherDaysNote(side: DataSide, ticked: boolean) {
   return (ticked ? OTHER_DAYS_TICKED : OTHER_DAYS_UNTICKED)[side]
 }
 
-const FILLS =
-  "a stop, a target and an exit rule fill inside the bar, at the level where they were met, and so does an entry rule that is looked at each time. Anything else fills at the next bar's open (next_bar_open), with no delay."
+const FILLS = [
+  "a stop, a target or a trail on a leg's own price or on the whole position, unless it is checked at a candle's close only, fills at its level where the price passed it inside the bar, and at the bar's open where that was already past it.",
+  "A rule to enter or to leave fills where it became true, if that point can be worked out between two of the bar's four prices.",
+  'Every other exit fills at the price at which it was seen.',
+  "Every other entry, such as a breakout, a momentum entry, a re-entry or one at a set time, and the exit at a set time fill at the next of the four prices: after a bar's close that is the next bar's open (next_bar_open). There is no delay.",
+].join(' ')
 export const MINUTES_FILL = `In a minutes run ${FILLS}`
 export const CANDLE_DAYS_FILL = `On these days ${FILLS}`
 

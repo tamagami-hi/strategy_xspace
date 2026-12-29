@@ -54,7 +54,7 @@ describe('the data and run fields', () => {
     expect(screen.getByLabelText('Candle slippage, paise')).toHaveValue('')
     expect(screen.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Fill delay, seconds')).not.toBeInTheDocument()
-    expect(screen.getByText(/^In a minutes run a stop, a target and an exit rule fill inside the bar.* fills at the next bar's open \(next_bar_open\), with no delay\.$/)).toBeInTheDocument()
+    expect(screen.getByText(/^In a minutes run a stop, a target or a trail .* fills at its level .* that is the next bar's open \(next_bar_open\)\. There is no delay\.$/)).toBeInTheDocument()
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
       expect.arrayContaining(['1m', '3m', '5m', '10m', '15m', '30m', '60m']),
     )
@@ -87,7 +87,7 @@ describe('the data and run fields', () => {
     render(<Form offer={BOTH_HELD} />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
     const candles = within(screen.getByRole('group', { name: 'On minute candles: the days only the candles hold' }))
-    expect(candles.getByText(/^On these days a stop, a target and an exit rule fill inside the bar.* fills at the next bar's open \(next_bar_open\), with no delay\.$/)).toBeInTheDocument()
+    expect(candles.getByText(/^On these days a stop, a target or a trail .* fills at its level .* that is the next bar's open \(next_bar_open\)\. There is no delay\.$/)).toBeInTheDocument()
   })
 
   it('offers only 1m to a strategy that counts minutes, and says why in the refusal\'s own words', async () => {
@@ -138,7 +138,7 @@ describe('the data and run fields', () => {
     const changes = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent
     expect(changes('Bar timeframe')).toContain('on longer bars the strategy looks at the market less often')
     expect(changes('Candle path')).toContain('on low first a call meets its low first, a put its high')
-    expect(changes('Candle slippage')).toContain('A sale never goes below one tick, 5 paise on an index option.')
+    expect(changes('Candle slippage')).toContain('then rounded to the next tick against you. A sale never goes below one tick, 5 paise on an index option.')
     expect(changes('IV form')).toContain('how often an entry rule is looked at')
     expect(changes('Delta')).toContain('a stop or target by delta')
     expect(changes('IV kept at each entry')).toContain('No trade, fill or profit changes with it.')
