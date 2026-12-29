@@ -7,11 +7,12 @@ from pathlib import Path
 from tools.fyers.answers import contract_lists, expiry_lists
 from tools.fyers.client import FyersClient
 from tools.fyers.coverage import coverage_record, covered, gap_entry
+from tools.fyers.expiryday import FINEST, Series, counted_text, expiry_day_job
 from tools.fyers.fetching import Collected, Fetching, Summary, times_of
 from tools.fyers.files import read_json, write_json
 from tools.fyers.gaps import GapLog
 from tools.fyers.greeks import GREEKS, greekless
-from tools.fyers.ist import day_start, in_session, ist_day, windows
+from tools.fyers.ist import day_end, day_start, in_session, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Refused, Step, climb
 from tools.fyers.listed import contracts_key, fuller, kinds
 from tools.fyers.masters import Master
@@ -191,6 +192,21 @@ class Backfill(Fetching):
                     self.gaps.record(entry)
         write_json(path, coverage_record(symbol, kind, endpoint, covers, entries))
         return covers
+
+    def ask_window(
+        self, symbol: str, endpoint: str, place: str, start: int, end: int
+    ) -> None:
+        if not self.readable(symbol, place):
+            return
+        fetch = self.fetcher(symbol, endpoint, {}, None, place)
+        for first, last in windows(ist_day(start), ist_day(end), FINEST.span_days):
+            fetch(FINEST, max(start, day_start(first)), day_end(last))
+
+    def ask_expiry_days(self, begin: dict[Series, int]) -> None:
+        if begin:
+            self.say(f"{counted_text(len(begin))}: that day is asked again")
+            jobs = [expiry_day_job(series, start) for series, start in begin.items()]
+            self.together(self.ask_window, jobs)
 
     def gap_of(self, symbol: str, kind: str, step: str, times: list[int]) -> dict:
         exchange = exchange_of(symbol)

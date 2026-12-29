@@ -1,11 +1,17 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime
 
 from tools.fyers.backfill import Backfill
+from tools.fyers.expiryday import (
+    DAY_OVER,
+    ONE_DAY,
+    Series,
+    without_expiry_day,
+)
 from tools.fyers.fetching import Summary, key_of
 from tools.fyers.greeks import GREEKS
-from tools.fyers.ist import IST, day_end, day_start, ist_day, windows
+from tools.fyers.ist import IST, day_end, day_start
 from tools.fyers.kept import Kept, kept_items
 from tools.fyers.ladder import STEPS, Cover, window_start
 from tools.fyers.masters import Master
@@ -13,9 +19,6 @@ from tools.fyers.rawstore import Raw
 from tools.fyers.universe import EXPIRED_FROM, active_contracts, exchange_of, stages
 
 MINUTE = STEPS[0]
-DAY_OVER = time(16, 0)
-ONE_DAY = timedelta(days=1)
-Series = tuple[str, date | None, str]
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,21 @@ def last_day(now: datetime) -> date:
 
 def through(span: Span) -> date:
     return min(span.last, span.today - ONE_DAY)
+
+
+def listed_in(masters: dict[str, Master], numbers: tuple[int, ...]) -> frozenset[str]:
+    return frozenset(
+        underlying
+        for stage in stages(masters)
+        if stage.number in numbers
+        for underlying in stage.underlyings
+    )
+
+
+def without_expiry_in(
+    raw: Raw, span: Span, wanted: Callable[[str], bool]
+) -> dict[Series, int]:
+    return without_expiry_day(raw, span.first - ONE_DAY, through(span), wanted)
 
 
 def held_until(raw: Raw, wanted: Callable[[Kept], bool]) -> dict[Series, int]:
@@ -94,6 +112,7 @@ def expected(
     masters: dict[str, Master], raw: Raw, numbers: tuple[int, ...], span: Span
 ) -> dict[int, int]:
     held = held_until(raw, reaches(span.first))
+    again = without_expiry_in(raw, span, listed_in(masters, numbers).__contains__)
     counts = {}
     for stage in stages(masters):
         if stage.number not in numbers:
@@ -108,7 +127,8 @@ def expected(
             and span.first <= series[1] <= through(span)
             and missing_expired(raw, held, series, span)
         ]
-        counts[stage.number] = len(jobs) + len(since)
+        late = [series for series in again if series[0] in stage.underlyings]
+        counts[stage.number] = len(jobs) + len(since) + len(late)
     return counts
 
 
@@ -128,11 +148,7 @@ class TopUp(Backfill):
     def instrument(
         self, symbol: str, endpoint: str, place: str, start: int, end: int
     ) -> list[Cover]:
-        if not self.readable(symbol, place):
-            return []
-        fetch = self.fetcher(symbol, endpoint, {}, None, place)
-        for first, last in windows(ist_day(start), ist_day(end), MINUTE.span_days):
-            fetch(MINUTE, day_start(first), day_end(last))
+        self.ask_window(symbol, endpoint, place, start, end)
         return []
 
     def expired_since(
@@ -161,10 +177,15 @@ class TopUp(Backfill):
             e["key"] for e in self.errors.entries() if "key" in e
         )
         held = held_until(self.raw, reaches(span.first))
+        listed = listed_in(masters, numbers)
+        again = without_expiry_in(self.raw, span, listed.__contains__)
         for stage in stages(masters):
             if stage.number not in numbers:
                 continue
             self.say(f"Stage {stage.number}: {stage.name}, {span.first} to {span.last}")
+            self.ask_expiry_days(
+                {s: at for s, at in again.items() if s[0] in stage.underlyings}
+            )
             self.each(spot_jobs(stage.spots, held, span))
             for underlying in stage.underlyings:
                 if not self.readable(underlying):

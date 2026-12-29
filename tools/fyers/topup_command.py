@@ -10,12 +10,23 @@ from tools.fyers.commands import (
     masters_for,
     started,
 )
-from tools.fyers.commodities import COMMODITY_STAGES, CommodityWalk, expected_lines
+from tools.fyers.commodities import (
+    COMMODITY_STAGES,
+    CommodityWalk,
+    expected_lines,
+)
+from tools.fyers.expiryday import counted_text
 from tools.fyers.left_fno import LEFT_STAGES, LeftWalk, left_lines, out_of_fno
 from tools.fyers.masters import MCX
 from tools.fyers.rawstore import Raw
 from tools.fyers.sources import load_masters, pinned
-from tools.fyers.topup import Span, TopUp, expected_text, last_day
+from tools.fyers.topup import (
+    Span,
+    TopUp,
+    expected_text,
+    last_day,
+    without_expiry_in,
+)
 
 TOPUP_STAGES = (*FINEST_STAGES, *COMMODITY_STAGES, *LEFT_STAGES)
 
@@ -44,6 +55,9 @@ def dry_lines(
     if left:
         names = out_of_fno(masters_for(raw, out), masters)
         lines += left_lines(raw, out / "_state", names, span)
+    again = without_expiry_in(raw, span, lambda underlying: True)
+    if again:
+        lines.append(f"{counted_text(len(again))}, of all stages: asked again")
     if listed or commodity:
         return [*lines, expected_text(masters, raw, listed, span)]
     return [*lines, "Nothing was called."]

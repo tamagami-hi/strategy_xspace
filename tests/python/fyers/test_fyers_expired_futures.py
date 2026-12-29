@@ -1,3 +1,4 @@
+import os
 import re
 from datetime import date, datetime
 
@@ -65,7 +66,9 @@ def candle_calls(wide):
 def keep_part(run, symbol, first, last):
     window = f"{day_start(first)}-{day_end(last)}"
     key = f"1MIN/expired/{NIFTY}/{EXPIRY}/{symbol}/{window}"
-    Raw(run.out, Plain()).keep(key, '{"s": "no_data", "candles": []}', "no_data", 0)
+    raw, stamp = Raw(run.out, Plain()), NEW_YEAR.timestamp()
+    raw.keep(key, '{"s": "no_data", "candles": []}', "no_data", 0)
+    os.utime(raw.path(key), (stamp, stamp))
 
 
 def test_a_future_that_has_expired_is_asked_for_its_whole_life_and_only_once(tmp_path):

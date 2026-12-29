@@ -1,9 +1,17 @@
+from datetime import date
 from pathlib import Path
 
-from tools.fyers.commands import Usage, World, masters_for
+from tools.fyers.commands import RUN_DATE, Usage, World, masters_for
+from tools.fyers.expiryday import ONE_DAY, without_expiry_day
 from tools.fyers.rawstore import Raw
-from tools.fyers.sources import load_masters
-from tools.fyers.unconverted import Search, names_from, report, save_list
+from tools.fyers.sources import load_masters, pinned
+from tools.fyers.unconverted import (
+    Search,
+    names_from,
+    report,
+    report_early,
+    save_list,
+)
 
 UNCONVERTED = 6
 
@@ -12,7 +20,8 @@ def add_unconverted(commands) -> None:
     command = commands.add_parser(
         "unconverted",
         help="name each raw answer that holds a candle and is in no day file, by "
-        f"kind, with the command that writes it; exit {UNCONVERTED} when there is one",
+        "kind, with the command that writes it, and each expired contract asked before "
+        f"FYERS had its expiry day; exit {UNCONVERTED} when there is one",
     )
     command.add_argument(
         "--into",
@@ -34,6 +43,10 @@ def do_unconverted(options, world: World) -> int:
     names = names_from(masters_for(raw, out), load_masters(raw)[1], out)
     search = Search(raw, [*folders, out], names, world.candles())
     search.look()
+    begun = pinned(out / "_state" / RUN_DATE)
+    first = date.min if begun is None else begun - ONE_DAY
+    early = without_expiry_day(raw, first, date.max, lambda underlying: True)
     if options.list:
-        save_list(search, Path(options.list))
-    return UNCONVERTED if report(search, world.write) else 0
+        save_list(search, early, Path(options.list))
+    found = [report(search, world.write), report_early(early, world.write)]
+    return UNCONVERTED if any(found) else 0

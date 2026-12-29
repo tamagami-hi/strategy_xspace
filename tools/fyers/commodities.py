@@ -6,15 +6,22 @@ from types import MappingProxyType
 from tools.fyers.backfill import Backfill
 from tools.fyers.coverage import LIVE_ENDPOINTS, REFUSED_STOP, stops_in
 from tools.fyers.fetching import Summary
-from tools.fyers.ist import day_end, day_start, ist_day, windows
+from tools.fyers.ist import day_start
 from tools.fyers.ladder import STEPS, Cover, Step
 from tools.fyers.masters import MCX, Master
-from tools.fyers.topup import Series, Span, held_until, through
-from tools.fyers.universe import OPTION_SIDES, Contract, listings
+from tools.fyers.topup import (
+    Series,
+    Span,
+    held_until,
+    through,
+    without_expiry_in,
+)
+from tools.fyers.universe import OPTION_SIDES, Contract, exchange_of, listings
 
 FUTURES_STAGE, OPTIONS_STAGE = 6, 7
 KINDS = {FUTURES_STAGE: "future", OPTIONS_STAGE: "option"}
 COMMODITY_STAGES = tuple(KINDS)
+EXCHANGE = "MCX"
 LISTED_FROM = date(2018, 10, 11)
 FIRST_NAMES = ("CRUDEOIL", "NATURALGAS", "GOLD", "SILVER")
 ONE_DAY = timedelta(days=1)
@@ -68,6 +75,14 @@ def expected_lines(
     ]
 
 
+def kind_of(symbol: str) -> str:
+    return "future" if symbol.endswith("FUT") else "option"
+
+
+def is_commodity(underlying: str) -> bool:
+    return exchange_of(underlying) == EXCHANGE
+
+
 class CommodityWalk(Backfill):
     gap_steps = ()
     spelled: Mapping[str, str] = MappingProxyType({})
@@ -87,11 +102,7 @@ class CommodityWalk(Backfill):
     ) -> list[Cover]:
         if since is None:
             return super().instrument(symbol, kind, endpoint, boundary, steps, place)
-        if self.readable(symbol, place):
-            fetch = self.fetcher(symbol, endpoint, {}, None, place)
-            span = (ist_day(since), ist_day(boundary - 1))
-            for first, last in windows(*span, steps[0].span_days):
-                fetch(steps[0], day_start(first), day_end(last))
+        self.ask_window(symbol, endpoint, place, since, boundary - 1)
         return []
 
     def expired(self, found: tuple[Commodity, ...], kind: str) -> list[tuple]:
@@ -151,9 +162,13 @@ class CommodityWalk(Backfill):
         self.spelled = {c.name: c.asked_as for c in found if c.asked_as is not None}
         last, names = through(span), {item.name for item in found}
         held = held_until(self.raw, lambda k: k.underlying in names and k.expiry > last)
+        again = without_expiry_in(self.raw, span, is_commodity)
         for number in numbers:
             kind = KINDS[number]
             self.say(f"Stage {number}: MCX {kind}s, {LISTED_FROM} to {last}")
+            self.ask_expiry_days(
+                {s: at for s, at in again.items() if kind_of(s[2]) == kind}
+            )
             live = self.live(found, kind, last, held)
             expired = self.expired(found, kind)
             self.say(f"MCX {kind}s: {len(live)} live, {len(expired)} expired contracts")

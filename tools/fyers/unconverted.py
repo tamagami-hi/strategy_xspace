@@ -1,12 +1,13 @@
 import json
 from array import array
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
 from tools.fyers.answers import candle_times
 from tools.fyers.chain import listed_expiries
+from tools.fyers.expiryday import Series, counted_text
 from tools.fyers.fno import COMMODITIES, FNO, MINUTE
 from tools.fyers.fnorecords import Answer
 from tools.fyers.groups import CHAIN, EQUITY, FUTURES
@@ -27,6 +28,7 @@ ONE_DAY = timedelta(days=1)
 STEP_OF = {step.name: step for step in STEPS}
 LEFT = " of stocks that left F&O"
 RUN = "python3 -m tools.fyers"
+EARLY = "expired contracts asked before FYERS had the expiry day"
 
 
 @dataclass(frozen=True)
@@ -289,9 +291,21 @@ def report(search: Search, say: Callable[[str], None]) -> bool:
     return bool(places or older)
 
 
-def save_list(search: Search, path: Path) -> None:
+def report_early(early: Iterable[Series], say: Callable[[str], None]) -> bool:
+    found = list(early)
+    if found:
+        days = f"{found[0][1]} to {found[-1][1]}"
+        say(f"{counted_text(len(found))}, {days}: topup asks that day again")
+        for underlying, expiry, symbol in found[:SHOWN]:
+            say(f"  {underlying}/{expiry}/{symbol}")
+    return bool(found)
+
+
+def save_list(search: Search, early: Iterable[Series], path: Path) -> None:
     with path.open("w") as listed:
         for kind, held in sorted(search.missing.items(), key=lambda p: p[0].title):
             for place in held.places:
                 key = search.raw.done.line_at(place)["key"]
                 listed.write(f"{kind.title}\t{key}\n")
+        for underlying, expiry, symbol in early:
+            listed.write(f"{EARLY}\t{underlying}/{expiry}/{symbol}\n")

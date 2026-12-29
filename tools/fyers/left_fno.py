@@ -23,7 +23,7 @@ from tools.fyers.later import LEFT_FOUND, LEFT_STAGE
 from tools.fyers.listed import Lists, contracts_key, kept_contracts, kinds
 from tools.fyers.masters import EQUITY, Master
 from tools.fyers.rawstore import Raw
-from tools.fyers.topup import Span
+from tools.fyers.topup import Span, without_expiry_in
 from tools.fyers.universe import EXPIRED_FROM, fno_underlyings, of_kind
 
 LEFT_STAGES = (LEFT_STAGE,)
@@ -176,6 +176,7 @@ class LeftWalk(Backfill):
             e["key"] for e in self.errors.entries() if "key" in e
         )
         self.say(f"{heading(names, span)}, asked for expiries since {LISTED_FROM}")
+        self.ask_expiry_days(without_expiry_in(self.raw, span, set(names).__contains__))
         found = self.search(names)
         pairs = sorted(
             ((s.name, day) for s in found for day in s.expiries if day <= span.last),
