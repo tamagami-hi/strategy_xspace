@@ -298,7 +298,11 @@ fn a_line_alone_is_a_new_setting_over_the_paths_that_stand_and_the_ranked_pictur
     let Answer::Ready(view) = shelf.view(&[Of::Spot]) else {
         panic!("the charts in view were drawn with it");
     };
-    assert_eq!(view.kept.unwrap().version, 1);
+    let ranked = view.kept.unwrap();
+    assert_eq!(ranked.version, 1);
+    let whole = &first.picture.paths;
+    assert_eq!(ranked.paths, whole.to_rank());
+    assert_eq!(ranked.paths.spots().path(3), whole.spots().path(3));
 }
 
 #[test]

@@ -4,7 +4,7 @@ use crate::replay::whatif::engine::{Charted, Of, an_hour_on};
 pub use crate::replay::whatif::kept::MOST_CHARTS;
 use crate::replay::whatif::kept::{Kept, refusal};
 pub use crate::replay::whatif::setting::{
-    Answer, Asked, Drawn, First, Job, Refused, Setting, Shown, View, Work,
+    Answer, Asked, Drawn, First, Job, Ranked, Refused, Setting, Shown, View, Work,
 };
 use serde_json::{Value, json};
 use ssp_core::whatif::known::Known;
@@ -179,7 +179,8 @@ impl Shelf {
                 kept.refused.take_if(|refused| refused.second <= second);
                 (kept.is_new, kept.aside) = (false, None);
                 if kept.ranked.is_none() {
-                    kept.ranked = kept.shown.clone();
+                    let shown = kept.shown.as_ref();
+                    kept.ranked = shown.map(|shown| Arc::new(Ranked::of(shown)));
                 }
                 kept.charts.clear();
                 kept.keep(charts);
@@ -268,7 +269,7 @@ impl Shelf {
         if shown.version != version {
             return Answer::NotYet;
         }
-        kept.ranked = Some(shown.clone());
+        kept.ranked = Some(Arc::new(Ranked::of(&shown)));
         Answer::Ready(shown)
     }
 

@@ -81,3 +81,18 @@ fn a_past_day_that_cannot_lend_any_more_ends_its_path_and_no_other() {
     assert_eq!(ended, WANTED.map(same));
     assert!(found.spot(20).iter().all(|spot| spot.is_finite()));
 }
+
+#[test]
+fn what_is_kept_to_rank_holds_the_index_and_the_past_days_and_the_rest_is_made_from_them() {
+    let made = many();
+    let kept = made.paths(45, SHORT);
+    let light = kept.to_rank();
+    assert_eq!(
+        (light.spots().path(41), &light.runs),
+        (kept.spots().path(41), &kept.runs)
+    );
+    assert!(light.height.is_empty() && light.grown.is_empty());
+    assert_eq!(light.fades, Fades::default());
+    let on = |kept: &Paths| from(&made, (119, SHORT), kept).unwrap();
+    assert_eq!(on(&light), on(&kept));
+}

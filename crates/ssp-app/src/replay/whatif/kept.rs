@@ -1,5 +1,5 @@
 use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Charted, Of, Picture};
-use crate::replay::whatif::setting::{Drawn, First, Refused, Setting, Shown};
+use crate::replay::whatif::setting::{Drawn, First, Ranked, Refused, Setting, Shown};
 use ssp_core::whatif::known::Known;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -22,7 +22,7 @@ pub struct Kept {
     pub in_view: Vec<Of>,
     pub asked: BTreeSet<Of>,
     pub shown: Option<Shown>,
-    pub ranked: Option<Shown>,
+    pub ranked: Option<Arc<Ranked>>,
     pub charts: BTreeMap<Of, Charted>,
     pub first: Option<Arc<First>>,
     pub ago: BTreeMap<u64, [f32; 2]>,
@@ -109,7 +109,7 @@ impl Kept {
         self.first.take_if(|first| first.second > second);
         self.refused.take_if(|refused| refused.second > second);
         let later = |shown: &mut Shown| shown.picture.known.second() > second;
-        self.ranked.take_if(later);
+        self.ranked.take_if(|ranked| ranked.known.second() > second);
         if self.shown.take_if(later).is_some() {
             self.charts.clear();
         }

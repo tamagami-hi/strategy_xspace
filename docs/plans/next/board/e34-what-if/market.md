@@ -293,7 +293,7 @@ None of it judges; no number may be chosen by it. `by_kind.rs`, `paths/different
 | the whole chain on the lines | 0.2 to 0.3 million | about 0.01 s |
 | the whole chain on all paths | 317 million | over 10 s: **not done** |
 
-The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-production.md#making-full-repricing-fast), not ours. **The budget [p]:** from a new minute to a ready picture with four charts, at most **0.4 s** for 95 of 100 redraws at 09:45, on two threads of the server; at 60 times speed a minute lasts 1 s. Memory: at most 40 MB a session and 15 MB an underlying's table. T22 measures it before any page is built.
+The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-production.md#making-full-repricing-fast), not ours. **The budget [p]:** from a new minute to a ready picture with four charts, at most **0.4 s** for 95 of 100 redraws at 09:45, on two threads of the server; at 60 times speed a minute lasts 1 s. Memory: at most 40 MB a session and 15 MB an underlying's table. A session holds one whole picture; of the one its paths are ranked by it keeps the index of the paths, their edges and the past days they are made of, a third of a picture. The picture being drawn belongs to the worker. T22 measures it before any page is built.
 
 **It never falls behind.** The worker always takes the newest minute; minutes that passed while it worked are left out of the pictures and counted. The edges of a left-out minute, which are cheap, are worked out when it is idle, so the trace of 60 minutes ago stays whole; until then the trace has a gap.
 

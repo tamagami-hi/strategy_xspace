@@ -80,6 +80,15 @@ impl Paths {
         }
     }
 
+    pub fn to_rank(&self) -> Self {
+        let columns = [self.spot.clone(), Vec::new(), Vec::new()];
+        Self {
+            runs: self.runs.clone(),
+            halted: self.halted,
+            ..Self::of(self.from, self.count, columns)
+        }
+    }
+
     pub fn with_the_days_of(self, drawn: &Self) -> Self {
         Self {
             runs: drawn.runs.clone(),

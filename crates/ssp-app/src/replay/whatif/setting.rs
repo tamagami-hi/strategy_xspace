@@ -1,6 +1,8 @@
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Charted, Of, Picture};
+use ssp_core::whatif::cloud::Edges;
 use ssp_core::whatif::known::Known;
+use ssp_core::whatif::paths::Paths;
 use ssp_core::whatif::start::Start;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -24,6 +26,28 @@ pub struct Shown {
     pub version: u64,
     pub setting: Arc<Setting>,
     pub picture: Arc<Picture>,
+}
+
+#[derive(Debug)]
+pub struct Ranked {
+    pub version: u64,
+    pub setting: Arc<Setting>,
+    pub known: Arc<Known>,
+    pub paths: Paths,
+    pub edges: Edges,
+}
+
+impl Ranked {
+    pub fn of(shown: &Shown) -> Self {
+        let picture = &shown.picture;
+        Self {
+            version: shown.version,
+            setting: Arc::clone(&shown.setting),
+            known: Arc::clone(&picture.known),
+            paths: picture.paths.to_rank(),
+            edges: picture.edges.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,7 +83,7 @@ pub struct View {
     pub charts: Vec<(Of, Charted)>,
     pub first: Option<Arc<First>>,
     pub ago: BTreeMap<u64, [f32; 2]>,
-    pub kept: Option<Shown>,
+    pub kept: Option<Arc<Ranked>>,
 }
 
 #[derive(Debug, Clone)]

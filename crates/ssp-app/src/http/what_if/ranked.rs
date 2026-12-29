@@ -3,7 +3,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::whatif::engine::{Of, each_of};
 use crate::replay::whatif::installed::Installed;
 use crate::replay::whatif::onward::onward_from;
-use crate::replay::whatif::shelf::{Shown, View};
+use crate::replay::whatif::setting::{Ranked, View};
 use serde_json::{Value, json};
 use ssp_core::whatif::gaps::{Gaps, gaps};
 use ssp_core::whatif::known::Known;
@@ -19,7 +19,7 @@ fn paise(rupees: f64) -> Option<i64> {
 }
 
 pub(super) struct Closest<'a> {
-    kept: &'a Shown,
+    kept: &'a Ranked,
     now: &'a Known,
     found: Result<Gaps, NotRanked>,
     onward: Option<Paths>,
@@ -28,13 +28,13 @@ pub(super) struct Closest<'a> {
 impl<'a> Closest<'a> {
     pub fn of(installed: &Installed, view: &'a View) -> Option<Self> {
         let kept = view.kept.as_ref()?;
-        let (picture, now) = (&kept.picture, &view.shown.picture.known);
-        let minutes = picture.known.second()..=now.second();
+        let now = &view.shown.picture.known;
+        let minutes = kept.known.second()..=now.second();
         let minutes = minutes.step_by(MINUTE as usize);
         let index: Vec<Option<f64>> = minutes.map(|ends| now.index().at(ends)).collect();
-        let paths = &picture.paths;
+        let paths = &kept.paths;
         let first_days = &paths.runs.first()?.taken;
-        let found = gaps(&Kept::of(paths, &picture.edges), first_days, &index);
+        let found = gaps(&Kept::of(paths, &kept.edges), first_days, &index);
         let first = found.iter().flat_map(|found| &found.closest);
         let first: Vec<usize> = first.map(|one| one.path).collect();
         Some(Self {
@@ -65,7 +65,7 @@ impl<'a> Closest<'a> {
         };
         json!({
             "form": FORM,
-            "since_ts": self.kept.picture.known.second() * MILLIS,
+            "since_ts": self.kept.known.second() * MILLIS,
             "scored_ts": self.now.second() * MILLIS,
             "passed": null,
             "within_paise": found.and_then(|found| paise(found.within)),
