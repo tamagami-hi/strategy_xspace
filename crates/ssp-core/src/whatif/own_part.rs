@@ -3,7 +3,8 @@ use crate::whatif::errors::Dialled;
 use crate::whatif::fades::Small;
 use crate::whatif::judging::Start;
 use crate::whatif::known::NotKnown;
-use crate::whatif::paths::{Swap, swapped};
+use crate::whatif::own_part_spells::{at_the_shares, spells_json};
+use crate::whatif::paths::{Swap, swapped, today};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::price::{PathAt, Pricer};
 use crate::whatif::priced_seen::{BOTH, LEFT, MOST_DAYS_LEFT, WENT};
@@ -36,33 +37,27 @@ const OWN_BOTH: usize = 3;
 const HOUR: usize = 60;
 const PERCENT: f64 = 100.0;
 const SHARES: [f64; 5] = [0.05, 0.25, 0.5, 0.75, 0.95];
-const MIDDLE: usize = 2;
+pub const MIDDLE: usize = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Among {
     pub real: f64,
     pub at: [f64; SHARES.len()],
+    pub apart: f64,
 }
 
 impl Among {
     pub fn of(values: impl Iterator<Item = (f64, f64)>, real: f64) -> Option<Self> {
         let counts = |(value, weight): &(f64, f64)| value.is_finite() && *weight > 0.0;
-        let mut values: Vec<(f64, f64)> = values.filter(counts).collect();
+        let values: Vec<(f64, f64)> = values.filter(counts).collect();
         if values.is_empty() || !real.is_finite() {
             return None;
         }
-        values.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let whole: f64 = values.iter().map(|(_, weight)| weight).sum();
-        let last = values[values.len() - 1].0;
-        let at = SHARES.map(|share| {
-            let mut so_far = 0.0;
-            let reaches = values.iter().find(|(_, weight)| {
-                so_far += weight;
-                so_far >= share * whole
-            });
-            reaches.map_or(last, |(value, _)| *value)
-        });
-        Some(Self { real, at })
+        let at = at_the_shares(values.clone(), SHARES);
+        let apart = values.iter();
+        let apart = apart.map(|(value, weight)| ((value - at[MIDDLE]).abs(), *weight));
+        let [apart] = at_the_shares(apart.collect(), [SHARES[MIDDLE]]);
+        Some(Self { real, at, apart })
     }
 
     fn holds(&self, [low, high]: [usize; 2]) -> bool {
@@ -93,6 +88,7 @@ pub struct AtAnEnd {
 pub struct OwnPartSeen {
     pub date: Date,
     pub days_left: usize,
+    pub lively: f64,
     pub ends: [Option<AtAnEnd>; ENDS.len()],
 }
 
@@ -262,9 +258,12 @@ pub fn own_part_seen<D: PlayedDay, R: Dialled>(
         true => asked.at_an_end(minute).ok()?,
         false => None,
     };
+    let vix = start.known.india_vix()? / PERCENT;
+    let so_far = today(start.known);
     Some(OwnPartSeen {
         date: start.known.date(),
         days_left: day.days_left,
+        lively: start.behind.size(so_far.logs(), so_far.last(), vix) / vix,
         ends: [at(HOUR), at(last)],
     })
 }
@@ -376,6 +375,7 @@ pub fn own_part_json(seen: &[OwnPartSeen]) -> Value {
         "judges": false,
         "counted_as": "the logarithm of real volatility over the rule's; a difference in the height at the start",
         "groups": groups.into_iter().collect::<Map<String, Value>>(),
+        "by_how_lively_the_day_is_expected_to_be": spells_json(seen),
     })
 }
 

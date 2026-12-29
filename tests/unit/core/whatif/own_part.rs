@@ -48,6 +48,7 @@ fn a_real_value_stands_among_weighed_ones_and_what_is_no_number_is_passed_over()
     ];
     let among = Among::of(values.into_iter(), 2.5).unwrap();
     assert_eq!(among.at, [1.0, 1.0, 2.0, 2.0, 3.0]);
+    assert_eq!(among.apart, 0.0);
     assert!(among.holds([0, 4]) && !among.holds([1, 3]));
     assert_eq!(Among::of(values.into_iter(), f64::NAN), None);
     assert_eq!(Among::of(std::iter::empty(), 1.0), None);
@@ -186,6 +187,7 @@ fn day(date: Date, days_left: usize, (real, went): (f64, f64)) -> OwnPartSeen {
     let among = Some(Among {
         real,
         at: [-0.2, -0.1, 0.0, 0.1, 0.2],
+        apart: 0.1,
     });
     let of = |weight: f64, ratio: f64| OfAYear {
         weight,
@@ -205,6 +207,7 @@ fn day(date: Date, days_left: usize, (real, went): (f64, f64)) -> OwnPartSeen {
     OwnPartSeen {
         date,
         days_left,
+        lively: 1.0,
         ends: [Some(end), None],
     }
 }
