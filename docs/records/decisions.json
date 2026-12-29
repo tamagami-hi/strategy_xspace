@@ -9059,6 +9059,53 @@
         "crates/ssp-app/src/replay/whatif/**",
         "crates/ssp-app/src/replay/candle_lines.rs"
       ]
+    },
+    {
+      "id": "UI-39",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The What if page says beside its three highlighted lines why two days can show the same one** (2026-12-29): \"Each line is one past day, brought to today's size, so two days can show the same line.\" Only the words change, not how a line is chosen.",
+      "since": "2026-12-29",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-29T17:47:31.630Z",
+      "said": "\"Yes, add it\" (29 December 2026, 23:17), to: \"Add the sentence that explains why two days can show the same line?\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "paths": [
+        "ui/src/whatif/lines/**"
+      ]
+    },
+    {
+      "id": "ENG-57",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The user chooses whose at-the-money IV a run on minute candles keeps at each entry** (2026-12-29): ours, worked out at the entry's own moment, or FYERS' own from the last minute that had closed by then. It is a choice of its own beside the delta, with ours preselected as there, in the run, sweep and hold-out setups and for a replay that follows a strategy, and it does not depend on the IV form that atm_iv takes. Only what a result says about the volatility sold reads it; no entry, fill, trade or profit changes. A run stored before keeps what it has.",
+      "since": "2026-12-29",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-29T17:51:28.529Z",
+      "said": "\"set the option to select which the user would want?\" (29 December 2026, 23:21), to: \"Let minute-candle runs keep our own IV at each entry too?\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "A run on minute candles has an IV at each entry with every IV form, and with none",
+        "The two choices give the same trades and profit, byte for byte",
+        "FYERS' value is never one of a minute that had not closed at the entry"
+      ],
+      "paths": [
+        "crates/ssp-core/src/backtest/entry_iv.rs",
+        "crates/ssp-core/src/candles/**",
+        "ui/src/pages/runs/**"
+      ]
     }
   ],
   "replaced": [

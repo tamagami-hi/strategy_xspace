@@ -15648,9 +15648,14 @@
         },
         {
           "id": "32 The manual, the documents, the journeys",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "443a570",
+          "also": [
+            "c7b3c3f"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-29T18:24:20.102Z"
         },
         {
           "id": "33 The full local CI, the test stack, the operator's look",
@@ -16627,11 +16632,12 @@
           "id": "91 paths that differ in how lively their day is",
           "track": "whatif",
           "status": "landed",
-          "commit": "aefd536",
+          "commit": "89e0948",
           "also": [
             "20b51c5",
             "6c4fab4",
             "ab64cb6",
+            "aefd536",
             "c97b5d8"
           ],
           "brief": "ENG-52: the paths' method reworked after the free days' answer of 29 December: a day's liveliness lasts from hour to hour, more after a fall, and the first 15 minutes are wide enough. At most three forms, named with their marks before a day is read; chosen on 2020 to 2022; the pass marks unchanged; 2024 judges last.",
@@ -16706,12 +16712,14 @@
           "id": "53 What if one share, or the banks, move",
           "track": "whatif",
           "status": "landed",
-          "commit": "414e6e5",
+          "commit": "a29acba",
           "also": [
             "1c3ab42",
             "3e84054",
+            "414e6e5",
             "7b8a817",
             "92abedf",
+            "9aee428",
             "9d38056",
             "bca48d5",
             "ccbb047"
@@ -16731,8 +16739,9 @@
           "id": "95 the price rule on every day before the expiry",
           "track": "whatif",
           "status": "landed",
-          "commit": "0134ad7",
+          "commit": "e76c4e0",
           "also": [
+            "0134ad7",
             "1818e64",
             "349c275",
             "3a1edc8",
@@ -17184,6 +17193,26 @@
           ],
           "cites": [
             "SRC-16"
+          ]
+        },
+        {
+          "id": "5 the user chooses whose IV a run keeps at each entry",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "A choice of its own beside the delta, ours preselected: our IV at the entry's own frame, or FYERS' own of the last closed minute. Kept with the run and read by the result's figures on the volatility sold; it moves no entry, fill, trade or profit.",
+          "paths": [
+            "crates/ssp-core/src/backtest/entry_iv.rs",
+            "crates/ssp-core/src/candles/**",
+            "ui/src/pages/runs/**"
+          ],
+          "cites": [
+            "ENG-57"
+          ],
+          "accept": [
+            "every IV form, and none, leaves an IV at each entry",
+            "both choices give the same trades and profit, byte for byte",
+            "FYERS' value is never one of a minute not yet closed at the entry"
           ]
         },
         {
