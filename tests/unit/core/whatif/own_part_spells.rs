@@ -12,7 +12,8 @@ fn day(days_left: usize, lively: f64, [real, lent]: [f64; 2]) -> OwnPartSeen {
     let end = AtAnEnd {
         went: 1.0,
         on_the_paths: [None; 3],
-        by_the_height_alone: [None; 2],
+        pieces: Default::default(),
+        small: [None; 3],
         lent: [among; 5],
         years: BTreeMap::new(),
     };

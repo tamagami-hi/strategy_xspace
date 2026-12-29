@@ -1,12 +1,15 @@
 use crate::whatif::alike::weight;
 use crate::whatif::errors::Dialled;
-use crate::whatif::fades::Small;
+use crate::whatif::fades::{SMALL, Small};
 use crate::whatif::judging::Start;
 use crate::whatif::known::NotKnown;
+use crate::whatif::own_part_pieces::{
+    Pieces, SMALL_MOVES, SmallMoves, pieces, pieces_told, small_moves_told,
+};
 use crate::whatif::own_part_spells::{at_the_shares, spells_json};
 use crate::whatif::paths::{Swap, swapped, today};
 use crate::whatif::played::PlayedDay;
-use crate::whatif::price::{PathAt, Pricer};
+use crate::whatif::price::Pricer;
 use crate::whatif::priced_seen::{BOTH, LEFT, MOST_DAYS_LEFT, WENT};
 use crate::whatif::smiles::cut_at;
 use crate::whatif::spot::MINUTE;
@@ -22,7 +25,6 @@ pub const PLACES: [(&str, f64); 3] = [
     ("at_the_money", 0.0),
     ("two_places_above", 2.0),
 ];
-pub const HEIGHT_ALONE: [(&str, f64); 2] = [PLACES[0], PLACES[2]];
 pub const LENT: [&str; 5] = [
     "lent_as_a_ratio",
     "lent_as_a_difference",
@@ -73,13 +75,15 @@ pub struct OfAYear {
     pub ruled: f64,
     pub by_its_own_rule: f64,
     pub by_both: f64,
+    pub small: Small,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AtAnEnd {
     pub went: f64,
     pub on_the_paths: [Option<Among>; PLACES.len()],
-    pub by_the_height_alone: [Option<Among>; HEIGHT_ALONE.len()],
+    pub pieces: Pieces,
+    pub small: [Option<Among>; SMALL],
     pub lent: [Option<Among>; LENT.len()],
     pub years: BTreeMap<i32, OfAYear>,
 }
@@ -98,11 +102,13 @@ struct Lender {
     weight: f64,
     ratio: f64,
     difference: f64,
+    small: Small,
 }
 
 struct Asked<'a, D, F> {
     start: &'a Start<'a, D>,
     own_clocks: Vec<Option<Then>>,
+    small: SmallMoves,
     rule_of: F,
 }
 
@@ -128,6 +134,7 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
             weight: weight(now, walk.vix(from)?),
             ratio,
             difference: grew * (1.0 - (-ratio).exp()),
+            small: self.small.of_a_lender(behind, then, until),
         })
     }
 
@@ -159,11 +166,10 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
         let price = |paths| Pricer::new(known, behind, paths, dialled);
         let (drawn, alone, there) = (price(paths)?, price(&alone)?, price(&there)?);
         let height = known.cut().height;
-        let own_at = |place: f64, as_told: fn(PathAt) -> PathAt| {
+        let own_at = |place: f64| {
             let x = place * height;
-            let at = |of: &Pricer<'_>, path: usize| {
-                of.at_place(x, &as_told(of.path_at(path, minute)), minute)
-            };
+            let at =
+                |of: &Pricer<'_>, path: usize| of.at_place(x, &of.path_at(path, minute), minute);
             let came = (real.at(x)? / at(&there, 0)).ln();
             let own = |path: usize| ((at(&drawn, path) / at(&alone, path)).ln(), 1.0);
             Among::of((0..paths.count).map(own), came)
@@ -202,6 +208,9 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
             year.weight += lender.weight;
             year.ratio += lender.weight * lender.ratio;
             year.by_its_own_clock += lender.weight * own.ratio;
+            for (sum, moved) in year.small.iter_mut().zip(lender.small) {
+                *sum += lender.weight * moved.abs();
+            }
             if let Some((by_rule, by_both)) = by_rule.as_ref().zip(by_both.as_ref()) {
                 year.ruled += lender.weight;
                 year.by_its_own_rule += lender.weight * by_rule.ratio;
@@ -210,8 +219,14 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
         }
         Ok(Some(AtAnEnd {
             went: f64::from(way[minute]) - f64::from(way[0]),
-            on_the_paths: PLACES.map(|(_, place)| own_at(place, |stand| stand)),
-            by_the_height_alone: HEIGHT_ALONE.map(|(_, place)| own_at(place, without_small_moves)),
+            on_the_paths: PLACES.map(|(_, place)| own_at(place)),
+            pieces: pieces(
+                [&drawn, &alone, &there],
+                (minute, paths.count),
+                height,
+                |x| real.at(x),
+            ),
+            small: self.small.beside(self.start, minute),
             lent: [
                 among(TODAY, |lender| lender.ratio, ratio),
                 among(
@@ -225,13 +240,6 @@ impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
             ],
             years,
         }))
-    }
-}
-
-fn without_small_moves(stand: PathAt) -> PathAt {
-    PathAt {
-        small: Small::default(),
-        ..stand
     }
 }
 
@@ -249,6 +257,7 @@ pub fn own_part_seen<D: PlayedDay, R: Dialled>(
         own_clocks: start
             .behind
             .by_their_own_clocks(read.table(), &read.around()),
+        small: SmallMoves::of(start)?,
         rule_of,
     };
     let open = start.known.hours().open;
@@ -273,7 +282,7 @@ fn mean(values: impl Iterator<Item = f64>) -> Option<f64> {
     (count > 0.0).then(|| sum / count)
 }
 
-fn told(among: &[Among]) -> Value {
+pub fn told(among: &[Among]) -> Value {
     let count = |holds: &dyn Fn(&Among) -> bool| among.iter().filter(|day| holds(day)).count();
     let at = |share: usize| mean(among.iter().map(|day| day.at[share]));
     json!({
@@ -316,6 +325,10 @@ fn lenders_told(ends: &[&AtAnEnd]) -> Value {
             "by_the_clock_of_its_own_day": of(|held| held.by_its_own_clock),
             "by_the_rule_of_its_own_year": ruled(|held| held.by_its_own_rule),
             "by_both_of_its_own_time": ruled(|held| held.by_both),
+            "how_far_its_small_moves_go": SMALL_MOVES.iter().enumerate().map(|(of, name)| {
+                let far = held.iter().map(|held| held.small[of] / held.weight);
+                ((*name).to_string(), json!(mean(far.filter(|far| far.is_finite()))))
+            }).collect::<Map<String, Value>>(),
         });
         (year.to_string(), told)
     });
@@ -334,11 +347,8 @@ fn group_told(days: &[&OwnPartSeen], went: impl Fn(f64) -> bool) -> Value {
             let held = ends.iter().filter_map(|end| end.on_the_paths[place]);
             of.insert(format!("paths_{name}"), told(&held.collect::<Vec<Among>>()));
         }
-        for (place, (name, _)) in HEIGHT_ALONE.iter().enumerate() {
-            let held = ends.iter().filter_map(|end| end.by_the_height_alone[place]);
-            let name = format!("paths_{name}_by_the_height_alone");
-            of.insert(name, told(&held.collect::<Vec<Among>>()));
-        }
+        of.extend(pieces_told(&ends));
+        of.insert("small_moves".to_string(), small_moves_told(&ends));
         for (lent, name) in LENT.iter().enumerate() {
             let held = ends.iter().filter_map(|end| end.lent[lent]);
             of.insert((*name).to_string(), told(&held.collect::<Vec<Among>>()));

@@ -130,6 +130,39 @@ fn a_dearer_market_stands_above_whichever_part_is_taken_from_the_real_day() {
 }
 
 #[test]
+fn a_forward_that_runs_away_from_the_index_moves_the_gap_s_reading_alone() {
+    let told = |runs_ahead: f64| {
+        let mut play = play(1);
+        play.today.runs_ahead = runs_ahead;
+        let found = asked((&play, &play.today), REMEMBERS, &[30], |start| {
+            (gap_as_it_went(start), swap_seen(start).unwrap())
+        });
+        found.into_iter().next().unwrap().found.unwrap()
+    };
+    let middles = |seen: &SwapSeen, of: usize| {
+        let of = |reading: &PricedSeen| reading.ticks[of][1].unwrap().middle;
+        [0, 4].map(|reading| of(&seen.readings[reading]))
+    };
+    let (gap, still) = told(0.0);
+    assert!(gap.iter().all(|gap| gap.abs() < 1e-6));
+    let (gap, ran) = told(0.002);
+    assert_eq!((gap[0], gap.len()), (0.0, 346));
+    for minute in [60, 345] {
+        let by_hand = 0.002 * minute as f64 / 375.0;
+        assert!((gap[minute] - by_hand).abs() < 1e-5, "{minute}");
+    }
+    let [put, call] = [1, 3];
+    for of in [put, call] {
+        let [judged, by_the_gap] = middles(&still, of);
+        assert!((judged - by_the_gap).abs() <= 1.0, "{judged} {by_the_gap}");
+    }
+    let [judged, by_the_gap] = middles(&ran, call);
+    assert!(by_the_gap > judged + 20.0, "{judged} {by_the_gap}");
+    let [judged, by_the_gap] = middles(&ran, put);
+    assert!(by_the_gap < judged - 20.0, "{judged} {by_the_gap}");
+}
+
+#[test]
 fn last_trades_are_counted_on_expiry_days_whose_paths_say_the_smallest_price() {
     let day = |days_left: usize, real: f64, middle: f64| {
         let ticks = Some(Ticks { real, middle });

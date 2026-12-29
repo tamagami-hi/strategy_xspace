@@ -36,6 +36,12 @@ pub fn cut_at(day: &impl PlayedDay, timed: &Timed, ends: u64) -> Option<Cut> {
     cut_then(day, timed, &index_of(day, timed), ends)
 }
 
+pub fn small_all_day(day: &impl PlayedDay, timed: &Timed) -> SmallSoFar {
+    let left = every_end(timed).take_while(|ends| timed.clock.left(*ends) > 0.0);
+    let until = left.last().unwrap_or(timed.hours.open);
+    SmallSoFar::of(day, (timed, &index_of(day, timed)), until)
+}
+
 impl Smiles {
     pub fn of(day: &impl PlayedDay, timed: &Timed) -> Self {
         let (hours, index) = (timed.hours, index_of(day, timed));

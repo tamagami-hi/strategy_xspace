@@ -135,6 +135,7 @@ pub struct Fades {
     now: Small,
     left: Vec<Small>,
     runs: Vec<RunOf>,
+    gap: Option<Vec<f64>>,
 }
 
 impl Fades {
@@ -171,7 +172,7 @@ impl Fades {
     }
 
     pub fn begin(&mut self, (run, path): (usize, usize), day: usize) -> Small {
-        let moved = self.at(path, self.runs[run].from);
+        let moved = self.faded(path, self.runs[run].from);
         let now = self.now;
         let run = &mut self.runs[run];
         run.taken[path] = day as u32;
@@ -180,7 +181,22 @@ impl Fades {
         moved
     }
 
+    pub fn with_one_gap(self, gap: Vec<f64>) -> Self {
+        Self {
+            gap: Some(gap),
+            ..self
+        }
+    }
+
     pub fn at(&self, path: usize, minute: usize) -> Small {
+        let mut small = self.faded(path, minute);
+        if let Some(gap) = &self.gap {
+            small[GAP] = gap[minute.min(gap.len() - 1)];
+        }
+        small
+    }
+
+    fn faded(&self, path: usize, minute: usize) -> Small {
         let Some(run) = self.runs.iter().rev().find(|run| run.from < minute) else {
             return NOTHING;
         };
@@ -206,6 +222,7 @@ impl Fades {
         Self {
             runs: runs.collect(),
             left: self.left.clone(),
+            gap: self.gap.clone(),
             ..*self
         }
     }

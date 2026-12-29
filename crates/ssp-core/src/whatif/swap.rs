@@ -1,3 +1,4 @@
+use crate::whatif::fades::{GAP, Stood};
 use crate::whatif::judging::Start;
 use crate::whatif::luck::Stands;
 use crate::whatif::mark::{EDGE, FIVE_IN_100};
@@ -7,14 +8,16 @@ use crate::whatif::priced_seen::{
     BOTH, ENDS, EXPIRY_DAY_CLOSES_BY, LEFT, MOST_DAYS_LEFT, PRICED, PricedSeen, Ticks, WENT,
     priced_on, ticks_seen,
 };
+use crate::whatif::smiles::small_all_day;
 use serde_json::{Map, Value, json};
 use time::Date;
 
-pub const READINGS: [&str; 4] = [
+pub const READINGS: [&str; 5] = [
     "as_judged",
     "the_index_as_it_went",
     "volatility_as_the_rule_says",
     "both",
+    "the_forward_s_gap_as_it_went",
 ];
 const A_HALF: usize = 4;
 const LAST_TRADES: usize = 4;
@@ -26,6 +29,14 @@ pub struct SwapSeen {
     pub went: [Option<f64>; ENDS.len()],
     pub readings: [PricedSeen; READINGS.len()],
     pub last: [Option<Ticks>; PRICED.len()],
+}
+
+pub fn gap_as_it_went<D: PlayedDay>(start: &Start<'_, D>) -> Vec<f64> {
+    let day = Stood::of(small_all_day(start.day, start.read.timed()).marks);
+    let from = start.paths.from;
+    let off = |minute: usize| day.off(minute, from)[GAP];
+    let minutes = 0..start.paths.minutes();
+    minutes.map(|at| off(from + at) - off(from)).collect()
 }
 
 pub fn swap_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<SwapSeen> {
@@ -58,6 +69,7 @@ pub fn swap_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<SwapSeen> {
             of(true, false)?,
             of(false, true)?,
             of(true, true)?,
+            priced_on(start, &start.paths.with_one_gap(gap_as_it_went(start))).ok()?,
         ],
         last: ticks_seen(start).ok()?,
     })

@@ -36,6 +36,7 @@ pub(crate) struct MadeDay {
     pub climbs: f64,
     pub leans: f64,
     pub ahead: f64,
+    pub runs_ahead: f64,
     pub unread: Vec<usize>,
     pub untold: Vec<usize>,
 }
@@ -72,6 +73,7 @@ pub(crate) fn made_day(
         climbs: 0.0,
         leans: 0.0,
         ahead: 1.0,
+        runs_ahead: 0.0,
         unread: Vec::new(),
         untold: Vec::new(),
     }
@@ -215,7 +217,8 @@ impl PlayedDay for Played<'_> {
         assert!(clock.left(ends) > 0.0);
         let height = self.made.heights[at];
         let smile = |x: f64| (height + TILT * x + 0.9 * x * x).max(0.002);
-        let forward = moment.index * self.made.ahead;
+        let ran = (self.made.runs_ahead * at as f64 / 375.0).exp();
+        let forward = moment.index * self.made.ahead * ran;
         let whole = exact(forward, moment, smile);
         let share = moment.settling.share();
         let side = |side| {

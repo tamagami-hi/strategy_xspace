@@ -68,7 +68,7 @@ fn what_past_days_and_the_real_day_did_of_themselves_is_told_apart_from_the_rule
         for (calm, moved) in calm.ends.iter().zip(&moved.ends) {
             let (calm, moved) = (calm.as_ref().unwrap(), moved.as_ref().unwrap());
             let each = |end: &AtAnEnd| {
-                let paths = [&end.on_the_paths[..], &end.by_the_height_alone].concat();
+                let paths = [&end.on_the_paths[..], &end.pieces.map(|pieces| pieces[0])].concat();
                 [paths, end.lent.to_vec()].concat()
             };
             let own = each(calm).into_iter().zip(each(moved));
@@ -162,7 +162,7 @@ fn the_height_alone_leaves_out_what_the_smile_s_tilt_added_far_out() {
     for (alone, place) in [(0, 0), (1, 2)] {
         let of = |end: &AtAnEnd| {
             let far = wide(end.on_the_paths[place])?;
-            Some([far, wide(end.by_the_height_alone[alone])?])
+            Some([far, wide(end.pieces[alone][0])?])
         };
         let Some((calm, leaning)) = of(&calm).zip(of(&leaning)) else {
             continue;
@@ -196,11 +196,13 @@ fn day(date: Date, days_left: usize, (real, went): (f64, f64)) -> OwnPartSeen {
         ruled: 0.0,
         by_its_own_rule: 0.0,
         by_both: 0.0,
+        small: Small::default(),
     };
     let end = AtAnEnd {
         went,
         on_the_paths: [among; PLACES.len()],
-        by_the_height_alone: [None, among],
+        pieces: [[None; 4], [among; 4]],
+        small: [None; SMALL],
         lent: [among, None, among, None, None],
         years: BTreeMap::from([(2021, of(3.0, 0.2)), (2022, of(1.0, 0.1))]),
     };

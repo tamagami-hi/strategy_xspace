@@ -91,6 +91,7 @@ pub mod one_day;
 pub mod openings;
 pub mod own;
 pub mod own_part;
+pub mod own_part_pieces;
 pub mod own_part_spells;
 pub mod parts;
 pub mod past;
