@@ -3,6 +3,7 @@ import { countText, counted } from '../../format/counts'
 import { vixText } from '../../format/numbers'
 import { istTime } from '../../format/time'
 import { UNKNOWN } from '../../format/unknown'
+import { eveningVixText, isEveningVix, whyEveningVix } from '../early'
 import { haltText } from '../events/blockWords'
 import { dayText } from '../lines/words'
 import { whyMissing } from '../reasonWords'
@@ -28,12 +29,14 @@ export function eventsText({ events_entered: entered }: WhatIfOffer, { day }: Wh
     : `Whether the events of ${year} are entered is not known, so this day may be one.`
 }
 
-export function alikeText({ minute_ts: minute, vix_x100: vix, past_days: { alike } }: WhatIfSetting) {
+export function alikeText({ minute_ts: minute, vix_x100: vix, past_days: { alike } }: WhatIfSetting, opens: number) {
   const at = istTime(minute)
   const days = counted(alike, 'past days')
-  return vix === null
-    ? `India VIX is not known at ${at}. ${days} had as much time left.`
-    : `At ${at} India VIX stood at ${vixText(vix)}. ${days} had as much time left and one near it.`
+  if (vix === null) {
+    return `India VIX is not known at ${at}. ${days} had as much time left.`
+  }
+  const stood = isEveningVix(minute, opens) ? `${eveningVixText(vix)} ${whyEveningVix(opens)}` : `At ${at} India VIX stood at ${vixText(vix)}.`
+  return `${stood} ${days} had as much time left and one near it.`
 }
 
 export function differentText({ past_days: { by_run: runs } }: WhatIfSetting) {

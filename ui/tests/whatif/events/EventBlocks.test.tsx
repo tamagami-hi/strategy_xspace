@@ -20,9 +20,9 @@ vi.mock('@tanstack/react-router', async (original) => ({
 const ON_CANDLES = { ...partProps().session, source: 'candles' as const }
 const NOTHING = 'Nothing special is entered or seen for this day.'
 
-function shown(explained: readonly Explained[] | null | undefined, minute = at(9, 45), changed: Partial<PictureAnswer> = {}) {
+function shown(explained: readonly Explained[] | null | undefined, minute = at(9, 45), changed: Partial<PictureAnswer> = {}, read = at(9, 45)) {
   const picture = pictureAt(minute, explained, { halted: { paths: 3, from_ts: at(13) }, ...changed })
-  return render(<BasisPart {...partProps({ session: ON_CANDLES, offer: HELD, picture, setting: { ...SETTING, minute_ts: at(9, 45), vix_x100: 2840 } })} />)
+  return render(<BasisPart {...partProps({ session: ON_CANDLES, offer: HELD, picture, setting: { ...SETTING, minute_ts: read, vix_x100: 2840 } })} />)
 }
 
 function block(name: string) {
@@ -117,6 +117,14 @@ describe('what stands behind a warning', () => {
   it('tells at which minute India VIX was read once the picture has moved on', () => {
     shown([FEW], at(10, 5))
     expect(sentences('Few days')[0]).toBe('At 09:45 India VIX stood at 28.40. Only 93 past days with as much time left had one near it.')
+  })
+
+  it.each([
+    [at(9, 29), 'India VIX closed at 28.40 the evening before.'],
+    [at(9, 30), 'India VIX stands at 28.40.'],
+  ])('names the evening’s India VIX for a start before 09:30, which the engine counts by: %i', (read, words) => {
+    shown([FEW], read, {}, read)
+    expect(sentences('Few days')[0]).toBe(`${words} Only 93 past days with as much time left had one near it.`)
   })
 
   it('counts the stretch that is left from the minute of the picture on', () => {

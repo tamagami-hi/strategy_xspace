@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { WhatIfOffer, WhatIfSetting } from '../../api/types/whatif'
 import basis from '../../styles/whatIfBasis.module.css'
 import styles from '../../styles/whatIfTime.module.css'
+import { fewMinutesText, openingOf } from '../early'
 import { EventBlocks } from '../events/EventBlocks'
 import type { WhatIfPartProps } from '../part'
 import { whyClosestEnd } from '../charts/closest'
@@ -66,13 +67,15 @@ function Table({ heads, children }: { heads: readonly string[]; children: ReactN
   )
 }
 
-function PastDays({ setting }: { setting: WhatIfSetting }) {
+function PastDays({ session, setting, picture }: Pick<WhatIfPartProps, 'session' | 'setting' | 'picture'>) {
+  const opens = openingOf(session)
   return (
     <Block title="The past days">
-      <p>{alikeText(setting)}</p>
+      <p>{alikeText(setting, opens)}</p>
       <Held words={differentText(setting)} />
       <Held words={fewText(setting)} />
       <Held words={eveningText(setting)} />
+      <Held words={fewMinutesText(picture?.minute_ts ?? setting.minute_ts, opens)} />
     </Block>
   )
 }
@@ -164,7 +167,7 @@ export function BasisPart({ session, offer, setting, picture, charts }: WhatIfPa
       <Held words={eventsText(offer, setting)} />
       <Held words={trustText(offer)} />
       <ChartNotes {...{ charts, picture, offer, setting }} />
-      <PastDays setting={setting} />
+      <PastDays {...{ session, setting, picture }} />
       <Tested offer={offer} />
       <Laid {...{ charts, offer, setting }} />
       <VixGroups offer={offer} setting={setting} />

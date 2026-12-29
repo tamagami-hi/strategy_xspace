@@ -4,6 +4,7 @@ import { countText, counted } from '../../format/counts'
 import { vixText } from '../../format/numbers'
 import { istTime } from '../../format/time'
 import { UNKNOWN } from '../../format/unknown'
+import { eveningVixText, isEveningVix } from '../early'
 import { MINUTE_MS, daysOf, earlierDays, haltCount, hasCome, oneOf, percentText, shownStretches, sortOf, timesText } from './kinds'
 
 const HOUR_MS = 60 * MINUTE_MS
@@ -16,6 +17,7 @@ export interface Facts {
   picture: PictureAnswer
   setting: WhatIfSetting
   underlying: string
+  opens: number
 }
 
 function whenText({ at_ts: at }: Explained, before = 'at ') {
@@ -45,11 +47,14 @@ function gapText({ gap }: Explained, underlying: string) {
   return `${underlying} opened ${percentText(percent)} ${percent < 0 ? 'below' : 'above'} the evening before, ${timesText(times)} a usual night.`
 }
 
-function fewText({ earlier: { days } }: Explained, { picture, setting: { vix_x100: vix, minute_ts: read } }: Facts) {
+function fewText({ earlier: { days } }: Explained, { picture, setting: { vix_x100: vix, minute_ts: read }, opens }: Facts) {
   const at = istTime(read)
   const only = `Only ${counted(days, 'past days')} with as much time left had one near it.`
   if (vix === null) {
     return `India VIX is not known at ${at}. ${only}`
+  }
+  if (isEveningVix(read, opens)) {
+    return `${eveningVixText(vix)} ${only}`
   }
   return `${read === picture.minute_ts ? 'India VIX stands' : `At ${at} India VIX stood`} at ${vixText(vix)}. ${only}`
 }

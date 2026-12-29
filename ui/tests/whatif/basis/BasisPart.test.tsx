@@ -4,8 +4,7 @@ import type { PictureAnswer, WhatIfOffer, WhatIfSetting } from '../../../src/api
 import { BasisPart } from '../../../src/whatif/basis/BasisPart'
 import type { WhatIfPartProps } from '../../../src/whatif/part'
 import { OFFER, PICTURE, SETTING } from '../answers'
-import { MINUTE, PROVEN, THREE, partProps } from '../timeAnswers'
-
+import { MINUTE, OPENS, PROVEN, THREE, partProps } from '../timeAnswers'
 
 function shown(changed: Partial<WhatIfPartProps> = {}) {
   return render(<BasisPart {...partProps(changed)} />)
@@ -39,6 +38,28 @@ describe('the past days that the paths rest on', () => {
     shown()
     expect(part('The past days')).toHaveTextContent('At 15:00 India VIX stood at 13.72. 151 past days had as much time left and one near it.')
     expect(within(part('The past days')).queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [14, 'India VIX closed at 13.72 the evening before. It counts until 09:30, because the first minutes of a day move it too much. 151 past days had'],
+    [15, 'At 09:30 India VIX stood at 13.72. 151 past days had'],
+  ])('are told by the evening’s India VIX while the engine counts by it: %i minutes after the opening', (after, words) => {
+    shown(settingWith({ minute_ts: OPENS + after * MINUTE }))
+    expect(part('The past days')).toHaveTextContent(words)
+  })
+
+  it('do not rest on the minute of the start for how lively today is, but on that of the picture', () => {
+    const words = 'How lively today is rests on few minutes so far. Until 09:45 one quiet minute narrows the cloud more than it does later in the day, and one lively minute widens it more.'
+    const early = settingWith({ minute_ts: OPENS + 5 * MINUTE })
+    const at = (after: number) => pictureWith({ minute_ts: OPENS + after * MINUTE })
+    const { unmount } = shown({ ...early, ...at(29) })
+    expect(within(part('The past days')).getByText(words)).toBeVisible()
+    unmount()
+    const later = shown({ ...early, ...at(30) })
+    expect(part('The past days')).not.toHaveTextContent('How lively today is')
+    later.unmount()
+    shown({ ...early, picture: null })
+    expect(within(part('The past days')).getByText(words)).toBeVisible()
   })
 
   it('are counted anew with every answer', () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { PictureAnswer } from '../../api/types/whatif'
 import type { Explained } from '../../api/types/whatifEvents'
 import styles from '../../styles/whatIfEvents.module.css'
+import { openingOf } from '../early'
 import type { WhatIfPartProps } from '../part'
 import { whyMissing } from '../reasonWords'
 import { EarlierDays } from './EarlierDays'
@@ -56,6 +57,6 @@ export function EventBlocks({ session, offer, setting, picture }: BlocksProps) {
   if (explained.length === 0) {
     return <p>{whyNone(picture)}</p>
   }
-  const facts = { picture, setting, underlying: session.underlying }
+  const facts = { picture, setting, underlying: session.underlying, opens: openingOf(session) }
   return explained.map((each) => <EventBlock key={each.kind} each={each} facts={facts} session={session} offer={offer} />)
 }

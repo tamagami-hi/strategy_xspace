@@ -6,6 +6,7 @@ import { OFFER, PICTURE, READING, SETTING } from './answers'
 export const THREE = SETTING.start_ts
 export const MINUTE = 60_000
 export const CLOSE = SETTING.closes_ts
+export const OPENS = CLOSE - 375 * MINUTE
 export const NEXT_MORNING = 1678938600000
 export const EXPIRY = 1678960800000
 export const REPLAY = 'r1'
@@ -53,7 +54,7 @@ export const PROVEN: WhatIfOffer = { ...OFFER, marks: { ...OFFER.marks, paths: t
 
 export function partProps(changed: Partial<WhatIfPartProps> = {}): WhatIfPartProps {
   return {
-    session: { id: REPLAY, underlying: 'NIFTY', date: SETTING.day } as WhatIfPartProps['session'],
+    session: { id: REPLAY, underlying: 'NIFTY', date: SETTING.day, grid: { first_ts: OPENS + MINUTE, last_ts: CLOSE } } as WhatIfPartProps['session'],
     offer: OFFER,
     setting: SETTING,
     live: null,
