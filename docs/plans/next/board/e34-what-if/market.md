@@ -466,6 +466,8 @@ The operator, 27 December 2026, on the score: "discuss … how to score them as 
 - Then once on the locked days, in the paths' own openings, by the same marks.
 - **Shown beside, judging nothing:** the same at 10:45, 12:45 and 13:45; by India VIX and by days left; the ten as they stand, unmoved; the 2,000 weighed by their score and set on the present price, beside the fresh picture; and what a score was worth: by its height, how far the path stood from the index 15 and 60 minutes later and at the close.
 
+**Set on the present price, E34:81.** On the page the rest of each of the ten is made anew at the picture's minute, by the machinery of the fresh picture and with the past days the kept path is made of, run by run (`onward` in `paths.rs`). The level, the volatility, the gap to the forward and the time left then begin where the market stands, in the straddle and every option too. What is ranked stays the path as it was drawn. Of paths that began with the same past day the closest alone is listed. Tests: from the minute it was drawn at a path comes back to the last bit; at every later minute the first value of each line is the picture's own start, in the index and in each option asked. Control: draw the kept path on as it stands.
+
 `ranked.rs`; the count in the command of T20, from the same pictures. Tests: a path the market takes is first with 100; each part of the distance by hand, with its weights, the first five minutes and the age of the run; the score by hand; a missing minute, the first quarter of an hour, a halted path; on made-up days without memory neither rival is beaten, and on made-up days whose paths keep a drift of their own both are. Control: rank by the minute after the reading.
 
 ### T53: what if one share, or the banks, move

@@ -72,7 +72,7 @@ export const RANKED: RankedPaths = {
 }
 
 export function rankedAnswer(change: Partial<RankedPaths> = {}): PictureAnswer {
-  const lists = RANKED.closest.map((_, at) => [10_000, 10_000 + 10 * at, 10_010, 10_020, 10_300 - 80 * at])
+  const lists = RANKED.closest.map((_, at) => [10_010, 10_020, 10_300 - 80 * at])
   return answer({
     ranked: { ...RANKED, ...change },
     charts: [

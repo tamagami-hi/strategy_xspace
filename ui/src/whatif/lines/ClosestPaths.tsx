@@ -6,7 +6,7 @@ import { slotsOf } from '../charts/closest'
 import { closestLook } from '../charts/paint'
 import { lifted, useLifted } from '../lifted'
 import type { WhatIfPartProps } from '../part'
-import { SO_FAR, closeCountText, closestSince, whyNotRanked } from './closestWords'
+import { ONWARD, SO_FAR, closeCountText, closestSince, whyNotRanked } from './closestWords'
 import { levelText } from './figureText'
 import { LookSample } from './LineSample'
 
@@ -79,6 +79,7 @@ export function ClosestPaths({ picture, session }: WhatIfPartProps) {
           </tbody>
         </table>
       )}
+      {ranked.closest.length > 0 && <p className={styles.note}>{ONWARD}</p>}
       <p className={styles.note}>{SO_FAR}</p>
     </section>
   )

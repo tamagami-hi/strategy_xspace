@@ -64,14 +64,13 @@ function countsAt(ahead: number) {
   return weights.map((each) => Math.round((each / whole) * PATHS))
 }
 
-function chartOf(of: string, minute: number, ranked: RankedPaths, kept: number): PictureChart {
+function chartOf(of: string, minute: number, ranked: RankedPaths): PictureChart {
   const from = levelAt(of, minute)
   const size = spreadOf(of)
   const ahead = Array.from({ length: DAY_MINUTES - minute + 1 }, (_, at) => at)
   const along = (times: number, wave = 0) => ahead.map((at) => round(from + times * size * Math.sqrt(at) + wave * size * Math.sin(at / 11)))
   const step = (size * Math.sqrt(DAY_MINUTES) * 7) / GRID_STEPS
-  const since = Array.from({ length: DAY_MINUTES - kept + 1 }, (_, at) => at)
-  const pathOf = (path: number) => since.map((at) => round(levelAt(of, kept) + ((path % 7) - 3) * 0.3 * size * Math.sqrt(at) + size * Math.sin((at + path) / 9)))
+  const pathOf = (path: number) => ahead.map((at) => round(from + ((path % 7) - 3) * 0.3 * size * Math.sqrt(at) + size * (Math.sin((at + path) / 9) - Math.sin(path / 9))))
   const spot = PICTURE.charts[0]
   return {
     ...spot,
@@ -163,8 +162,8 @@ export class MadeDay {
 
   picture(keys: readonly string[]): PictureAnswer {
     const ranked = this.ranked()
-    const charts = keys.map((of) => chartOf(of, this.minute, ranked, this.keptAt))
-    const first = chartOf('spot', this.keptAt, { ...ranked, closest: [] }, this.keptAt).edges
+    const charts = keys.map((of) => chartOf(of, this.minute, ranked))
+    const first = chartOf('spot', this.keptAt, { ...ranked, closest: [] }).edges
     return {
       ...PICTURE,
       version: this.minute,

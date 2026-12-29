@@ -7,7 +7,7 @@ use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, edges_beside, grid};
 use ssp_core::whatif::events::{Explained, explained};
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
-use ssp_core::whatif::paths::{Dice, Paths, paths};
+use ssp_core::whatif::paths::{Dice, Paths, onward, paths};
 use ssp_core::whatif::picture::at_the_money;
 use ssp_core::whatif::price::{Contract, Pricer};
 use ssp_core::whatif::priced::{Expected, NotPriced, expected};
@@ -106,6 +106,17 @@ fn drawn_paths(
     };
     let rule = rule_of(installed, known)?;
     paths(known, &start.behind, &rule, dice)
+}
+
+pub fn onward_from(
+    installed: &Installed,
+    setting: &Setting,
+    known: &Known,
+    (kept, wanted): (&Paths, &[usize]),
+) -> Option<Paths> {
+    let rule = rule_of(installed, known).ok()?;
+    let which = (kept, wanted, LEAST_PAST_DAYS);
+    (!wanted.is_empty()).then(|| onward(known, &setting.start.behind, &rule, which).ok())?
 }
 
 fn added(

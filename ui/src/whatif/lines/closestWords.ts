@@ -8,6 +8,7 @@ const FIRST_RANKS_MS = 15 * 60_000
 const PAISE_PER_POINT = 100
 const WITHIN = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })
 
+export const ONWARD = 'Each line goes on from the present price, by the past days its path is made of.'
 export const SO_FAR = 'Close so far says nothing certain about the rest of the day.'
 const NO_INDEX = 'Not ranked: the index has no price since then.'
 

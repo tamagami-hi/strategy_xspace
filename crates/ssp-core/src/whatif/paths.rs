@@ -226,6 +226,36 @@ pub fn paths(
     dialled: &dyn Dialled,
     dice: Dice,
 ) -> Result<Paths, NotKnown> {
+    let day = |path: usize, ready: &Ready| {
+        let place = behind.dice_of(ready.run);
+        Some(day_of(dice.seed, path as u32, place, &ready.weights))
+    };
+    along(
+        (known, behind, dialled),
+        (dice.paths, dice.least_past_days),
+        day,
+    )
+}
+
+pub fn onward(
+    known: &Known,
+    behind: &Behind,
+    dialled: &dyn Dialled,
+    (drawn, wanted, least): (&Paths, &[usize], usize),
+) -> Result<Paths, NotKnown> {
+    let day = |path: usize, ready: &Ready| {
+        let mut runs = drawn.runs.iter();
+        let same = runs.find(|drawn| drawn.run.to == ready.run.to)?;
+        Some(same.taken[wanted[path]] as usize)
+    };
+    along((known, behind, dialled), (wanted.len(), least), day)
+}
+
+fn along(
+    (known, behind, dialled): (&Known, &Behind, &dyn Dialled),
+    (count, least): (usize, usize),
+    day: impl Fn(usize, &Ready) -> Option<usize>,
+) -> Result<Paths, NotKnown> {
     if known.day() != behind.day() {
         return Err(NotKnown::AnotherDay);
     }
@@ -237,9 +267,9 @@ pub fn paths(
     let ready = behind
         .runs(from)
         .into_iter()
-        .map(|run| ready(behind, dialled, stands, (run, dice.least_past_days)))
+        .map(|run| ready(behind, dialled, stands, (run, least)))
         .collect::<Result<Vec<Ready>, NotKnown>>()?;
-    let (count, minutes) = (dice.paths, close - from + 1);
+    let minutes = close - from + 1;
     let columns = [(); 3].map(|()| vec![f32::NAN; count * minutes]);
     let mut drawn = Paths::of(from, count, columns);
     let taken = |ready: &Ready| RunDrawn {
@@ -261,9 +291,10 @@ pub fn paths(
         let mut kept = None;
         for (at, ready) in ready.iter().enumerate() {
             let run = ready.run;
-            let day = day_of(dice.seed, path as u32, behind.dice_of(run), &ready.weights);
-            let Some(lent) = &ready.lent[day] else {
-                continue;
+            let taken = day(path, ready);
+            let lent = taken.and_then(|day| Some((day, ready.lent[day].as_ref()?)));
+            let Some((day, lent)) = lent else {
+                continue 'paths;
             };
             drawn.runs[at].taken[path] = day as u32;
             let lender = &behind.lenders(run)[day];
@@ -316,3 +347,7 @@ pub(crate) mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/paths_size.rs"]
 mod size_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths_onward.rs"]
+mod onward_tests;

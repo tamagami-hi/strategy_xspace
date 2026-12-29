@@ -26,13 +26,23 @@ fn flat() -> Vec<Option<f64>> {
 }
 
 fn found(levels: &[f32], edges: &Edges, index: &[Option<f64>]) -> Result<Gaps, NotRanked> {
+    let days: Vec<u32> = (0..levels.len() as u32).collect();
+    found_of(&days, levels, edges, index)
+}
+
+fn found_of(
+    days: &[u32],
+    levels: &[f32],
+    edges: &Edges,
+    index: &[Option<f64>],
+) -> Result<Gaps, NotRanked> {
     let count = levels.len() / (MINUTES + 1);
     let kept = Kept {
         spots: Columns::of(count, levels),
         edges,
         runs_from: vec![0],
     };
-    gaps(&kept, index)
+    gaps(&kept, days, index)
 }
 
 fn beside(offsets: &[f32]) -> Vec<f32> {
@@ -92,6 +102,14 @@ fn ten_of_the_close_are_listed_ties_by_their_number_and_all_of_them_are_counted(
     let found = found(&beside(&offsets), &around(1.0), &flat()).unwrap();
     assert_eq!(found.close, 30);
     assert_eq!(listed(&found), [25, 0, 1, 2, 3, 4, 5, 6, 7, 8]);
+}
+
+#[test]
+fn of_paths_that_began_with_the_same_past_day_the_closest_alone_is_listed_and_all_are_counted() {
+    let levels = beside(&[1.0, 0.5, 2.0, 0.5, 1.5]);
+    let days = [7, 7, 3, 7, 3];
+    let found = found_of(&days, &levels, &around(1.0), &flat()).unwrap();
+    assert_eq!((found.close, listed(&found)), (5, vec![1, 4]));
 }
 
 #[test]

@@ -211,3 +211,35 @@ fn a_real_price_stands_among_the_paths_on_the_straight_line_between_two_minutes(
     assert_eq!(at(121, 107.0), None, "after the last minute");
     assert_eq!(near(&picture, ends(LATE) - 1, 100.0), None);
 }
+
+#[test]
+fn a_kept_path_set_on_the_present_starts_in_every_chart_where_the_picture_does() {
+    let ready = Ready::shared();
+    let setting = setting(&ready, 1);
+    let at = |minute: u64| Arc::new(known_at(&ready, minute));
+    let kept = draw(&ready.installed, &setting, at(LATE - 25)).unwrap();
+    let wanted = [7, 1_999, 640];
+    let strike = strikes()[24];
+    let asked = [
+        Of::Spot,
+        Of::AtmIv,
+        Of::FuturesGap,
+        Of::AtmStraddle,
+        Of::Straddle(strike),
+        Of::Call(strike),
+        Of::Put(strikes()[20]),
+    ];
+    for minute in LATE - 10..=LATE {
+        let now = draw(&ready.installed, &setting, at(minute)).unwrap();
+        let which = (&kept.paths, &wanted[..]);
+        let paths = onward_from(&ready.installed, &setting, &now.known, which).unwrap();
+        for (of, chart) in charts(&ready.installed, &setting, &now, &asked) {
+            let start = chart.unwrap().edges.middle[0];
+            let found = each_of(&ready.installed, &setting, (&now.known, &paths), of);
+            let found = found.unwrap();
+            assert!(found.iter().all(|path| path.len() == now.paths.minutes()));
+            let starts: Vec<f32> = found.iter().map(|path| path[0]).collect();
+            assert_eq!(starts, [start; 3], "{minute} {of:?}");
+        }
+    }
+}

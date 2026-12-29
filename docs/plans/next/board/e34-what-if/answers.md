@@ -634,7 +634,7 @@ As the server has it (T72), beyond what stands above:
 - A contract's mean is `null` from the first halt on, `halted`, and where one path has no price, `a_path_without_a_price`; `without_a_price` counts them.
 - `turns.premiums`, once its test has passed, is a list by contract: `{"contract":"pe:2000000","turns":"down_and_up","now_paise":…,"at_the_turn":{"middle_paise":…,"from_paise":…,"to_paise":…},"at_the_end":{…}}`, the last two with the middle one and where 90 of 100 lie. `turn_ts`, from 100 such paths on, is `{"middle_ts":…,"from_ts":…,"to_ts":…}`.
 
-**The closest paths** come in the same answer, once a picture is kept (`ranked` is `null` until then); the charts hold their values as `ranked`, a list for each path in the order of `closest`, each a minute apart from `since_ts` to the close. Two of them are shown:
+**The closest paths** come in the same answer, once a picture is kept (`ranked` is `null` until then); the charts hold their values as `ranked`, a list for each path in the order of `closest`, each a minute apart from the picture's own `minute_ts` to the close. No list holds a minute before it. Two of them are shown:
 
 ```json
 {
@@ -655,8 +655,8 @@ As the server has it (T72), beyond what stands above:
     {
       "of": "spot",
       "ranked": [
-        [2000455, 2000665, 2000860, 2001050, 2001150, 2001125, 2001095, 2001120, 2001150, 2001095, 2000965, 2000880, 2000890, 2000925, 2000895, 2000835, 2000845, 2000795, 2000835, 2000815, 2000765, 2000780, 2000865, 2000910, 2000855, 2000780, 2000775, 2000825, 2000825, 2000745, 2000675],
-        [2000455, 2000725, 2000890, 2001010, 2001095, 2001140, 2001155, 2001140, 2001100, 2001050, 2000990, 2000940, 2000895, 2000870, 2000860, 2000870, 2000900, 2000825, 2000825, 2000855, 2000880, 2000905, 2000930, 2000940, 2000945, 2000940, 2000930, 2000910, 2000890, 2000875, 2000860]
+        [2000845, 2000795, 2000835, 2000815, 2000765, 2000780, 2000865, 2000910, 2000855, 2000780, 2000775, 2000825, 2000825, 2000745, 2000675],
+        [2000845, 2000770, 2000770, 2000800, 2000825, 2000850, 2000875, 2000885, 2000890, 2000885, 2000875, 2000855, 2000835, 2000820, 2000805]
       ]
     }
   ]
@@ -664,6 +664,8 @@ As the server has it (T72), beyond what stands above:
 ```
 
 - They are paths of the **kept** picture, the one drawn at `since_ts`, and no paths of the fresh cloud.
+- **Their gaps are those of the kept paths as they were drawn; their lines go on from the present.** The rest of each is made anew at `minute_ts` as every path of the picture is, but with the past days that the kept path is made of, run by run. So in every chart each list begins at the picture's own start, with the volatility, the gap and the time left of that minute. A past day that cannot lend from there on leaves `null` to the close.
+- Paths that began with the same past day run nearly alike, so of these only the closest is listed.
 - A path's gap at a minute is how far it stands from the index, in points, at every whole minute since `since_ts` that has a price; all minutes count the same. `average_gap_paise` is the mean, `largest_gap_paise` the greatest, `now_paise` the path less the index at the last priced minute, signed.
 - A path is close where its average gap is at most `within_paise`, a quarter of the average half-width of the band over the same minutes. `close_paths` counts the close ones of all paths; `closest` lists at most ten of them, by average gap. None close: an empty list and no error. A path with an unknown value at a counted minute is never close.
 - `passed` stays `null` until the test is judged, then `true` or `false`; the page says "closest so far" unless it is `true`, and even then speaks of the moves from here on, not of the lines' levels.

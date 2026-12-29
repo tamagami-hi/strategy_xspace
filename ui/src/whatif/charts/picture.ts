@@ -104,7 +104,7 @@ function timedEdges(edges: PathEdges, first: number | null, step: number): Timed
   return first === null ? null : { minutes: minutesFrom(first, edges.lower.length, step), ...edgesOf(edges) }
 }
 
-export function placesPassed(since: number, minute: number, step: number) {
+function placesPassed(since: number, minute: number, step: number) {
   return Math.max(0, Math.round((minute - since) / step))
 }
 

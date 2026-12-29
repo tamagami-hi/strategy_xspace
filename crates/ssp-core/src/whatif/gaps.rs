@@ -1,4 +1,5 @@
 use crate::whatif::ranked::{FIRST, Kept, NotRanked, SCORED_FROM};
+use std::collections::BTreeSet;
 
 const WIDTH_AT_LEAST_OF_MINUTE: usize = 5;
 const CLOSE_WITHIN: f64 = 0.25;
@@ -19,7 +20,7 @@ pub struct Gaps {
     pub closest: Vec<PathGap>,
 }
 
-pub fn gaps(kept: &Kept<'_>, index: &[Option<f64>]) -> Result<Gaps, NotRanked> {
+pub fn gaps(kept: &Kept<'_>, first_days: &[u32], index: &[Option<f64>]) -> Result<Gaps, NotRanked> {
     let last = index.len().saturating_sub(1);
     let until = last.min(kept.spots.minutes() - 1);
     if until < SCORED_FROM {
@@ -63,7 +64,8 @@ pub fn gaps(kept: &Kept<'_>, index: &[Option<f64>]) -> Result<Gaps, NotRanked> {
     every.retain(|held| held.average <= within);
     every.sort_by(|a, b| a.average.total_cmp(&b.average).then(a.path.cmp(&b.path)));
     let close = every.len();
-    every.truncate(FIRST);
+    let mut listed = BTreeSet::new();
+    every.retain(|held| listed.len() < FIRST && listed.insert(first_days[held.path]));
     Ok(Gaps {
         until,
         within,

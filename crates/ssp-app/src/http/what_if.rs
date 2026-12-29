@@ -312,7 +312,7 @@ pub async fn picture(
     });
     let view = view.await?.ok_or_else(ApiError::not_found)?;
     let read = tokio::task::spawn_blocking(move || {
-        let closest = Closest::of(&view);
+        let closest = Closest::of(&desk.installed, &view);
         picture::answer((&view, closest.as_ref()), &desk.installed, &asked)
     });
     read.await.map_err(ApiError::internal)?.map(Json)

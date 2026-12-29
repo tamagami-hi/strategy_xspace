@@ -11,7 +11,7 @@ impl Held {
 }
 
 #[tokio::test]
-async fn the_ten_closest_paths_are_of_the_kept_picture_and_start_where_it_was_drawn() {
+async fn the_ten_closest_paths_are_of_the_kept_picture_and_go_on_from_the_present() {
     let world = World::new();
     let held = Held::of(&world).await;
     let id = held.opened(Some("candles"), EARLY).await;
@@ -53,12 +53,14 @@ async fn the_ten_closest_paths_are_of_the_kept_picture_and_start_where_it_was_dr
         assert!(
             paths
                 .iter()
-                .all(|path| path.as_array().unwrap().len() == 41)
+                .all(|path| path.as_array().unwrap().len() == 21)
         );
     }
-    let start = &first["charts"][0]["edges"]["lower"][0];
-    let paths = later["charts"][0]["ranked"].as_array().unwrap();
-    assert!(paths.iter().all(|path| &path[0] == start));
+    for chart in later["charts"].as_array().unwrap() {
+        let start = &chart["edges"]["lower"][0];
+        let paths = chart["ranked"].as_array().unwrap();
+        assert!(paths.iter().all(|path| &path[0] == start));
+    }
     assert_eq!(held.keep(&id, 1).await.status, 409, "it has been replaced");
     let version = state["version"].as_u64().unwrap();
     let kept = held.keep(&id, version).await;

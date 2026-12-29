@@ -18,7 +18,7 @@ const RANKED: RankedPaths = {
   missing: {},
   closest: [one(1, 1204, 410, 1150, 235), one(2, 31, 465, 980, -310), one(3, 777, 500, 500, 0)],
 }
-const LISTS = [2_000_000, 1_996_000, 1_999_000].map((paise) => Array.from({ length: 31 }, (_, at) => (at === 30 ? paise + 5000 : at === 20 ? paise : paise - 900)))
+const LISTS = [2_000_000, 1_996_000, 1_999_000].map((paise) => Array.from({ length: 11 }, (_, at) => (at === 10 ? paise + 5000 : paise)))
 
 function ranked(change: Partial<RankedPaths> = {}, lists: readonly (readonly (number | null)[])[] = LISTS): PictureAnswer {
   return { ...PICTURE, ranked: { ...RANKED, ...change }, charts: PICTURE.charts.map((chart) => (chart.of === 'spot' ? { ...chart, ranked: lists } : chart)) }
@@ -34,6 +34,7 @@ function cells() {
 
 const HEADING = 'Closest to the market since 15:00'
 const NOTE = 'Close so far says nothing certain about the rest of the day.'
+const ONWARD = 'Each line goes on from the present price, by the past days its path is made of.'
 const NONE = 'None of the 2,000 paths has stayed close to the market (within 14.2 points on average).'
 
 describe('the table of the closest paths', () => {
@@ -47,6 +48,7 @@ describe('the table of the closest paths', () => {
       ['2', '', '4.7', '9.8', '−3.1', '20,010'],
       ['3', '', '5.0', '5.0', '0.0', '20,040'],
     ])
+    expect(screen.getByText(ONWARD)).toBeVisible()
     expect(screen.getByText(NOTE)).toBeVisible()
     expect(screen.getByText(HEADING, { selector: 'fieldset *' })).toBeVisible()
     expect(screen.queryByText(/score/i)).toBeNull()
@@ -55,6 +57,7 @@ describe('the table of the closest paths', () => {
   it('says that no path has stayed close, and shows no table then', () => {
     linesTab({ picture: ranked({ closest: [], close_paths: 0 }, []) })
     expect(screen.getByText(NONE)).toBeVisible()
+    expect(screen.queryByText(ONWARD)).toBeNull()
     expect(screen.queryByRole('table', { name: 'Closest paths' })).toBeNull()
   })
 
