@@ -20,6 +20,7 @@ pub enum WhatIfArgs {
     Spreads(SpreadsArgs),
     Exam(ExamArgs),
     Peak(PeakArgs),
+    Later(LaterArgs),
     Past(Folders),
     Shares(SharesArgs),
     Redraw(RedrawArgs),
@@ -73,6 +74,13 @@ pub struct BendArgs {
 pub struct PeakArgs {
     pub folders: Folders,
     pub rule: PathBuf,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LaterArgs {
+    pub folders: Folders,
+    pub rule: PathBuf,
+    pub finer: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,6 +158,7 @@ const MEASURE: [&str; 8] = [
 const TIME: [&str; 3] = ["--underlying", "--bends", FINER];
 const BEND: [&str; 2] = ["--underlying", FINER];
 const PEAK: [&str; 1] = ["--rule"];
+const LATER: [&str; 2] = ["--rule", FINER];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const TIMED: [Index; 2] = [Index::Nifty, Index::Banknifty];
@@ -304,6 +313,14 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Peak(PeakArgs {
                 folders: given.folders()?,
                 rule: PathBuf::from(given.needed("--rule")?),
+            }))
+        }
+        Some("later") => {
+            let mut given = Given::read(args, &LATER)?;
+            Ok(WhatIfArgs::Later(LaterArgs {
+                folders: given.folders()?,
+                rule: PathBuf::from(given.needed("--rule")?),
+                finer: given.is_set(FINER),
             }))
         }
         Some("redraw") => Ok(WhatIfArgs::Redraw(Given::read(args, &REDRAW)?.redraw()?)),

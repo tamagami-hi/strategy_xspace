@@ -34,8 +34,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--underlying <NAME>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
                          | check candles --candles <dir> [--underlying <NAME>] \
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
-                         | check span --span <dir> [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
-                         [--kind <i1|i2|i3|i4|i5|s>] \
+                         | check span --span <dir> [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--kind <i1|i2|i3|i4|i5|s>] \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:<strike>:<CE|PE>:<units>]... \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:FUT:<units>]... \
                          | check rates --rates <dir> --admin <file> \
@@ -48,6 +47,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --out <dir> --commit <hash> [--threads <n>] [--finer] \
                          | check whatif peak --rule <file> --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] \
+                         | check whatif later --rule <file> --candles <dir> --admin <file> \
+                         --out <dir> --commit <hash> [--threads <n>] [--finer] \
                          | check whatif past --candles <dir> --admin <file> --out <dir> --commit <hash> \
                          [--threads <n>] | check whatif shares --weights <file> --members <file> \
                          --candles <dir> --admin <file> --out <dir> --commit <hash> [--threads <n>] \
@@ -63,8 +64,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \
                          --rule <file> [--archive <dir>] --candles <dir> --admin <file> \
-                         --out <dir> --commit <hash> [--threads <n>] \
-                         [--openings <file> [--open]] \
+                         --out <dir> --commit <hash> [--threads <n>] [--openings <file> [--open]] \
                          | check whatif laid --underlying <BANKNIFTY|FINNIFTY> --rule <file> \
                          --new-rule <file> --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] [--count] \
@@ -141,11 +141,11 @@ pub enum UsageError {
     #[error("check rates needs {0}")]
     MissingRatesFlag(&'static str),
     #[error(
-        "check whatif needs what to do: measure, time, bend, peak, past, redraw, paths, spreads, exam or laid"
+        "check whatif needs what to do: measure, time, bend, peak, later, past, redraw, paths, spreads, exam or laid"
     )]
     MissingWhatIf,
     #[error(
-        "check whatif does not know {0}: measure, time, bend, peak, past, redraw, paths, spreads, exam or laid"
+        "check whatif does not know {0}: measure, time, bend, peak, later, past, redraw, paths, spreads, exam or laid"
     )]
     UnknownWhatIf(String),
     #[error("check whatif needs {0}")]

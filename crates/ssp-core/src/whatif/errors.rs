@@ -26,7 +26,7 @@ pub enum Hour {
 impl Hour {
     pub const ALL: [Self; 3] = [Self::Morning, Self::Noon, Self::Afternoon];
 
-    fn of(since_open: u64) -> Self {
+    pub(super) fn of(since_open: u64) -> Self {
         match since_open {
             ..MORNING_ENDS => Self::Morning,
             MORNING_ENDS..=NOON_ENDS => Self::Noon,
@@ -112,16 +112,20 @@ pub struct Fast {
     pub far_calls: Priced,
 }
 
+pub(super) fn time_value(contract: &Contract, settles_at: f64) -> f64 {
+    let above = settles_at - contract.strike;
+    let worth = match contract.side {
+        Side::Call => above.max(0.0),
+        Side::Put => (-above).max(0.0),
+    };
+    contract.real - worth
+}
+
 impl Priced {
     pub(super) fn add(&mut self, contract: &Contract, settles_at: f64, prices: &[f64]) {
-        let above = settles_at - contract.strike;
-        let worth = match contract.side {
-            Side::Call => above.max(0.0),
-            Side::Put => (-above).max(0.0),
-        };
         self.options += 1;
         self.real += contract.real;
-        self.time_value += contract.real - worth;
+        self.time_value += time_value(contract, settles_at);
         self.predicted.resize(prices.len(), 0.0);
         for (sum, price) in self.predicted.iter_mut().zip(prices) {
             *sum += price;
@@ -247,6 +251,15 @@ pub fn errors_at(
     starts_at: impl Iterator<Item = u64>,
     dialled: &[&dyn Dialled],
 ) -> DayErrors {
+    errors_seen(day, starts_at, dialled, |_, _, _| {})
+}
+
+pub(super) fn errors_seen(
+    day: &Judged,
+    starts_at: impl Iterator<Item = u64>,
+    dialled: &[&dyn Dialled],
+    mut seen: impl FnMut(&Pair<'_>, &Contract, &[f64]),
+) -> DayErrors {
     let mut missed = day.unread.clone();
     let (mut unpriced, mut without, mut outside) = (0, 0, 0);
     let mut rows: BTreeMap<Place, (u32, Vec<f64>)> = BTreeMap::new();
@@ -283,6 +296,7 @@ pub fn errors_at(
                 *sum += (price - contract.real).abs();
             }
             if distance != Distance::Beyond {
+                seen(pair, contract, &prices);
                 start.add(contract, distance, &prices);
             }
         }

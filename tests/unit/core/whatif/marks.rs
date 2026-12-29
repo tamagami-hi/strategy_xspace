@@ -8,7 +8,7 @@ pub(crate) const RULE: usize = 2;
 const M: f64 = 1.0;
 const K: f64 = 1.1;
 
-pub(super) fn set() -> Vec<DayErrors> {
+pub(crate) fn set() -> Vec<DayErrors> {
     let years = [
         date!(2020 - 03 - 02),
         date!(2021 - 03 - 01),
@@ -21,10 +21,11 @@ pub(super) fn set() -> Vec<DayErrors> {
         .collect()
 }
 
-pub(super) fn day(date: Date, days_left: usize) -> DayErrors {
+pub(crate) fn day(date: Date, days_left: usize) -> DayErrors {
     let groups = match days_left {
         0 => vec![Group::LastHour, Group::ExpiryDay],
-        _ => vec![Group::OneLeft],
+        1 => vec![Group::OneLeft],
+        _ => vec![Group::More],
     };
     let mut rows = Vec::new();
     for key in Key::all().filter(|key| groups.contains(&key.group)) {
@@ -74,7 +75,7 @@ pub(super) fn day(date: Date, days_left: usize) -> DayErrors {
     }
 }
 
-pub(super) fn held(days: &[DayErrors], scope: Scope) -> Vec<Mark> {
+pub(crate) fn held(days: &[DayErrors], scope: Scope) -> Vec<Mark> {
     marks(days, RULE, (scope, &Limits::PLAN), 200)
 }
 
@@ -93,7 +94,7 @@ fn failed(days: &[DayErrors], scope: Scope) -> Vec<(&'static str, &'static str, 
     failed
 }
 
-pub(super) fn fast_on(days: &mut [DayErrors], way: Way, change: impl Fn(usize, &mut Fast)) {
+pub(crate) fn fast_on(days: &mut [DayErrors], way: Way, change: impl Fn(usize, &mut Fast)) {
     for (at, day) in days.iter_mut().enumerate() {
         for fast in day.fast.iter_mut().filter(|fast| fast.way == way) {
             change(at, fast);
@@ -101,7 +102,7 @@ pub(super) fn fast_on(days: &mut [DayErrors], way: Way, change: impl Fn(usize, &
     }
 }
 
-pub(super) fn near(found: Option<f64>, expected: f64) {
+pub(crate) fn near(found: Option<f64>, expected: f64) {
     let found = found.unwrap();
     assert!((found - expected).abs() < 1e-9, "{found} for {expected}");
 }

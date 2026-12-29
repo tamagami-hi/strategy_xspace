@@ -13,7 +13,7 @@ use crate::whatif::nights::{Night, nights, nights_left_out};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
-use crate::whatif::search::{Looked, Month, Search, Settled, looked_at, month};
+use crate::whatif::search::{FirstLook, Looked, Month, Search, Settled, looked_at, month};
 use crate::whatif::threads::spread;
 use crate::whatif::times::{Times, day_times, made_in_passes};
 use crate::whatif::versions::{
@@ -70,16 +70,7 @@ pub fn measure<P: ChainPermit>(
     let threads = setting.threads;
     let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
-    let mut times = run.times(&every, (&setting.numbers, &setting.bends));
-    times.retain(|times| times.year >= setting.tested_from);
-    let search = Search {
-        look: |numbers: &Numbers, needed: &Needed| {
-            run.each(&every, |judged| looked_at(judged, numbers, needed))
-        },
-        needed: Needed::by(&times),
-        times,
-        threads,
-    };
+    let search = run.search(&every, setting);
     let Settled {
         numbers,
         first,
@@ -172,6 +163,21 @@ pub fn measure<P: ChainPermit>(
     }
 }
 
+pub fn made_from<P: ChainPermit>(
+    days: &[&P],
+    setting: &Setting,
+    read: impl Fn(&P) -> Read + Sync,
+) -> Vec<YearRule> {
+    let threads = setting.threads;
+    let run = Run { threads, read };
+    let search = run.search(days, setting);
+    let settled = search.settled(&setting.numbers);
+    let cells = &settled.first.cells;
+    search.made(cells, &settled.numbers, Ranges::Drawn, |_, _| {
+        Memory::AllAlike
+    })
+}
+
 fn of_year(years: &[YearRule], date: Date) -> Option<&YearRule> {
     years.iter().find(|rule| rule.year == date.year())
 }
@@ -220,6 +226,26 @@ struct Run<F> {
 }
 
 impl<F> Run<F> {
+    fn search<P: ChainPermit>(
+        &self,
+        days: &[&P],
+        setting: &Setting,
+    ) -> Search<impl Fn(&Numbers, &Needed) -> (Vec<FirstLook>, LeftOut)>
+    where
+        F: Fn(&P) -> Read + Sync,
+    {
+        let mut times = self.times(days, (&setting.numbers, &setting.bends));
+        times.retain(|times| times.year >= setting.tested_from);
+        Search {
+            look: |numbers: &Numbers, needed: &Needed| {
+                self.each(days, |judged| looked_at(judged, numbers, needed))
+            },
+            needed: Needed::by(&times),
+            times,
+            threads: self.threads,
+        }
+    }
+
     fn times<P: ChainPermit>(&self, days: &[&P], (numbers, bends): (&Numbers, &Bends)) -> Vec<Times>
     where
         F: Fn(&P) -> Read + Sync,

@@ -62,6 +62,7 @@ pub(crate) struct Market {
     pub bends: f64,
     pub wings_still_from: f64,
     pub strike_noise: f64,
+    pub days_an_expiry: usize,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -99,6 +100,7 @@ impl Market {
             bends: 0.0,
             wings_still_from: f64::INFINITY,
             strike_noise: 0.0,
+            days_an_expiry: 2,
         }
     }
 
@@ -110,16 +112,17 @@ impl Market {
     }
 
     pub(crate) fn days(&self) -> Vec<Day> {
-        self.dates
-            .iter()
-            .enumerate()
-            .filter(|(at, _)| at + 1 < self.dates.len() || at % 2 == 1)
-            .map(|(at, date)| Day {
+        let last = self.days_an_expiry - 1;
+        let left = |at: usize| last - at % self.days_an_expiry;
+        let days = self.dates.iter().enumerate();
+        let days = days.filter_map(|(at, date)| {
+            Some(Day {
                 date: *date,
-                expiry: self.dates[at | 1],
-                days_left: 1 - at % 2,
+                expiry: *self.dates.get(at + left(at))?,
+                days_left: left(at),
             })
-            .collect()
+        });
+        days.collect()
     }
 
     pub(crate) fn trading(&self) -> TradingDays {

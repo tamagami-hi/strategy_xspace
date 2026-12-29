@@ -33,19 +33,9 @@ pub fn marks(
         scope,
         redraws,
         limits,
+        near: true,
     };
-    let asked = [
-        ("A1", "never_clearly_worse", judge.never_worse()),
-        ("A2", "near_options_priced_fairly", judge.near_options()),
-        ("A3", "far_options_priced_fairly", judge.far_options()),
-    ];
-    let of = |(name, asks, checks): (_, _, Vec<Check>)| Mark {
-        name,
-        asks,
-        passed: all_that_judge(&checks),
-        checks,
-    };
-    asked.into_iter().map(of).collect()
+    judge.marks()
 }
 
 fn all_that_judge(checks: &[Check]) -> bool {
@@ -61,35 +51,101 @@ fn named(side: Side) -> &'static str {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Point {
-    date: Date,
-    simple: [f64; 2],
-    rule: f64,
+pub(super) struct Point {
+    pub(super) date: Date,
+    pub(super) simple: [f64; 2],
+    pub(super) rule: f64,
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Sold {
-    date: Date,
-    off: f64,
-    by: f64,
+pub(super) struct Sold {
+    pub(super) date: Date,
+    pub(super) off: f64,
+    pub(super) by: f64,
 }
 
-fn off(days: &[Sold]) -> Option<f64> {
+pub(super) fn off(days: &[Sold]) -> Option<f64> {
     let (off, by) = days
         .iter()
         .fold((0.0, 0.0), |(off, by), day| (off + day.off, by + day.by));
     (by > 0.0).then(|| off / by)
 }
 
-struct Judge<'a> {
-    days: &'a [DayErrors],
-    rule: usize,
-    scope: Scope,
-    redraws: usize,
-    limits: &'a Limits,
+pub(super) fn better(points: &[Point]) -> f64 {
+    [MOVES, KEEPS]
+        .map(|simple| points.iter().map(|point| point.simple[simple]).sum::<f64>())
+        .into_iter()
+        .fold(f64::MAX, f64::min)
+}
+
+pub(super) fn worse(points: &[Point]) -> Option<f64> {
+    let better = better(points);
+    let rule = points.iter().map(|point| point.rule).sum::<f64>();
+    match (points.is_empty(), better > 0.0) {
+        (true, _) => None,
+        (false, true) => Some(rule / better - 1.0),
+        (false, false) => (rule <= 0.0).then_some(0.0),
+    }
+}
+
+pub(super) fn left_out(days: &[Sold], limits: &Limits) -> [Vec<Sold>; 2] {
+    let other_years = days.iter();
+    let other_years = other_years.filter(|day| day.date.year() != limits.year_left_out);
+    let left_out = limits.best_days_left_out.min(days.len());
+    let mut lowest_gone = days.to_vec();
+    lowest_gone.sort_by(|a, b| a.off.total_cmp(&b.off));
+    let highest_gone = lowest_gone[..days.len() - left_out].to_vec();
+    lowest_gone.drain(..left_out);
+    let size = |held: &[Sold]| off(held).map_or(0.0, f64::abs);
+    let others = match size(&highest_gone) > size(&lowest_gone) {
+        true => highest_gone,
+        false => lowest_gone,
+    };
+    [other_years.copied().collect(), others]
+}
+
+pub(super) struct Compared {
+    after: After,
+    on: &'static str,
+    side: Side,
+    pub(super) points: Vec<Point>,
+    pub(super) judges: bool,
+}
+
+pub(super) struct Paid {
+    after: After,
+    on: &'static str,
+    way: Way,
+    pub(super) days: Vec<Sold>,
+    pub(super) needed: f64,
+    pub(super) judges: bool,
+}
+
+pub(super) struct Judge<'a> {
+    pub(super) days: &'a [DayErrors],
+    pub(super) rule: usize,
+    pub(super) scope: Scope,
+    pub(super) redraws: usize,
+    pub(super) limits: &'a Limits,
+    pub(super) near: bool,
 }
 
 impl Judge<'_> {
+    pub(super) fn marks(&self) -> Vec<Mark> {
+        let asked = [
+            ("A1", "never_clearly_worse", self.never_worse()),
+            ("A2", "near_options_priced_fairly", self.near_options()),
+            ("A3", "far_options_priced_fairly", self.far_options()),
+        ];
+        let of = |(name, asks, checks): (_, _, Vec<Check>)| Mark {
+            name,
+            asks,
+            passed: all_that_judge(&checks),
+            checks,
+        };
+        asked.into_iter().map(of).collect()
+    }
+
     fn point(&self, day: &DayErrors, errors: &[f64], options: f64) -> Point {
         Point {
             date: day.date,
@@ -105,7 +161,7 @@ impl Judge<'_> {
 
     fn means(&self, after: After, side: Side, wanted: impl Fn(&Row) -> bool) -> Vec<Point> {
         let counted = |row: &Row| {
-            let marked = row.key.group.is_marked() && row.is_judged() && !row.settled;
+            let marked = row.key.group.is_marked() == self.near && row.is_judged() && !row.settled;
             let sided = side.is_none_or(|way| row.key.way == way);
             row.key.after == after && marked && sided && wanted(row)
         };
@@ -114,7 +170,8 @@ impl Judge<'_> {
     }
 
     fn fast(&self, after: After, side: Side) -> impl Iterator<Item = (&DayErrors, &Fast)> {
-        let marked = self.days_at(after).filter(|day| day.days_left <= 1);
+        let of_these = |day: &&DayErrors| (day.days_left <= 1) == self.near;
+        let marked = self.days_at(after).filter(of_these);
         marked.flat_map(move |day| {
             let asked = move |fast: &&Fast| {
                 let judged = fast.options > 0 && !fast.settled;
@@ -124,14 +181,22 @@ impl Judge<'_> {
         })
     }
 
-    fn never_worse(&self) -> Vec<Check> {
-        let mut checks = Vec::new();
+    pub(super) fn compared(&self) -> Vec<Compared> {
+        let mut held = Vec::new();
         let free = self.scope == Scope::FreeDays;
         for after in After::MARKED {
             for side in SIDES {
                 let whole = side.is_some() == free;
-                let mut judged = |on, points: Vec<Point>, judging| {
-                    checks.push(self.worse_by((after, on, side), &points, judging));
+                let mut judged = |on, points: Vec<Point>, (judges, least): (bool, usize)| {
+                    let mut dates: Vec<Date> = points.iter().map(|point| point.date).collect();
+                    dates.dedup();
+                    held.push(Compared {
+                        after,
+                        on,
+                        side,
+                        points,
+                        judges: judges && dates.len() >= least,
+                    });
                 };
                 let of_fast = |(day, fast): (&DayErrors, &Fast)| {
                     self.point(day, &fast.errors, f64::from(fast.options))
@@ -143,7 +208,8 @@ impl Judge<'_> {
                     (whole, 0),
                 );
                 let group = (whole && free, self.limits.least_days);
-                for held in Group::ALL.into_iter().filter(|held| held.is_marked()) {
+                let groups = Group::ALL.into_iter().filter(|held| held.is_marked());
+                for held in groups.filter(|_| self.near) {
                     let points = self.means(after, side, |row| row.key.group == held);
                     judged(held.name(), points, group);
                 }
@@ -157,74 +223,81 @@ impl Judge<'_> {
                 }
             }
         }
-        checks
+        held
     }
 
-    fn worse_by(
-        &self,
-        (after, on, side): (After, &'static str, Side),
-        points: &[Point],
-        (judges, least): (bool, usize),
-    ) -> Check {
-        let sum = |of: &dyn Fn(&Point) -> f64| points.iter().map(of).sum::<f64>();
-        let better = [MOVES, KEEPS]
-            .map(|simple| sum(&|point| point.simple[simple]))
-            .into_iter()
-            .fold(f64::MAX, f64::min);
-        let rule = sum(&|point| point.rule);
-        let worse = match (points.is_empty(), better > 0.0) {
-            (true, _) => None,
-            (false, true) => Some(rule / better - 1.0),
-            (false, false) => (rule <= 0.0).then_some(0.0),
-        };
-        let mut dates: Vec<Date> = points.iter().map(|point| point.date).collect();
+    fn never_worse(&self) -> Vec<Check> {
+        let held = self.compared();
+        held.iter().map(|held| self.worse_by(held)).collect()
+    }
+
+    fn worse_by(&self, held: &Compared) -> Check {
+        let mut dates: Vec<Date> = held.points.iter().map(|point| point.date).collect();
         dates.dedup();
         let asked = Check {
-            after,
-            on,
-            way: named(side),
+            after: held.after,
+            on: held.on,
+            way: named(held.side),
             what: "",
             found: None,
             range: None,
             needed: self.limits.worse_by,
             days: dates.len(),
-            judges: judges && dates.len() >= least,
+            judges: held.judges,
             passed: false,
         };
-        asked.at_most("worse_than_the_better_simple_rule_by", worse)
+        asked.at_most("worse_than_the_better_simple_rule_by", worse(&held.points))
     }
 
-    fn near_options(&self) -> Vec<Check> {
-        let mut checks = Vec::new();
-        for after in After::MARKED {
-            for way in Way::ALL {
-                let near = |fast: &Fast| fast.near.clone();
-                let days = self.sold(after, way, near, |near| near.time_value);
-                let asked = ("near_options", after, way, true);
-                checks.push(self.fairly(asked, &days, self.limits.near_options));
-            }
-        }
-        checks
+    pub(super) fn near_paid(&self) -> Vec<Paid> {
+        let each = After::MARKED.into_iter();
+        let each = each.flat_map(|after| Way::ALL.map(|way| (after, way)));
+        let of = |(after, way)| Paid {
+            after,
+            on: "near_options",
+            way,
+            days: self.sold(after, way, |fast| &fast.near, |near| near.time_value),
+            needed: self.limits.near_options,
+            judges: true,
+        };
+        each.map(of).collect()
     }
 
-    fn far_options(&self) -> Vec<Check> {
-        let mut checks = Vec::new();
+    pub(super) fn far_paid(&self) -> Vec<Paid> {
+        let mut held = Vec::new();
         for after in After::MARKED {
             for way in Way::ALL {
-                let puts = |fast: &Fast| fast.far_puts.clone();
-                let calls = |fast: &Fast| fast.far_calls.clone();
-                let puts = self.sold(after, way, puts, |far| far.real);
-                let calls = self.sold(after, way, calls, |far| far.real);
+                let puts = self.sold(after, way, |fast| &fast.far_puts, |far| far.real);
+                let calls = self.sold(after, way, |fast| &fast.far_calls, |far| far.real);
                 for (on, days, judges) in [
                     ("far_puts", puts, way == Way::Fall),
                     ("far_calls", calls, way == Way::Rise),
                 ] {
-                    let asked = (on, after, way, judges);
-                    checks.push(self.fairly(asked, &days, self.limits.far_options));
-                    if self.scope == Scope::FreeDays {
-                        checks.extend(self.without(asked, &days));
-                    }
+                    held.push(Paid {
+                        after,
+                        on,
+                        way,
+                        days,
+                        needed: self.limits.far_options,
+                        judges,
+                    });
                 }
+            }
+        }
+        held
+    }
+
+    fn near_options(&self) -> Vec<Check> {
+        let held = self.near_paid();
+        held.iter().map(|paid| self.fairly(paid)).collect()
+    }
+
+    fn far_options(&self) -> Vec<Check> {
+        let mut checks = Vec::new();
+        for paid in self.far_paid() {
+            checks.push(self.fairly(&paid));
+            if self.scope == Scope::FreeDays {
+                checks.extend(self.without(&paid));
             }
         }
         checks
@@ -234,7 +307,7 @@ impl Judge<'_> {
         &self,
         after: After,
         way: Way,
-        of: impl Fn(&Fast) -> Priced,
+        of: impl Fn(&Fast) -> &Priced,
         by: impl Fn(&Priced) -> f64,
     ) -> Vec<Sold> {
         let held = self.fast(after, Some(way)).filter_map(|(day, fast)| {
@@ -242,20 +315,17 @@ impl Judge<'_> {
             (sums.options > 0).then(|| Sold {
                 date: day.date,
                 off: sums.predicted[self.rule] - sums.real,
-                by: by(&sums),
+                by: by(sums),
             })
         });
         held.collect()
     }
 
-    fn fairly(
-        &self,
-        (on, after, way, judges): (&'static str, After, Way, bool),
-        days: &[Sold],
-        needed: f64,
-    ) -> Check {
+    fn fairly(&self, paid: &Paid) -> Check {
+        let days = &paid.days;
         let mut ratios = Vec::new();
-        let place = after as u64 * 4 + way as u64 * 2 + u64::from(on == "far_calls");
+        let (after, way) = (paid.after as u64, paid.way as u64);
+        let place = after * 4 + way * 2 + u64::from(paid.on == "far_calls");
         drawn(days.len(), self.redraws, SEED ^ place, |counts| {
             let again = days.iter().zip(counts);
             let again = again.map(|(day, count)| Sold {
@@ -266,15 +336,15 @@ impl Judge<'_> {
             ratios.extend(off(&again.collect::<Vec<Sold>>()));
         });
         let asked = Check {
-            after,
-            on,
-            way: way.name(),
+            after: paid.after,
+            on: paid.on,
+            way: paid.way.name(),
             what: "",
             found: None,
             range: middle_90(ratios),
-            needed,
+            needed: paid.needed,
             days: days.len(),
-            judges,
+            judges: paid.judges,
             passed: false,
         };
         match self.scope {
@@ -283,34 +353,27 @@ impl Judge<'_> {
         }
     }
 
-    fn without(&self, asked: (&'static str, After, Way, bool), days: &[Sold]) -> [Check; 2] {
-        let year = self.limits.year_left_out;
-        let other_years = days.iter().filter(|day| day.date.year() != year);
-        let other_years: Vec<Sold> = other_years.copied().collect();
-        let left_out = self.limits.best_days_left_out.min(days.len());
-        let mut lowest_gone = days.to_vec();
-        lowest_gone.sort_by(|a, b| a.off.total_cmp(&b.off));
-        let highest_gone = lowest_gone[..days.len() - left_out].to_vec();
-        lowest_gone.drain(..left_out);
-        let size = |held: &[Sold]| off(held).map_or(0.0, f64::abs);
-        let others = match size(&highest_gone) > size(&lowest_gone) {
-            true => highest_gone,
-            false => lowest_gone,
-        };
+    fn without(&self, paid: &Paid) -> [Check; 2] {
+        let [other_years, others] = left_out(&paid.days, self.limits);
         [
             ("off_by_without_the_year", other_years),
             ("off_by_without_the_best_days", others),
         ]
-        .map(|(what, held)| {
-            let check = self.fairly(asked, &held, self.limits.far_options_without);
-            check.within(what, off(&held))
+        .map(|(what, days)| {
+            let found = off(&days);
+            let check = self.fairly(&Paid {
+                days,
+                needed: self.limits.far_options_without,
+                ..*paid
+            });
+            check.within(what, found)
         })
     }
 }
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/marks.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/marks_left_out.rs"]
