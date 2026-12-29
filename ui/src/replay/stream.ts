@@ -41,7 +41,13 @@ export function initialView(): ReplayView {
 function step(view: ReplayView, event: StreamEvent): ReplayView {
   switch (event.kind) {
     case 'state':
-      return { ...view, state: event.data, lost: false, error: event.data.playing ? null : view.error }
+      return {
+        ...view,
+        state: event.data,
+        lost: false,
+        error: event.data.playing ? null : view.error,
+        end: view.state !== null && event.data.ts < view.state.ts ? null : view.end,
+      }
     case 'seed':
       return view.state === null ? { ...view, state: event.data } : view
     case 'fill':
@@ -92,6 +98,9 @@ export function reached(view: ReplayView, ts: number): Pick<ReplayView, 'fills' 
 }
 
 export function rewound(view: ReplayView, ts: number): ReplayView {
+  if (view.end !== null && view.state?.ts === ts) {
+    return view
+  }
   return {
     ...view,
     ...reached({ ...view, end: null }, ts),

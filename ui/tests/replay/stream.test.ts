@@ -181,6 +181,27 @@ describe('the replay reducer', () => {
     expect(view.end).toBeNull()
   })
 
+  it('keeps the end that came before the answer to the seek that reached it, and the settlement after the last second', () => {
+    const end = { summary: {} as ReplaySummary }
+    const view = applyEvents(initialView(), [
+      stateEvent(state(5)),
+      stateEvent(state(9)),
+      { kind: 'fill', data: fill(99) },
+      { kind: 'end', data: end },
+    ])
+    expect(rewound(view, at(9)).end).toEqual(end)
+    expect(rewound(view, at(9)).fills).toEqual([fill(99)])
+  })
+
+  it('takes the end away at the first state of an earlier second, before the seek back is answered', () => {
+    const ended = applyEvents(initialView(), [stateEvent(state(9)), { kind: 'fill', data: fill(8) }, { kind: 'end', data: { summary: {} } }])
+    expect(applyEvents(ended, [stateEvent(state(9))]).end).not.toBeNull()
+    const back = applyEvents(ended, [stateEvent(state(5))])
+    expect(back.end).toBeNull()
+    expect(rewound(back, at(5)).end).toBeNull()
+    expect(rewound(back, at(5)).fills).toEqual([])
+  })
+
   it('keeps the levels each event brings and shows none past the second shown', () => {
     const levels: StreamEvent = {
       kind: 'levels',

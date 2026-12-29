@@ -1,7 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Route } from '../pages/admin/serve'
+import { type Later, type Route, held } from '../pages/admin/serve'
 import { GRID, SECOND, T0, at, event, fill, state, stubFrames } from './fixtures'
 import { chartOf, resetCharts } from './lightweightCharts'
 import { PATH, controls, replayRoutes, sender, seriesRead, watch, watchWithTheStraddle } from './page'
@@ -9,6 +9,7 @@ import { PATH, controls, replayRoutes, sender, seriesRead, watch, watchWithTheSt
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
 const TARGET = at(7200)
+const CONTROL = 'POST /api/v1/replays/r1/control'
 
 function seekTo(ts: number) {
   const slider = screen.getByRole('slider', { name: 'Seek' })
@@ -79,7 +80,7 @@ describe('moving through the day', () => {
 
   it('resumes and says so when the seek fails, dropping nothing for a move that was not made', async () => {
     const frames = stubFrames()
-    const { stream, sent } = await watchWithTheStraddle({ 'POST /api/v1/replays/r1/control': refusing('seek') })
+    const { stream, sent } = await watchWithTheStraddle({ [CONTROL]: refusing('seek') })
     sender(stream, frames)(['fill', fill(50)], ['state', state(60)])
     seekTo(at(5))
     await waitFor(() => expect(controls(sent).at(-1)).toEqual({ action: 'play' }))
@@ -93,7 +94,7 @@ describe('moving through the day', () => {
       refused += 1
       return refused === 1 ? refusing('seek')(body) : Response.json({ state: {} })
     }
-    const { sent, send } = await watched({ 'POST /api/v1/replays/r1/control': route })
+    const { sent, send } = await watched({ [CONTROL]: route })
     send(['state', state(5, { playing: false })])
     seekTo(TARGET)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -163,6 +164,79 @@ describe('moving through the day', () => {
     await screen.findByText('09:20:00', { selector: '[role="timer"] *, [role="timer"]' })
     await userEvent.click(screen.getByRole('button', { name: 'Back one minute' }))
     await waitFor(() => expect(controls(sent).at(-1)).toEqual({ action: 'seek', ts: at(240) }))
+  })
+
+  it('counts the next press from where the last one went while it plays on, until a state comes back', async () => {
+    const { sent, send } = await watched()
+    send(['state', state(5)])
+    const on = screen.getByRole('button', { name: 'On one minute' })
+    await userEvent.click(on)
+    await waitFor(() => expect(controls(sent)).toHaveLength(3))
+    await userEvent.click(on)
+    await waitFor(() => expect(controls(sent)).toHaveLength(6))
+    expect(controls(sent).slice(3)).toEqual([{ action: 'pause' }, { action: 'seek', ts: at(125) }, { action: 'play' }])
+    send(['state', state(300)])
+    await userEvent.click(on)
+    await waitFor(() => expect(controls(sent)).toHaveLength(9))
+    expect(controls(sent)).toContainEqual({ action: 'seek', ts: at(360) })
+  })
+
+  it('counts from where the last press went though the replay was paused before a state came back', async () => {
+    const { sent, send } = await watched()
+    send(['state', state(5)])
+    await userEvent.click(screen.getByRole('button', { name: 'On one minute' }))
+    await waitFor(() => expect(controls(sent)).toHaveLength(3))
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    await userEvent.click(screen.getByRole('button', { name: 'On one minute' }))
+    await waitFor(() => expect(controls(sent)).toContainEqual({ action: 'seek', ts: at(125) }))
+  })
+
+  it('counts from the second shown after a move that was refused', async () => {
+    const { sent, send } = await watched({ [CONTROL]: refusing('seek') })
+    send(['state', state(5, { playing: false })])
+    const on = screen.getByRole('button', { name: 'On one minute' })
+    await userEvent.click(on)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(on)
+    await waitFor(() => expect(controls(sent)).toHaveLength(2))
+    expect(controls(sent).at(-1)).toEqual({ action: 'seek', ts: at(65) })
+  })
+
+  it('counts from the last move that was made when the one after it is refused', async () => {
+    const first = held()
+    const answers: (Route | Later)[] = [first.route, refusing('seek')]
+    const route: Later = async (body) => (answers.shift() ?? refusing('nothing'))(body)
+    const frames = stubFrames()
+    const { sent, stream } = await watch(PATH, replayRoutes({ [CONTROL]: route }))
+    sender(stream, frames)(['state', state(5, { playing: false })])
+    const on = screen.getByRole('button', { name: 'On one minute' })
+    await userEvent.click(on)
+    await userEvent.click(on)
+    first.answer({ state: {} })
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(on)
+    await waitFor(() => expect(controls(sent)).toHaveLength(3))
+    expect(controls(sent)).toEqual([65, 125, 125].map((second) => ({ action: 'seek', ts: at(second) })))
+  })
+
+  it('shows the end of the day though it comes before the answer to the seek, until a seek back', async () => {
+    const first = held()
+    const answers: (Route | Later)[] = [first.route]
+    const route: Later = async (body) => (answers.shift() ?? refusing('nothing'))(body)
+    const frames = stubFrames()
+    const { sent, stream } = await watch(PATH, replayRoutes({ [CONTROL]: route }))
+    seekTo(GRID.last_ts)
+    await waitFor(() => expect(controls(sent)).toHaveLength(1))
+    sender(stream, frames)(
+      ['state', { ...state(5, { playing: false }), ts: GRID.last_ts }],
+      ['end', { summary: { net_pnl: { value: 1, n: 1, unit: 'paise' } } }],
+    )
+    const ended = { name: 'End of the day' }
+    expect(await screen.findByRole('status', ended)).toBeInTheDocument()
+    await act(async () => first.answer({ state: {} }))
+    expect(screen.getByRole('status', ended)).toBeInTheDocument()
+    seekTo(at(5))
+    await waitFor(() => expect(screen.queryByRole('status', ended)).not.toBeInTheDocument())
   })
 
   it('goes to the second of an event that is pressed, and keeps it in the list', async () => {

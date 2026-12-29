@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Catalogue, InstrumentEntry, MarketStatus } from '../../src/api/types'
-import { type Route, type Sent, json } from '../pages/admin/serve'
+import { type Later, type Route, type Sent, json } from '../pages/admin/serve'
 import { FakeEventSource } from '../support/fakeEventSource'
 import { CLOSED, renderAt } from '../support/routed'
 import { ATM, CHAIN, GRID, T0, stubFrames } from './fixtures'
@@ -91,7 +91,7 @@ export function openedReply(id = 'r1', more: object = {}) {
   return { replay_id: id, grid: GRID, chain: CHAIN, ...more }
 }
 
-export function replayRoutes(overrides: Record<string, Route> = {}): Record<string, Route> {
+export function replayRoutes<Answer extends Route | Later = Route>(overrides: Record<string, Answer> = {}): Record<string, Route | Answer> {
   return {
     'GET /api/v1/market/underlyings': json(CATALOGUE),
     'GET /api/v1/market/days?source=index:NIFTY': json({ ...DAYS }),
@@ -147,7 +147,7 @@ export async function pickTheStraddle() {
   await screen.findByRole('option', { name: 'version 3' })
 }
 
-async function watching(path: string, routes: Record<string, Route>, before: () => Promise<void>) {
+async function watching(path: string, routes: Record<string, Route | Later>, before: () => Promise<void>) {
   const rendered = renderAt(path, routes)
   await screen.findByRole('option', { name: /2026-10-29/ })
   await before()
@@ -156,7 +156,7 @@ async function watching(path: string, routes: Record<string, Route>, before: () 
   return { ...rendered, stream: streamOf() }
 }
 
-export function watch(path = PATH, routes: Record<string, Route> = replayRoutes()) {
+export function watch(path = PATH, routes: Record<string, Route | Later> = replayRoutes()) {
   return watching(path, routes, () => Promise.resolve())
 }
 
