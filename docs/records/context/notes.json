@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 206,
+  "nextNumber": 207,
   "notes": [
     {
       "id": "note-1",
@@ -3591,6 +3591,20 @@
       "kind": "heads-up",
       "text": "track whatifrunning was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/whatifrunning. The temporary folder .temp/whatifrunning/tmp (commands.tmpdir) was left out.",
       "at": "2026-12-27T11:03:02.948Z",
+      "replies": []
+    },
+    {
+      "id": "note-206",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track pagelive was closed: its work is on main and it sat idle for 71 minutes. Its notes are in .temp/closed/pagelive. The temporary folder .temp/pagelive/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-27T13:23:56.020Z",
       "replies": []
     }
   ]

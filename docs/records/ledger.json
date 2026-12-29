@@ -15461,10 +15461,11 @@
         },
         {
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
-          "track": "whatifrunning",
+          "track": "whatif",
           "status": "landed",
-          "commit": "0d0e738",
+          "commit": "a3c9559",
           "also": [
+            "0d0e738",
             "20fb80a",
             "2fb849c",
             "4f5e07c",
@@ -15545,9 +15546,12 @@
         },
         {
           "id": "25 Checked against each new day by itself",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "b416187",
+          "also": [],
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
         },
         {
           "id": "26 a chart with a cloud",
@@ -15647,9 +15651,12 @@
         },
         {
           "id": "34 Over the nights to the expiry, by the same marks",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "fbefec9",
+          "also": [],
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
         },
         {
           "id": "35 Live",
@@ -15996,20 +16003,6 @@
           "landedAt": "2026-12-26T11:43:33.301Z"
         },
         {
-          "id": "53 What if a share or the banks move",
-          "track": "whatif",
-          "status": "planned",
-          "also": [],
-          "brief": "ENG-39: the 2,000 paths moved to where they would stand if one of the five heaviest shares, or the banks as one, moved by x% in the next hour. After the paths (T17 to T21), before the page is closed.",
-          "paths": [
-            "crates/ssp-core/src/whatif/**"
-          ],
-          "cites": [
-            "ENG-39",
-            "REL-8"
-          ]
-        },
-        {
           "id": "54 The drift and the bend searched in finer steps",
           "track": "whatif",
           "status": "landed",
@@ -16221,10 +16214,11 @@
           "id": "64 The paths ranked by how close the market runs to them, and the test of the ten closest",
           "track": "whatif",
           "status": "landed",
-          "commit": "b2ac07d",
+          "commit": "469a8d2",
           "also": [
             "44e2cf1",
             "8750e3d",
+            "b2ac07d",
             "ff51f14"
           ],
           "brief": "UI-35: a kept picture held against every minute since, a score from 1 to 100 of the fit so far, the ten closest in the state and the picture; the test on free days against ten by chance from a fresh picture of the same minute, marks fixed beforehand",
@@ -16341,11 +16335,12 @@
         },
         {
           "id": "71 Live prices: the day's token, the lists, one websocket, the running day collected",
-          "track": "whatiflive",
+          "track": "whatif",
           "status": "landed",
-          "commit": "38874c5",
+          "commit": "b3949c5",
           "also": [
             "252cd6f",
+            "38874c5",
             "3f388de",
             "7d617e1",
             "80e6cfa",
@@ -16438,15 +16433,20 @@
         },
         {
           "id": "75 Better forms of the price rule looked for on NIFTY",
-          "track": "main",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "999d008",
+          "also": [
+            "6f229a5"
+          ],
           "brief": "At most three rivals of the rule in use, written down with their reasons before any number is read, each year's numbers from the years before it, laid on the same options as the rule in use under ENG-43's conditions. Before 2024 is opened. No locked day is read.",
           "cites": [
             "ENG-49",
             "ENG-43",
             "ENG-38"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
         },
         {
           "id": "76 two studied days open on the page",
@@ -16477,6 +16477,220 @@
           "brief": "The closest of the 2,000 paths by their average gap to the index in points, only those that stayed close; the terms explained on each tab; less on the page that a trader cannot use.",
           "checked": "tip",
           "landedAt": "2026-12-27T12:12:01.736Z"
+        },
+        {
+          "id": "79 the page quieter and larger: candles alone, no grid, no paths for IV",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "e342545",
+          "also": [
+            "49e57d9",
+            "a414c44"
+          ],
+          "brief": "UI-38: the market as candles alone, no grid, the ground of the right side, higher charts and a wider column, no paths on the IV chart, the 50 of 100 band; with the test that the straddle's edges are sums of one path and decay is taken once.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "80 yesterday's evening from the recorder's own day",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "233c4a3",
+          "also": [
+            "07a230d"
+          ],
+          "brief": "When the candle file of the last evening alone is missing, its index and India VIX minutes come from the recorder's day; the candles win once they are there; the page says which.",
+          "checked": "tip",
+          "accept": [
+            "a live start works on the morning after a day whose candles were not downloaded"
+          ],
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "81 the ranked lines set on the present price",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "87181cd",
+          "also": [],
+          "brief": "UI-38: each ranked path's rest is drawn from the present minute by the fresh picture's own machinery with the past days it had; its first value equals the picture's start in the index and every option; one line for each past day; the test of T64 judges the same line.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "82 the at-the-money straddle rolls on the paths",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "5f3f292",
+          "also": [
+            "38b5583",
+            "b16a504"
+          ],
+          "brief": "UI-38: each path at each minute at its own nearest strike, as the market's series; the fixed strike stays a chart of its own.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "83 priced in by one measure",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "8dcf151",
+          "also": [],
+          "brief": "The options' and the paths' average distance to the close, side by side.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "84 a live day compared by how far its prices differ",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "331097f",
+          "also": [
+            "22b0314"
+          ],
+          "brief": "Within one tick, five ticks and beyond, and the largest by name, in place of the checksum's count; and why the last live picture stood on 15:28.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "85 which path stays close, and what the stacks say",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "f821942",
+          "also": [
+            "c543652"
+          ],
+          "brief": "UI-38, notes 3 and 4 of 29 December: counted on the free days with the marks written first.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "86 the straddle's mean payoff on expiry days",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "35855ac",
+          "also": [],
+          "brief": "Fixed strike from four starts to the settlement: the paths' mean, what was paid out, the price; the mark written first.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "87 as many paths as the minute needs",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "f1d8ebc",
+          "also": [
+            "1a4f5b5"
+          ],
+          "brief": "The count of paths as one function of the minute, more early, fewer late, its floor from how steady the edges are.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "88 bands, different days and rivals beside the paths",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "7ea627f",
+          "also": [
+            "c8a778f"
+          ],
+          "brief": "Bands inside the edges, the count of truly different past days, simple rivals, whether 70 of 100 means 70; the table of levels reached shows once marks B and C have passed.",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "89 the live chain moves every second",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "64be48b",
+          "also": [],
+          "brief": "With live data the chain shows the market's prices of the followed strikes every second; a stale or missing price is said. The operator, 28 December 2026: \"Yes, after the close\".",
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "91 paths that differ in how lively their day is",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "20b51c5",
+          "also": [
+            "c97b5d8"
+          ],
+          "brief": "ENG-52: the paths' method reworked after the free days' answer of 29 December: a day's liveliness lasts from hour to hour, more after a fall, and the first 15 minutes are wide enough. At most three forms, named with their marks before a day is read; chosen on 2020 to 2022; the pass marks unchanged; 2024 judges last.",
+          "checked": "tip",
+          "accept": [
+            "marks B1 to B11 hold on the open days with the pass marks as written before"
+          ],
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "92 where the width of the prices comes from",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "fcc88a4",
+          "also": [
+            "13c0fd5",
+            "3e1fbbb",
+            "479b4eb",
+            "4ed26ff",
+            "9a45c78",
+            "9ca6de8"
+          ],
+          "brief": "A part of check whatif paths that judges nothing: every priced thing read four times (as judged; the index as it went; volatility as the rule says; both), with the days above the middle, and the count of last trades of 5, 10 and 15 paise on expiry days.",
+          "checked": "tip",
+          "accept": [
+            "the four readings and the middle stand in the report",
+            "no mark changes"
+          ],
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "93 the smile's day chosen by the index's run",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "47fff1a",
+          "also": [],
+          "brief": "The past day that lends volatility's own part is drawn, run by run, among the days with the same time left, by how like its index run is to the one the path was given.",
+          "checked": "tip",
+          "accept": [
+            "B11 inside its limits after falls and after rises",
+            "no mark of B and no figure of the hour after is worse",
+            "the report tells how many different lenders a run has"
+          ],
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "94 anticipation, the trap and forced closing counted on real days",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "9858192",
+          "also": [
+            "3ffc35a",
+            "fa78b37"
+          ],
+          "brief": "A part of check whatif paths that judges nothing: the three patterns as market.md defines them, each beside the paths' own share. What real days do not show more often is left out.",
+          "checked": "tip",
+          "accept": [
+            "each pattern stands beside the paths' share, falls and rises apart",
+            "anticipation says so when no event days are given"
+          ],
+          "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "53 What if one share, or the banks, move",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "1c3ab42",
+          "also": [],
+          "brief": "ENG-39: the 2,000 paths moved to where they would stand if one of the five heaviest shares, or the banks as one, moved by x% in the next hour. After the paths (T17 to T21), before the page is closed.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**"
+          ],
+          "cites": [
+            "ENG-39",
+            "REL-8"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-29T11:38:04.647Z"
         },
         {
           "id": "36 The close",

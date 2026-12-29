@@ -8909,6 +8909,78 @@
       "confirmed": {
         "at": "2026-12-27T11:31:17.203Z"
       }
+    },
+    {
+      "id": "UI-38",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The What if page after its first live day, from the operator's twelve notes** (2026-12-29). The real market is drawn as candles alone, without a line through its closes (this takes back that part of UI-35). The charts have no grid and the same dark ground as the right side; the charts are higher and the right panel is wider. The implied volatility chart draws no paths; the volatility of each path stays inside, tied to its spot path, because the prices need it. Every line shown ahead begins at the market's present price, in the index, the straddle and every option. Prices on a path come from that path's own index level, volatility, time left and the installed price rule, never from a path of their own. The added line can be given in points. Whether more ranked paths than ten, taken together, say anything about the market's direction, and which path stayed near the market all day, is counted on the open days, with the marks written down first.",
+      "since": "2026-12-29",
+      "status": "decided 2026-12-29, built on main (E34:79 to E34:89), not released",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-29T11:39:01.682Z",
+      "said": "\"1. Remove the blue line and only keep the candles for the real market. 2. Look into how the straddle extremes are generated and whether theta decay is getting applied on all the paths for the straddles. 3. Lets find out how many paths are getting accumulatively drawn for the all of nifty and observing which path remained very close to all the extremity of market throughout the market hours. 4. Lets test not just with top 10 ranked paths but more than 10 and try signal stacking works on them or not. 6. The premiums paths should be tied to the spots paths. 7. Increasing the charts height and the right panel. 8. I don't need [maroon] paths for IV. 9. Rework the one more line feature for points. 10. Some paths doesn't originate from the exact spot of nifty. 12. Chart background to not include any grids and dark as the right side.\" and \"… discuss about this and start the build as well as from your findings\"",
+      "via": {
+        "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "id": "ENG-51",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if draws more paths in the morning and never fewer than 2,000** (2026-12-29). A picture holds 5,000 paths in the morning, falling to 2,000 as the session goes on, and 2,000 until the close. The operator's first wish was fewer paths near the close; it was set aside on the numbers: the last minutes cost almost no computing time, and with few paths the edges of the range jump from one drawing to the next.",
+      "since": "2026-12-29",
+      "status": "decided 2026-12-29, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-29T04:35:15.700Z",
+      "said": "\"Yes, keep 2,000\", to the question \"Keep at least 2,000 paths until the close, with 5,000 in the morning?\"",
+      "via": {
+        "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "id": "ENG-52",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The way What if makes its paths is reworked before the extras on the page** (2026-12-29). The paths did not pass their test on the open days: where the index goes holds, but whole days on the paths are too much alike in how lively they are, an hour after a fall is not lively enough, the first 15 minutes are too narrow, and some option prices on the last two days do not hold. The pass marks stay as they were written. The new forms are named before any day is read again, chosen on 2020 to 2022, and 2024 stays shut and judges at the end, on the operator's word. The faults already being mended (the evening from the recorder, the lines from the present price, the rolling straddle) go on; the page's extras wait.",
+      "since": "2026-12-29",
+      "status": "decided 2026-12-29, built on main (E34:91), 2024 not opened",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-29T11:39:02.108Z",
+      "said": "\"Yes, rework it\", to the question whether the paths' method should be reworked now, before the extras on the page",
+      "via": {
+        "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "id": "ENG-53",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**On an expiry day, What if's option prices at the close are judged by the settlement value, not by the last trade** (2026-12-29). The settlement is what a holder is paid, the average of the index over the last half hour, and it is what a path itself is priced at in that minute; a far option's last trade can stand a price step or more above a settlement of nothing. It changes a pass mark, and it was proposed after the marks at that place had been seen to fail; the limits themselves stay as they were written. The last trades stay in the report beside it and judge nothing. Every other time and day is judged by the traded price as before.",
+      "since": "2026-12-29",
+      "status": "decided 2026-12-29, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-29T08:51:15.787Z",
+      "said": "\"Yes, settlement\", to the question \"On expiry days at the close, may option prices be judged by the settlement value?\" (choices: \"Yes, settlement\" or \"Keep the last trade\"; told that it is proposed after seeing these checks fail and that it is not known how many would then pass)",
+      "via": {
+        "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**"
+      ]
     }
   ],
   "replaced": [
@@ -9401,6 +9473,20 @@
       "was": "**The drawn paths are ranked by how close the market runs to them** (2026-12-27). A picture drawn at a chosen minute is kept, and every minute since then the 2,000 paths are held against what the index really did. The ten closest are shown, each in a colour of its own with a score from 1 to 100; of the three lines the upper extreme is green, the lower extreme red and the normal one white, or dark on the light theme; the other paths stay in the pale cloud. The market itself is drawn as candles in a neutral colour, with a line through the close of every minute. The score says how well a path has fitted so far, not how it ranks among the others, so a day that runs like none of them shows low scores, and the page says so when the best is 55 or less; it is no percentage, and there is none in the first 15 minutes. **How the score is made is chosen by a contest of three forms, written down before a real day is read:** the place alone; the place and the size of the moves; both and the change of India VIX. The one that misses least on the free days up to 2022 is judged once on the later free days; when they come out alike the simplest stands. **The page says \"closest so far\".** It may call the score a likelihood only if the ten closest, moved to the present price, come nearer to what follows than two rivals: the ten that merely stand nearest at that minute, and ten drawn by chance from a fresh picture of it; and then only of their moves from there on. The test is **held for good on the locked days,** in the same openings as the paths; there it is also counted what a score of a given height was worth afterwards. It is built before 2024 is opened.",
       "replaced": "2026-12-26, by UI-35",
       "why": "one quote shortened; the decision itself is unchanged"
+    },
+    {
+      "id": "UI-38",
+      "group": "engine",
+      "was": "**The What if page after its first live day, from the operator's twelve notes** (2026-12-29). The real market is drawn as candles alone, without a line through its closes (this takes back that part of UI-35). The charts have no grid and the same dark ground as the right side; the charts are higher and the right panel is wider. The implied volatility chart draws no paths; the volatility of each path stays inside, tied to its spot path, because the prices need it. Every line shown ahead begins at the market's present price, in the index, the straddle and every option. Prices on a path come from that path's own index level, volatility, time left and the installed price rule, never from a path of their own. The added line can be given in points. Whether more ranked paths than ten, taken together, say anything about the market's direction, and which path stayed near the market all day, is counted on the open days, with the marks written down first.",
+      "replaced": "2026-12-29, by UI-38",
+      "why": "the quoted words shortened and the status brought up to date; the decision is the same"
+    },
+    {
+      "id": "ENG-52",
+      "group": "engine",
+      "was": "**The way What if makes its paths is reworked before the extras on the page** (2026-12-29). The paths did not pass their test on the open days: where the index goes holds, but whole days on the paths are too much alike in how lively they are, an hour after a fall is not lively enough, the first 15 minutes are too narrow, and some option prices on the last two days do not hold. The pass marks stay as they were written. The new forms are named before any day is read again, chosen on 2020 to 2022, and 2024 stays shut and judges at the end, on the operator's word. The faults already being mended (the evening from the recorder, the lines from the present price, the rolling straddle) go on; the page's extras wait.",
+      "replaced": "2026-12-29, by ENG-52",
+      "why": "the question told in short and the status brought up to date; the decision is the same"
     }
   ]
 }
