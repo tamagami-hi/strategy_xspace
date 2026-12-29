@@ -17345,9 +17345,11 @@
         {
           "id": "4 on real days on the test stack, then close",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f16fe3c",
           "also": [],
-          "brief": "The expiry days of the check looked at again on the test stack, the documents that describe the candle chain's IV brought in line, the milestone closed."
+          "brief": "The expiry days of the check looked at again on the test stack, the documents that describe the candle chain's IV brought in line, the milestone closed.",
+          "landedAt": "2026-12-29T23:09:39.940Z"
         }
       ]
     }
