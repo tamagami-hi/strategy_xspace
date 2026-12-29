@@ -13794,6 +13794,18 @@
             "a dry run says how many requests it would make and sends none"
           ],
           "landedAt": "2026-12-25T05:29:27.295Z"
+        },
+        {
+          "id": "8 FYERS' last day, expiry days asked again, and no file of another source replaced",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "f61b5e3",
+          "also": [
+            "45371e6",
+            "a57821a"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-29T21:59:55.295Z"
         }
       ]
     },
@@ -16778,6 +16790,28 @@
             "the second claim waits for the lock as a real worker does, and fails when it never comes free"
           ],
           "landedAt": "2026-12-29T13:11:02.441Z"
+        },
+        {
+          "id": "97 the page after the operator's look of 30 December",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "UI-40: Live data only in the session, the theme's own ground outside the drawing areas, no notice inside a chart, square small charts, a centred plus sign, the words as a tab beside Basis",
+          "paths": [
+            "ui/src/whatif/**",
+            "ui/src/pages/whatif/**",
+            "ui/src/styles/whatIf*.css",
+            "ui/tests/**",
+            "ui/e2e/**",
+            "docs/manual/what-if.md"
+          ],
+          "cites": [
+            "UI-40"
+          ],
+          "accept": [
+            "the ui suite and the What if and docs journeys are green",
+            "looked at in both themes"
+          ]
         },
         {
           "id": "36 The close",

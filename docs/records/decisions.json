@@ -7330,21 +7330,21 @@
       "id": "SRC-31",
       "group": "market_data",
       "section": "Decided",
-      "text": "**FYERS' last day is Friday 1 January 2027, and Dhan's nightly job writes the day files from Monday 4 January** (2026-12-25), if FYERS Prime still answers on the evening of 1 January; the operator checks the exact end date in the account. Until then the Dhan job asks and keeps its answers and writes no file. From that day on `tools/fyers` writes no day from 4 January onward.",
-      "since": "2026-12-25",
-      "status": "in force; the exact end date of FYERS Prime is still to be checked by the operator",
+      "text": "**FYERS' last day is Thursday 31 December 2026, and Dhan's nightly job writes the day files from Friday 1 January 2027** (2026-12-30; before: FYERS to 1 January, Dhan from Monday 4 January). FYERS' access ends on 2 January. Its rounds end at 31 December: a round after 31 December only brings what expired on that day, since FYERS gives an expired contract one round later. The operator sets `DHAN_CANDLES_FROM=2027-01-01` in the job's settings on Saturday 2 January after 07:00, when the last comparison of the two has been made; the job then writes 1 January from the answers it has kept. From then on `tools/fyers` writes no day from 1 January 2027 on, and replaces no file that holds Dhan's candles, those of earlier days to which Dhan's live futures were added among them. Known and accepted by this: Dhan gives no candles from 15:30 to 15:39 for shares and indices, no IV and no Greeks, and lacks some minor indices.",
+      "since": "2026-12-29",
+      "status": "in force",
       "state": "in force",
       "by": "operator",
-      "on": "2026-12-25T05:00:55.329Z",
-      "said": "\"All as recommended\", to \"FYERS' last day: I recommend Friday 1 January, with Dhan writing files from Monday 4 January. Please check the exact end date in your FYERS account.\"",
+      "on": "2026-12-29T20:39:27.910Z",
+      "said": "\"Also check dhans daily download, compare these two and check whether a smooth transition from fyers to dhan is possible. … check whether those file can be swapped in and from 1st Jan the task can be handed over to tickvault, cause from 2 jan fyres plan is expiring.\" and, asked \"Shall I prepare the handover this way: yes, or not yet?\": \"Yes, prepare it\"",
       "via": {
-        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
         "track": "main",
-        "agent": "claude-opus-5-6"
+        "agent": "Opus 5.6"
       },
-      "confirmed": {
-        "at": "2026-12-25T08:21:33.308Z"
-      }
+      "paths": [
+        "tools/fyers/**"
+      ]
     },
     {
       "id": "ENG-24",
@@ -9106,6 +9106,34 @@
         "crates/ssp-core/src/candles/**",
         "ui/src/pages/runs/**"
       ]
+    },
+    {
+      "id": "UI-40",
+      "group": "plans",
+      "text": "**The What if page after the operator's look of 30 December** (2026-12-30). (1) Live data can be pressed only while the market's session runs; outside it the button is visibly shut and says when it opens. (2) Only the drawing area of a chart keeps its dark ground without a grid. Everything else on the page, the panels, the charts' heads, the right column and its tabs, has the theme's own colours as on every other page (this takes back that part of UI-38). (3) No notice stands inside a chart: a chart shows its name, its values and its switches. What the notices say stays on the page, outside the charts. (4) A chart in the right column is a square as wide as the column. (5) Below the last one stands a plus sign to add another, in the middle of the column. (6) \"What the words mean\" is a tab of its own beside Basis, no longer a fold below the charts.",
+      "since": "2026-12-29",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-29T21:59:15.382Z",
+      "said": "\"live data is data is still clickable after market hours and for the web page of what if i didn't like it, only the charts background had to like how it is now with no grids, but the other background should be the same as the dark theme says for the entire project. also i don't need a notification inside the chart. now the straddle figure already looks better. but about the right side chart, i think you should make it square that fit the panel and as we go below a plus sign to add more charts but centered horizontally.\" and, minutes later: \"and move what words mean to the side of Basis panel.\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "Live data cannot be pressed before 09:15 or after the close, and opens by itself at 09:15",
+        "panels in the theme's surface colour, the drawing area alone in the dark ground",
+        "no sentence and no tag inside a chart",
+        "small charts square, plus sign centred below them",
+        "the words are a tab beside Basis"
+      ],
+      "paths": [
+        "ui/src/whatif/**",
+        "ui/src/pages/whatif/**",
+        "ui/src/styles/whatIf*.css"
+      ]
     }
   ],
   "replaced": [
@@ -9619,6 +9647,20 @@
       "was": "**The candle chain's IV and Greeks: FYERS' own where the candle carries them, computed only in the gaps** (2026-12-17, replaced 2026-12-18): options whose kept Greek answers are null, and options that were live at the download's run date, are asked again from FYERS' expired endpoint with Greeks (E17 T1, T3). Where a minute's candle carries FYERS' IV or delta, that value is used and nothing is computed. Where it has none, on any date, the value is computed (Black-76, from the candle's close, the future and the repo rate in force) and shown as computed; with no rate in force or no forward it stays unknown with its reason.",
       "replaced": "2026-12-29, by SRC-16",
       "why": "FYERS' saved IV counts the time to 20:00 and not to 15:30 on days up to 2023, so on expiry afternoons it is far too low, and the replay and the simulator put it into our formula with the right time left"
+    },
+    {
+      "id": "SRC-31",
+      "group": "market_data",
+      "was": "**FYERS' last day is Friday 1 January 2027, and Dhan's nightly job writes the day files from Monday 4 January** (2026-12-25), if FYERS Prime still answers on the evening of 1 January; the operator checks the exact end date in the account. Until then the Dhan job asks and keeps its answers and writes no file. From that day on `tools/fyers` writes no day from 4 January onward.",
+      "replaced": "2026-12-29, by SRC-31",
+      "why": "the operator hands the task over from 1 January 2027, a trading day earlier than planned on 2026-12-25"
+    },
+    {
+      "id": "UI-40",
+      "group": "plans",
+      "was": "**The What if page after the operator's look of 30 December** (2026-12-30). (1) Live data can be pressed only while the market's session runs; outside it the button is visibly shut and says when it opens. (2) Only the drawing area of a chart keeps its dark ground without a grid. Everything else on the page, the panels, the charts' heads, the right column and its tabs, has the theme's own colours as on every other page (this takes back that part of UI-38). (3) No notice stands inside a chart: a chart shows its name, its values and its switches. What the notices say stays on the page, outside the charts. (4) A chart in the right column is a square as wide as the column. (5) Below the last one stands a plus sign to add another, in the middle of the column.",
+      "replaced": "2026-12-29, by UI-40",
+      "why": "the operator added a sixth point a few minutes later: the words as a tab beside Basis"
     }
   ]
 }
