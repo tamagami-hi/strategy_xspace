@@ -1,5 +1,6 @@
 use crate::whatif::behind::{Behind, Lent, Run};
 use crate::whatif::then::Then;
+use crate::whatif::walk::FIRST_MOVE;
 
 const HOUR: usize = 60;
 const FEW_MINUTES: f64 = 30.0;
@@ -8,7 +9,7 @@ const STOOD_STILL: f64 = 0.02;
 const WIDTHS: [f64; READ] = [0.15, 0.15, 0.5];
 const READ: usize = 3;
 
-type SoFar = [f64; READ];
+pub(super) type SoFar = [f64; READ];
 
 #[derive(Debug, Clone)]
 pub struct Like {
@@ -69,13 +70,31 @@ impl Like {
     }
 
     pub fn apart(&self, path: &SoFar, day: usize) -> f64 {
-        let Some(then) = &self.days[day] else {
-            return f64::INFINITY;
-        };
-        let each = path.iter().zip(then).zip(self.widths);
-        each.map(|((now, then), width)| ((now - then) / width).powi(2))
-            .sum()
+        let then = self.days[day].as_ref();
+        then.map_or(f64::INFINITY, |then| between(path, then, self.widths))
     }
+}
+
+fn between(now: &SoFar, then: &SoFar, widths: SoFar) -> f64 {
+    let each = now.iter().zip(then).zip(widths);
+    each.map(|((now, then), width)| ((now - then) / width).powi(2))
+        .sum()
+}
+
+pub(super) fn of_a_whole_day(behind: &Behind, logs: &[f64], vix: f64) -> SoFar {
+    let (from, at) = (FIRST_MOVE - 1, logs.len() - 1);
+    let day = Like {
+        from,
+        at,
+        since: at.saturating_sub(HOUR).max(from),
+        widths: WIDTHS,
+        days: Vec::new(),
+    };
+    day.so_far(behind, logs, vix)
+}
+
+pub(super) fn days_apart(now: &SoFar, then: &SoFar) -> f64 {
+    between(now, then, WIDTHS)
 }
 
 type OfARun = [f64; 2];

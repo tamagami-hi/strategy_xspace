@@ -11,6 +11,7 @@ use crate::whatif::form::{After, Group, Key, Way};
 use crate::whatif::rules::{Ahead, Premiums, Reads};
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use std::collections::BTreeMap;
+use time::Date;
 
 pub const JUDGED_WITHIN: f64 = 0.03;
 pub const FIRST_START: u64 = 300;
@@ -103,14 +104,19 @@ pub struct Timed {
 
 impl Timed {
     pub fn of(day: Day, known: &Known<'_>) -> Result<Self, NoDay> {
+        Self::as_known_on(day.date, day, known)
+    }
+
+    pub fn as_known_on(date: Date, day: Day, known: &Known<'_>) -> Result<Self, NoDay> {
         let life = Life::of(day, known.index, known.sessions, known.rates)?;
         let days = known
             .trading
             .through(day.date, day.expiry)
             .ok_or(NoDay::NoTradingDays)?;
+        let kept = (known.index, known.sessions);
         Ok(Self {
             hours: life.hours,
-            clock: Clock::for_day(known.past, days, known.index, known.sessions)?,
+            clock: Clock::with_numbers_of(date, known.past, days, kept)?,
             rate: life.rate,
             expires: life.expires,
         })

@@ -118,6 +118,10 @@ impl<'a, D: PlayedDay> OneDay<'a, D> {
         Smiles::of(self.day, &self.timed)
     }
 
+    pub fn week(&self) -> &[Walk] {
+        &self.before.week
+    }
+
     pub fn yesterday(&self) -> Option<&Walk> {
         self.before.week.last()
     }

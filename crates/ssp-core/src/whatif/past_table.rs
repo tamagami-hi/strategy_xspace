@@ -62,6 +62,11 @@ impl PastTable {
         table
     }
 
+    pub fn day(&self, date: Date) -> Option<DayThen<'_>> {
+        let mut up_to = self.days_before(date.next_day()?);
+        up_to.next_back().filter(|day| day.date() == date)
+    }
+
     pub fn days_before(&self, date: Date) -> impl DoubleEndedIterator<Item = DayThen<'_>> + Clone {
         let before = self.days.partition_point(|held| held.date < date);
         self.days[..before]

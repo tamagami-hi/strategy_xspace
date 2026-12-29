@@ -137,7 +137,7 @@ fn third_of(limits: Option<[f64; 2]>, vix_x100: f64) -> Option<usize> {
     Some(limits.filter(|limit| vix_x100 >= *limit).count())
 }
 
-fn dice_of(dice: Dice, date: Date) -> Dice {
+pub(super) fn dice_of(dice: Dice, date: Date) -> Dice {
     let day = u64::from(date.to_julian_day().unsigned_abs());
     Dice {
         seed: dice.seed ^ (day << 32),

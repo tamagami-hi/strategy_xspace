@@ -10,6 +10,7 @@ use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_seen};
 use crate::whatif::monthly::is_monthly;
+use crate::whatif::nights_seen::{NightSeen, night_seen};
 use crate::whatif::own_part::{OwnPartSeen, own_part_seen};
 use crate::whatif::pays::{PAYS_FROM, PaysSeen, pays_seen};
 use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_seen};
@@ -50,6 +51,7 @@ pub enum Part {
     Given,
     OwnPart,
     DaysBehind,
+    Nights,
 }
 
 impl Part {
@@ -94,11 +96,13 @@ impl Part {
             Self::Given => "given",
             Self::OwnPart => "own_part",
             Self::DaysBehind => "days_behind",
+            Self::Nights => "nights",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|part| part.name() == name)
+        let every = Self::ALL.into_iter().chain([Self::Nights]);
+        every.into_iter().find(|part| part.name() == name)
     }
 
     fn starts(self) -> Vec<usize> {
@@ -112,6 +116,7 @@ impl Part {
             | Self::Swap
             | Self::OwnPart
             | Self::DaysBehind
+            | Self::Nights
             | Self::RealDays => {
                 vec![DECIDES]
             }
@@ -149,6 +154,7 @@ pub struct Parts {
     pub given: Vec<GivenSeen>,
     pub own_part: Option<OwnPartSeen>,
     pub days_behind: Option<DaysBehindSeen>,
+    pub night: Option<Result<NightSeen, &'static str>>,
 }
 
 #[derive(Default)]
@@ -239,6 +245,9 @@ pub fn parts_of(
                 last_hour: last_hour_seen(start.known.date(), &days, kind),
                 hours: hours_seen(start, &days, judging.planned),
             });
+        }
+        if asked.contains(&Part::Nights) && start.paths.from == DECIDES {
+            parts.night = night_seen(start, judging.dice);
         }
         if asked.contains(&Part::Given) && LEARNS_AT.contains(&start.paths.from) {
             parts.given = given_seen(start, judging.movers, &mut learnt);

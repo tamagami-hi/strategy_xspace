@@ -483,7 +483,34 @@ Tests: a day is counted once a start; a changed rule starts a new count under it
 
 Paths go on after the close to the expiry: a night's gap from past nights of the same kind (ordinary, weekend, holiday: a weekend's gap is 1.4 times an ordinary night's), scaled by India VIX, the height moved by the night's dial and its own part from the same past night; then the next day's runs. The chain reopens at 09:20, the first five minutes not priced. The page gains an end: this close, or the expiry. Marks B and C at the next day's 09:45 and close, over the days with 1 day left; the local session runs them, and it goes live only if they pass. An event is in the day, not in the night before: the nights before nine Budget days and 23 RBI days were ordinary. If the smile's bend grows with the day ([T52](measure.md#the-bend-grows-as-the-time-left-runs-out)), a drawn line steps down at the open, where that growth is dropped at once: how far the bend really falls over a night is this task's to find, with a form of its own.
 
-**Open, and to be fixed here before a night is judged:**
+**In three steps, each only when the one before it holds:** the index, then volatility, then the prices. Nothing of a night is on the page before the last.
+
+**The index over a night.** `paths/over_night.rs`, `nights_seen.rs`, `nights_report.rs`; the part `nights` of `check whatif paths`, which is never run unless it is named. On days with a day left or more, from 09:45:
+
+- **A night** goes from the last value of the index to 09:20 of the next session. The first five minutes belong to it, for no option is priced before.
+- **A path goes on** from its own close. It takes one past night of the same kind, by the weight of India VIX, that night's move divided by the India VIX of its evening and brought to the path's own. A kind with fewer than 100 past nights borrows those of the weekends, brought to its own size, and is counted by itself.
+- **India VIX after the night** is the path's own at its close, as every picture before 09:30 reads the evening's. What the night did to it comes along with the first run of the next day.
+- **The next day** is made as today is, in the same form, by what is known today alone; its size begins with the path's own today as yesterday, and with no move of the morning, for the path knows none.
+
+Three forms, no fourth, and they add no number:
+
+| Form | The night | The next day |
+| --- | --- | --- |
+| `night_plain` | any of its kind | as today's |
+| `night_like` | those whose day was like the path's: how large it was for India VIX, its last hour, and where that went, by the widths of [a like day](#paths-that-differ-in-how-lively-their-day-is) | as today's |
+| `night_kept` | as `night_like` | the one that really followed that night |
+
+**Marks, written before anything is run.** At 09:20, 09:45 and the close of the next day, counted from the start: B1, B2 and B3 as they are, by the limits they have. The night alone, from the path's close to 09:20: B1 and B2 for each kind of night, which is its spread, counted in days.
+
+**The choice, on 2020 to 2022, by five draws, the first of which judges:** a form comes into question if B3 holds at all three ends and the night alone holds for every kind. Of those the simplest is taken. Another takes its place only if its miss at the next close is smaller in every one of the five draws. Then the chosen form is judged on all open days, with the later years shown apart.
+
+**Both days must be open:** a night is lent, and judged, only if the table of past days holds its evening and its morning, and that table holds no locked day.
+
+Shown beside, and judging nothing: the miss of a bell at India VIX and the clock, and of past days unscaled; how many past nights there are of each kind, the largest of them, and how many real nights lay beyond it; falls and rises apart; how far the kept India VIX stands from the real one at 09:30.
+
+Tests: a past night by hand, with its kind; a kind with few nights by hand; every path opens where its night puts it; a kept night goes on with its own next day; where wide nights follow lively days, only the nights of like days know it; a changed rest of today and a changed tomorrow change nothing; a night wider than all before it lies outside every path. Controls: the India VIX of the start in place of the path's own; the next day read from the table.
+
+**Open, and to be fixed here before the prices over a night are judged:**
 
 - **The night's rival has a time dial of its own,** as today's rule has by day; without one a form of the bend would win against a straw man. The night's number is searched from −3 to 2.
 - **A mark by the mean:** single predictions over a night are too noisy to show a right form; on made-up nights it met "a tenth less" in none of 60 histories. So the average premium of the next morning judges, puts and calls each by themselves, and single predictions may not get worse. It goes to the operator as a question of its own.

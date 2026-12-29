@@ -26,6 +26,14 @@ pub(super) struct Ready {
     like_smile: Option<LikeARun>,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct Stands {
+    pub from: usize,
+    pub sized_at: Option<usize>,
+    pub vix: f64,
+    pub evening: f64,
+}
+
 pub(super) struct Along<'a> {
     pub path: u32,
     pub logs: &'a [f64],
@@ -74,14 +82,18 @@ impl Ready {
     pub fn of(
         behind: &Behind,
         dialled: &dyn Dialled,
-        (from, vix, evening): (usize, f64, f64),
+        Stands {
+            from,
+            sized_at,
+            vix,
+            evening,
+        }: Stands,
         (run, least): (Run, usize),
     ) -> Result<Self, NotKnown> {
-        let sized_at = if behind.form.remembers {
-            run.from
-        } else {
-            from
-        };
+        let sized_at = sized_at.unwrap_or(match behind.form.remembers {
+            true => run.from,
+            false => from,
+        });
         let lends_its_size = behind.form.one_size && run.from == from;
         let lent = |then: &Then| {
             let lent = behind.lent(then, run, sized_at, dialled)?;

@@ -66,7 +66,7 @@ impl Behind {
         table: &PastTable,
         around: &judge::Known<'_>,
     ) -> Vec<Option<Then>> {
-        let days: Vec<_> = table.days_before(self.day.date).collect();
+        let days: Vec<_> = table.days_before(self.as_of).collect();
         let of = |then: &Then| {
             let (day, walk) = (&days[then.walk], self.walk(then));
             let ahead = around.trading.through(day.date(), day.expiry())?;

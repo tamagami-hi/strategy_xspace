@@ -13,10 +13,11 @@ use crate::whatif::price::{LONGEST, alone};
 use crate::whatif::then::Then;
 use crate::whatif::walk::Walk;
 pub use each_day::{EachDay, each_day};
-use ready::{Along, Ready};
+use ready::{Along, Ready, Stands};
 
 mod different;
 mod each_day;
+pub mod over_night;
 mod ready;
 
 const PERCENT: f64 = 100.0;
@@ -264,7 +265,12 @@ fn along(
     let from = so_far.last();
     let vix = known.india_vix().ok_or(NotKnown::NoVix)? / PERCENT;
     let (cut, close) = (known.cut(), behind.close());
-    let stands = (from, vix, known.evening().vix);
+    let stands = Stands {
+        from,
+        sized_at: None,
+        vix,
+        evening: known.evening().vix,
+    };
     let ready = behind
         .runs(from)
         .into_iter()

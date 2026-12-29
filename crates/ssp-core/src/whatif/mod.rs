@@ -84,6 +84,8 @@ pub mod monthly;
 pub mod mover;
 pub mod moves;
 pub mod nights;
+pub mod nights_report;
+pub mod nights_seen;
 pub mod numbers;
 pub mod one_day;
 pub mod openings;

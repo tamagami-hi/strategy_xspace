@@ -56,7 +56,7 @@ impl LastHalf {
         let from = ((opens - open) / MINUTE) as usize;
         let whole = (from, behind.close());
         let (mut every, mut all, mut monthly) = (Vec::new(), Mean::default(), Mean::default());
-        for (place, then) in table.days_before(day.date).enumerate() {
+        for (place, then) in table.days_before(behind.as_of).enumerate() {
             let Some(came) = behind.came_over_said(place, whole) else {
                 continue;
             };

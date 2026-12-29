@@ -60,7 +60,7 @@ impl Walk {
         Self::of(date, &of(spot), &of(vix), evening)
     }
 
-    fn then(day: &DayThen<'_>, evening: Option<f64>, last: Option<usize>) -> Self {
+    pub(super) fn then(day: &DayThen<'_>, evening: Option<f64>, last: Option<usize>) -> Self {
         let part = |value: Option<f64>| value.map(|value| value / PERCENT);
         let until = last.map_or(usize::MAX, |last| last + 1);
         let minutes = day.minutes().take(until);

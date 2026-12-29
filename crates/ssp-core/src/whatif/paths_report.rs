@@ -9,6 +9,8 @@ use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
 use crate::whatif::mark::Mark;
+use crate::whatif::nights_report::nights_json;
+use crate::whatif::nights_seen::NightSeen;
 use crate::whatif::own_part::{OwnPartSeen, own_part_json};
 use crate::whatif::parts::{Part, Parts, RealDaysSeen};
 use crate::whatif::pays::{PaysSeen, pays_json};
@@ -27,6 +29,7 @@ use crate::whatif::ten::TenSeen;
 use crate::whatif::ten_marks::ten_json;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+use time::Date;
 
 pub const NOT_CHOSEN_ON: [i32; 3] = [2023, 2025, 2026];
 
@@ -161,6 +164,26 @@ impl AllDays<'_> {
     }
 }
 
+fn nights_told(all: &AllDays<'_>) -> Value {
+    let asked = |day: &Answered<Parts>| Some((day.date, day.found.as_ref().ok()?.night.clone()?));
+    let nights: Vec<(Date, Result<NightSeen, &'static str>)> =
+        all.found.iter().filter_map(asked).collect();
+    let mut left_out: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for (date, why) in nights
+        .iter()
+        .filter_map(|(date, night)| Some((date, night.as_ref().err()?)))
+    {
+        left_out.entry(why).or_default().push(date.to_string());
+    }
+    let seen: Vec<NightSeen> = nights
+        .into_iter()
+        .filter_map(|(_, night)| night.ok())
+        .collect();
+    let mut told = nights_json(&seen);
+    told["left_out"] = json!(left_out);
+    told
+}
+
 fn cooling_json(cooled: &[CooledSeen]) -> Value {
     let marks = cooling_marks(cooled);
     let spread = |joined: usize| {
@@ -268,6 +291,9 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
             "the_days_behind_each_edge".to_string(),
             days_behind_json(&days),
         );
+    }
+    if asked.contains(&Part::Nights) {
+        json.insert("over_the_night".to_string(), nights_told(&all));
     }
     if asked.contains(&Part::RealDays) {
         let days: Vec<RealDaysSeen> = all.every(|parts| parts.real_days.as_ref());

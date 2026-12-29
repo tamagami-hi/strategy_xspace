@@ -29,6 +29,15 @@ pub struct Lately {
     pub week: f64,
 }
 
+impl Lately {
+    pub fn of(sizes: &[f64]) -> Option<Self> {
+        Some(Self {
+            yesterday: *sizes.last()?,
+            week: sizes.iter().sum::<f64>() / sizes.len() as f64,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Stand<'a> {
     pub logs: &'a [f64],
@@ -66,13 +75,13 @@ impl Usual {
         self.0[to.min(last)] - self.0[from.min(last)]
     }
 
-    pub fn lately(&self, week: &[Walk]) -> Option<Lately> {
+    pub fn sizes(&self, days: &[Walk]) -> Vec<f64> {
         let of = |day: &Walk| day.squares(0, day.last()) / self.between(0, day.last());
-        let sizes: Vec<f64> = week.iter().map(of).collect();
-        Some(Lately {
-            yesterday: *sizes.last()?,
-            week: sizes.iter().sum::<f64>() / sizes.len() as f64,
-        })
+        days.iter().map(of).collect()
+    }
+
+    pub fn lately(&self, week: &[Walk]) -> Option<Lately> {
+        Lately::of(&self.sizes(week))
     }
 }
 
