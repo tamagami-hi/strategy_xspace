@@ -7,4 +7,19 @@ impl Paths {
             ..self.clone()
         }
     }
+
+    pub fn without_the(&self, of: usize) -> Self {
+        Self {
+            fades: self.fades.clone().without(of),
+            ..self.clone()
+        }
+    }
+
+    pub fn with_the_height_of(&self, other: &Self) -> Self {
+        Self {
+            height: other.height.clone(),
+            grown: other.grown.clone(),
+            ..self.clone()
+        }
+    }
 }

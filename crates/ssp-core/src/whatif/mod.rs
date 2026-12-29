@@ -177,6 +177,7 @@ pub mod watch;
 pub mod watch_file;
 pub mod ways;
 pub mod why;
+pub mod width;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/handed.rs"]

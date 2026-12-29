@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 pub const LATER: &str = "2_or_more_days_left";
 const LONGEST: usize = usize::MAX;
-const GROUPS: [(&str, [usize; 2]); 4] = [
+pub(super) const GROUPS: [(&str, [usize; 2]); 4] = [
     (LATER, [MOST_DAYS_LEFT + 1, LONGEST]),
     ("2_days_left", [2, 2]),
     ("3_days_left", [3, 3]),

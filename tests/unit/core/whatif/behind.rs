@@ -143,7 +143,7 @@ impl World {
                     .then(|| (made.logs[at].exp() * 100.0).round() as i64),
                 vix_x100: Some((made.vix_at(at) * 100.0).round() as i64),
                 smile: read.then_some(smile),
-                gap: Some(0.0),
+                gap: Some(made.runs_ahead * at as f64 / 375.0),
             }
         };
         (0..made.logs.len()).map(of).collect()

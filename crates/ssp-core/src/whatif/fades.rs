@@ -181,6 +181,15 @@ impl Fades {
         moved
     }
 
+    pub(super) fn without(mut self, of: usize) -> Self {
+        self.now[of] = 0.0;
+        for run in &mut self.runs {
+            let each = run.days.iter_mut().flatten().chain(&mut run.off);
+            each.for_each(|small| small[of] = 0.0);
+        }
+        self
+    }
+
     pub fn with_one_gap(self, gap: Vec<f64>) -> Self {
         Self {
             gap: Some(gap),

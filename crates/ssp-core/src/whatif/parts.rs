@@ -31,6 +31,7 @@ use crate::whatif::stacks::{StacksSeen, stacks_seen};
 use crate::whatif::stays::{STAYS_FROM, StaysSeen, stays_seen};
 use crate::whatif::swap::{SwapSeen, swap_seen};
 use crate::whatif::ten::{KeptPicture, TenSeen, ten_seen};
+use crate::whatif::width::{WidthSeen, width_seen};
 
 pub const READINGS: [usize; 4] = [90, 150, 210, 270];
 
@@ -173,6 +174,7 @@ pub struct Parts {
     pub stacks: Option<StacksSeen>,
     pub pays: Option<PaysSeen>,
     pub swap: Option<SwapSeen>,
+    pub width: Option<WidthSeen>,
     pub real_days: Option<RealDaysSeen>,
     pub given: Vec<GivenSeen>,
     pub own_part: Option<OwnPartSeen>,
@@ -226,6 +228,7 @@ impl Day {
         }
         if asks(Part::Swap) {
             parts.swap = swap_seen(start);
+            parts.width = width_seen(start);
         }
         if asks(Part::OwnPart) {
             parts.own_part = own_part_seen(start, |date| rule.for_day(date));

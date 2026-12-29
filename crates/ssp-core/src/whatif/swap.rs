@@ -9,6 +9,7 @@ use crate::whatif::priced_seen::{
     priced_on, ticks_seen,
 };
 use crate::whatif::smiles::small_all_day;
+use crate::whatif::width::{WidthSeen, width_json};
 use serde_json::{Map, Value, json};
 use time::Date;
 
@@ -39,6 +40,14 @@ pub fn gap_as_it_went<D: PlayedDay>(start: &Start<'_, D>) -> Vec<f64> {
     minutes.map(|at| off(from + at) - off(from)).collect()
 }
 
+pub(super) fn went(real: &[f32]) -> [Option<f64>; ENDS.len()] {
+    ENDS.map(|(_, minutes)| {
+        let level = |at: usize| real.get(at).copied().map(f64::from);
+        let moved = level(minutes.unwrap_or(real.len() - 1))? - level(0)?;
+        moved.is_finite().then_some(moved)
+    })
+}
+
 pub fn swap_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<SwapSeen> {
     let days_left = start.known.day().days_left;
     if days_left > MOST_DAYS_LEFT {
@@ -55,15 +64,10 @@ pub fn swap_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<SwapSeen> {
         let paths = swapped(around, start.paths, swap).ok()?;
         priced_on(start, &paths).ok()
     };
-    let went = ENDS.map(|(_, minutes)| {
-        let level = |at: usize| real.get(at).copied().map(f64::from);
-        let moved = level(minutes.unwrap_or(real.len() - 1))? - level(0)?;
-        moved.is_finite().then_some(moved)
-    });
     Some(SwapSeen {
         date: start.known.date(),
         days_left,
-        went,
+        went: went(&real),
         readings: [
             priced_on(start, start.paths).ok()?,
             of(true, false)?,
@@ -153,7 +157,7 @@ fn groups_told(seen: &[SwapSeen], went: Option<usize>) -> Value {
     Value::Object(groups.into_iter().collect())
 }
 
-pub fn swap_json(seen: &[SwapSeen]) -> Value {
+pub fn swap_json(seen: &[SwapSeen], later: &[WidthSeen]) -> Value {
     let went = WENT.iter().enumerate();
     let went = went.map(|(went, name)| (name.to_string(), groups_told(seen, Some(went))));
     json!({
@@ -161,6 +165,7 @@ pub fn swap_json(seen: &[SwapSeen]) -> Value {
         "expiry_day_closes_by": EXPIRY_DAY_CLOSES_BY,
         "groups": groups_told(seen, None),
         "groups_by_where_the_index_stood_then": went.collect::<Map<String, Value>>(),
+        "with_more_days_left": width_json(later),
         "last_trades_in_paise_on_expiry_day_where_the_paths_say_5": last_trades(seen),
     })
 }

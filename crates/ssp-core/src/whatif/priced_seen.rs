@@ -268,6 +268,7 @@ pub fn priced_against<D>(
 pub struct Ticks {
     pub real: f64,
     pub middle: f64,
+    pub apart: f64,
 }
 
 impl Ticks {
@@ -275,7 +276,17 @@ impl Ticks {
         drawn.retain(|price| !price.is_nan());
         drawn.sort_by(f64::total_cmp);
         let middle = *drawn.get(drawn.len() / 2)?;
-        Some(Self { real, middle })
+        let away = drawn.iter().map(|price| (price - middle).abs());
+        let away: Vec<f64> = away.filter(|away| away.is_finite()).collect();
+        Some(Self {
+            real,
+            middle,
+            apart: away.iter().sum::<f64>() / away.len() as f64,
+        })
+    }
+
+    pub fn rupees_apart(self) -> f64 {
+        self.apart / TICKS_IN_A_RUPEE
     }
 
     pub fn rupees_over(self) -> f64 {

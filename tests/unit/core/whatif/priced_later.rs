@@ -15,6 +15,7 @@ fn day(days_left: usize, share: f64) -> PricedSeen {
     let ticks = Ticks {
         real: 100.0 + 20.0 * days_left as f64,
         middle: 100.0,
+        apart: 10.0,
     };
     PricedSeen {
         date: Date::MIN,

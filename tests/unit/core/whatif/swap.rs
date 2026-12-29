@@ -116,7 +116,7 @@ fn a_dearer_market_stands_above_whichever_part_is_taken_from_the_real_day() {
         assert!(reading.ticks[0][0].unwrap().rupees_over() > 0.0);
     }
     assert!(dearer.went.iter().all(Option::is_some));
-    let told = swap_json(&[dearer]);
+    let told = swap_json(&[dearer], &[]);
     let hour = &told["groups"]["1_day_left"]["straddle"]["60_minutes"];
     let both = &hour["both"];
     assert_eq!(
@@ -165,7 +165,11 @@ fn a_forward_that_runs_away_from_the_index_moves_the_gap_s_reading_alone() {
 #[test]
 fn last_trades_are_counted_on_expiry_days_whose_paths_say_the_smallest_price() {
     let day = |days_left: usize, real: f64, middle: f64| {
-        let ticks = Some(Ticks { real, middle });
+        let ticks = Some(Ticks {
+            real,
+            middle,
+            apart: 0.0,
+        });
         let priced = PricedSeen {
             date: Date::MIN,
             days_left,
@@ -203,7 +207,14 @@ fn told_day(days_left: usize, went: f64, [real, middle]: [f64; 2]) -> SwapSeen {
         date: Date::MIN,
         days_left,
         stands: [[stands; ENDS.len()]; PRICED.len()],
-        ticks: [[Some(Ticks { real, middle }), None]; PRICED.len()],
+        ticks: [[
+            Some(Ticks {
+                real,
+                middle,
+                apart: 0.0,
+            }),
+            None,
+        ]; PRICED.len()],
     };
     SwapSeen {
         date: Date::MIN,
@@ -222,7 +233,7 @@ fn the_miss_is_told_in_rupees_with_its_ties_and_falls_and_rises_apart() {
         told_day(1, 20.0, [70.0, 100.0]),
         told_day(1, 0.0, [f64::NEG_INFINITY, 100.0]),
     ];
-    let told = swap_json(&days);
+    let told = swap_json(&days, &[]);
     let of = |group: &Value, end: &str| {
         let both = &group["0_or_1_day_left"]["call_2_above"][end]["both"];
         [
