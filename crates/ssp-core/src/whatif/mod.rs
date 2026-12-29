@@ -89,6 +89,7 @@ pub mod past_file;
 pub mod past_table;
 pub mod paths;
 pub mod paths_report;
+pub mod pays;
 pub mod peak;
 pub mod peak_answer;
 pub mod peaks;

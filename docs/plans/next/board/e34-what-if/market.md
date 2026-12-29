@@ -533,6 +533,16 @@ The operator, 29 December 2026: how many paths stay close to the market all day,
 
 Tests: on a made-up day that takes one of its own paths that path is found, with distance nothing; the bell's paths have the size asked for at every minute; on made-up days whose next hour follows the hour before in the paths and in the market the mark passes, on days without memory it does not; paths of one past day count once; a tie counts nothing; luck lights about 2 in 100 of the cells. Control: rank by the hour after the reading.
 
+### The straddle's mean payoff on expiry days
+
+E34:86. On an expiry day the paths' premium of the straddle at the money shall be right on average, or the page shows a decay that is not there. `pays.rs`.
+
+**What is counted.** On every free expiry day, at 09:20, 10:30, 12:00 and 14:00: the straddle at the listed strike nearest to the index, kept to the settlement. Its payoff on a path is the distance between the strike and the path's settlement, the average of the last 30 minutes; the mean over the paths stands beside what was really paid out, both in the index's level. **The words,** for each of the four times, over all days, from whole weeks drawn again 2,000 times: *right* when what was paid out lies within 10 in 100 of what the paths said; *a fault* when it lies further away and the middle 98 of 100 redraws do not hold the paths' sum; *not known* otherwise. **Mark:** none of the four is a fault.
+
+**The price beside it judges nothing.** Options cost more than they pay out on most days, so paths that lie below the price are no fault. Shown too: the years up to 2022 and the later ones.
+
+Tests: payoffs by hand on made-up paths, with the settlement's average; on made-up expiry days drawn as the paths are the word is right, on days 25 in 100 livelier a fault. Control: pay out at the last minute's level in place of the average.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.

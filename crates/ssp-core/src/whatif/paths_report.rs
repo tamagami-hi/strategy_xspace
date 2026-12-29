@@ -5,6 +5,7 @@ use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::mark::Mark;
 use crate::whatif::parts::{Part, Parts};
+use crate::whatif::pays::{PaysSeen, pays_json};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
 use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks, watched};
@@ -236,6 +237,10 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     if asked.contains(&Part::Stacks) {
         let stacks: Vec<StacksSeen> = all.every(|parts| parts.stacks.as_ref());
         json.insert("the_majority".to_string(), stacks_json(&stacks));
+    }
+    if asked.contains(&Part::Pays) {
+        let pays: Vec<PaysSeen> = all.every(|parts| parts.pays.as_ref());
+        json.insert("the_straddle_on_expiry_days".to_string(), pays_json(&pays));
     }
     let mut last_half = None;
     if asked.contains(&Part::LastHalf) {

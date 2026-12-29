@@ -48,6 +48,8 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
     let stays = &report["the_closest_all_day"]["starts"]["09:45"];
     let majority = &report["the_majority"]["days"];
     assert_eq!((&stays["days"], majority), (&json!(2), &json!(2)));
+    let pays = &report["the_straddle_on_expiry_days"];
+    assert_eq!(pays["passes"], json!(false));
     for name in ["one/blind.json", "one/blind_key.json"] {
         let packs = &ready.place.json(name)["packs"];
         assert_eq!(packs.as_array().unwrap().len(), 2, "{name}");

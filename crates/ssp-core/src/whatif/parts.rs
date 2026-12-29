@@ -5,6 +5,7 @@ use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
 use crate::whatif::monthly::is_monthly;
+use crate::whatif::pays::{PAYS_FROM, PaysSeen, pays_seen};
 use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_seen};
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
 use crate::whatif::played::PlayedDay;
@@ -34,10 +35,11 @@ pub enum Part {
     LastHalf,
     Stays,
     Stacks,
+    Pays,
 }
 
 impl Part {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -50,6 +52,7 @@ impl Part {
         Self::LastHalf,
         Self::Stays,
         Self::Stacks,
+        Self::Pays,
     ];
 
     pub fn name(self) -> &'static str {
@@ -66,6 +69,7 @@ impl Part {
             Self::LastHalf => "last_half",
             Self::Stays => "stays",
             Self::Stacks => "stacks",
+            Self::Pays => "pays",
         }
     }
 
@@ -79,7 +83,7 @@ impl Part {
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
             Self::Small | Self::Reached | Self::Blind | Self::Stacks => vec![DECIDES],
             Self::Stays => STAYS_FROM.to_vec(),
-            Self::Pin | Self::Peaks | Self::LastHalf => vec![],
+            Self::Pin | Self::Peaks | Self::LastHalf | Self::Pays => vec![],
         }
     }
 }
@@ -98,6 +102,7 @@ pub struct Parts {
     pub last_half: Option<HalfSeen>,
     pub stays: Option<StaysSeen>,
     pub stacks: Option<StacksSeen>,
+    pub pays: Option<PaysSeen>,
 }
 
 #[derive(Default)]
@@ -166,6 +171,12 @@ pub fn parts_of(
     if asked.contains(&Part::LastHalf) && settles_today && is_monthly {
         found.extend(judging.on(day, (&[form], &[HALF_START]), |start| Parts {
             last_half: half_seen(start),
+            ..Parts::default()
+        }));
+    }
+    if asked.contains(&Part::Pays) && settles_today {
+        found.extend(judging.on(day, (&[form], &PAYS_FROM), |start| Parts {
+            pays: pays_seen(start),
             ..Parts::default()
         }));
     }
