@@ -35,6 +35,16 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
         ),
         ("events_entered", json!({"2026": true})),
         ("spreads", json!({"days": {"fast_fall": 2, "fast_rise": 3}})),
+        (
+            "watch",
+            json!({
+                "since": "2026-09-01",
+                "days": 0,
+                "closed_outside": 0,
+                "starts": {},
+                "reason": "not_opened_yet",
+            }),
+        ),
     ];
     for (name, wanted) in told {
         assert_eq!(offer[name], wanted, "{name}");

@@ -184,6 +184,7 @@ pub async fn run_with(
         }),
         _ => None,
     };
+    let what_if = WhatIf::start(&config, pool.as_ref()).await?;
     let jobs = match (&pool, &sources, &config.app_data_dir) {
         (Some(pool), Some(sources), Some(app_data)) => {
             let optional = Optional {
@@ -191,7 +192,7 @@ pub async fn run_with(
                 cache: config.cache_dir.clone(),
                 span: config.span_dir.clone(),
                 rates: config.rates_dir.clone(),
-                candles: config.candles_dir.clone(),
+                what_if: what_if.clone(),
                 chain_expiries: chain_expiries.clone(),
                 lot_rises: lot_rises.clone(),
             };
@@ -215,7 +216,6 @@ pub async fn run_with(
     if matches!(config.access, AccessMode::Required(_)) && config.mcp_access.is_none() {
         tracing::info!("MCP: SSP_MCP_ACCESS_AUD is unset, so /api/mcp refuses everyone");
     }
-    let what_if = WhatIf::start(&config, pool.as_ref()).await?;
     let boards = Arc::new(Boards::reading(config.app_data_dir.as_deref()));
     if let Some(pool) = &pool {
         let keeper = Keeper {
@@ -280,7 +280,7 @@ struct Optional {
     cache: Option<PathBuf>,
     span: Option<PathBuf>,
     rates: Option<PathBuf>,
-    candles: Option<PathBuf>,
+    what_if: WhatIf,
     chain_expiries: Arc<ChainExpiries>,
     lot_rises: Arc<LotRises>,
 }
@@ -298,11 +298,10 @@ async fn start_jobs(
         cache: cache_dir,
         span,
         rates,
-        candles,
+        what_if,
         chain_expiries,
         lot_rises,
     } = optional;
-    let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::MarketScan).await? {
         let mut connection = pool.acquire().await?;
         let now = runtime.clock.now();
@@ -320,13 +319,14 @@ async fn start_jobs(
         clock: runtime.clock.clone(),
         cache: cache_dir.clone(),
         chain_expiries: chain_expiries.clone(),
+        what_if,
     };
     let builder = Arc::new(Builder {
         pool: pool.clone(),
-        archive: archive.clone(),
+        archive: sources.archive.clone(),
         app_data: app_data.to_path_buf(),
         cache: cache_dir.clone(),
-        candles: candles.clone(),
+        candles: sources.candles.clone(),
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
         chain_expiries,
@@ -336,11 +336,11 @@ async fn start_jobs(
     });
     let market_read = Arc::new(MarketRead {
         pool: pool.clone(),
-        archive: archive.clone(),
+        archive: sources.archive.clone(),
         app_data: app_data.to_path_buf(),
         cache: cache_dir.clone(),
         span: span.clone(),
-        candles: candles.clone(),
+        candles: sources.candles.clone(),
     });
     let mut handlers = HashMap::from([
         (
@@ -356,7 +356,7 @@ async fn start_jobs(
         let transcoder = Transcoder {
             pool: pool.clone(),
             cache,
-            archive: archive.clone(),
+            archive: sources.archive.clone(),
             catalogues: catalogues.clone(),
             clock: runtime.clock.clone(),
         };
@@ -393,11 +393,11 @@ async fn start_jobs(
         worker: format!("ssp-app:{}", uuid::Uuid::now_v7()),
         handlers,
         tick: runtime.job_tick,
-        archive: Some(archive.clone()),
+        archive: Some(sources.archive.clone()),
         data: Some(app_data.to_path_buf()),
         span_configured: span.is_some(),
         rates,
-        candles,
+        candles: sources.candles.clone(),
         gauge: Arc::new(Machine::this_container()),
     };
     if span.is_none() {

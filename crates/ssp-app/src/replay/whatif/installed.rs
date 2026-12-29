@@ -13,6 +13,8 @@ use ssp_core::whatif::days::Index;
 use ssp_core::whatif::events::Entered;
 use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::held::Tables;
+use ssp_core::whatif::how_many::THROWN_AS;
+use ssp_core::whatif::judging::form_name;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::looking::{self, Asks, LaterDay, ToLookAt};
@@ -77,6 +79,7 @@ impl Rows {
 #[derive(Debug)]
 pub struct Installed {
     pub rule: ChosenRule,
+    pub rule_sha256: String,
     pub answered: Answered,
     pub table: PastTable,
     pub ground: Ground,
@@ -113,11 +116,16 @@ impl Installed {
             table: PastTable::of(&past),
             ground: ground.map_err(|error| error.to_string())?,
             rule: chosen.rule,
+            rule_sha256: chosen.sha256,
             answered,
             candles: folders.candles.clone(),
             recorder: folders.recorder.clone(),
             spreads: spreads(&folders.whatif, index)?,
         })
+    }
+
+    pub fn version(&self) -> String {
+        format!("{}_{}_{THROWN_AS}", self.rule_sha256, form_name(FORM))
     }
 
     fn shut(&self, asks: Asks<'_>, date: Date) -> Option<NoStart> {

@@ -239,11 +239,19 @@ fn gap(day: &Judged, second: u64) -> Option<f64> {
 }
 
 pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> DayErrors {
+    errors_at(day, day.starts(start_every), dialled)
+}
+
+pub fn errors_at(
+    day: &Judged,
+    starts_at: impl Iterator<Item = u64>,
+    dialled: &[&dyn Dialled],
+) -> DayErrors {
     let mut missed = day.unread.clone();
     let (mut unpriced, mut without, mut outside) = (0, 0, 0);
     let mut rows: BTreeMap<Place, (u32, Vec<f64>)> = BTreeMap::new();
     let mut starts: Vec<Fast> = Vec::new();
-    day.each_pair(start_every, &mut missed, |pair| {
+    day.each_pair_from(starts_at, &mut missed, |pair| {
         let usual_days = pair.ahead.usual_days();
         let chosen = dialled
             .iter()

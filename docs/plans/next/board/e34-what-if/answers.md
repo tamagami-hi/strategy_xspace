@@ -49,7 +49,13 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
   },
   "named_days": [{"day": "2020-03-23", "words": "the market halted"}, {"day": "2024-06-04", "words": "election count", "reason": "locked"}],
   "events_entered": {"2023": true, "2021": false},
-  "watch": {"since": "2026-09-01", "days": 0, "closed_outside": 0, "reason": "not_opened_yet"},
+  "watch": {"since": "2026-12-28", "days": 2, "closed_outside": 0, "starts": {
+    "09:45": {
+      "15_minutes": {"days": 2, "within_90": 2, "within_50": 1, "below": 0, "above": 0},
+      "60_minutes": {"days": 2, "within_90": 2, "within_50": 1, "below": 0, "above": 0},
+      "close": {"days": 2, "within_90": 2, "within_50": 1, "below": 0, "above": 0}
+    }
+  }},
   "spreads": {"days": {"fast_fall": 2, "fast_rise": 3}},
   "lot_sizes": [{"from": "2021-07-01", "units": 50}]
 }
@@ -57,6 +63,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 
 - `expiry_days` are the held days that are an expiry.
 - A day in neither list of `days` is not held; one in `refused` is held and cannot be started, with the reason: `before_the_rule`, `locked`, `other_expiry`, `unread`.
+- `watch` counts how the days since then went, under this rule's version ([T25](market.md)): `days` and `closed_outside` for the close from 09:45, `starts` for each start and end. With no day counted, `reason` is `not_opened_yet`, or `unread` when the file cannot be read.
 - `rule` is `null` when none is installed; the page then offers no start.
 - `marks` are the tests that stand in the plan: `null` while a test has not been judged.
 

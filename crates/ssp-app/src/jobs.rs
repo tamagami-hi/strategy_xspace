@@ -39,3 +39,4 @@ pub mod titles;
 pub mod transcode;
 pub mod walk_forward;
 pub mod watch;
+pub mod watched_days;

@@ -29,7 +29,7 @@ use std::collections::BTreeMap;
 
 pub const NOT_CHOSEN_ON: [i32; 3] = [2023, 2025, 2026];
 
-fn clock(start: usize) -> String {
+pub fn clock(start: usize) -> String {
     let minute = 9 * 60 + 15 + start;
     format!("{:02}:{:02}", minute / 60, minute % 60)
 }

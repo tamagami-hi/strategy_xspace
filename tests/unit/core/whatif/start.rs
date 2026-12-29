@@ -27,9 +27,9 @@ const FORM: Form = Form {
 };
 const LTP: Column = Column::Price(PriceField::Ltp);
 
-struct Held {
-    world: World,
-    ground: Ground,
+pub(crate) struct Held {
+    pub(crate) world: World,
+    pub(crate) ground: Ground,
     table: PastTable,
 }
 
@@ -38,7 +38,7 @@ impl Held {
         Self::of(World::new())
     }
 
-    fn of(world: World) -> Self {
+    pub(crate) fn of(world: World) -> Self {
         let (sessions, holidays) = (sessions(), holidays());
         let rates = [crate::tables::RiskFreeRateRow {
             id: 1,
@@ -65,7 +65,7 @@ impl Held {
         self.asked(Asks::ToStart(&Answered::default()), (date, expiry))
     }
 
-    fn asked(&self, asks: Asks<'_>, day: (Date, Date)) -> Result<Start, NoStart> {
+    pub(crate) fn asked(&self, asks: Asks<'_>, day: (Date, Date)) -> Result<Start, NoStart> {
         let candles = self.world.candles();
         self.from(Folders::of_candles(&candles, asks), day)
     }
@@ -75,9 +75,9 @@ impl Held {
     }
 }
 
-struct WithHoles<'a> {
-    whole: &'a CandleReplayDay,
-    missing: std::ops::Range<u64>,
+pub(crate) struct WithHoles<'a> {
+    pub(crate) whole: &'a CandleReplayDay,
+    pub(crate) missing: std::ops::Range<u64>,
 }
 
 impl PlayedDay for WithHoles<'_> {
@@ -104,7 +104,7 @@ impl PlayedDay for WithHoles<'_> {
     }
 }
 
-fn nifty() -> Underlying {
+pub(crate) fn nifty() -> Underlying {
     Underlying::from_name("NIFTY").unwrap()
 }
 

@@ -12,11 +12,17 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::exchange::UnderlyingKind;
+use ssp_core::results::ResultsError;
 use ssp_core::tables::{InstrumentKind, LotSizeRow};
 use ssp_core::whatif::form::{Form, Kind, Shape};
 use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::judge::FIRST_START;
+use ssp_core::whatif::paths_report::clock;
+use ssp_core::whatif::seen::ENDS;
+use ssp_core::whatif::watch::WATCHED_FROM;
+use ssp_core::whatif::watch_file::{Counted, Record, read_watched, record, watch_file};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use time::macros::{format_description, time};
 use time::{Date, Duration, Time};
@@ -24,7 +30,8 @@ use time::{Date, Duration, Time};
 const NOT_JUDGED: &str = "not_judged_yet";
 const CASH_OPENS: Time = time!(9:15);
 const LAST_START: &str = "15:29";
-const WATCHED_FROM: &str = "2026-09-01";
+const NOT_OPENED: &str = "not_opened_yet";
+const UNREAD: &str = "unread";
 
 #[derive(Debug, Deserialize)]
 pub struct OfferAsked {
@@ -100,6 +107,49 @@ struct Days {
     minutes: Vec<Date>,
     seconds: Vec<Date>,
     refused: Refused,
+    watch: Value,
+}
+
+fn counted(ends: &[Counted; ENDS.len()]) -> Value {
+    let each = ENDS.iter().zip(ends).map(|((name, _), counted)| {
+        let found = json!({
+            "days": counted.days,
+            "within_90": counted.within_90,
+            "within_50": counted.within_50,
+            "below": counted.below,
+            "above": counted.above,
+        });
+        (name.to_string(), found)
+    });
+    Value::Object(each.collect())
+}
+
+fn watch_view(data: Option<&Path>, installed: Option<&Installed>) -> Value {
+    let read = data.zip(installed).map(|(data, installed)| {
+        let file = watch_file(data, installed.ground.index());
+        let rows = read_watched(&file).map_err(|error| (file, error))?;
+        Ok::<_, (PathBuf, ResultsError)>(record(&rows, &installed.version()))
+    });
+    let (found, reason) = match read {
+        Some(Ok(found)) if found.days > 0 => (found, None),
+        Some(Err((file, error))) => {
+            tracing::warn!("what if: {}: {error}", file.display());
+            (Record::default(), Some(UNREAD))
+        }
+        _ => (Record::default(), Some(NOT_OPENED)),
+    };
+    let starts = found.starts.iter();
+    let starts = starts.map(|(start, ends)| (clock(usize::from(*start)), counted(ends)));
+    let mut watch = json!({
+        "since": found.since.unwrap_or(WATCHED_FROM).to_string(),
+        "days": found.days,
+        "closed_outside": found.closed_outside,
+        "starts": starts.collect::<Map<String, Value>>(),
+    });
+    if let Some(reason) = reason {
+        watch["reason"] = json!(reason);
+    }
+    watch
 }
 
 fn days_of(installed: &Installed, ground: &Ground, by_the_second: BTreeSet<Date>) -> Days {
@@ -116,6 +166,7 @@ fn days_of(installed: &Installed, ground: &Ground, by_the_second: BTreeSet<Date>
         minutes: open(by_the_minute),
         seconds: open(by_the_second),
         refused,
+        watch: Value::Null,
     }
 }
 
@@ -153,9 +204,13 @@ pub async fn offer(
         .map(|sources| sources.archive.clone());
     let (of, kept) = (underlying.clone(), Arc::clone(&state.chain_expiries));
     let days = match &desk {
-        None => Days::default(),
+        None => Days {
+            watch: watch_view(None, None),
+            ..Days::default()
+        },
         Some(desk) => {
             let installed = Arc::clone(&desk.installed);
+            let data = state.app_data.clone();
             let rows = Rows::read(pool).await;
             let rows = rows.map_err(ApiError::internal)?;
             let read = tokio::task::spawn_blocking(move || {
@@ -167,6 +222,7 @@ pub async fn offer(
                 let expiries = expiries.into_iter().filter(|(day, expiry)| day == expiry);
                 Ok::<_, String>(Days {
                     expiries: expiries.map(|(day, _)| day).collect(),
+                    watch: watch_view(data.as_deref(), Some(&installed)),
                     ..days
                 })
             });
@@ -203,12 +259,7 @@ pub async fn offer(
         "marks": nothing_judged(),
         "named_days": offered,
         "events_entered": entered.collect::<Map<String, Value>>(),
-        "watch": {
-            "since": WATCHED_FROM,
-            "days": 0,
-            "closed_outside": 0,
-            "reason": "not_opened_yet",
-        },
+        "watch": days.watch,
         "spreads": spreads,
         "lot_sizes": lot_view(&lots, &underlying),
         "missing": missing,

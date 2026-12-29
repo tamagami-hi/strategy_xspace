@@ -6,6 +6,8 @@ use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::past_minutes;
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::transcode;
+use crate::jobs::watched_days;
+use crate::replay::whatif::installed::WhatIf;
 use crate::scan_summary::{ArchiveTally, candle_summary, refused_candle};
 use serde_json::Value;
 use sqlx::PgPool;
@@ -32,6 +34,7 @@ pub struct MarketScan {
     pub clock: Arc<dyn Clock>,
     pub cache: Option<PathBuf>,
     pub chain_expiries: Arc<ChainExpiries>,
+    pub what_if: WhatIf,
 }
 
 pub fn handler(scan: Arc<MarketScan>) -> Handler {
@@ -72,6 +75,7 @@ impl MarketScan {
         if let Some(root) = self.sources.candles.clone() {
             let expiries = self.chain_expiries.clone();
             summary["past_minutes"] = past_minutes::add(pool, &root, &inputs, &stop).await;
+            summary["what_if_days"] = watched_days::add(pool, &self.what_if, &inputs, &stop).await;
             let stopped = move || stop.load(Ordering::Relaxed);
             blocking(move || expiries.read_indices(&root, stopped)).await?;
         }

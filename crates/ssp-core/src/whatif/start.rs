@@ -1,9 +1,10 @@
+use crate::candles::chain::ChainFrame;
 use crate::tables::SessionRow;
 use crate::whatif::behind::{Behind, Form};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::events::{Earlier, Entered};
 use crate::whatif::ground::Ground;
-use crate::whatif::judge::Timed;
+use crate::whatif::judge::{Judged, NoDay, Timed};
 use crate::whatif::known::{Before, Evening, Known, NotKnown};
 use crate::whatif::lock::spot_of;
 use crate::whatif::looking::{Folders, IndexLent, days_before};
@@ -119,6 +120,10 @@ impl Start {
         Known::at(day, second, before)?.held_well_enough()
     }
 
+    pub fn judged(&self, frames: &[ChainFrame]) -> Result<Judged, NoDay> {
+        Judged::standing(self.day, frames, (self.timed.clone(), self.evening.vix))
+    }
+
     pub fn earlier<'a>(&'a self, table: &'a PastTable) -> Earlier<'a> {
         Earlier {
             index: self.index,
@@ -136,4 +141,4 @@ impl Start {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/start.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -5,10 +5,10 @@ use ssp_core::whatif::added::{Added, Adds, NoLine};
 use ssp_core::whatif::alike::{LEAST_PAST_DAYS, enough_past};
 use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, edges_beside, grid};
 use ssp_core::whatif::events::{Explained, explained};
-use ssp_core::whatif::how_many::paths_for;
+use ssp_core::whatif::how_many::dice_at;
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
-use ssp_core::whatif::paths::{Dice, Paths, paths};
+use ssp_core::whatif::paths::{Paths, paths};
 use ssp_core::whatif::picture::near_the_index;
 use ssp_core::whatif::price::{Contract, Pricer};
 use ssp_core::whatif::priced::{Expected, NotPriced, expected};
@@ -100,14 +100,8 @@ fn drawn_paths(
     (start, seed): (&Start, u64),
     known: &Known,
 ) -> Result<Paths, NotKnown> {
-    let left = known.hours().close.saturating_sub(known.second()) / MINUTE;
-    let dice = Dice {
-        seed,
-        paths: paths_for(left as usize),
-        least_past_days: LEAST_PAST_DAYS,
-    };
     let rule = rule_of(installed, known)?;
-    paths(known, &start.behind, &rule, dice)
+    paths(known, &start.behind, &rule, dice_at(known, seed))
 }
 
 fn added(

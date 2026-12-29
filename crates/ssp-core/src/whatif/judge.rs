@@ -203,13 +203,20 @@ impl Lost {
     }
 }
 
+fn traded(frames: &[ChainFrame]) -> BTreeMap<u64, Prices> {
+    let closes = |frame: &ChainFrame| frame.timestamp_ms / MILLIS + MINUTE;
+    let chain = frames.iter();
+    let chain = chain.map(|frame| (closes(frame), Prices::traded(frame)));
+    chain.collect()
+}
+
 impl Judged {
     pub fn read(day: Day, frames: &[ChainFrame], known: &Known<'_>) -> Result<Self, NoDay> {
-        let closes = |frame: &ChainFrame| frame.timestamp_ms / MILLIS + MINUTE;
-        let chain = frames
-            .iter()
-            .map(|frame| (closes(frame), Prices::traded(frame)));
-        Self::of(day, Minutes::of_chain(frames), chain.collect(), known)
+        Self::of(day, Minutes::of_chain(frames), traded(frames), known)
+    }
+
+    pub fn standing(day: Day, frames: &[ChainFrame], stands: (Timed, f64)) -> Result<Self, NoDay> {
+        Self::by(day, (Minutes::of_chain(frames), traded(frames)), stands)
     }
 
     pub fn of(
@@ -219,7 +226,14 @@ impl Judged {
         known: &Known<'_>,
     ) -> Result<Self, NoDay> {
         let timed = Timed::of(day, known)?;
-        let vix = known.vix_before(day.date)?;
+        Self::by(day, (minutes, chain), (timed, known.vix_before(day.date)?))
+    }
+
+    fn by(
+        day: Day,
+        (minutes, chain): (Minutes, BTreeMap<u64, Prices>),
+        (timed, vix): (Timed, f64),
+    ) -> Result<Self, NoDay> {
         if !timed.hours.are_mostly_held(&minutes) {
             return Err(NoDay::ShortSession);
         }
@@ -264,9 +278,13 @@ impl Judged {
         (self.hours.open + FIRST_START..self.hours.close).step_by(every as usize)
     }
 
-    pub fn each_pair(
+    pub fn each_pair(&self, start_every: u64, missed: &mut Missed, each: impl FnMut(&Pair<'_>)) {
+        self.each_pair_from(self.starts(start_every), missed, each);
+    }
+
+    pub fn each_pair_from(
         &self,
-        start_every: u64,
+        starts: impl Iterator<Item = u64>,
         missed: &mut Missed,
         mut each: impl FnMut(&Pair<'_>),
     ) {
@@ -274,7 +292,7 @@ impl Judged {
             *missed.entry(reason.to_string()).or_default() += count;
         };
         let close = self.hours.close;
-        for start in self.starts(start_every) {
+        for start in starts {
             let cut = match self.cut(start) {
                 Ok(cut) => cut,
                 Err(reason) => {

@@ -1,4 +1,5 @@
 use super::*;
+use time::macros::date;
 
 #[test]
 fn five_thousand_at_the_open_fall_with_the_time_left_to_two_thousand_and_stay_there() {
@@ -22,4 +23,16 @@ fn an_edge_is_read_as_exactly_in_points_all_the_morning() {
         assert!((error(left) / whole - 1.0).abs() < 0.03, "{left}");
     }
     assert!((15..150).all(|left| error(left) < whole));
+}
+
+#[test]
+fn a_day_and_an_index_have_their_own_dice() {
+    let day = date!(2026 - 12 - 28);
+    let of = |index: Index| seed_of_day(index.name(), day);
+    let julian = u64::from(day.to_julian_day().unsigned_abs());
+    assert_eq!(Index::ALL.map(of), [0, 1, 2, 3].map(|at| julian * 4 + at));
+    assert_eq!(
+        seed_of_day("NIFTY", day.next_day().unwrap()),
+        julian * 4 + 4
+    );
 }

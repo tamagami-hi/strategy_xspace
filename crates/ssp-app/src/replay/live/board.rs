@@ -9,13 +9,11 @@ use ssp_core::live::candles::RunningCandles;
 use ssp_core::live::day::RunningDay;
 use ssp_core::live::rows::Newest;
 use ssp_core::tables::{Segment, SessionRow, session_in_force};
-use ssp_core::whatif::days::Index;
+use ssp_core::whatif::how_many::seed_of_day;
 use ssp_core::whatif::spot::Hours;
 use ssp_core::whatif::start::{NoStart, Start};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use time::Date;
-
-const SEEDS_OF_A_DAY: u64 = Index::ALL.len() as u64;
 
 #[derive(Debug, Clone)]
 pub struct Followed {
@@ -118,12 +116,7 @@ impl Board {
     }
 
     pub fn seed(&self) -> u64 {
-        let index = Index::ALL.iter();
-        let mut index = index
-            .zip(0..)
-            .filter(|(index, _)| index.name() == self.underlying.name());
-        let at = index.next().map_or(0, |(_, at)| at);
-        u64::from(self.date.to_julian_day().unsigned_abs()) * SEEDS_OF_A_DAY + at
+        seed_of_day(self.underlying.name(), self.date)
     }
 
     pub fn refused(&self) -> Option<&'static str> {

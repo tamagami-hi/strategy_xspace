@@ -1,6 +1,6 @@
 use crate::market_table::rows::{MarketError, folder_of};
 use crate::results::ResultsError;
-use crate::results::table::{read_table, write_table};
+use crate::results::table::{Table, read_table, write_table};
 use crate::whatif::days::Index;
 use crate::whatif::judge::{Missed, add_missed};
 use crate::whatif::measure::LeftOut;
@@ -71,12 +71,12 @@ pub fn add_days<D: Sync>(
     found.held = held.len() + found.added.len();
     rows.sort_by_key(|row| (row.date, row.minute));
     if forgotten || !found.added.is_empty() || found.made_anew.is_some() {
-        write_past(path, &rows)?;
+        replace(path, &rows)?;
     }
     Ok(found)
 }
 
-fn write_past(path: &Path, rows: &[PastMinute]) -> Result<(), MarketError> {
+pub(super) fn replace<T: Table>(path: &Path, rows: &[T]) -> Result<(), MarketError> {
     let folder = folder_of(path)?;
     let unwritten = |path: &Path| {
         let path = path.to_path_buf();

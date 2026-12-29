@@ -448,7 +448,19 @@ Tests: every success and refusal; another user's replay is `404`; no more than t
 
 ### T25: checked against each new day by itself
 
-After a new candle day enters the past, `market_scan` works out for it, from 09:45 and from every half hour after it to 15:15, one row a start: marks A's three errors, and whether the real level stood inside the ranges and each edge at 15 minutes, 60 minutes and the close, as far as they lie before it. Kept in `/app/data/whatif/watch/<UNDERLYING>.parquet`, from 1 September 2026 on, all of it from the minute candles. Its first run is those days' one opening for the paths, after gate B, and is recorded as one (`paths_since_sep_2026`). `offer` gives the counts of 09:45 and, apart, of each later start; the page shows them, and nothing is tuned on them. Tests: a day is counted once a start; a changed rule starts a new count under its version.
+After a new candle day enters the past, `market_scan` works out for it, from 09:45 and from every half hour after it to 15:15, one row a start: marks A's three errors, and whether the real level stood inside the ranges and each edge at 15 minutes, 60 minutes and the close, as far as they lie before it. Kept in `/app/data/whatif/watch/<UNDERLYING>.parquet`, from 1 September 2026 on, all of it from the minute candles. The days up to 24 December 2026 come in only when their opening for the paths, after gate B, is recorded (`paths_since_sep_2026`); a day after it has no lock and comes in at once. The days that were read while the engine was built never do. `offer` gives the counts of 09:45 and, apart, of each start; the page shows them, and nothing is tuned on them.
+
+`watch.rs`, `watch_file.rs` in the engine, `jobs/watched_days.rs` in the app; `ssp_schema` 1, one row a day, start and version.
+
+- **The picture is the page's own:** the same rule, form, number of paths and dice as the running day's board has at that minute (`dice_at`, `seed_of_day`), and the past days as the running server holds them.
+- **The version** is the fingerprint of the rule's file, the name of the paths' form and the number of the way the dice are thrown. Another version begins its own count; the older rows stay.
+- **A row** says besides: the days left, who made the candles, the fingerprint of the chain's file, and why a start has no picture, as `minutes_missing`; such a start is counted nowhere. The errors are means in rupees over the options up to 3% away, beside the two simple rules, and stay empty where the option has settled.
+- **A day is counted once.** Where its file was written again later, the row stays, and the scan's answer names the day (`written_again`). A day that cannot be started as a whole, a torn file or an evening that is not held, is `left_out` with its reason, and the next scan tries it again.
+- One thread, after the past's minutes, and it stops with the scan; each finished day is written at once. A file that cannot be read is left as it is, and said.
+
+`offer`'s `watch`: `since`, the first day counted under this version; `days` and `closed_outside` for the close from 09:45, as before; `starts`, by the clock, for each end how many days, how many within the middle 90 and 50 of 100, and how many beyond each edge.
+
+Tests: a day is counted once a start; a changed rule starts a new count under its version; the errors are those of the measuring code; a locked day's file is never read; a torn chain is left out and comes in when it is whole; a scan that stops adds nothing. Control: the lock left out.
 
 ### T34: over the nights
 
