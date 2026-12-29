@@ -375,7 +375,7 @@ One that fails is enough.
 - What is left for a strike: D + N · (1 + n·|z|). The volatility the rule gives for later is multiplied by the root of
   [(D′ + N·(1 + n·|z|)) ÷ (D + N·(1 + n·|z|))] ÷ [(D′ + N) ÷ (D + N)],
   D′ being D at the later minute, z the strike's distance at the later minute on both sides of the division. With n = 0, at the money, and with no night left it is 1, and the price is today's to the byte.
-- One number n, from −0.5 to 2 in steps of 0.05, for each year from the years before it: the one with which nothing is missed in the mean, further out, with 1 day left, in [time's part](#t40-what-time-alone-takes). It has a range from 2,000 redraws of whole weeks, and a search that stops at an end says so.
+- One number n, from −0.2 to 2 in steps of 0.05: with |z| at most 4 the factor 1 + n·|z| is then never below a fifth, so what is left is above nothing also where the night is most of it. It is made for each year from the years before it: the one with which nothing is missed in the mean, further out, with 1 day left, in [time's part](#t40-what-time-alone-takes). It has a range from 2,000 redraws of whole weeks, and a search that stops at an end says so.
 - *Its trace, on 2020 to 2023:* n lies above 0 in 98 of 100 redraws, and what it wins before a weekend or a holiday is more than before a week night. Without both, it is dropped.
 
 **2. A part of the far premium is paid for a sudden jump.** A steady market hardly reaches a far strike in the time left, a jump does. The chance of a jump falls evenly with the time left, not faster and faster as the bell curve has it. No number is made.
