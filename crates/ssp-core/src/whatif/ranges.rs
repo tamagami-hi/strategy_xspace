@@ -4,6 +4,7 @@ use crate::whatif::mark::{
     BY_LUCK, EVERY_TIME, FIVE_IN_100, MOST_TIMES, Mark, Named, SIDES, alike, counts, edges, ranges,
 };
 use crate::whatif::pin::PINNED;
+use crate::whatif::priced_seen::EXPIRY_DAY_CLOSES_BY;
 use crate::whatif::seen::{AtTheEnd, ENDS, RIVALS, Seen};
 use crate::whatif::ways::WHOLE;
 use serde_json::{Value, json};
@@ -273,7 +274,8 @@ fn asked_for() -> Vec<(&'static str, String)> {
 
 pub fn marks_asked() -> String {
     let levels = [BY_LUCK, EVERY_TIME, MOST_TIMES, TURNS, WITHIN_A_TENTH];
-    format!("{:?} {levels:?} {AFTER_WITHIN:?}", asked_for())
+    let closes_by = EXPIRY_DAY_CLOSES_BY;
+    format!("{:?} {levels:?} {AFTER_WITHIN:?} {closes_by}", asked_for())
 }
 
 pub fn gate(marks: &[Mark]) -> Gate {

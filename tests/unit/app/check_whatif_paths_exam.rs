@@ -16,6 +16,7 @@ fn ready(passed: bool, change: impl Fn(&mut Value)) -> Ready {
         "rule_sha256": sha256("chosen/rule.json"),
         "past_sha256": sha256("past.parquet"),
         "code_version": VERSION,
+        "expiry_day_closes_by": EXPIRY_DAY_CLOSES_BY,
     });
     change(&mut answered);
     fs::write(ready.place.path("free_days.json"), answered.to_string()).unwrap();
@@ -118,6 +119,7 @@ fn a_form_that_failed_or_was_answered_with_other_files_opens_nothing() {
         ("rule_sha256", "rule"),
         ("past_sha256", "past"),
         ("code_version", "build"),
+        ("expiry_day_closes_by", "close"),
     ] {
         let other = ready(true, |answered| answered[key] = json!("another"));
         let why = judged_paths(&asks(&other, "exam", true), &small()).unwrap_err();

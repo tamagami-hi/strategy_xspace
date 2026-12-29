@@ -4,7 +4,8 @@ use crate::whatif::mark::{EDGE, FIVE_IN_100};
 use crate::whatif::paths::{Swap, swapped};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::priced_seen::{
-    BOTH, ENDS, LEFT, MOST_DAYS_LEFT, PRICED, PricedSeen, Ticks, priced_on, ticks_seen,
+    BOTH, ENDS, EXPIRY_DAY_CLOSES_BY, LEFT, MOST_DAYS_LEFT, PRICED, PricedSeen, Ticks, priced_on,
+    ticks_seen,
 };
 use serde_json::{Map, Value, json};
 use time::Date;
@@ -107,6 +108,7 @@ pub fn swap_json(seen: &[SwapSeen]) -> Value {
     });
     json!({
         "judges": false,
+        "expiry_day_closes_by": EXPIRY_DAY_CLOSES_BY,
         "groups": groups.into_iter().collect::<Map<String, Value>>(),
         "last_trades_in_paise_on_expiry_day_where_the_paths_say_5": last_trades(seen),
     })

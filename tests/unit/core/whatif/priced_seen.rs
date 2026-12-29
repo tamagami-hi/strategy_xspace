@@ -1,7 +1,7 @@
 use super::*;
 use crate::whatif::behind::tests::REMEMBERS;
 use crate::whatif::judging::tests::asked;
-use crate::whatif::price::tests::play;
+use crate::whatif::price::tests::{Play, play};
 
 const GONE: f32 = f32::NAN;
 
@@ -77,14 +77,56 @@ fn both_groups_judge_together_and_each_closes_itself_alone() {
 
 #[test]
 fn the_real_price_is_that_of_the_end_and_not_of_the_start() {
-    let mut dearer = play(1);
-    dearer.today.heights[90..]
+    let under = |times: f64| {
+        let mut other = play(1);
+        let later = other.today.heights[90..].iter_mut();
+        later.for_each(|height| *height *= times);
+        let found = asked((&other, &other.today), REMEMBERS, &[30], |start| {
+            priced_seen(start)
+        });
+        let found = found[0].found.clone().unwrap().unwrap().unwrap();
+        found.stands[0].map(|stands| stands.unwrap().under)
+    };
+    assert!(under(3.0).iter().all(|under| *under > 150));
+    assert!(under(0.3).iter().all(|under| *under < 10));
+}
+
+#[test]
+fn at_the_close_of_an_expiry_day_the_real_price_is_the_settlement() {
+    let play = play(0);
+    let settled = |way: &[f32], strike: f64| {
+        let last = way[way.len() - 30..].iter();
+        let mean = last.map(|close| f64::from(*close)).sum::<f64>() / 30.0;
+        ticks((mean - strike).abs())
+    };
+    let seen = |play: &Play| {
+        let found = asked((play, &play.today), REMEMBERS, &[30, 330], |start| {
+            let strike = at_the_money(start.known).unwrap();
+            let real = settled(&start.way.column().path(0), strike);
+            let spots = start.paths.spots();
+            let each = (0..spots.paths()).map(|path| settled(&spots.path(path), strike));
+            let expected = Stands::among(each, real);
+            (priced_seen(start).unwrap().unwrap(), expected)
+        });
+        let found = found.into_iter().map(|start| start.found.unwrap());
+        found.collect::<Vec<(PricedSeen, Stands)>>()
+    };
+    let found = seen(&play);
+    for (seen, expected) in &found {
+        let close = seen.stands[0][CLOSE].unwrap();
+        let off = close.under.abs_diff(expected.under);
+        assert!(off <= 1 + expected.alike, "{close:?} for {expected:?}");
+        assert_eq!((close.of, seen.days_left), (160, 0));
+        assert!(seen.stands.iter().all(|ends| ends[CLOSE].is_some()));
+    }
+    let mut far = play;
+    far.today.logs[346..]
         .iter_mut()
-        .for_each(|height| *height *= 3.0);
-    let found = asked((&dearer, &dearer.today), REMEMBERS, &[30], |start| {
-        priced_seen(start)
-    });
-    let found = found[0].found.clone().unwrap().unwrap().unwrap();
-    let [an_hour_later, close] = found.stands[0].map(Option::unwrap);
-    assert!(an_hour_later.under > 150 && close.under > 150);
+        .for_each(|log| *log += 0.05);
+    for (seen, expected) in seen(&far) {
+        let close = seen.stands[0][CLOSE].unwrap();
+        assert_eq!((close.under, expected.under), (160, 160));
+        let [_, puts_1, puts_2, ..] = seen.stands.map(|ends| ends[CLOSE].unwrap());
+        assert!(puts_1.under <= puts_1.of && puts_2.under <= puts_2.of);
+    }
 }

@@ -14,7 +14,7 @@ use crate::whatif::pays::{PaysSeen, pays_json};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
 use crate::whatif::planned::{HourSeen, hours_json};
-use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks, watched};
+use crate::whatif::priced_seen::{EXPIRY_DAY_CLOSES_BY, PricedSeen, holds, priced_marks, watched};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks, past_days};
 use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::seen::Seen;
@@ -132,6 +132,7 @@ impl AllDays<'_> {
             let marks = priced_marks(&priced);
             let found = json!({
                 "days": priced.len(),
+                "expiry_day_closes_by": EXPIRY_DAY_CLOSES_BY,
                 "holds": holds(&marks),
                 "marks": listed(&marks),
             });

@@ -130,7 +130,18 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 
 **The blind test,** beside the marks **[p]**: someone who does not know the days is shown six rests of a day, one real and five drawn, thirty times over, without date and price level, in percent only. Picking the real one by luck succeeds 5 times; 10 or more, and something in the paths still gives them away, and is looked for. A small classifier does the same with all days. Neither is a gate: they say where to look.
 
-**C. The paths with prices.** From the real chain at 09:45, on days with 0 and with 1 day left: the at-the-money straddle, the puts 1% and 2% below and the calls 1% and 2% above **[p]**, each against its real price at 60 minutes and at the close if it traded in that minute. Prices are read in ticks of 5 paise, on a path never below one, and a real price that equals many of the paths' takes a place among them by lot. B1, B2 and B3 in the same numbers, the two groups of time left each by itself.
+**C. The paths with prices.** From the real chain at 09:45, on days with 0 and with 1 day left: the at-the-money straddle, the puts 1% and 2% below and the calls 1% and 2% above **[p]**, each against its real price at 60 minutes and at the close if it traded in that minute; at the close of an expiry day against [its settlement](#the-close-of-an-expiry-day). Prices are read in ticks of 5 paise, on a path never below one, and a real price that equals many of the paths' takes a place among them by lot. B1, B2 and B3 in the same numbers, the two groups of time left each by itself.
+
+#### The close of an expiry day
+
+There the real price is the settlement, not the last trade (the operator, 29 December 2026, ENG-53). The exchange pays the mean of the index over the last half hour against the strike, and that is what the paths say of it too; a last trade is what someone gave to be rid of an option, and says nothing of the index or of volatility. So, in `priced_seen.rs`:
+
+- the day's own index, minute by minute, is priced as if it were a path, and its value at the close is the real one, 0 included; ties take their place by lot, as everywhere in C;
+- only on expiry days and only at the close: every other end and day keeps the traded price;
+- the limits of C stay, for every option and group;
+- the last trades stay in the report, [beside the middle of the paths](#where-the-width-of-the-prices-comes-from), and judge nothing.
+
+`expiry_day_closes_by` stands in the report, beside the swap and in `free_days.json`, so that two runs judged differently are never laid side by side; an answer without it opens no locked day.
 
 **What passes, what is only trusted less:**
 
@@ -578,6 +589,8 @@ Tests: payoffs by hand on made-up paths, with the settlement's average; on made-
 | `both` | as the day really went | the rule's answer alone |
 
 For each: on how many days the real price stood within the middle 90 and the middle 50 of 100, beyond either edge, and above the middle. In the last reading every path has one price, so only the count above the middle says something: whether the rule leans to one side.
+
+The real price is that of mark C, so [the settlement](#the-close-of-an-expiry-day) at the close of an expiry day.
 
 Beside it, on expiry days: where the paths' middle price of a far option at the close is the smallest one there is, how often the last trade was 5, 10 or 15 paise or more. The settlement pays nothing for such an option, and still nobody sells it for nothing.
 

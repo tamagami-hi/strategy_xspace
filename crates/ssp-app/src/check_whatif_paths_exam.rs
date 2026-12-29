@@ -23,6 +23,7 @@ use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::paths::Dice;
 use ssp_core::whatif::paths_report::{Judged, judged};
 use ssp_core::whatif::planned::Planned;
+use ssp_core::whatif::priced_seen::EXPIRY_DAY_CLOSES_BY;
 use ssp_core::whatif::ranges::marks_asked;
 use ssp_core::whatif::report::reasons;
 use ssp_core::whatif::threads::spread;
@@ -50,6 +51,7 @@ fn answer(path: &Path, [rule, past]: [&str; 2]) -> Result<Answer, String> {
         ("rule", "rule_sha256", rule),
         ("past", "past_sha256", past),
         ("build", "code_version", VERSION),
+        ("close", "expiry_day_closes_by", EXPIRY_DAY_CLOSES_BY),
     ];
     if let Some((what, ..)) = same.iter().find(|(_, key, now)| held[key] != json!(now)) {
         return Err(refused(&format!("it was answered with another {what}")));

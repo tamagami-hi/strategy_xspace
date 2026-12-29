@@ -25,6 +25,7 @@ use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::paths::Dice;
 use ssp_core::whatif::paths_report::{Judged, judged};
 use ssp_core::whatif::planned::Planned;
+use ssp_core::whatif::priced_seen::EXPIRY_DAY_CLOSES_BY;
 use ssp_core::whatif::ranges::THIRDS;
 use ssp_core::whatif::report::reasons;
 use ssp_core::whatif::seen::{Seen, day_seen};
@@ -153,6 +154,7 @@ fn answered(
         "rule_sha256": identity[0],
         "past_sha256": identity[1],
         "code_version": VERSION,
+        "expiry_day_closes_by": EXPIRY_DAY_CLOSES_BY,
         "passed": found.gate.passes && found.prices_hold == Some(true),
         "method": {
             "version": version,

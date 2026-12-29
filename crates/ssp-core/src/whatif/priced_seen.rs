@@ -27,7 +27,9 @@ const OUT: [(Side, f64); 4] = [
     (Side::Call, 0.02),
 ];
 pub const MOST_DAYS_LEFT: usize = 1;
+const CLOSE: usize = ENDS.len() - 1;
 const TICKS_IN_A_RUPEE: f64 = 20.0;
+pub const EXPIRY_DAY_CLOSES_BY: &str = "the_settlement";
 pub const BOTH: &str = "0_or_1_day_left";
 pub const LEFT: [&str; 2] = ["expiry_day", "1_day_left"];
 
@@ -73,25 +75,57 @@ fn legs<D>(start: &Start<'_, D>) -> [Vec<Contract>; PRICED.len()] {
     legs
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClosesBy {
+    Settlement,
+    LastTrade,
+}
+
 struct Real {
     minutes: [Option<usize>; ENDS.len()],
     ticks: [[Option<f64>; ENDS.len()]; PRICED.len()],
 }
 
-fn real<D: PlayedDay>(start: &Start<'_, D>, legs: &[Vec<Contract>; PRICED.len()]) -> Real {
+fn settled<D>(
+    start: &Start<'_, D>,
+    legs: &[Vec<Contract>; PRICED.len()],
+) -> Option<[Option<f64>; PRICED.len()]> {
+    let way = start.way.column().path(0);
+    let whole = vec![1.0; way.len()];
+    let real = Paths::of(start.paths.from, 1, [way, whole.clone(), whole]);
+    let pricer = Pricer::new(start.known, start.behind, &real, start.dialled).ok()?;
+    let of = |of: usize| {
+        let worth = on_the_paths(&pricer, &legs[of]).last().copied()?;
+        (!worth.is_nan()).then(|| ticks(f64::from(worth)))
+    };
+    Some(std::array::from_fn(of))
+}
+
+fn real<D: PlayedDay>(
+    start: &Start<'_, D>,
+    legs: &[Vec<Contract>; PRICED.len()],
+    by: ClosesBy,
+) -> Real {
     let known = start.known;
+    let settles = by == ClosesBy::Settlement && known.day().days_left == 0;
     let last = start.paths.minutes() - 1;
     let minutes = ENDS.map(|(_, minutes)| match minutes {
         None => Some(last),
         Some(minutes) => Some(minutes).filter(|minutes| *minutes < last),
     });
-    let came = minutes.map(|minute| {
-        let ends = known.second() + minute? as u64 * MINUTE;
-        start.day.traded(known.hours().open, ends)
-    });
+    let traded = |end: usize| {
+        let ends = known.second() + minutes[end]? as u64 * MINUTE;
+        let is_asked = end != CLOSE || !settles;
+        is_asked.then(|| start.day.traded(known.hours().open, ends))?
+    };
+    let came: [_; ENDS.len()] = std::array::from_fn(traded);
+    let settled = settles.then(|| settled(start, legs)).flatten();
     let ticks = std::array::from_fn(|of: usize| {
         let legs = &legs[of];
         std::array::from_fn(|end: usize| {
+            if settles && end == CLOSE {
+                return settled?[of];
+            }
             let prices = came[end].as_ref()?;
             let real = legs.iter().map(|leg| prices.price(leg.side, leg.strike));
             let real: f64 = real.sum::<Option<f64>>().filter(|_| !legs.is_empty())?;
@@ -129,7 +163,7 @@ pub fn priced_on<D: PlayedDay>(
     let pricer = Pricer::new(known, start.behind, paths, start.dialled)?;
     let mut dice = SplitMix64::new(known.second());
     let legs = legs(start);
-    let real = real(start, &legs);
+    let real = real(start, &legs, ClosesBy::Settlement);
     let stands = std::array::from_fn(|of| {
         let sum = on_the_paths(&pricer, &legs[of]);
         std::array::from_fn(|end| {
@@ -156,10 +190,9 @@ pub fn ticks_seen<D: PlayedDay>(
 ) -> Result<[Option<Ticks>; PRICED.len()], NotKnown> {
     let pricer = Pricer::new(start.known, start.behind, start.paths, start.dialled)?;
     let legs = legs(start);
-    let real = real(start, &legs);
-    let last = ENDS.len() - 1;
+    let real = real(start, &legs, ClosesBy::LastTrade);
     let of = |of: usize| {
-        let (minute, real) = real.minutes[last].zip(real.ticks[of][last])?;
+        let (minute, real) = real.minutes[CLOSE].zip(real.ticks[of][CLOSE])?;
         let sum = on_the_paths(&pricer, &legs[of]);
         let mut drawn = drawn(&sum, (&start.paths.spots(), minute));
         drawn.retain(|price| !price.is_nan());
