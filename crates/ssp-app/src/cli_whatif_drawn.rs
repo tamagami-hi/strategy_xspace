@@ -1,7 +1,7 @@
 use crate::cli::{UsageError, date};
 use crate::cli_whatif::{Folders, Given, bad};
 use ssp_core::whatif::behind::Form;
-use ssp_core::whatif::judging::{VARIANTS, form_name};
+use ssp_core::whatif::judging::form_named;
 use ssp_core::whatif::lock::Question;
 use ssp_core::whatif::parts::Part;
 use std::path::PathBuf;
@@ -144,12 +144,8 @@ impl Given {
         let paths = self.many()?.unwrap_or(MANY);
         let days = self.named(DAYS, |day| date(DAYS, day.to_string()).ok())?;
         let parts = self.named(PARTS, Part::from_name)?;
-        let of_name = |name: &str| {
-            let mut variants = VARIANTS.into_iter();
-            variants.find(|form| form_name(*form) == name)
-        };
         let variant = self.optional(VARIANT);
-        let variant = variant.map(|name| of_name(&name).ok_or_else(|| bad(VARIANT, name)));
+        let variant = variant.map(|name| form_named(&name).ok_or_else(|| bad(VARIANT, name)));
         let variant = variant.transpose()?;
         if days.is_empty() && (variant.is_some() || !parts.is_empty()) {
             return Err(UsageError::MissingWhatIfFlag(DAYS));

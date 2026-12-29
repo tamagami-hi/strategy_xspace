@@ -3,6 +3,7 @@ use crate::check_whatif::tests::{ran, small};
 use crate::check_whatif_paths::judged_paths;
 use crate::check_whatif_redraw::tests::Ready;
 use crate::cli_whatif::{Folders, WhatIfArgs};
+use ssp_core::whatif::judging::VARIANTS;
 use ssp_core::whatif::lock::Question;
 use std::fs;
 

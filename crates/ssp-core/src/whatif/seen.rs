@@ -6,7 +6,7 @@ use crate::whatif::judging::Start;
 use crate::whatif::known::Known;
 use crate::whatif::luck::{Stands, bell_miss, miss};
 use crate::whatif::mark::EDGE;
-use crate::whatif::paths::Paths;
+use crate::whatif::paths::{Paths, RunDrawn};
 use crate::whatif::real_way::{Moves, RealWay, moves};
 use crate::whatif::turns::{Turns, turns_until};
 use crate::whatif::ways::{WHOLE, logs, whole};
@@ -62,6 +62,7 @@ pub struct Seen {
     pub ended: Option<usize>,
     pub paths_ended: usize,
     pub past_days: Option<[usize; 2]>,
+    pub fewest_smile_days: f64,
     pub kind: Option<Kind>,
     pub ends: [Option<AtTheEnd>; ENDS.len()],
     pub whole: [Stands; WHOLE.len()],
@@ -221,6 +222,10 @@ pub fn seen(known: &Known, behind: &Behind, paths: &Paths, way: &RealWay) -> Opt
         ended: way.ended,
         paths_ended: paths.halted,
         past_days: paths.runs.first().map(|run| [run.days, run.smile_days]),
+        fewest_smile_days: {
+            let each = paths.runs.iter().map(RunDrawn::different_smile_days);
+            each.fold(f64::INFINITY, f64::min)
+        },
         ends,
         whole: std::array::from_fn(|of| {
             Stands::among(each.iter().map(|whole| whole[of]), came[of])

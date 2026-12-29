@@ -5,7 +5,7 @@ use crate::whatif::dice::{Weights, day_of, like_day_of};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::Way;
 use crate::whatif::known::NotKnown;
-use crate::whatif::like::Like;
+use crate::whatif::like::{Like, LikeARun};
 use crate::whatif::then::Then;
 
 const A_TELLER_S_DICE: usize = 10_000;
@@ -23,6 +23,7 @@ pub(super) struct Ready {
     pub index: Lenders,
     pub smiles: Option<Lenders>,
     like: Option<Like>,
+    like_smile: Option<LikeARun>,
 }
 
 pub(super) struct Along<'a> {
@@ -86,13 +87,21 @@ impl Ready {
         let of = |lenders: &[Then]| Lenders::of(behind, lenders, (from, vix, run), (least, lent));
         let lenders = behind.lenders(run);
         let index = of(lenders)?;
-        let smiles = behind.tellers(run).map(of).transpose()?;
+        let tellers = behind.tellers(run);
+        let smiles = tellers.map(of).transpose()?;
+        let like_smile = tellers.zip(smiles.as_ref());
+        let like_smile = like_smile.filter(|_| behind.form.like_smile);
+        let like_smile = like_smile.map(|(tellers, smiles)| {
+            let days = [(lenders, &index.lent[..]), (tellers, &smiles.lent[..])];
+            LikeARun::of(behind, run, days)
+        });
         Ok(Self {
             run,
             told: behind.told(run, dialled, evening).ok_or(NotKnown::NoRule)?,
             like: Like::at_a_join(behind, (from, run), lenders, &index.lent),
             index,
             smiles,
+            like_smile,
         })
     }
 
@@ -115,9 +124,12 @@ impl Ready {
         };
         let teller = self.smiles.as_ref();
         let teller = teller.map(|days| {
+            let stream = (seed, along.path, A_TELLER_S_DICE + place);
+            if let Some(like) = &self.like_smile {
+                return like_day_of(stream, &days.weights, |smile| like.apart(day, smile));
+            }
             let same = kept.and_then(|[_, walk]| days.same_as(walk));
-            let place = A_TELLER_S_DICE + place;
-            same.unwrap_or_else(|| day_of(seed, along.path, place, &days.weights))
+            same.unwrap_or_else(|| day_of(stream.0, stream.1, stream.2, &days.weights))
         });
         [day, teller.unwrap_or(day)]
     }

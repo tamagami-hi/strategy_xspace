@@ -365,3 +365,7 @@ mod onward_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/paths_every_day.rs"]
 mod every_day_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths_like_smile.rs"]
+mod like_smile_tests;

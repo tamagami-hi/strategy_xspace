@@ -78,6 +78,46 @@ impl Like {
     }
 }
 
+type OfARun = [f64; 2];
+
+#[derive(Debug, Clone)]
+pub struct LikeARun {
+    widths: OfARun,
+    index: Vec<Option<OfARun>>,
+    smiles: Vec<Option<OfARun>>,
+}
+
+impl LikeARun {
+    pub fn of(behind: &Behind, run: Run, [index, smiles]: [(&[Then], &[Option<Lent>]); 2]) -> Self {
+        let by = (FEW_MINUTES / (run.to - run.from) as f64).max(1.0).sqrt();
+        let went = |(then, lent): (&Then, &Option<Lent>)| {
+            let (logs, lent) = (behind.walk(then).logs(), lent.as_ref()?);
+            let usual = behind.usual(lent.size, (run.from, run.to));
+            let moved = (logs[run.to] - logs[run.from]) / usual;
+            Some([
+                (lent.moved / lent.size).max(STOOD_STILL).ln(),
+                moved.clamp(-MOST_HOURS, MOST_HOURS),
+            ])
+        };
+        let each =
+            |(days, lent): (&[Then], &[Option<Lent>])| days.iter().zip(lent).map(went).collect();
+        Self {
+            widths: [WIDTHS[0] * by, WIDTHS[READ - 1] * by],
+            index: each(index),
+            smiles: each(smiles),
+        }
+    }
+
+    pub fn apart(&self, index: usize, smile: usize) -> f64 {
+        let Some((now, then)) = self.index[index].zip(self.smiles[smile]) else {
+            return f64::INFINITY;
+        };
+        let each = now.iter().zip(then).zip(self.widths);
+        each.map(|((now, then), width)| ((now - then) / width).powi(2))
+            .sum()
+    }
+}
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/like.rs"]
 pub(crate) mod tests;

@@ -32,12 +32,29 @@ pub const WHOLE: Form = Form {
     ..every_day(120, false)
 };
 pub const LIKE: Form = every_day(120, true);
-pub const VARIANTS: [Form; 5] = [PLAIN, EVERY_DAY, WHOLE, LIKE, every_day(60, true)];
+pub const LIKE_AN_HOUR: Form = every_day(60, true);
+pub const VARIANTS: [Form; 5] = [PLAIN, EVERY_DAY, WHOLE, LIKE, LIKE_AN_HOUR];
+pub const WITH_A_LIKE_SMILE: [Form; 2] =
+    [with_a_like_smile(WHOLE), with_a_like_smile(LIKE_AN_HOUR)];
+const A_LIKE_SMILE: &str = "_with_a_like_smile";
+
+const fn with_a_like_smile(form: Form) -> Form {
+    Form {
+        like_smile: true,
+        ..form
+    }
+}
+
+pub fn form_named(name: &str) -> Option<Form> {
+    let every = VARIANTS.into_iter().chain(WITH_A_LIKE_SMILE);
+    every.into_iter().find(|form| form_name(*form) == name)
+}
 
 pub fn form_name(form: Form) -> String {
+    let smile = if form.like_smile { A_LIKE_SMILE } else { "" };
     let how = match form {
         Form { like: true, .. } => "like",
-        Form { whole: true, .. } => return "whole_day".to_string(),
+        Form { whole: true, .. } => return format!("whole_day{smile}"),
         Form {
             every_day: true, ..
         } => "every_day",
@@ -47,7 +64,7 @@ pub fn form_name(form: Form) -> String {
         Form { one_size: true, .. } => "keeps_one_size",
         _ => "plain",
     };
-    format!("{how}_{}", form.run)
+    format!("{how}_{}{smile}", form.run)
 }
 
 pub fn every_start() -> Vec<usize> {

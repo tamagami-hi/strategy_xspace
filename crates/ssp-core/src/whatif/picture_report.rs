@@ -223,6 +223,7 @@ impl<D: PlayedDay> Told<'_, D> {
                 "every_day": self.behind.form.every_day,
                 "like": self.behind.form.like,
                 "whole": self.behind.form.whole,
+                "like_smile": self.behind.form.like_smile,
                 "chosen": false,
             },
             "not_in_it": NOT_IN_IT,

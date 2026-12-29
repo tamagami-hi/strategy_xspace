@@ -26,6 +26,8 @@ pub struct Method {
     pub like: bool,
     #[serde(default)]
     pub whole: bool,
+    #[serde(default)]
+    pub like_smile: bool,
 }
 
 impl Method {
@@ -40,6 +42,7 @@ impl Method {
             every_day: paths.every_day,
             like: paths.like,
             whole: paths.whole,
+            like_smile: paths.like_smile,
         }
     }
 }

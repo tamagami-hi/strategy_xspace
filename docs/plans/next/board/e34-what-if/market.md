@@ -249,6 +249,19 @@ A past day's weight is that of India VIX times exp(−½·Σ(difference ÷ width
 
 `behind.rs`, `like.rs`, `paths.rs`, `judging.rs`, `force.rs`, `choice.rs`. Tests, on a made-up market whose days differ in how lively they become after the start: the paths of `every_day_60` are of nearly one size, those of `whole_day` and `like_120` as unlike as the days are; where all days are equally lively no form makes the paths differ; a run's index and its volatility come from the two days named; the picture a minute later keeps most paths' days; a stream that finds no like day widens and ends; the rule for a new force by hand, on its two ways and just beside them. Control: let the like day be chosen by the hour after the join.
 
+### The smile's day, chosen by the index's run
+
+E34:93. Since a run's index and its volatility come from two past days, a hard fall no longer brings its cooling along: the own part of volatility belongs to what the index did in the same minutes. So the day that lends the smile is drawn, run by run, among those with the same time left by how like **its** index run is to the one the path has just been given:
+
+- the logarithm of the size of the run's one-minute moves, and its net move held within 3, both in what was expected of that day for those minutes;
+- the widths, the wider ones for a short run, the dice and their widening are those of [a like day](#paths-that-differ-in-how-lively-their-day-is), and no number is new.
+
+The index keeps its days to the last bit. Two forms are named by it, `whole_day_with_a_like_smile` and `like_60_with_a_like_smile`; the choice among the four forms never asks them, `--variant` with `--days` does.
+
+**Mark, written before it is run:** B11 holds in all six counts, and no mark of B or of the hour after a fall and a rise that holds without it fails with it. C is read beside it. **The trace:** the spread of the cooling on the paths, with a join in the hour and without one, comes back to what one day lending both had. If it does and B11 fails all the same, the reason is another one. Shown beside: how many different days the smiles of a run really came from, the run with the fewest, since hard hours have few like them on expiry days.
+
+Tests, on a made-up market whose volatility rises with the index, against the rule: on the paths volatility's own part goes with the path's moves, and without the form it does not; the index is unchanged; a minute later most paths keep both days. Control: compare with the smile day's run an hour later.
+
 ### Small moves that fade
 
 The forward's gap to the index, the tilt and the bend of the smile wander, but not without end: what they stand away they partly come back. Added run after run they would grow too wide. **Only the height is added run by run.** For the other three:

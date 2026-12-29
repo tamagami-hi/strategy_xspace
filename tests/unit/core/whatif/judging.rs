@@ -77,6 +77,22 @@ fn a_day_is_asked_at_twelve_half_hours_and_by_five_named_forms() {
 }
 
 #[test]
+fn two_forms_with_a_like_smile_are_found_by_name_and_are_never_among_the_five() {
+    let names = WITH_A_LIKE_SMILE.map(form_name);
+    let expected = ["whole_day_with_a_like_smile", "like_60_with_a_like_smile"];
+    assert_eq!(names, expected);
+    for form in VARIANTS.into_iter().chain(WITH_A_LIKE_SMILE) {
+        assert_eq!(form_named(&form_name(form)), Some(form));
+    }
+    assert!(
+        WITH_A_LIKE_SMILE
+            .iter()
+            .all(|form| !VARIANTS.contains(form))
+    );
+    assert_eq!(form_named("whole_day_120"), None);
+}
+
+#[test]
 fn the_three_groups_of_india_vix_are_cut_by_the_days_before_alone() {
     let mut play = play(1);
     for (at, day) in play.world.days.iter_mut().enumerate() {

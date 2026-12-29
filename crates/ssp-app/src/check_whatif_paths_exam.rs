@@ -10,7 +10,7 @@ use ssp_core::results::json::write_json;
 use ssp_core::whatif::answered::{self, ANSWERED_FILE, Method};
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::held::Tables;
-use ssp_core::whatif::judging::{Judging, VARIANTS, form_name};
+use ssp_core::whatif::judging::{Judging, form_name, form_named};
 use ssp_core::whatif::lock::{OpenedDay, Permit, sha256_hex};
 use ssp_core::whatif::looking::{Asks, ToLookAt};
 use ssp_core::whatif::one_day::Around;
@@ -54,8 +54,7 @@ fn answer(path: &Path, [rule, past]: [&str; 2]) -> Result<Answer, String> {
         return Err(refused(&format!("it was answered with another {what}")));
     }
     let named = held["variant"].as_str().unwrap_or_default();
-    let mut variants = VARIANTS.into_iter();
-    let form = variants.find(|form| form_name(*form) == named);
+    let form = form_named(named);
     Ok(Answer {
         form: form.ok_or_else(|| refused("it names no variant"))?,
         sha256: sha256_hex(&bytes),

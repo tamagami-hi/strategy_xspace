@@ -51,6 +51,7 @@ pub struct Form {
     pub every_day: bool,
     pub like: bool,
     pub whole: bool,
+    pub like_smile: bool,
 }
 
 impl Form {
@@ -62,6 +63,7 @@ impl Form {
             every_day: false,
             like: false,
             whole: false,
+            like_smile: false,
         }
     }
 }
