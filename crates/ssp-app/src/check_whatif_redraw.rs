@@ -25,9 +25,8 @@ use std::time::Instant;
 use time::Time;
 
 pub(crate) const FORM: Form = Form {
-    run: 120,
     remembers: true,
-    one_size: false,
+    ..Form::plain(120)
 };
 
 struct Around<'a> {

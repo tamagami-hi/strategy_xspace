@@ -17,28 +17,35 @@ const EVERY: usize = 30;
 const HALVES_A_DAY: usize = 12;
 const HUNDREDTHS: f64 = 100.0;
 
-const fn form(run: usize, remembers: bool, one_size: bool) -> Form {
+const fn every_day(run: usize, like: bool) -> Form {
     Form {
-        run,
-        remembers,
-        one_size,
+        every_day: true,
+        like,
+        ..Form::plain(run)
     }
 }
 
-pub const VARIANTS: [Form; 6] = [
-    form(60, false, false),
-    form(120, false, false),
-    form(60, false, true),
-    form(120, false, true),
-    form(60, true, false),
-    form(120, true, false),
-];
+pub const PLAIN: Form = Form::plain(60);
+pub const EVERY_DAY: Form = every_day(60, false);
+pub const WHOLE: Form = Form {
+    whole: true,
+    ..every_day(120, false)
+};
+pub const LIKE: Form = every_day(120, true);
+pub const VARIANTS: [Form; 5] = [PLAIN, EVERY_DAY, WHOLE, LIKE, every_day(60, true)];
 
 pub fn form_name(form: Form) -> String {
-    let how = match (form.remembers, form.one_size) {
-        (true, _) => "remembers",
-        (false, true) => "keeps_one_size",
-        (false, false) => "plain",
+    let how = match form {
+        Form { like: true, .. } => "like",
+        Form { whole: true, .. } => return "whole_day".to_string(),
+        Form {
+            every_day: true, ..
+        } => "every_day",
+        Form {
+            remembers: true, ..
+        } => "remembers",
+        Form { one_size: true, .. } => "keeps_one_size",
+        _ => "plain",
     };
     format!("{how}_{}", form.run)
 }

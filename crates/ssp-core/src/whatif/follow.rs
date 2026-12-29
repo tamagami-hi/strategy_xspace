@@ -48,7 +48,7 @@ impl Follows<'_> {
     }
 
     fn own_part(&self, drawn: &RunDrawn, run: Run) -> Option<Vec<f32>> {
-        let then = &self.behind.lenders(drawn.run)[drawn.taken[0] as usize];
+        let then = &self.behind.whose_smile(drawn.run)[drawn.smiles[0] as usize];
         Some(self.behind.lent(then, run, run.from, self.dialled)?.own)
     }
 }

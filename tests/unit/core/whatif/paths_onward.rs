@@ -6,9 +6,8 @@ use time::macros::date;
 
 const WANTED: [usize; 3] = [150, 3, 41];
 const SHORT: Form = Form {
-    run: 60,
-    remembers: false,
     one_size: true,
+    ..Form::plain(60)
 };
 
 fn many() -> Drawn {

@@ -7,7 +7,7 @@ use crate::whatif::parts::{Part, Parts};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
 use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks, watched};
-use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks};
+use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks, past_days};
 use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::seen::Seen;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
@@ -102,6 +102,7 @@ impl AllDays<'_> {
             report.insert("days".to_string(), json!(seen.len()));
             let without = groups_without_a_day(&seen);
             report.insert("groups_without_a_day".to_string(), json!(without));
+            report.insert("past_days_to_draw_from".to_string(), past_days(&seen));
             let halted = seen.iter().filter(|day| day.ended.is_some());
             let halted: Vec<String> = halted.map(|day| day.date.to_string()).collect();
             report.insert("days_that_halted".to_string(), json!(halted));

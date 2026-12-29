@@ -62,17 +62,16 @@ fn asked_by<R>(
 }
 
 #[test]
-fn a_day_is_asked_at_twelve_half_hours_and_by_six_named_forms() {
+fn a_day_is_asked_at_twelve_half_hours_and_by_five_named_forms() {
     let starts = every_start();
     assert_eq!((starts.len(), starts[0], starts[11]), (12, 30, 360));
     let names = VARIANTS.map(form_name);
     let expected = [
         "plain_60",
-        "plain_120",
-        "keeps_one_size_60",
-        "keeps_one_size_120",
-        "remembers_60",
-        "remembers_120",
+        "every_day_60",
+        "whole_day",
+        "like_120",
+        "like_60",
     ];
     assert_eq!(names, expected);
 }

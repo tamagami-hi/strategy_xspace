@@ -97,7 +97,20 @@ impl Behind {
 
     pub fn lenders(&self, run: Run) -> &[Then] {
         let half = self.in_the_last_half(run);
-        half.map_or(self.alike(), |half| &half.every)
+        let whole = match self.form.every_day {
+            true => &self.every,
+            false => self.alike(),
+        };
+        half.map_or(whole, |half| &half.every)
+    }
+
+    pub fn tellers(&self, run: Run) -> Option<&[Then]> {
+        let apart = self.form.every_day && self.in_the_last_half(run).is_none();
+        apart.then(|| self.alike())
+    }
+
+    pub fn whose_smile(&self, run: Run) -> &[Then] {
+        self.tellers(run).unwrap_or_else(|| self.lenders(run))
     }
 
     pub fn livelier(&self, run: Run) -> f64 {

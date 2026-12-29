@@ -22,9 +22,8 @@ use crate::whatif::whatif_world::{DAY, EXPIRY, World, dates_to, ends_on, holiday
 use time::macros::date;
 
 const FORM: Form = Form {
-    run: 120,
     remembers: true,
-    one_size: false,
+    ..Form::plain(120)
 };
 const LTP: Column = Column::Price(PriceField::Ltp);
 

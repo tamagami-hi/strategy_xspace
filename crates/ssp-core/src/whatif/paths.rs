@@ -1,9 +1,7 @@
-use crate::whatif::alike::{COUNTS_FROM, weight};
 use crate::whatif::along::Told;
-use crate::whatif::behind::{Behind, Lent, Run};
+use crate::whatif::behind::{Behind, Run};
 use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
-use crate::whatif::dice::{Weights, day_of};
 use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{Fades, Small, Stood, TILT, halves};
 use crate::whatif::form::Way;
@@ -13,6 +11,9 @@ use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::price::{LONGEST, alone};
 use crate::whatif::then::Then;
 use crate::whatif::walk::Walk;
+use ready::{Along, Ready};
+
+mod ready;
 
 const PERCENT: f64 = 100.0;
 
@@ -28,6 +29,8 @@ pub struct RunDrawn {
     pub run: Run,
     pub days: usize,
     pub taken: Vec<u32>,
+    pub smile_days: usize,
+    pub smiles: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -66,6 +69,7 @@ impl Paths {
         let columns = [&self.spot, &self.height, &self.grown].map(of);
         let runs = self.runs.iter().map(|drawn| RunDrawn {
             taken: wanted.iter().map(|path| drawn.taken[*path]).collect(),
+            smiles: wanted.iter().map(|path| drawn.smiles[*path]).collect(),
             ..drawn.clone()
         });
         Self {
@@ -133,55 +137,6 @@ pub fn today(known: &Known) -> Walk {
     Walk::along(until, [known.index(), known.vix()], evening)
 }
 
-struct Ready {
-    run: Run,
-    told: Vec<[Told; Way::ALL.len()]>,
-    days: usize,
-    weights: Weights,
-    lent: Vec<Option<Lent>>,
-}
-
-fn ready(
-    behind: &Behind,
-    dialled: &dyn Dialled,
-    (from, vix, evening): (usize, f64, f64),
-    (run, least): (Run, usize),
-) -> Result<Ready, NotKnown> {
-    let sized_at = if behind.form.remembers {
-        run.from
-    } else {
-        from
-    };
-    let lenders = behind.lenders(run);
-    let lends_its_size = behind.form.one_size && run.from == from;
-    let lent: Vec<Option<Lent>> = lenders
-        .iter()
-        .map(|then| {
-            let lent = behind.lent(then, run, sized_at, dialled)?;
-            let rest = lends_its_size.then(|| behind.of_the_rest(then, from));
-            rest.is_none_or(|rest| rest.is_some()).then_some(lent)
-        })
-        .collect();
-    let then = lenders.iter().zip(&lent);
-    let weights = then.map(|(then, lent)| {
-        let then = behind.walk(then).vix(from).filter(|_| lent.is_some());
-        then.map_or(0.0, |then| weight(vix, then))
-    });
-    let weights: Vec<f64> = weights.collect();
-    let count = |weight: &&f64| **weight >= COUNTS_FROM;
-    let days = weights.iter().filter(count).count();
-    if days < least {
-        return Err(NotKnown::FewPastDays(days));
-    }
-    Ok(Ready {
-        run,
-        days,
-        told: behind.told(run, dialled, evening).ok_or(NotKnown::NoRule)?,
-        weights: Weights::of(&weights).ok_or(NotKnown::NoPastRun(run.from))?,
-        lent,
-    })
-}
-
 pub fn growth_of(
     known: &Known,
     behind: &Behind,
@@ -210,10 +165,10 @@ fn fades(
     let mut fades = Fades::new(halves(alike.iter()), now);
     for ready in ready {
         let run = (ready.run.from, ready.run.to, from);
-        let lenders = behind.lenders(ready.run);
+        let lenders = behind.whose_smile(ready.run);
         let others = (!std::ptr::eq(lenders, behind.alike())).then(|| of(lenders));
         let stood = others.as_ref().unwrap_or(&alike);
-        let lent = stood.iter().zip(&ready.lent);
+        let lent = stood.iter().zip(&ready.whose_smile().lent);
         let lent = lent.map(|(stood, lent)| lent.as_ref().map(|_| stood));
         fades.add_run(run, lent, count);
     }
@@ -226,10 +181,7 @@ pub fn paths(
     dialled: &dyn Dialled,
     dice: Dice,
 ) -> Result<Paths, NotKnown> {
-    let day = |path: usize, ready: &Ready| {
-        let place = behind.dice_of(ready.run);
-        Some(day_of(dice.seed, path as u32, place, &ready.weights))
-    };
+    let day = |ready: &Ready, along: &Along<'_>| Some(ready.days(behind, dice.seed, along));
     along(
         (known, behind, dialled),
         (dice.paths, dice.least_past_days),
@@ -243,10 +195,11 @@ pub fn onward(
     dialled: &dyn Dialled,
     (drawn, wanted, least): (&Paths, &[usize], usize),
 ) -> Result<Paths, NotKnown> {
-    let day = |path: usize, ready: &Ready| {
+    let day = |ready: &Ready, along: &Along<'_>| {
         let mut runs = drawn.runs.iter();
         let same = runs.find(|drawn| drawn.run.to == ready.run.to)?;
-        Some(same.taken[wanted[path]] as usize)
+        let path = wanted[along.path as usize];
+        Some([same.taken[path], same.smiles[path]].map(|day| day as usize))
     };
     along((known, behind, dialled), (wanted.len(), least), day)
 }
@@ -254,7 +207,7 @@ pub fn onward(
 fn along(
     (known, behind, dialled): (&Known, &Behind, &dyn Dialled),
     (count, least): (usize, usize),
-    day: impl Fn(usize, &Ready) -> Option<usize>,
+    days: impl Fn(&Ready, &Along<'_>) -> Option<[usize; 2]>,
 ) -> Result<Paths, NotKnown> {
     if known.day() != behind.day() {
         return Err(NotKnown::AnotherDay);
@@ -267,15 +220,17 @@ fn along(
     let ready = behind
         .runs(from)
         .into_iter()
-        .map(|run| ready(behind, dialled, stands, (run, least)))
+        .map(|run| Ready::of(behind, dialled, stands, (run, least)))
         .collect::<Result<Vec<Ready>, NotKnown>>()?;
     let minutes = close - from + 1;
     let columns = [(); 3].map(|()| vec![f32::NAN; count * minutes]);
     let mut drawn = Paths::of(from, count, columns);
     let taken = |ready: &Ready| RunDrawn {
         run: ready.run,
-        days: ready.days,
+        days: ready.index.days,
         taken: vec![0; count],
+        smile_days: ready.whose_smile().days,
+        smiles: vec![0; count],
     };
     drawn.runs = ready.iter().map(taken).collect();
     let stands = (from, count, &ready[..]);
@@ -288,15 +243,25 @@ fn along(
         let (mut vix, mut height, mut grown) = (vix, cut.height, 1.0);
         drawn.put((path, 0), (start, height, grown));
         let sized = behind.size(&logs[..=from], from, vix);
-        let mut kept = None;
+        let (mut kept, mut last) = (None, None);
         for (at, ready) in ready.iter().enumerate() {
             let run = ready.run;
-            let taken = day(path, ready);
-            let lent = taken.and_then(|day| Some((day, ready.lent[day].as_ref()?)));
-            let Some((day, lent)) = lent else {
+            let so_far = Along {
+                path: path as u32,
+                logs: &logs[..=run.from],
+                size: sized,
+                last,
+            };
+            let taken = days(ready, &so_far).and_then(|[day, smile]| {
+                let own = ready.whose_smile().lent[smile].as_ref()?;
+                Some((day, ready.index.lent[day].as_ref()?, smile, own))
+            });
+            let Some((day, lent, smile, own)) = taken else {
                 continue 'paths;
             };
+            last = Some([lent.walk, own.walk]);
             drawn.runs[at].taken[path] = day as u32;
+            drawn.runs[at].smiles[path] = smile as u32;
             let lender = &behind.lenders(run)[day];
             let then = behind.walk(lender);
             let size = match behind.form.remembers {
@@ -310,13 +275,13 @@ fn along(
             let times = kept.map_or(size / lent.size, |kept| kept / lent.moved);
             let times = times * behind.livelier(run);
             let (stood, began, by) = (logs[run.from], height, grown);
-            let tilt = cut.tilt + drawn.fades.begin((at, path), day)[TILT];
+            let tilt = cut.tilt + drawn.fades.begin((at, path), smile)[TILT];
             for minute in run.from + 1..=run.to {
                 let step = then.logs()[minute] - then.logs()[minute - 1];
                 logs[minute] = logs[minute - 1] + times * step;
                 let place = minute - run.from - 1;
                 let moved = (tilt, logs[minute] - stood);
-                let own = f64::from(lent.own[place]);
+                let own = f64::from(own.own[place]);
                 (height, grown) = Told::stands(&ready.told[place], (began, by), moved, own);
                 let level = start * (logs[minute] - logs[from]).exp();
                 drawn.put((path, minute - from), (level, height, grown));
@@ -351,3 +316,7 @@ mod size_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/paths_onward.rs"]
 mod onward_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths_every_day.rs"]
+mod every_day_tests;

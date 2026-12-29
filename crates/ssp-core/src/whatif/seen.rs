@@ -59,6 +59,7 @@ pub struct Seen {
     pub third: Option<usize>,
     pub ended: Option<usize>,
     pub paths_ended: usize,
+    pub past_days: Option<[usize; 2]>,
     pub ends: [Option<AtTheEnd>; ENDS.len()],
     pub whole: [Stands; WHOLE.len()],
     pub half_hours: Vec<HalfHour>,
@@ -205,6 +206,7 @@ pub fn seen(known: &Known, behind: &Behind, paths: &Paths, way: &RealWay) -> Opt
         third: None,
         ended: way.ended,
         paths_ended: paths.halted,
+        past_days: paths.runs.first().map(|run| [run.days, run.smile_days]),
         ends,
         whole: std::array::from_fn(|of| {
             Stands::among(each.iter().map(|whole| whole[of]), came[of])

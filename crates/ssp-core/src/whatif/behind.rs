@@ -48,6 +48,22 @@ pub struct Form {
     pub run: usize,
     pub remembers: bool,
     pub one_size: bool,
+    pub every_day: bool,
+    pub like: bool,
+    pub whole: bool,
+}
+
+impl Form {
+    pub const fn plain(run: usize) -> Self {
+        Self {
+            run,
+            remembers: false,
+            one_size: false,
+            every_day: false,
+            like: false,
+            whole: false,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -58,6 +74,7 @@ pub struct Behind {
     timed: Timed,
     walks: Walks,
     alike: Vec<Then>,
+    pub(super) every: Vec<Then>,
     formula: SizeFormula,
     lately: Option<Lately>,
     left: Vec<f64>,
@@ -86,8 +103,11 @@ impl Behind {
         let last_minute = |date: Date| hours_of(date).map(last);
         let walks = Walks::of(table, day.date, around.trading, last_minute);
         let left_of = |days_left: usize| days_left.min(SEVERAL_LEFT);
-        let (mut alike, mut left_out) = (Vec::new(), Vec::new());
+        let (mut alike, mut every, mut left_out) = (Vec::new(), Vec::new(), Vec::new());
         for (place, then) in table.days_before(day.date).enumerate() {
+            if form.every_day && !walks.days()[place].stood_still() {
+                every.push(Then::unread(place));
+            }
             if left_of(usize::from(then.days_left())) != left_of(day.days_left) {
                 continue;
             }
@@ -127,6 +147,7 @@ impl Behind {
             day,
             timed: timed.clone(),
             alike,
+            every,
             formula,
             lately,
             left: minutes_left(&timed.clock, timed.hours.open, close),

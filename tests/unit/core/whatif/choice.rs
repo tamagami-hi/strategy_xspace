@@ -1,5 +1,5 @@
 use super::*;
-use crate::whatif::judging::VARIANTS;
+use crate::whatif::judging::{EVERY_DAY, PLAIN, VARIANTS};
 use crate::whatif::ranges::tests::days;
 use crate::whatif::seen::tests::Made;
 
@@ -16,33 +16,52 @@ fn on(seen: &[Seen], first: i32, miss: f64) -> Vec<Seen> {
 }
 
 #[test]
-fn of_the_forms_whose_edges_hold_the_one_that_misses_least_is_chosen() {
+fn of_the_forms_that_pass_as_a_new_force_the_one_that_misses_least_is_chosen() {
     let right = days(300, |_, lively| (lively, lively), Made::liveliness);
-    let wild = days(
-        300,
-        |_, lively| (2.0 * lively, 2.0 * lively),
-        Made::liveliness,
-    );
-    let [one, two, three] = [VARIANTS[0], VARIANTS[1], VARIANTS[2]];
+    let twice = |_: usize, lively: f64| (2.0 * lively, 2.0 * lively);
+    let wild = days(300, twice, Made::liveliness);
+    let of = |form: Form, miss: f64| (form, on(&right, 2020, miss));
     let choice = choose(vec![
-        (one, on(&right, 2020, 1.0)),
-        (two, on(&wild, 2020, 0.1)),
-        (three, on(&right, 2020, 0.9)),
+        of(PLAIN, 1.0),
+        (EVERY_DAY, on(&wild, 2020, 0.1)),
+        of(WHOLE, 0.95),
+        of(VARIANTS[4], 0.90),
     ]);
     let held: Vec<bool> = choice.tried.iter().map(|tried| tried.edges_hold).collect();
-    assert_eq!(
-        (held, choice.chosen),
-        (vec![true, false, true], Some(three))
-    );
+    assert_eq!(held, [true, false, true, true]);
+    assert_eq!(choice.chosen, Some(VARIANTS[4]));
     let report = choice.json();
-    assert_eq!(report["chosen"], json!("keeps_one_size_60"));
-    assert_eq!(report["variants"].as_array().unwrap().len(), 3);
-    let none = choose(vec![(two, on(&wild, 2020, 0.1))]);
-    assert_eq!(
-        (none.chosen, none.json()["chosen"].clone()),
-        (None, Value::Null)
-    );
-    assert_eq!(choose(vec![(one, Vec::new())]).chosen, None);
+    assert_eq!(report["chosen"], json!("like_60"));
+    let variants = report["variants"].as_array().unwrap();
+    assert_eq!(variants[0]["as_a_new_force"], Value::Null);
+    assert_eq!(variants[3]["as_a_new_force"]["passes"], json!(true));
+    let said = choice.says_what_each_does();
+    assert_eq!(said.len(), 3);
+    assert!(said[1].starts_with("whole_day beside plain_60: the miss -5.00%"));
+    assert!(said[0].ends_with("not taken."), "{}", said[0]);
+    let none = choose(vec![of(PLAIN, 1.0), of(WHOLE, 0.995)]);
+    let report = none.json();
+    assert_eq!((none.chosen, &report["chosen"]), (None, &Value::Null));
+    assert_eq!(choose(vec![(PLAIN, Vec::new())]).chosen, None);
+}
+
+#[test]
+fn where_whole_days_miss_least_and_like_days_as_little_the_like_ones_stand() {
+    let right = days(300, |_, lively| (lively, lively), Made::liveliness);
+    let chosen = |like: f64, other: f64| {
+        let of = |form: Form, miss: f64| (form, on(&right, 2020, miss));
+        choose(vec![
+            of(PLAIN, 1.0),
+            of(WHOLE, 0.9),
+            of(LIKE, like),
+            of(VARIANTS[4], other),
+        ])
+        .chosen
+    };
+    assert_eq!(chosen(0.904, 0.95), Some(LIKE));
+    assert_eq!(chosen(0.906, 0.95), Some(WHOLE));
+    assert_eq!(chosen(0.95, 0.904), Some(WHOLE));
+    assert_eq!(chosen(0.904, 0.89), Some(VARIANTS[4]));
 }
 
 #[test]

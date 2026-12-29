@@ -11,7 +11,7 @@ fn ready(passed: bool, change: impl Fn(&mut Value)) -> Ready {
     let sha256 = |file: &str| sha256_hex(&fs::read(ready.place.path(file)).unwrap());
     let mut answered = json!({
         "passed": passed,
-        "variant": "remembers_120",
+        "variant": "like_120",
         "rule_sha256": sha256("chosen/rule.json"),
         "past_sha256": sha256("past.parquet"),
         "code_version": VERSION,
@@ -59,7 +59,7 @@ fn the_locked_year_is_drawn_once_with_the_form_that_held_and_only_when_told() {
     );
     let report = ready.place.json("exam/exam.json");
     assert_eq!(report["question"], json!("paths_2024"));
-    assert_eq!(report["variant"], json!("remembers_120"));
+    assert_eq!(report["variant"], json!("like_120"));
     let days = &report["starts"]["09:45"]["days"];
     assert_eq!(*days, json!(1));
     let why = report["left_out"].as_object().unwrap().keys();
@@ -73,7 +73,7 @@ fn the_locked_year_is_drawn_once_with_the_form_that_held_and_only_when_told() {
     let method = |form| Method::of(&rule.rule, form);
     let bytes = fs::read(ready.place.path("exam/answered.json")).unwrap();
     let answers: Vec<answered::Answer> = serde_json::from_slice(&bytes).unwrap();
-    let remembers = method(VARIANTS[5]);
+    let remembers = method(VARIANTS[3]);
     let one = answered::Answer {
         question: Question::Paths2024,
         method: remembers,
@@ -90,7 +90,7 @@ fn the_locked_year_is_drawn_once_with_the_form_that_held_and_only_when_told() {
         let answered = answered::Answered::of(std::slice::from_ref(passed), method(form));
         answered.may_start(ssp_core::whatif::days::Index::Nifty, locked)
     };
-    assert!(opens(&passed, VARIANTS[5]) && !opens(&passed, VARIANTS[0]));
+    assert!(opens(&passed, VARIANTS[3]) && !opens(&passed, VARIANTS[0]));
     assert!(answered::Answered::read(&ready.place.path("exam"), remembers, &rule.sha256).is_ok());
     let again = judged_paths(&asks(&ready, "again", true), &small()).unwrap();
     assert_eq!((again.0, openings()), (0, 2));

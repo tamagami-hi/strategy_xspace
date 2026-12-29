@@ -20,6 +20,12 @@ pub struct Method {
     pub run_minutes: usize,
     pub remembers: bool,
     pub one_size: bool,
+    #[serde(default)]
+    pub every_day: bool,
+    #[serde(default)]
+    pub like: bool,
+    #[serde(default)]
+    pub whole: bool,
 }
 
 impl Method {
@@ -31,6 +37,9 @@ impl Method {
             run_minutes: paths.run,
             remembers: paths.remembers,
             one_size: paths.one_size,
+            every_day: paths.every_day,
+            like: paths.like,
+            whole: paths.whole,
         }
     }
 }

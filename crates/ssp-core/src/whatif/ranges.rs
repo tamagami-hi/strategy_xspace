@@ -6,6 +6,8 @@ use crate::whatif::mark::{
 use crate::whatif::pin::PINNED;
 use crate::whatif::seen::{AtTheEnd, ENDS, RIVALS, Seen};
 use crate::whatif::ways::WHOLE;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 pub const ALL_DAYS: &str = "all_days";
 const SEED: u64 = 0x5E34_2026_1227;
@@ -201,7 +203,31 @@ pub fn marks(seen: &[Seen]) -> Vec<Mark> {
     in_a_row(all, &mut marks);
     widening(all, &mut marks);
     after_an_hour(all, &mut marks);
+    let shown = groups[THIRDS.len() + 1..].iter().flat_map(|group| {
+        let mut marks: Vec<Mark> = group.edges().collect();
+        whole_days(group, &mut marks);
+        widening(group, &mut marks);
+        marks
+    });
+    marks.extend(shown.map(|mark| mark.with(Some("shown"))));
     marks
+}
+
+pub fn past_days(seen: &[Seen]) -> Value {
+    let of = |group: &Group<'_>| {
+        let days = group.days.iter().filter_map(|day| day.past_days);
+        let days: Vec<[usize; 2]> = days.collect();
+        let each = [0, 1].map(|of| {
+            let mut counts: Vec<usize> = days.iter().map(|day| day[of]).collect();
+            counts.sort_unstable();
+            json!({"middle": counts.get(counts.len() / 2), "least": counts.first()})
+        });
+        let [index, smile] = each;
+        (group.name, json!({"index": index, "smile": smile}))
+    };
+    let groups = groups(seen);
+    let named = groups[THIRDS.len() + 1..].iter().map(of);
+    json!(named.collect::<BTreeMap<&str, Value>>())
 }
 
 #[derive(Debug, Clone, PartialEq)]

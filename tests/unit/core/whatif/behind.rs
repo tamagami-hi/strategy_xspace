@@ -23,9 +23,8 @@ pub(crate) const RULE: OneRule = OneRule {
     bent: true,
 };
 pub(crate) const REMEMBERS: Form = Form {
-    run: 120,
     remembers: true,
-    one_size: false,
+    ..Form::plain(120)
 };
 
 #[derive(Debug, Clone)]

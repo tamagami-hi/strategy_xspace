@@ -121,3 +121,33 @@ fn without_a_day_that_weighs_anything_nothing_can_be_drawn() {
     assert_eq!(Weights::of(&[]), None);
     assert_eq!(Weights::of(&[0.0, 0.0]), None);
 }
+
+#[test]
+fn a_like_day_is_drawn_by_its_weight_and_by_how_far_apart_it_is() {
+    let weights = Weights::of(&[1.0, 0.5, 1.0, 0.0]).unwrap();
+    let apart = [0.0, 0.0, 2.0 * 4.0_f64.ln(), 0.0];
+    let days = (0..100_000).map(|path| like_day_of((SEED, path, 2), &weights, |day| apart[day]));
+    let mut counts = [0.0_f64; 4];
+    days.for_each(|day| counts[day] += 1.0);
+    for (count, expected) in counts.into_iter().zip([1.0, 0.5, 0.25, 0.0]) {
+        let expected: f64 = 100_000.0 * expected / 1.75;
+        assert!(
+            (count - expected).abs() <= 4.0 * f64::sqrt(expected),
+            "{counts:?}"
+        );
+    }
+}
+
+#[test]
+fn where_no_day_is_like_enough_the_widths_grow_and_at_last_the_weights_alone_decide() {
+    let weights = Weights::of(&[1.0; 200]).unwrap();
+    let nearest = |far: f64| {
+        let apart = |day: usize| far + 40.0 * day as f64;
+        let days = (0..500).map(|path| like_day_of((SEED, path, 0), &weights, apart));
+        days.filter(|day| *day < 5).count()
+    };
+    let (near, further, nowhere) = (nearest(0.0), nearest(100.0), nearest(f64::INFINITY));
+    assert!(near > 490, "{near}");
+    assert!((200..450).contains(&further), "{further}");
+    assert!(nowhere < 40, "{nowhere}");
+}

@@ -1,5 +1,6 @@
 use crate::whatif::behind::Form;
-use crate::whatif::judging::form_name;
+use crate::whatif::force::{Force, Held};
+use crate::whatif::judging::{LIKE, WHOLE, form_name};
 use crate::whatif::mark::Mark;
 use crate::whatif::ranges::{ALL_DAYS, LEFT, marks};
 use crate::whatif::seen::{ENDS, Seen};
@@ -10,6 +11,7 @@ use time::Date;
 
 pub const CHOSEN_ON: RangeInclusive<i32> = 2020..=2022;
 const JUDGING_ENDS: [usize; 2] = [1, 2];
+const AS_GOOD: f64 = 1.005;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tried {
@@ -17,6 +19,13 @@ pub struct Tried {
     pub misses: [f64; JUDGING_ENDS.len()],
     pub marks: Vec<Mark>,
     pub edges_hold: bool,
+    pub force: Option<Force>,
+}
+
+impl Tried {
+    fn added(&self) -> f64 {
+        self.misses.iter().sum()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -65,9 +74,16 @@ pub fn choose(tried: Vec<(Form, Vec<Seen>)>) -> Choice {
         .reduce(|both, more| &both & &more)
         .unwrap_or_default();
     let mut on = Vec::new();
+    let mut each_day = Vec::new();
     let tried = tried.into_iter().map(|(form, mut seen)| {
         seen.retain(|day| shared.contains(&day.date));
+        seen.sort_by_key(|day| day.date);
         on = rests_on(&seen);
+        let miss = |day: &Seen| -> f64 {
+            let ends = JUDGING_ENDS.iter().filter_map(|end| day.ends[*end]);
+            ends.map(|end| end.miss).sum()
+        };
+        each_day.push(seen.iter().map(miss).collect::<Vec<f64>>());
         let misses = JUDGING_ENDS.map(|end| {
             let each = seen.iter().filter_map(|day| Some(day.ends[end]?.miss));
             each.sum::<f64>() / seen.len() as f64
@@ -82,18 +98,37 @@ pub fn choose(tried: Vec<(Form, Vec<Seen>)>) -> Choice {
             misses,
             marks,
             edges_hold,
+            force: None,
         }
     });
-    let tried: Vec<Tried> = tried.collect();
-    let added = |tried: &&Tried| tried.misses.iter().sum::<f64>();
-    let held = tried.iter().filter(|tried| tried.edges_hold);
-    let chosen = held.min_by(|a, b| added(a).total_cmp(&added(b)));
+    let mut tried: Vec<Tried> = tried.collect();
+    let held = |of: usize| Held {
+        misses: &each_day[of],
+        marks: &tried[of].marks,
+        edges_hold: tried[of].edges_hold,
+    };
+    let forces = (1..tried.len()).map(|of| Force::of(&held(of), &held(0)));
+    let forces: Vec<Option<Force>> = forces.collect();
+    for (tried, force) in tried.iter_mut().skip(1).zip(forces) {
+        tried.force = force;
+    }
     Choice {
         days: shared.len(),
         rests_on: on,
-        chosen: chosen.map(|tried| tried.form),
+        chosen: taken(&tried),
         tried,
     }
+}
+
+fn taken(tried: &[Tried]) -> Option<Form> {
+    let passes = |tried: &&Tried| tried.force.as_ref().is_some_and(|force| force.passes);
+    let taken: Vec<&Tried> = tried.iter().filter(passes).collect();
+    let least = taken
+        .iter()
+        .min_by(|a, b| a.added().total_cmp(&b.added()))?;
+    let as_good = |held: &&&Tried| held.form == LIKE && held.added() <= AS_GOOD * least.added();
+    let like = taken.iter().find(as_good).filter(|_| least.form == WHOLE);
+    Some(like.unwrap_or(least).form)
 }
 
 impl Choice {
@@ -114,6 +149,22 @@ impl Choice {
         )
     }
 
+    pub fn says_what_each_does(&self) -> Vec<String> {
+        let Some(first) = self.tried.first() else {
+            return Vec::new();
+        };
+        let each = self.tried.iter().filter_map(|tried| {
+            let names = [tried.form, first.form].map(form_name);
+            Some(
+                tried
+                    .force
+                    .as_ref()?
+                    .said(names.each_ref().map(String::as_str)),
+            )
+        });
+        each.collect()
+    }
+
     pub fn json(&self) -> Value {
         let rests_on = self.rests_on.iter().map(|held| {
             let left = LEFT.iter().zip(held.by_days_left);
@@ -128,7 +179,8 @@ impl Choice {
                     {"at": ends[0], "in_usual_moves": tried.misses[0]},
                     {"at": ends[1], "in_usual_moves": tried.misses[1]},
                 ],
-                "added": tried.misses.iter().sum::<f64>(),
+                "added": tried.added(),
+                "as_a_new_force": tried.force.as_ref().map(Force::json),
                 "edges_hold": tried.edges_hold,
                 "marks": tried.marks.iter().map(Mark::json).collect::<Vec<Value>>(),
             })

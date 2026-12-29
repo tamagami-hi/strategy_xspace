@@ -80,7 +80,7 @@ fn the_judging_run_asks_every_part_and_a_part_or_a_variant_needs_named_days() {
         ..asked
     };
     let days = "--days 2021-01-06,2021-01-07";
-    let named = format!("{days} --parts marks,pin --variant keeps_one_size_60");
+    let named = format!("{days} --parts marks,pin --variant whole_day");
     assert_eq!(paths(&named), Ok(WhatIfArgs::Paths(tried)));
     let missing = Err(UsageError::MissingWhatIfFlag("--days"));
     assert_eq!(paths("--parts marks"), missing);

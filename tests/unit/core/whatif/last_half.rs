@@ -21,11 +21,7 @@ const MONTHLY: [Date; 6] = [
     date!(2022 - 05 - 26),
     date!(2022 - 06 - 30),
 ];
-const PLAIN: Form = Form {
-    run: 60,
-    remembers: false,
-    one_size: false,
-};
+const PLAIN: Form = Form::plain(60);
 
 fn stretched(mut day: MadeDay, times: f64) -> MadeDay {
     let steps: Vec<f64> = day.logs.windows(2).map(|two| two[1] - two[0]).collect();

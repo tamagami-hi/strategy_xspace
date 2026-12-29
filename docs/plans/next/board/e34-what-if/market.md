@@ -47,7 +47,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 - the run length: 60 or 120 minutes;
 - what holds a path's day together, since a quiet day stays quiet and a wild one wild: nothing; **one day's size kept** (each path takes the size of one past day for all its runs); **a volatility model** along the path (after each move the size expected next goes up or down, more after a fall; the kind banks use with this method, GJR-GARCH on top of the hours' pattern, as [Engle and Sokalska](https://ideas.repec.org/a/oup/jfinec/v10yi1p54-83.html) do within a day); or both.
 
-**Two more were added by the operator** (ENG-36): [a path that remembers](#a-path-that-remembers), in two forms. Ten variants, no more. **A known point they have to mend:** in a first look on 26 December, on the same 1,904 free days the paths were made from, the lower edge at the close was a little too tight. Of 635 days that began with India VIX under 14, 12 to 13 closed below it and 4 above the upper one, where a perfect tool gives 2 to 12 a side; middle days 9 and 12, wild days 11 to 13 and 8 to 9. A cloud too tight below makes selling options look free. Short runs were part of it: with 5-minute runs the worst hour fell below its 5% line on 10 of 100 days, with one hour 5.7, with two 4.8. **And the mixing of days:** paths put together from different days are all of middling size. Real days came out smaller than the paths' 5% line on 12 of 100 days and larger than their 95% line on 7; with one day's size kept 2 and 4; with the volatility model 9 and 6, and the model is the one that eased the lower edge at the close (24 days below in place of 26, where a perfect tool gives 7 to 22).
+**Two more were added by the operator** (ENG-36): [a path that remembers](#a-path-that-remembers), in two forms. Ten variants, no more. On 29 December 2026 [four others](#paths-that-differ-in-how-lively-their-day-is) took their place beside the plain one (ENG-52). **A known point they have to mend:** in a first look on 26 December, on the same 1,904 free days the paths were made from, the lower edge at the close was a little too tight. Of 635 days that began with India VIX under 14, 12 to 13 closed below it and 4 above the upper one, where a perfect tool gives 2 to 12 a side; middle days 9 and 12, wild days 11 to 13 and 8 to 9. A cloud too tight below makes selling options look free. Short runs were part of it: with 5-minute runs the worst hour fell below its 5% line on 10 of 100 days, with one hour 5.7, with two 4.8. **And the mixing of days:** paths put together from different days are all of middling size. Real days came out smaller than the paths' 5% line on 12 of 100 days and larger than their 95% line on 7; with one day's size kept 2 and 4; with the volatility model 9 and 6, and the model is the one that eased the lower edge at the close (24 days below in place of 26, where a perfect tool gives 7 to 22).
 
 ## The two kinds of data
 
@@ -220,6 +220,34 @@ L and D are the size of the last 60 minutes and of the day so far against the us
 - **What is usual for the height:** its logarithm lies on one level for each of 0, 1, 2, 3 and 4 days left, with one slope on the logarithm of India VIX, made each year for every half hour from the days before; between two half hours a straight line. The number stands for the logarithm of the height less that. At a join it is the path's own height, and in the divisor the past day's at that minute, from the table of past minutes; a past day without one lends no run to this form.
 - **Bounds:** what comes in is held within the range of the days it was made from, and c₁ + c₂ (and the number for the height) stay below 1 at every minute of the day, so that no path runs away. A line is held level before the first and after the last start it was made from.
 - **A spare, no form of its own:** if the longer runs win and fail at the joins, the formula is asked again each half hour inside the run.
+
+### Paths that differ in how lively their day is
+
+The operator agreed to this on 29 December 2026 (ENG-52). Real days differ in how lively they are, more than their first half hour and India VIX say; a path put together from many past days tends to the middling. Four forms are asked beside the plain one, `plain_60`, and no fifth. They were written down here before any of them drew a judged day.
+
+**Where a run comes from, in all four.** The index's minutes and India VIX come from **any past day**, by the weight of India VIX as before. Volatility's own part, the forward's gap, the tilt and the bend come from a second past day, one **with the same time left**, drawn by itself with the same weight. The size of an expiry day's moves does not ask how many expiry days there were; what a smile does in its last hours does. Both groups have at least 100 days, or nothing is drawn.
+
+| Form | How a day is held together |
+| --- | --- |
+| `every_day_60` | nothing more: runs of 60 minutes |
+| `whole_day` | one past day for the index of the whole rest, no join at all, and one for the volatility of the whole rest, read anew every 120 minutes, since the rule is never asked for more |
+| `like_120`, `like_60` | at a join the next run comes from a day that had been like the path so far; runs of 120 or 60 minutes |
+
+**What "like" means.** Three things are read at the join, on the path and on the past day at the same minute, both since the minute the picture is made at and both beside the size each was expected to have there:
+
+- the logarithm of the size of the last 60 minutes, or of the minutes since the start where there are fewer;
+- the same of all minutes since the start;
+- the net move of the last 60 minutes, in usual hours, held within 3.
+
+A past day's weight is that of India VIX times exp(−½·Σ(difference ÷ width)²). The widths are 0.15 for the two sizes and 0.5 for the move **[p]**; where fewer than 30 minutes have gone they are √(30 ÷ minutes) times as wide, since a size read from few minutes is mostly luck. They were fixed on the public index minutes of the free days up to the end of 2022, never on a later one, and of two that did equally well the wider would stand.
+
+**The same dice.** A path tries past days in its stream's order, as before. After 1,000 it has refused, all three widths are doubled and it tries the next 1,000, six times at most; then India VIX alone decides. So a day like few others borrows from days a little less like it, and none is drawn over and over.
+
+**Which one stands** is decided by [the rule for every new force](#what-the-research-adds), word for word, against `plain_60`, on the free days of 2020 to 2022 on which all five were drawn. The judging tables are B6 and [the next hour after a fall and after a rise](#the-two-tables-that-judge). Whole days are drawn again 2,000 times. What `every_day_60` does beside `plain_60` is told first. Where `whole_day` misses least and `like_120` passes with less than half of one in 100 more, `like_120` stands, since 2,000 paths of whole days are only as many different days as there were. If none of the four passes, none is judged.
+
+**Shown beside, judging nothing:** B3 and B6 by days left; B8 by days left, its last half hour with it, because an expiry day has hours of its own and the minutes lent by other days bring theirs; and how many past days a start could draw from, both groups, the middle day and the least, by days left. If the hours of an expiry day are off, the lent minutes are scaled by the clocks of the two kinds of day, which are there already, and by no new number.
+
+`behind.rs`, `like.rs`, `paths.rs`, `judging.rs`, `force.rs`, `choice.rs`. Tests, on a made-up market whose days differ in how lively they become after the start: the paths of `every_day_60` are of nearly one size, those of `whole_day` and `like_120` as unlike as the days are; where all days are equally lively no form makes the paths differ; a run's index and its volatility come from the two days named; the picture a minute later keeps most paths' days; a stream that finds no like day widens and ends; the rule for a new force by hand, on its two ways and just beside them. Control: let the like day be chosen by the hour after the join.
 
 ### Small moves that fade
 

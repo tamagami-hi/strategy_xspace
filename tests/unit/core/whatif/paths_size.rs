@@ -3,11 +3,7 @@ use crate::whatif::behind::Form;
 use crate::whatif::behind::tests::{left, made_day};
 use time::macros::date;
 
-const PLAIN: Form = Form {
-    run: 60,
-    remembers: false,
-    one_size: false,
-};
+const PLAIN: Form = Form::plain(60);
 
 #[test]
 fn a_form_that_asks_the_size_once_asks_it_for_the_rest_of_the_day() {

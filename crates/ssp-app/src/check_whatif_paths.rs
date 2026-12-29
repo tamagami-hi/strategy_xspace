@@ -11,7 +11,9 @@ use ssp_core::results::json::write_json;
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::choice::{CHOSEN_ON, Choice, choose};
 use ssp_core::whatif::days::{FreeDay, Index};
-use ssp_core::whatif::judging::{Answered, DECIDES, Judging, VARIANTS, form_name, vix_limits};
+use ssp_core::whatif::judging::{
+    Answered, DECIDES, Judging, LIKE, VARIANTS, form_name, vix_limits,
+};
 use ssp_core::whatif::looking::{Asks, ToLookAt};
 use ssp_core::whatif::monthly::held_against_the_next_expiry;
 use ssp_core::whatif::one_day::Around;
@@ -28,7 +30,7 @@ use std::path::Path;
 use std::time::Instant;
 use time::Date;
 
-const TRIED: Form = VARIANTS[5];
+const TRIED: Form = LIKE;
 const FREE_DAYS: &str = "free_days.json";
 const QUESTION: &str = "paths_on_free_days";
 const BLIND: [&str; 2] = ["blind.json", "blind_key.json"];
@@ -112,7 +114,7 @@ fn first_line(args: &PathsArgs, choice: Option<&Choice>, found: Option<&Judged>)
         );
     }
     let (Some(form), Some(found)) = (choice.and_then(|choice| choice.chosen), found) else {
-        return "None of the six variants holds both edges on 2020 to 2022, so none is judged."
+        return "None of the four new forms passes the rule for a new force on 2020 to 2022, so none is judged."
             .to_string();
     };
     let said = |passes: bool| if passes { "holds" } else { "DOES NOT HOLD" };
@@ -154,6 +156,9 @@ fn answered(
             "run_minutes": form.run,
             "remembers": form.remembers,
             "one_size": form.one_size,
+            "every_day": form.every_day,
+            "like": form.like,
+            "whole": form.whole,
         },
         "monthly_half_hour_passed": found.last_half == Some(true),
         "vix_groups": groups.collect::<Vec<Value>>(),
@@ -234,7 +239,8 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     }
     write_json(&folder.path().join("paths.json"), &report).map_err(unwritten)?;
     let rests_on = choice.as_ref().map(Choice::says_what_it_rests_on);
-    let said = [Some(first.clone()), rests_on].into_iter().flatten();
+    let each = choice.iter().flat_map(Choice::says_what_each_does);
+    let said = std::iter::once(first.clone()).chain(rests_on).chain(each);
     let said: String = said.map(|line| format!("{line}\n")).collect();
     write(&folder, "paths.txt", &said)?;
     let blind = found.as_ref().and_then(|found| found.blind.as_ref());

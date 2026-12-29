@@ -4,9 +4,8 @@ use crate::whatif::whatif_world::rule;
 use time::macros::date;
 
 const PATHS: behind::Form = behind::Form {
-    run: 120,
     remembers: true,
-    one_size: false,
+    ..behind::Form::plain(120)
 };
 const FORM: Form = Form {
     shape: Shape::Height,

@@ -49,7 +49,7 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
         let packs = &ready.place.json(name)["packs"];
         assert_eq!(packs.as_array().unwrap().len(), 2, "{name}");
     }
-    assert_eq!(report["variant"], json!("remembers_120"));
+    assert_eq!(report["variant"], json!("like_120"));
     assert_eq!(report["is_a_try"], json!(true));
     let missing = said["missing"].as_array().unwrap();
     assert!(missing.len() == 1 && missing[0].as_str().unwrap().starts_with("B9"));
@@ -71,7 +71,7 @@ fn a_shut_day_is_never_read_for_a_try() {
 }
 
 #[test]
-fn a_run_on_all_free_days_chooses_first_and_judges_only_what_was_chosen() {
+fn a_run_on_all_free_days_that_takes_no_form_judges_none_and_answers_nothing() {
     let ready = Ready::new();
     let all = PathsArgs {
         days: vec![],
@@ -84,20 +84,38 @@ fn a_run_on_all_free_days_chooses_first_and_judges_only_what_was_chosen() {
     let variants = report["choice"]["variants"].as_array().unwrap();
     assert_eq!(variants.len(), VARIANTS.len());
     assert_eq!(report["choice"]["days"], json!(3));
-    assert_eq!(report["variant"], report["choice"]["chosen"]);
-    let late = &report["left_out"]["no_rule_for_its_year"]["09:45"];
-    assert_eq!(late, &json!(["2020-12-29", "2020-12-30", "2020-12-31"]));
+    assert_eq!(report["choice"]["chosen"], Value::Null);
+    assert_eq!(report["variant"], Value::Null);
+    assert!(report.get("gate").is_none());
     let first = report["first_line"].as_str().unwrap();
-    assert!(first.contains("the paths' marks: DOES NOT HOLD"), "{first}");
+    assert!(first.ends_with("so none is judged."), "{first}");
     let text = fs::read_to_string(ready.place.path("all").join("paths.txt")).unwrap();
     let lines: Vec<&str> = text.lines().collect();
-    assert_eq!((lines.len(), lines[0]), (2, first));
+    assert_eq!((lines.len(), lines[0]), (1 + VARIANTS.len(), first));
     let rests_on = "The form was chosen on 3 days: 0 in 2020 (";
     assert!(lines[1].starts_with(rests_on), "{text}");
     assert!(lines[1].contains(", 3 in 2021 (1 expiry days, 1 with 1 day left"));
-    let answered = ready.place.json("all/free_days.json");
-    assert_eq!(answered["passed"], json!(false));
-    assert_eq!(answered["variant"], report["variant"]);
-    let groups = answered["vix_groups"].as_array().unwrap();
-    assert_eq!((groups.len(), &groups[2]["below_x100"]), (3, &Value::Null));
+    for (line, form) in lines[2..].iter().zip(&VARIANTS[1..]) {
+        assert!(line.starts_with(&form_name(*form)), "{line}");
+        assert!(line.contains("not taken"), "{line}");
+    }
+    assert!(!ready.place.path("all/free_days.json").exists());
+}
+
+#[test]
+fn the_answer_of_a_form_that_was_taken_names_it_and_its_groups() {
+    let found = judged(&[], &Part::ALL);
+    for form in &VARIANTS[1..] {
+        let answer = super::answered(*form, &found, (3, Some([1_250.0, 1_800.0])), ["r", "p"]);
+        assert_eq!(answer["passed"], json!(false));
+        assert_eq!(answer["variant"], json!(form_name(*form)));
+        let method = &answer["method"];
+        let named = [&method["every_day"], &method["like"], &method["whole"]];
+        let of = [form.every_day, form.like, form.whole];
+        assert_eq!(named, [&json!(of[0]), &json!(of[1]), &json!(of[2])]);
+        let groups = answer["vix_groups"].as_array().unwrap();
+        assert_eq!(groups.len(), 3);
+        assert_eq!(groups[0]["below_x100"], json!(1_250.0));
+        assert_eq!(groups[2]["below_x100"], Value::Null);
+    }
 }

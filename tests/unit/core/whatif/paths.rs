@@ -11,7 +11,7 @@ use crate::whatif::walk::tests::Bell;
 use time::Date;
 use time::macros::{date, time};
 
-const DICE: Dice = Dice {
+pub(super) const DICE: Dice = Dice {
     seed: 34,
     paths: 200,
     least_past_days: 1,
@@ -144,14 +144,7 @@ fn what_stands_behind_another_day_draws_nothing() {
 fn with_one_past_day_every_path_is_that_day_scaled() {
     let drawn = one_day_lent(0.1);
     let then = steps(&drawn.world.days[60].logs);
-    for form in [
-        REMEMBERS,
-        Form {
-            run: 60,
-            remembers: false,
-            one_size: false,
-        },
-    ] {
+    for form in [REMEMBERS, Form::plain(60)] {
         let paths = drawn.paths(45, form);
         assert_eq!((paths.from, paths.minutes()), (45, 331));
         let start = drawn.today.logs[45].exp();
@@ -261,9 +254,8 @@ fn where_two_runs_meet_nothing_jumps() {
     let paths = drawn(many).paths(
         30,
         Form {
-            run: 60,
             remembers: true,
-            one_size: false,
+            ..Form::plain(60)
         },
     );
     let ends: Vec<usize> = paths.runs.iter().map(|held| held.run.to - 30).collect();

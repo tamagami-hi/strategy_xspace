@@ -1,6 +1,8 @@
 use crate::sweep::seeded::SplitMix64;
 
 const TRIES: usize = 1_000;
+const WIDENED: i32 = 6;
+const TWICE_AS_WIDE: f64 = 4.0;
 const PARTS: f64 = (1_u64 << 53) as f64;
 const LEFT_OUT: u32 = 11;
 
@@ -48,6 +50,24 @@ pub fn day_of(seed: u64, path: u32, run: usize, weights: &Weights) -> usize {
         let day = dice.below(weights.shares.len() as u64) as usize;
         if share(&mut dice) < weights.shares[day] {
             return day;
+        }
+    }
+    weights.by_their_sum(share(&mut dice))
+}
+
+pub fn like_day_of(
+    (seed, path, run): (u64, u32, usize),
+    weights: &Weights,
+    apart: impl Fn(usize) -> f64,
+) -> usize {
+    let mut dice = stream(seed, path, run);
+    for wider in (0..WIDENED).map(|times| TWICE_AS_WIDE.powi(times)) {
+        for _ in 0..TRIES {
+            let day = dice.below(weights.shares.len() as u64) as usize;
+            let (drawn, most) = (share(&mut dice), weights.shares[day]);
+            if drawn < most && drawn < most * (-apart(day) / wider / 2.0).exp() {
+                return day;
+            }
         }
     }
     weights.by_their_sum(share(&mut dice))
