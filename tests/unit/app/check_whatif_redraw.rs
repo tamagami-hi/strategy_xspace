@@ -13,7 +13,7 @@ use time::{Date, Weekday};
 const DAY: Date = date!(2021 - 01 - 06);
 const MADE: usize = 140;
 
-fn copy(from: &Path, to: &Path) {
+pub(crate) fn copy(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for held in fs::read_dir(from).unwrap() {
         let held = held.unwrap();

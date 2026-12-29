@@ -2,6 +2,7 @@ use crate::whatif::behind::{Behind, Form};
 use crate::whatif::errors::Dialled;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::measure::NO_RULE;
+use crate::whatif::mover::Mover;
 use crate::whatif::one_day::{Around, OneDay};
 use crate::whatif::past_table::PastTable;
 use crate::whatif::paths::{Dice, Paths, paths};
@@ -78,6 +79,7 @@ pub struct Judging<'a> {
     pub rule: &'a ChosenRule,
     pub dice: Dice,
     pub planned: &'a Planned,
+    pub movers: &'a [Mover],
 }
 
 pub struct Start<'a, D> {

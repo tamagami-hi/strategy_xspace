@@ -1,0 +1,186 @@
+use crate::whatif::given::{HOUR, LEARNS_AT, Learnt, Refused, given, hours_then};
+use crate::whatif::judging::Start;
+use crate::whatif::luck::{Stands, miss};
+use crate::whatif::mark::{Mark, Named, ranges};
+use crate::whatif::mover::Mover;
+use crate::whatif::shares::{BANKS, HEAVIEST};
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+use time::Date;
+
+const RANGES: [&str; 2] = ["given_90", "given_half"];
+const LARGE_FROM: f64 = 2.0;
+const NOT_KNOWN: &str = "the_real_hour_is_not_whole";
+const SIZES: [&str; 2] = ["all_moves", "moves_of_2_usual_hours_or_more"];
+pub const PLACES: [&str; HEAVIEST + 1] = [
+    "the_heaviest",
+    "the_second",
+    "the_third",
+    "the_fourth",
+    "the_fifth",
+    "the_banks",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HourHeld {
+    pub usual_hours: f64,
+    pub knowing: Stands,
+    pub without: Stands,
+    pub misses: [f64; 2],
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GivenSeen {
+    pub place: usize,
+    pub start: usize,
+    pub found: Result<HourHeld, &'static str>,
+}
+
+pub type LearntOf = BTreeMap<String, Option<Learnt>>;
+
+fn placed(movers: &[Mover], date: Date) -> Vec<(usize, &Mover)> {
+    let weight = |mover: &&Mover| mover.weight(date).unwrap_or(0.0);
+    let is_the_banks = |mover: &&Mover| mover.name == BANKS;
+    let mut shares: Vec<&Mover> = movers.iter().filter(|mover| !is_the_banks(mover)).collect();
+    shares.sort_by(|a, b| weight(b).total_cmp(&weight(a)));
+    let shares = shares.into_iter().take(HEAVIEST).enumerate();
+    let banks = movers.iter().find(is_the_banks);
+    shares.chain(banks.map(|banks| (HEAVIEST, banks))).collect()
+}
+
+pub fn given_seen<D>(
+    start: &Start<'_, D>,
+    movers: &[Mover],
+    learnt: &mut LearntOf,
+) -> Vec<GivenSeen> {
+    let placed = placed(movers, start.known.date()).into_iter();
+    let each = placed.map(|(place, mover)| {
+        let numbers = learnt
+            .entry(mover.name.clone())
+            .or_insert_with(|| Learnt::of(&hours_then(start.behind, mover)));
+        GivenSeen {
+            place,
+            start: start.paths.from,
+            found: held(start, mover, numbers.as_ref()),
+        }
+    });
+    each.collect()
+}
+
+fn held<D>(
+    start: &Start<'_, D>,
+    mover: &Mover,
+    learnt: Option<&Learnt>,
+) -> Result<HourHeld, &'static str> {
+    let (paths, date) = (start.paths, start.known.date());
+    let way = start.way.column();
+    let level = |minute: usize| f64::from(way.at(minute)[0]);
+    let hour = (paths.from, paths.from + HOUR);
+    let moved = mover.moved(date, hour).ok_or(Refused::NoPrices.name())?;
+    if paths.minutes() <= HOUR || level(HOUR).is_nan() {
+        return Err(NOT_KNOWN);
+    }
+    let real = (level(HOUR) / level(0)).ln();
+    let around = (start.known, start.behind);
+    let found = given(around, paths, (mover, learnt), moved).map_err(Refused::name)?;
+    let ends = found.ends.iter();
+    let mut knowing: Vec<f64> = ends.zip(&found.by).map(|(ends, by)| ends + by).collect();
+    let mut without = found.ends;
+    Ok(HourHeld {
+        usual_hours: found.usual_hours,
+        knowing: Stands::among(knowing.iter().copied(), real),
+        without: Stands::among(without.iter().copied(), real),
+        misses: [&mut knowing, &mut without].map(|values| miss(values, real)),
+    })
+}
+
+fn mean(values: impl Iterator<Item = f64>) -> Option<f64> {
+    let (sum, count) = values.fold((0.0, 0.0), |(sum, count), value| (sum + value, count + 1.0));
+    (count > 0.0).then(|| sum / count)
+}
+
+struct OfASize {
+    holds: bool,
+    holds_without: bool,
+    told: Value,
+}
+
+fn of_a_size(place: usize, large: bool, hours: &[HourHeld]) -> OfASize {
+    let is_asked = |hour: &&HourHeld| !large || hour.usual_hours.abs() >= LARGE_FROM;
+    let hours: Vec<&HourHeld> = hours.iter().filter(is_asked).collect();
+    let named = Named {
+        what: SIZES[usize::from(large)],
+        group: PLACES[place],
+        all: !large,
+    };
+    let marks = |of: fn(&HourHeld) -> Stands| {
+        let stands: Vec<Stands> = hours.iter().map(|hour| of(hour)).collect();
+        ranges(RANGES, named, &stands)
+    };
+    let (knowing, without) = (marks(|hour| hour.knowing), marks(|hour| hour.without));
+    let json_of = |marks: &[Mark]| marks.iter().map(Mark::json).collect::<Vec<Value>>();
+    let misses = [0, 1].map(|of| mean(hours.iter().map(|hour| hour.misses[of])));
+    let less = misses[0].zip(misses[1]);
+    OfASize {
+        holds: holds(&knowing),
+        holds_without: holds(&without),
+        told: json!({
+            "days": hours.len(),
+            "knowing": json_of(&knowing),
+            "without_the_knowledge": json_of(&without),
+            "misses_less_by": less.map(|(with, without)| 1.0 - with / without),
+        }),
+    }
+}
+
+fn holds(marks: &[Mark]) -> bool {
+    !marks.is_empty() && marks.iter().all(|mark| mark.passes)
+}
+
+pub fn given_json(seen: &[GivenSeen]) -> Value {
+    if seen.is_empty() {
+        return json!("no shares given");
+    }
+    let mut starts = Map::new();
+    let mut offered = [Vec::new(), Vec::new()];
+    for start in LEARNS_AT {
+        let mut each = Map::new();
+        let mut hold = [true; PLACES.len()];
+        for (place, name) in PLACES.iter().enumerate() {
+            let its = seen
+                .iter()
+                .filter(|seen| (seen.start, seen.place) == (start, place));
+            let mut refused: BTreeMap<&str, usize> = BTreeMap::new();
+            let mut hours = Vec::new();
+            for seen in its {
+                match seen.found {
+                    Ok(hour) => hours.push(hour),
+                    Err(why) => *refused.entry(why).or_default() += 1,
+                }
+            }
+            let [all, large] = [false, true].map(|large| of_a_size(place, large, &hours));
+            let adds = !large.holds_without;
+            hold[place] = all.holds && large.holds && adds;
+            let mut told = Map::new();
+            told.insert("refused".to_string(), json!(refused));
+            told.insert("holds".to_string(), json!(hold[place]));
+            told.insert("fails_without_the_knowledge".to_string(), json!(adds));
+            told.insert(SIZES[0].to_string(), all.told);
+            told.insert(SIZES[1].to_string(), large.told);
+            each.insert(name.to_string(), Value::Object(told));
+        }
+        if hold[..HEAVIEST].iter().all(|holds| *holds) {
+            offered[0].push(start);
+        }
+        if hold[HEAVIEST] {
+            offered[1].push(start);
+        }
+        starts.insert(start.to_string(), Value::Object(each));
+    }
+    let [shares, banks] = offered;
+    json!({"offered_at": {"shares": shares, "banks": banks}, "starts": starts})
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/given_seen.rs"]
+mod tests;

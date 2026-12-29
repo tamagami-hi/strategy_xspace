@@ -3,6 +3,8 @@ use crate::whatif::behind::Form;
 use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::breaks::{BreaksSeen, WholeDays, breaks_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
+use crate::whatif::given::LEARNS_AT;
+use crate::whatif::given_seen::{GivenSeen, LearntOf, given_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_seen};
@@ -42,10 +44,11 @@ pub enum Part {
     Pays,
     Swap,
     RealDays,
+    Given,
 }
 
 impl Part {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -61,6 +64,7 @@ impl Part {
         Self::Pays,
         Self::Swap,
         Self::RealDays,
+        Self::Given,
     ];
 
     pub fn name(self) -> &'static str {
@@ -80,6 +84,7 @@ impl Part {
             Self::Pays => "pays",
             Self::Swap => "swap",
             Self::RealDays => "real_days",
+            Self::Given => "given",
         }
     }
 
@@ -100,6 +105,7 @@ impl Part {
                 vec![DECIDES]
             }
             Self::Stays => STAYS_FROM.to_vec(),
+            Self::Given => LEARNS_AT.to_vec(),
             Self::Pin | Self::Peaks | Self::LastHalf | Self::Pays => vec![],
         }
     }
@@ -129,6 +135,7 @@ pub struct Parts {
     pub pays: Option<PaysSeen>,
     pub swap: Option<SwapSeen>,
     pub real_days: Option<RealDaysSeen>,
+    pub given: Vec<GivenSeen>,
 }
 
 #[derive(Default)]
@@ -192,7 +199,7 @@ pub fn parts_of(
     let mut starts: Vec<usize> = asked.iter().flat_map(|part| part.starts()).collect();
     starts.sort_unstable();
     starts.dedup();
-    let mut held = Day::default();
+    let (mut held, mut learnt) = (Day::default(), LearntOf::new());
     let settles_today = day.expiry() == Some(PlayedDay::date(day));
     let index = judging.around.known.index;
     let is_monthly = is_monthly(index, PlayedDay::date(day)) == Some(true);
@@ -209,6 +216,9 @@ pub fn parts_of(
                 last_hour: last_hour_seen(start.known.date(), &days, kind),
                 hours: hours_seen(start, &days, judging.planned),
             });
+        }
+        if asked.contains(&Part::Given) && LEARNS_AT.contains(&start.paths.from) {
+            parts.given = given_seen(start, judging.movers, &mut learnt);
         }
         parts
     });

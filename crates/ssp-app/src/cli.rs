@@ -48,8 +48,9 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --out <dir> --commit <hash> [--threads <n>] [--finer] \
                          | check whatif peak --rule <file> --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] \
-                         | check whatif past --candles <dir> --admin <file> \
-                         --out <dir> --commit <hash> [--threads <n>] \
+                         | check whatif past --candles <dir> --admin <file> --out <dir> --commit <hash> \
+                         [--threads <n>] | check whatif shares --weights <file> --members <file> \
+                         --candles <dir> --admin <file> --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif redraw --day <YYYY-MM-DD> --minutes <HH:MM[,HH:MM]...> \
                          --past <file> --rule <file> [--archive <dir>] [--recent <dir>] \
                          [--paths <n>] [--seed <n>] --candles <dir> --admin <file> \
@@ -57,7 +58,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check whatif paths --past <file> --rule <file> --candles <dir> \
                            --admin <file> --out <dir> --commit <hash> [--threads <n>] \
                            [--days <YYYY-MM-DD[,...]> [--parts <name[,...]>] \
-                           [--variant <name>]] [--events <file>] [--paths <n>] [--seed <n>] \
+                           [--variant <name>]] [--events <file>] [--shares <dir>] [--paths <n>] [--seed <n>] \
                          | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \

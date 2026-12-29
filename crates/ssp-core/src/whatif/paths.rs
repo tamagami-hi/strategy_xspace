@@ -5,6 +5,7 @@ use crate::whatif::cloud::Columns;
 use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{Fades, Small, Stood, TILT, halves};
 use crate::whatif::form::Way;
+use crate::whatif::given::{Bend, Given};
 use crate::whatif::growth::Growth;
 use crate::whatif::halt::Halts;
 use crate::whatif::known::{Known, NotKnown};
@@ -204,6 +205,7 @@ pub fn paths(
 pub struct Swap<'a> {
     pub index: Option<&'a [f32]>,
     pub by_the_rule: bool,
+    pub bend: Option<Bend<'a>>,
 }
 
 pub fn swapped(
@@ -223,6 +225,19 @@ pub fn onward(
 ) -> Result<Paths, NotKnown> {
     let (around, day) = ((known, behind, dialled), as_drawn(drawn, wanted));
     along(around, (wanted.len(), least), Swap::default(), day)
+}
+
+pub fn bent(
+    around: (&Known, &Behind, &dyn Dialled),
+    drawn: &Paths,
+    given: &Given,
+) -> Result<Paths, NotKnown> {
+    let swap = Swap {
+        bend: Some(Bend { drawn, given }),
+        ..Swap::default()
+    };
+    let day = as_drawn(drawn, &given.wanted);
+    along(around, (given.wanted.len(), 1), swap, day)
 }
 
 fn as_drawn(drawn: &Paths, wanted: &[usize]) -> impl Fn(&Ready, &Along<'_>) -> Option<[usize; 2]> {
@@ -311,8 +326,9 @@ fn along(
             for minute in run.from + 1..=run.to {
                 let step = then.logs()[minute] - then.logs()[minute - 1];
                 logs[minute] = logs[minute - 1] + times * step;
-                if let Some(index) = swap.index {
-                    let level = f64::from(index[minute - from]);
+                let bent = |bend: Bend<'_>| bend.level(path, minute - from);
+                let told = swap.index.map(|index| f64::from(index[minute - from]));
+                if let Some(level) = told.or_else(|| swap.bend.and_then(bent)) {
                     if level.is_nan() {
                         continue 'paths;
                     }

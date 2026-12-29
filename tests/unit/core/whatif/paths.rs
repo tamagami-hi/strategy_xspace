@@ -17,7 +17,7 @@ pub(super) const DICE: Dice = Dice {
     least_past_days: 1,
 };
 
-pub(super) struct Drawn {
+pub(crate) struct Drawn {
     pub world: World,
     pub today: MadeDay,
 }
@@ -26,7 +26,7 @@ fn dates() -> Vec<Date> {
     weekdays(date!(2022 - 01 - 03), 150)
 }
 
-pub(super) fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn {
+pub(crate) fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn {
     let (dates, mut bell) = (dates(), Bell::new(12));
     let mut days = others(&dates[..130], &mut bell);
     for at in 0..days.len() {
@@ -46,7 +46,7 @@ pub(super) fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn
 }
 
 impl Drawn {
-    pub(super) fn paths(&self, at: usize, form: Form) -> Paths {
+    pub(crate) fn paths(&self, at: usize, form: Form) -> Paths {
         let behind = self.world.behind(self.today.day, form);
         paths(&self.world.known(&self.today, at), &behind, &RULE, DICE).unwrap()
     }

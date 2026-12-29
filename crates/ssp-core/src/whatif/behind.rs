@@ -242,6 +242,20 @@ impl Behind {
         vix * self.formula.usual().between(from, to).sqrt()
     }
 
+    pub fn walks(&self) -> &[Walk] {
+        self.walks.days()
+    }
+
+    pub fn unit(&self, (logs, vix): (&[f64], f64), (at, to): (usize, usize)) -> f64 {
+        self.size(logs, at, vix) * self.usual(1.0, (at, to))
+    }
+
+    pub fn unit_then(&self, walk: usize, (at, to): (usize, usize)) -> Option<f64> {
+        let then = &self.walks.days()[walk];
+        let whole = then.holds(at, to) && !then.stood_still();
+        whole.then(|| Some(self.said(walk, at)? * self.usual(1.0, (at, to))))?
+    }
+
     fn said(&self, walk: usize, at: usize) -> Option<f64> {
         Some(self.formula.size(&self.stand_of(walk, at)?))
     }

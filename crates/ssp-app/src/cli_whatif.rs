@@ -1,5 +1,8 @@
 use crate::cli::{UsageError, once, value_of};
-use crate::cli_whatif_drawn::{ANSWERED, DAYS, EVENTS, MINUTES, PARTS, PATHS, REDRAW, VARIANT};
+use crate::cli_whatif_drawn::{
+    ANSWERED, DAYS, EVENTS, MEMBERS, MINUTES, PARTS, PATHS, REDRAW, SHARES, SharesArgs, VARIANT,
+    WEIGHTS,
+};
 pub use crate::cli_whatif_drawn::{PathsArgs, PathsExam, RedrawArgs};
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::lock::Question;
@@ -18,6 +21,7 @@ pub enum WhatIfArgs {
     Exam(ExamArgs),
     Peak(PeakArgs),
     Past(Folders),
+    Shares(SharesArgs),
     Redraw(RedrawArgs),
     Paths(PathsArgs),
     Laid(LaidArgs),
@@ -88,7 +92,7 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 22] = [
+const VALUES: [&str; 25] = [
     ANSWERED,
     "--candles",
     "--admin",
@@ -111,6 +115,9 @@ const VALUES: [&str; 22] = [
     PARTS,
     VARIANT,
     EVENTS,
+    SHARES,
+    WEIGHTS,
+    MEMBERS,
 ];
 const ASKED: [Question; 3] = [
     Question::Rule2024,
@@ -300,6 +307,10 @@ pub(crate) fn parse_whatif(
             }))
         }
         Some("redraw") => Ok(WhatIfArgs::Redraw(Given::read(args, &REDRAW)?.redraw()?)),
+        Some("shares") => {
+            let mut given = Given::read(args, &[WEIGHTS, MEMBERS])?;
+            Ok(WhatIfArgs::Shares(given.shares()?))
+        }
         Some("paths") => Ok(WhatIfArgs::Paths(Given::read(args, &PATHS)?.paths()?)),
         Some("laid") => laid::parsed(args).map(WhatIfArgs::Laid),
         Some("past") => Ok(WhatIfArgs::Past(Given::read(args, &[])?.folders()?)),

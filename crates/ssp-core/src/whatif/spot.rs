@@ -80,8 +80,13 @@ pub struct Minutes {
 
 impl Minutes {
     pub fn of_candles(day: &CandleDay) -> Self {
+        Self::of_one(day, 0)
+    }
+
+    pub fn of_one(day: &CandleDay, cell: usize) -> Self {
         let frames = day.reading.frames.iter();
-        Self::of_cells(frames.filter_map(|frame| Some((frame.timestamp_ms, *frame.cells.first()?))))
+        let cells = frames.filter_map(|frame| Some((frame.timestamp_ms, *frame.cells.get(cell)?)));
+        Self::of_cells(cells)
     }
 
     pub fn of_chain(frames: &[ChainFrame]) -> Self {

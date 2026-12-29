@@ -3,6 +3,7 @@ use crate::whatif::breaks::{BreaksSeen, breaks_json};
 use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
 use crate::whatif::by_year::years_json;
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
+use crate::whatif::given_seen::{GivenSeen, given_json};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
@@ -263,6 +264,10 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
             "anticipation": hours_json(&hours),
         });
         json.insert("three_things_of_real_days".to_string(), told);
+    }
+    if asked.contains(&Part::Given) {
+        let given: Vec<GivenSeen> = all.every(|parts| Some(&parts.given)).concat();
+        json.insert("what_if_a_share_moves".to_string(), given_json(&given));
     }
     if asked.contains(&Part::Pays) {
         let pays: Vec<PaysSeen> = all.every(|parts| parts.pays.as_ref());

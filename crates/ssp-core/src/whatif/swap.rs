@@ -36,6 +36,7 @@ pub fn swap_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<SwapSeen> {
         let swap = Swap {
             index: index.then_some(&real[..]),
             by_the_rule,
+            ..Swap::default()
         };
         let around = (start.known, start.behind, start.dialled);
         let paths = swapped(around, start.paths, swap).ok()?;

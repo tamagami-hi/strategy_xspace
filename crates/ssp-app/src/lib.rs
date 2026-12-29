@@ -28,6 +28,7 @@ mod check_whatif_paths;
 mod check_whatif_paths_exam;
 mod check_whatif_peak;
 mod check_whatif_redraw;
+mod check_whatif_shares;
 mod check_whatif_spreads;
 mod check_whatif_time;
 pub mod cli;

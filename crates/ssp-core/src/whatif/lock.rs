@@ -1,4 +1,5 @@
 use crate::candles::calendar::{Calendar, chain_dates};
+use crate::candles::equity::equity_place;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe};
 use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles, read_chain};
@@ -206,6 +207,15 @@ pub fn spot_of(root: &Path, permit: &impl Permit) -> Result<CandleDay, CandleFil
 
 pub fn vix_of(root: &Path, permit: &impl Permit) -> Result<CandleDay, CandleFileError> {
     read_candles(root, &vix_place(permit), Rows::All)
+}
+
+pub fn shares_of(
+    root: &Path,
+    permit: &impl Permit,
+    symbols: &[String],
+) -> Result<CandleDay, CandleFileError> {
+    let place = equity_place(permit.index().exchange(), permit.date());
+    read_candles(root, &place, Rows::Symbols(symbols))
 }
 
 pub(super) fn vix_place(permit: &impl Permit) -> Place {

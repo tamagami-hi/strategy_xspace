@@ -157,6 +157,7 @@ pub(crate) fn examined_paths(
                 rule: &chosen.rule,
                 dice,
                 planned: &Planned::default(),
+                movers: &[],
             },
             candles: &folders.candles,
             threads: folders.threads,

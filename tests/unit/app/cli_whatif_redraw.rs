@@ -66,6 +66,7 @@ fn the_judging_run_asks_every_part_and_a_part_or_a_variant_needs_named_days() {
         seed: 1,
         exam: None,
         events: None,
+        shares: None,
     };
     assert_eq!(paths(""), Ok(WhatIfArgs::Paths(asked.clone())));
     let tried = PathsArgs {
@@ -79,10 +80,13 @@ fn the_judging_run_asks_every_part_and_a_part_or_a_variant_needs_named_days() {
         parts: vec![Part::Marks, Part::Pin],
         variant: Some(VARIANTS[2]),
         events: Some("events.json".into()),
+        shares: Some("shares".into()),
         ..asked
     };
     let days = "--days 2021-01-06,2021-01-07";
-    let named = format!("{days} --parts marks,pin --variant whole_day --events events.json");
+    let named = format!(
+        "{days} --parts marks,pin --variant whole_day --events events.json --shares shares"
+    );
     assert_eq!(paths(&named), Ok(WhatIfArgs::Paths(tried)));
     let missing = Err(UsageError::MissingWhatIfFlag("--days"));
     assert_eq!(paths("--parts marks"), missing);
@@ -133,4 +137,22 @@ fn the_locked_year_is_asked_for_by_its_question_and_the_answer_of_the_free_days(
     let other = "rule_2024".to_string();
     let asked = format!("--question {other} --answered /a.json");
     assert_eq!(exam(&asked), Err(UsageError::NotAQuestion(other)));
+}
+
+#[test]
+fn the_shares_are_read_with_their_lists_and_their_members() {
+    let asked = |more: &str| {
+        whatif(&format!(
+            "check whatif shares --candles /c --admin /a.json --out /o --commit {COMMIT} {more}"
+        ))
+    };
+    let given = SharesArgs {
+        folders: folders(1),
+        weights: PathBuf::from("/w.csv"),
+        members: PathBuf::from("/m.csv"),
+    };
+    let whole = asked("--weights /w.csv --members /m.csv");
+    assert_eq!(whole, Ok(WhatIfArgs::Shares(given)));
+    let missing = Err(UsageError::MissingWhatIfFlag("--members"));
+    assert_eq!(asked("--weights /w.csv"), missing);
 }

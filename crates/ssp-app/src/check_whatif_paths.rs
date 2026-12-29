@@ -4,6 +4,7 @@ use crate::check_whatif::{Least, VERSION, add, begin, head, held, unwritten, wri
 use crate::check_whatif_events::read_events;
 use crate::check_whatif_exam::{chosen, judged_rule, past_sha256};
 use crate::check_whatif_paths_exam::examined_paths;
+use crate::check_whatif_shares::read_movers;
 use crate::cli_whatif::PathsArgs;
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
@@ -184,6 +185,10 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     let days = asked_days(args, listing.days)?;
     let given = args.events.as_deref();
     let given = given.map(|path| read_events(path, index)).transpose()?;
+    let shares = args.shares.as_deref();
+    let shares = shares.map(|folder| read_movers(folder, &table));
+    let (movers, shares_sha256) = shares.transpose()?.unzip();
+    let movers = movers.unwrap_or_default();
     let nothing = Planned::default();
     let planned = given.as_ref().map_or(&nothing, |given| &given.planned);
     let around = Around {
@@ -202,6 +207,7 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
                 least_past_days: least.past_days,
             },
             planned,
+            movers: &movers,
         },
         candles: &folders.candles,
         threads: folders.threads,
@@ -223,6 +229,7 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     report.insert("rule".to_string(), judged_rule(&chosen));
     report.insert("past_sha256".to_string(), json!(past_sha256));
     report.insert("admin_sha256".to_string(), json!(rows.sha256));
+    report.insert("shares_sha256".to_string(), json!(shares_sha256));
     report.insert("events".to_string(), json!(given.map(|given| given.told)));
     let same = rows.sha256 == chosen.rule.inputs.admin_sha256;
     report.insert("admin_rows_are_the_rule_s".to_string(), json!(same));

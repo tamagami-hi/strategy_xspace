@@ -9,6 +9,7 @@ use crate::check_whatif_past::past;
 use crate::check_whatif_paths::judged_paths;
 use crate::check_whatif_peak::peaked;
 use crate::check_whatif_redraw::redrawn;
+use crate::check_whatif_shares::shares;
 use crate::check_whatif_spreads::counted;
 use crate::check_whatif_time::timed;
 use crate::cli_whatif::{Folders, MeasureArgs, WhatIfArgs};
@@ -78,6 +79,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
         WhatIfArgs::Exam(args) => examined(args, least),
         WhatIfArgs::Peak(args) => peaked(args, least),
         WhatIfArgs::Past(folders) => past(folders),
+        WhatIfArgs::Shares(args) => shares(args),
         WhatIfArgs::Redraw(args) => redrawn(args, least),
         WhatIfArgs::Paths(args) => judged_paths(args, least),
         WhatIfArgs::Laid(args) => laid(args, least),

@@ -41,6 +41,7 @@ fn every_path_takes_the_index_given_and_keeps_its_own_part_of_volatility() {
         let found = swap(Swap {
             index: Some(&given),
             by_the_rule: false,
+            ..Swap::default()
         });
         for minute in [1, 90, found.minutes() - 1] {
             let near = |one: f32, other: f32| (one / other - 1.0).abs() < 1e-5;
@@ -59,6 +60,7 @@ fn every_path_takes_the_index_given_and_keeps_its_own_part_of_volatility() {
         let halted = swap(Swap {
             index: Some(&halted),
             by_the_rule: false,
+            ..Swap::default()
         });
         assert!(halted.spot(99).iter().all(|level| level.is_finite()));
         assert!(halted.spot(100).iter().all(|level| level.is_nan()));
@@ -71,6 +73,7 @@ fn by_the_rule_alone_one_index_has_one_volatility_and_the_paths_keep_their_index
         let ruled = swap(Swap {
             index: None,
             by_the_rule: true,
+            ..Swap::default()
         });
         let last = drawn.minutes() - 1;
         assert_eq!(ruled.spot(last), drawn.spot(last));
@@ -80,6 +83,7 @@ fn by_the_rule_alone_one_index_has_one_volatility_and_the_paths_keep_their_index
         let both = swap(Swap {
             index: Some(&given),
             by_the_rule: true,
+            ..Swap::default()
         });
         let height = both.height(last);
         assert!(height.iter().all(|one| *one == height[0]));

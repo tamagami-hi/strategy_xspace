@@ -33,6 +33,14 @@ pub struct PathsArgs {
     pub seed: u64,
     pub exam: Option<PathsExam>,
     pub events: Option<PathBuf>,
+    pub shares: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SharesArgs {
+    pub folders: Folders,
+    pub weights: PathBuf,
+    pub members: PathBuf,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,7 +64,7 @@ pub(crate) const REDRAW: [&str; 8] = [
 const MANY: usize = 2_000;
 const MOST_PATHS: usize = 20_000;
 const SEED: u64 = 1;
-pub(crate) const PATHS: [&str; 12] = [
+pub(crate) const PATHS: [&str; 13] = [
     "--past",
     "--rule",
     DAYS,
@@ -69,10 +77,14 @@ pub(crate) const PATHS: [&str; 12] = [
     "--openings",
     "--open",
     EVENTS,
+    SHARES,
 ];
 pub(crate) const ANSWERED: &str = "--answered";
 pub(crate) const MINUTES: &str = "--minutes";
 pub(crate) const EVENTS: &str = "--events";
+pub(crate) const SHARES: &str = "--shares";
+pub(crate) const WEIGHTS: &str = "--weights";
+pub(crate) const MEMBERS: &str = "--members";
 pub(crate) const DAYS: &str = "--days";
 pub(crate) const PARTS: &str = "--parts";
 pub(crate) const VARIANT: &str = "--variant";
@@ -142,6 +154,14 @@ impl Given {
         }))
     }
 
+    pub(crate) fn shares(&mut self) -> Result<SharesArgs, UsageError> {
+        Ok(SharesArgs {
+            folders: self.folders()?,
+            weights: PathBuf::from(self.needed(WEIGHTS)?),
+            members: PathBuf::from(self.needed(MEMBERS)?),
+        })
+    }
+
     pub(crate) fn paths(&mut self) -> Result<PathsArgs, UsageError> {
         let exam = self.paths_exam()?;
         let paths = self.many()?.unwrap_or(MANY);
@@ -170,6 +190,7 @@ impl Given {
             seed: self.number("--seed", SEED)?,
             exam,
             events: self.optional(EVENTS).map(PathBuf::from),
+            shares: self.optional(SHARES).map(PathBuf::from),
         })
     }
 }
