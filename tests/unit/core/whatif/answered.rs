@@ -16,7 +16,7 @@ const DECEMBER: Date = date!(2026 - 12 - 23);
 const AFTER_THE_END: Date = date!(2026 - 12 - 28);
 const FREE: Date = date!(2023 - 03 - 15);
 
-fn method() -> Method {
+pub fn method() -> Method {
     Method::of(&rule(&[2026]), PATHS)
 }
 

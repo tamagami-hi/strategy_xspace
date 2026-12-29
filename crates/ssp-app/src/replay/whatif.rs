@@ -5,6 +5,7 @@ pub mod installed;
 mod kept;
 pub mod onward;
 pub mod setting;
+pub mod shares_held;
 pub mod shelf;
 pub mod side;
 
@@ -143,6 +144,10 @@ pub(crate) mod whatif_days;
 #[cfg(test)]
 #[path = "../../../../tests/support/whatif_files.rs"]
 mod whatif_files;
+
+#[cfg(test)]
+#[path = "../../../../tests/support/whatif_shares.rs"]
+mod whatif_shares;
 
 #[cfg(test)]
 #[path = "../../../../tests/support/whatif_world.rs"]

@@ -5,7 +5,7 @@ use crate::whatif::shares::BANKS;
 use time::macros::date;
 
 #[path = "shares_lent.rs"]
-mod lent;
+pub(crate) mod lent;
 
 #[test]
 fn the_free_days_alone_are_read_and_a_day_without_its_file_is_named() {

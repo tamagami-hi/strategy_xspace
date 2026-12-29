@@ -10,6 +10,7 @@ use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::results::json::write_json;
+use ssp_core::whatif::answered::Method;
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::choice::{CHOSEN_ON, Choice, choose};
 use ssp_core::whatif::days::{FreeDay, Index};
@@ -18,6 +19,7 @@ use ssp_core::whatif::judging::{
 };
 use ssp_core::whatif::looking::{Asks, ToLookAt};
 use ssp_core::whatif::monthly::held_against_the_next_expiry;
+use ssp_core::whatif::offered::{OFFERED_FILE, Offered};
 use ssp_core::whatif::one_day::Around;
 use ssp_core::whatif::parts::{Part, Parts, parts_of};
 use ssp_core::whatif::past_file::read_past;
@@ -267,6 +269,16 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     let blind = found.as_ref().and_then(|found| found.blind.as_ref());
     for (name, held) in BLIND.into_iter().zip(blind.into_iter().flatten()) {
         write_json(&folder.path().join(name), held).map_err(unwritten)?;
+    }
+    let a_share = found.as_ref().map(|found| found.a_share.clone());
+    if let Some((form, holds)) = form.zip(a_share.filter(|holds| !holds.tested.is_empty())) {
+        let asked = (
+            index,
+            Method::of(&chosen.rule, form),
+            chosen.sha256.as_str(),
+        );
+        let offered = Offered::of(asked, days.len(), holds);
+        write_json(&folder.path().join(OFFERED_FILE), &offered).map_err(unwritten)?;
     }
     if let (Some(form), Some(found), false) = (form, &found, is_a_try) {
         let limits = vix_limits(&table, Date::MAX, least.past_days);

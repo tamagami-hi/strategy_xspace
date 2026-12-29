@@ -766,9 +766,9 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
   "minute_ts": 1678867200000,
   "ends_ts": 1678870800000,
   "movers": [
-    {"of": "HDFCBANK", "weight_percent": 13.1, "usual_hour_percent": 0.42, "furthest_percent": 1.68, "refused": null},
-    {"of": "RELIANCE", "weight_percent": 8.4, "usual_hour_percent": null, "furthest_percent": null, "refused": "no_prices"},
-    {"of": "banks", "weight_percent": 31.0, "usual_hour_percent": 0.35, "furthest_percent": 1.05, "refused": null}
+    {"of": "HDFCBANK", "weight_percent": 13.1, "usual_hour_percent": 0.42, "furthest_percent": 1.68, "prices_until": "2023-03-14", "days_without_prices": 0, "refused": null},
+    {"of": "RELIANCE", "weight_percent": 8.4, "usual_hour_percent": null, "furthest_percent": null, "prices_until": "2023-02-20", "days_without_prices": 15, "refused": "no_prices"},
+    {"of": "banks", "weight_percent": 31.0, "usual_hour_percent": 0.35, "furthest_percent": 1.05, "prices_until": "2023-03-14", "days_without_prices": 0, "refused": null}
   ],
   "asked": {
     "of": "HDFCBANK",
@@ -787,8 +787,8 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
 }
 ```
 
-- `movers` are the five heaviest shares of the day's list and the banks as one, in this order; a list that names fewer gives fewer. `usual_hour_percent` is the size of a usual hour of the share for the next 60 minutes, `furthest_percent` the largest move that was tested, up or down.
-- `refused`, of a mover and as `asked.missing`: `not_tested` (this minute, or this rule, has not passed the test), `too_late` (after 14:15), `no_weight` (no list younger than 240 days names it), `no_prices` (too few of the days before, or of the paths' past days, hold its prices), `too_few_hours`, `no_vix`, `beyond_tested` (further than `furthest_percent`). With `missing` the figures of `asked` but `of` and `percent` are `null`.
+- `movers` are the five heaviest shares of the day's list and the banks as one, in this order; a list that names fewer gives fewer. `usual_hour_percent` is the size of a usual hour of the share for the next 60 minutes, `furthest_percent` the largest move that was tested, up or down. `prices_until` is the last day before this one of which its minutes are held, `days_without_prices` the trading days since; the size of a usual hour is made from the days that are held, so the page says so where some are missing.
+- `refused`, of a mover and as `asked.missing`: `not_tested` (this minute, or this form of the paths, has not passed the test), `too_late` (after 14:15), `no_weight` (no list younger than 240 days names it), `no_prices` (too few of the days before, or of the paths' past days, hold its prices), `too_few_hours`, `no_vix`, `beyond_tested` (further than `furthest_percent`). With `missing` the figures of `asked` but `of`, `percent` and `of_paths` are `null`.
 - `levels` are the index in paise at each of the next 60 minutes on the paths that could answer, `without` the same paths after the hour as they are drawn. `alone_percent` is the weight times the move and needs no path.
 - `percent` is any number but 0, with at most two decimals, up to 20 either way; anything else is `400`, and so is an `of` that is not in `movers`.
 - Where the shares are not installed, or for a stock, the whole answer is `422 what_if_refused` with `no_shares`, and the page shows no such question. The offer says so before: `shares` is `true` or `false`.

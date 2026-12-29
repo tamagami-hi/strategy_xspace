@@ -13,6 +13,7 @@ mod kept;
 pub(crate) mod no_weighting;
 mod offer;
 mod reading;
+mod share;
 mod spread;
 mod told;
 mod unseen;

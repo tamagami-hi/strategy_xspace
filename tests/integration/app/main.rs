@@ -31,6 +31,8 @@ mod strategy;
 mod whatif_days;
 #[path = "../../support/whatif_files.rs"]
 mod whatif_files;
+#[path = "../../support/whatif_shares.rs"]
+mod whatif_shares;
 #[path = "../../support/whatif_world.rs"]
 mod whatif_world;
 #[path = "../support/worker_attribution.rs"]

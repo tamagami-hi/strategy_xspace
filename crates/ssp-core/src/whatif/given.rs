@@ -139,28 +139,44 @@ struct Asked {
     relative: f64,
 }
 
+fn furthest(mover: &Mover) -> f64 {
+    FURTHEST[usize::from(mover.name == BANKS)]
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Reach {
+    pub weight: f64,
+    pub usual: f64,
+    pub furthest: f64,
+}
+
+pub fn reach(
+    around: (&Known, &Behind),
+    from: usize,
+    (mover, learnt): (&Mover, Option<&Learnt>),
+) -> Result<Reach, Refused> {
+    let asked = Asked::of(around, from, mover)?;
+    let learnt = learnt.ok_or(Refused::TooFewHours)?;
+    let usual = learnt.usual * asked.relative * asked.unit;
+    Ok(Reach {
+        weight: asked.weight,
+        usual,
+        furthest: usual * furthest(mover),
+    })
+}
+
 pub fn given(
     (known, behind): (&Known, &Behind),
     drawn: &Paths,
     (mover, learnt): (&Mover, Option<&Learnt>),
     moved: f64,
 ) -> Result<Given, Refused> {
-    let span = (drawn.from, drawn.from + HOUR);
-    if drawn.from > LATEST {
-        return Err(Refused::TooLate);
-    }
-    let vix = known.india_vix().ok_or(Refused::NoVix)? / PERCENT;
-    let asked = Asked {
-        span,
-        unit: behind.unit((&today(known).logs()[..=span.0], vix), span),
-        weight: mover.weight(known.date()).ok_or(Refused::NoWeight)?,
-        relative: mover.relative_size(known.date()).ok_or(Refused::NoPrices)?,
-    };
+    let asked = Asked::of((known, behind), drawn.from, mover)?;
+    let span = asked.span;
     let learnt = learnt.ok_or(Refused::TooFewHours)?;
     let units = moved / (asked.relative * asked.unit);
     let usual_hours = units / learnt.usual;
-    let furthest = FURTHEST[usize::from(mover.name == BANKS)];
-    if usual_hours.abs() > furthest {
+    if usual_hours.abs() > furthest(mover) {
         return Err(Refused::BeyondTested);
     }
     let others = (1.0 - asked.weight) * asked.unit;
@@ -191,6 +207,20 @@ pub fn given(
 }
 
 impl Asked {
+    fn of((known, behind): (&Known, &Behind), from: usize, mover: &Mover) -> Result<Self, Refused> {
+        if from > LATEST {
+            return Err(Refused::TooLate);
+        }
+        let span = (from, from + HOUR);
+        let vix = known.india_vix().ok_or(Refused::NoVix)? / PERCENT;
+        Ok(Self {
+            span,
+            unit: behind.unit((&today(known).logs()[..=span.0], vix), span),
+            weight: mover.weight(known.date()).ok_or(Refused::NoWeight)?,
+            relative: mover.relative_size(known.date()).ok_or(Refused::NoPrices)?,
+        })
+    }
+
     fn carried(
         &self,
         behind: &Behind,

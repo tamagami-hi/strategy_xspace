@@ -4,6 +4,7 @@ use crate::config::AppConfig;
 use crate::db::market_events::{self, Entry};
 use crate::db::tables::{self, TablesError};
 use crate::replay::whatif::drawer::Drawer;
+use crate::replay::whatif::shares_held::SharesHeld;
 use sqlx::PgPool;
 use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
 use ssp_core::whatif::along_spreads::SpreadTable;
@@ -86,6 +87,7 @@ pub struct Installed {
     pub candles: PathBuf,
     pub recorder: Option<PathBuf>,
     pub spreads: Option<SpreadTable>,
+    pub shares: Option<SharesHeld>,
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -139,6 +141,7 @@ impl Installed {
         let least = LeastDays::PLAN;
         let ground = Ground::read(&folders.candles, index, tables, least, READING_THREADS);
         Ok(Self {
+            shares: SharesHeld::read(&folders.whatif, (index, method), &past),
             table: past,
             ground: ground.map_err(|error| error.to_string())?,
             rule: chosen.rule,

@@ -5,7 +5,7 @@ use crate::whatif::by_year::years_json;
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::days_behind::{DaysBehindSeen, days_behind_json};
 use crate::whatif::given::{BETWEEN, LEARNS_AT};
-use crate::whatif::given_seen::{GivenSeen, given_json};
+use crate::whatif::given_seen::{GivenSeen, HoldsAt, given_told};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
@@ -71,6 +71,7 @@ pub struct Judged {
     pub last_half: Option<bool>,
     pub blind: Option<[Value; 2]>,
     pub levels: Option<String>,
+    pub a_share: HoldsAt,
     pub json: Value,
 }
 
@@ -344,10 +345,13 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         });
         json.insert("three_things_of_real_days".to_string(), told);
     }
+    let mut a_share = HoldsAt::default();
     for (part, name, from) in GIVEN {
         if asked.contains(&part) {
             let given: Vec<GivenSeen> = all.every(|parts| Some(&parts.given)).concat();
-            json.insert(name.to_string(), given_json(&given, &from));
+            let (told, holds) = given_told(&given, &from);
+            json.insert(name.to_string(), told);
+            a_share = a_share.joined(holds);
         }
     }
     if asked.contains(&Part::Pays) {
@@ -381,6 +385,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         thirds,
         last_half,
         levels: said_of_the_levels(&judged),
+        a_share,
         blind,
         json: Value::Object(json),
     }

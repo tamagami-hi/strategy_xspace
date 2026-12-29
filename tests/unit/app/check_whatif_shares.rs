@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use time::macros::date;
 
 #[path = "../core/whatif/shares_lent.rs"]
-mod lent;
+pub(crate) mod lent;
 
 const WEIGHTS: &str = "date,symbol,weight_percent,source\n\
     2020-11-27,RELIANCE,11.5,a list\n\

@@ -112,4 +112,4 @@ impl Answered {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/answered.rs"]
-mod tests;
+pub(crate) mod tests;

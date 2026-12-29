@@ -89,3 +89,21 @@ fn a_move_is_read_between_two_minutes_and_is_unknown_where_one_is() {
     assert_eq!(mover.weight(date), Some(WEIGHT));
     assert_eq!(mover.weight(world.days[4].day.date), None);
 }
+
+#[test]
+fn a_running_day_without_a_row_of_its_own_takes_the_last_list_and_a_day_with_one_its_own() {
+    let world = world();
+    let rows = beside(&world, 0.5, &mut Bell::new(3));
+    let held = Mover::of("A", &rows, &world.table());
+    let last = world.days.last().unwrap().day.date;
+    let today = last.next_day().unwrap();
+    assert_eq!(held.weight(today), None);
+    let listed = |date: Date| WeightLists::of([(date, "A".to_string(), 0.2)]);
+    let running = held.clone().by_the_lists(&Arc::new(listed(last)));
+    assert_eq!(running.weight(today), Some(0.2));
+    assert_eq!(running.weight(last), Some(WEIGHT));
+    assert_eq!(running.relative_size(today), held.relative_size(today));
+    assert!(running.relative_size(today).is_some());
+    let of_today = held.by_the_lists(&Arc::new(listed(today)));
+    assert_eq!(of_today.weight(today), None);
+}

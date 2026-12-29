@@ -46,6 +46,16 @@ impl WeightLists {
         is_fresh.then_some(weights)
     }
 
+    pub fn weight_of(&self, mover: &str, date: Date) -> Option<f64> {
+        let weights = self.on(date)?;
+        if mover != BANKS {
+            return weights.get(mover).copied();
+        }
+        let banks = weights.iter().filter(|(name, _)| is_a_bank(name));
+        let banks: f64 = banks.map(|(_, weight)| weight).sum();
+        (banks > 0.0).then_some(banks)
+    }
+
     pub fn movers(&self) -> Vec<String> {
         let ever: BTreeSet<&String> = self.0.values().flat_map(heaviest).collect();
         let shares = ever.into_iter().cloned();

@@ -38,7 +38,7 @@ pub struct GivenSeen {
 
 pub type LearntOf = BTreeMap<String, Option<Learnt>>;
 
-fn placed(movers: &[Mover], date: Date) -> Vec<(usize, &Mover)> {
+pub fn placed(movers: &[Mover], date: Date) -> Vec<(usize, &Mover)> {
     let weight = |mover: &&Mover| mover.weight(date).unwrap_or(0.0);
     let is_the_banks = |mover: &&Mover| mover.name == BANKS;
     let mut shares: Vec<&Mover> = movers.iter().filter(|mover| !is_the_banks(mover)).collect();
@@ -137,12 +137,37 @@ fn holds(marks: &[Mark]) -> bool {
     !marks.is_empty() && marks.iter().all(|mark| mark.passes)
 }
 
-pub fn given_json(seen: &[GivenSeen], from: &[usize]) -> Value {
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HoldsAt {
+    pub tested: Vec<usize>,
+    pub shares: Vec<usize>,
+    pub banks: Vec<usize>,
+}
+
+impl HoldsAt {
+    pub fn joined(self, other: Self) -> Self {
+        let both = |of: Vec<usize>, more: Vec<usize>| {
+            let mut both = [of, more].concat();
+            both.sort_unstable();
+            both
+        };
+        Self {
+            tested: both(self.tested, other.tested),
+            shares: both(self.shares, other.shares),
+            banks: both(self.banks, other.banks),
+        }
+    }
+}
+
+pub fn given_told(seen: &[GivenSeen], from: &[usize]) -> (Value, HoldsAt) {
     if seen.is_empty() {
-        return json!("no shares given");
+        return (json!("no shares given"), HoldsAt::default());
     }
     let mut starts = Map::new();
-    let mut offered = [Vec::new(), Vec::new()];
+    let mut holds = HoldsAt {
+        tested: from.to_vec(),
+        ..HoldsAt::default()
+    };
     for start in from.iter().copied() {
         let mut each = Map::new();
         let mut hold = [true; PLACES.len()];
@@ -170,15 +195,15 @@ pub fn given_json(seen: &[GivenSeen], from: &[usize]) -> Value {
             each.insert(name.to_string(), Value::Object(told));
         }
         if hold[..HEAVIEST].iter().all(|holds| *holds) {
-            offered[0].push(start);
+            holds.shares.push(start);
         }
         if hold[HEAVIEST] {
-            offered[1].push(start);
+            holds.banks.push(start);
         }
         starts.insert(start.to_string(), Value::Object(each));
     }
-    let [shares, banks] = offered;
-    json!({"offered_at": {"shares": shares, "banks": banks}, "starts": starts})
+    let offered = json!({"shares": holds.shares, "banks": holds.banks});
+    (json!({"offered_at": offered, "starts": starts}), holds)
 }
 
 #[cfg(test)]

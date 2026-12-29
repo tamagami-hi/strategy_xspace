@@ -9,20 +9,20 @@ use crate::whatif::paths::tests::Drawn;
 use crate::whatif::shares::MoverMinute;
 use crate::whatif::walk::tests::Bell;
 
-const FROM: usize = 30;
+pub const FROM: usize = 30;
 const FORM: Form = Form {
     remembers: true,
     ..Form::plain(60)
 };
 
-struct Held {
-    made: Drawn,
-    behind: Behind,
-    known: Known,
-    paths: Paths,
-    rows: Vec<MoverMinute>,
-    mover: Mover,
-    learnt: Learnt,
+pub struct Held {
+    pub made: Drawn,
+    pub behind: Behind,
+    pub known: Known,
+    pub paths: Paths,
+    pub rows: Vec<MoverMinute>,
+    pub mover: Mover,
+    pub learnt: Learnt,
     weight: f64,
 }
 
@@ -30,7 +30,7 @@ fn with(made: &Drawn, rows: &[MoverMinute]) -> Mover {
     Mover::of("A", rows, &made.world.table())
 }
 
-fn held(own: f64) -> Held {
+pub fn held(own: f64) -> Held {
     weighing(own, WEIGHT)
 }
 
@@ -58,7 +58,7 @@ fn weighing(own: f64, weight: f64) -> Held {
 }
 
 impl Held {
-    fn given(&self, mover: &Mover, moved: f64) -> Result<Given, Refused> {
+    pub fn given(&self, mover: &Mover, moved: f64) -> Result<Given, Refused> {
         let asked = (mover, Some(&self.learnt));
         given((&self.known, &self.behind), &self.paths, asked, moved)
     }
@@ -211,6 +211,24 @@ fn nothing_from_the_day_asked_about_or_later_changes_the_answer() {
             .map(|level| level * 1.0001_f64.powi(i32::from(row.minute % 7)));
     }
     assert_ne!(held.given(&with(&held.made, &rows), 0.004), Ok(found));
+}
+
+#[test]
+fn how_far_one_may_ask_is_told_in_the_share_s_own_move() {
+    let held = held(0.8);
+    let asked = |from: usize, learnt: Option<&Learnt>| {
+        reach((&held.known, &held.behind), from, (&held.mover, learnt))
+    };
+    let told = asked(FROM, Some(&held.learnt)).unwrap();
+    assert_eq!(told.weight, held.weight);
+    let one = held.given(&held.mover, told.usual).unwrap();
+    assert!((one.usual_hours - 1.0).abs() < 1e-9);
+    assert!((told.furthest / told.usual - 4.0).abs() < 1e-9);
+    assert!(held.given(&held.mover, 0.9999 * told.furthest).is_ok());
+    let beyond = held.given(&held.mover, -1.0001 * told.furthest);
+    assert_eq!(beyond, Err(Refused::BeyondTested));
+    assert_eq!(asked(LATEST + 1, Some(&held.learnt)), Err(Refused::TooLate));
+    assert_eq!(asked(FROM, None), Err(Refused::TooFewHours));
 }
 
 #[test]

@@ -19,7 +19,9 @@ use std::path::Path;
 use time::Date;
 use time::macros::format_description;
 
-const TOLD: &str = "shares.json";
+pub(crate) const TOLD: &str = "shares.json";
+pub(crate) const WEIGHTS_FILE: &str = "weights.csv";
+const MEMBERS_FILE: &str = "members.csv";
 const PERCENT: f64 = 100.0;
 
 #[derive(Deserialize)]
@@ -47,7 +49,7 @@ fn rows<T: DeserializeOwned>(path: &Path) -> Result<Vec<T>, String> {
     rows.collect()
 }
 
-fn lists(path: &Path) -> Result<WeightLists, String> {
+pub(crate) fn lists(path: &Path) -> Result<WeightLists, String> {
     let form = format_description!("[year]-[month]-[day]");
     let of = |row: Listed| {
         let date = Date::parse(&row.date, form);
@@ -70,6 +72,12 @@ fn names(lists: &WeightLists, members: Vec<Member>) -> Names {
     let asked = lists.asked().into_iter();
     let named = asked.map(|name| (name.clone(), held.get(&name).cloned().unwrap_or(name)));
     named.collect()
+}
+
+pub(crate) fn given_in(folder: &Path) -> Result<(WeightLists, Names), String> {
+    let lists = lists(&folder.join(WEIGHTS_FILE))?;
+    let names = names(&lists, rows(&folder.join(MEMBERS_FILE))?);
+    Ok((lists, names))
 }
 
 pub(crate) fn shares(args: &SharesArgs) -> Result<(u8, Value), String> {
@@ -151,4 +159,4 @@ pub(crate) fn read_movers(
 
 #[cfg(test)]
 #[path = "../../../tests/unit/app/check_whatif_shares.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -5,6 +5,7 @@ mod picture;
 mod ranked;
 mod reading;
 mod setting;
+mod share;
 mod time_alone;
 
 use crate::auth::session::SignedIn;
@@ -36,6 +37,7 @@ use uuid::Uuid;
 pub use chain::chain;
 pub use offer::offer;
 pub use reading::reading;
+pub use share::share;
 
 use ranked::Closest;
 

@@ -1,6 +1,7 @@
 use crate::whatif::past_table::PastTable;
-use crate::whatif::shares::MoverMinute;
+use crate::whatif::shares::{MoverMinute, WeightLists};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use time::Date;
 
 const FIRST: usize = 5;
@@ -22,6 +23,7 @@ struct Moved {
 pub struct Mover {
     pub name: String,
     days: Vec<Moved>,
+    lists: Option<Arc<WeightLists>>,
 }
 
 fn squares(logs: impl Iterator<Item = f64>) -> Option<f64> {
@@ -67,6 +69,14 @@ impl Mover {
         Self {
             name: name.to_string(),
             days: days.collect(),
+            lists: None,
+        }
+    }
+
+    pub fn by_the_lists(self, lists: &Arc<WeightLists>) -> Self {
+        Self {
+            lists: Some(Arc::clone(lists)),
+            ..self
         }
     }
 
@@ -76,13 +86,31 @@ impl Mover {
     }
 
     pub fn weight(&self, date: Date) -> Option<f64> {
-        self.day(date)?.weight
+        match self.day(date) {
+            Some(day) => day.weight,
+            None => self.lists.as_ref()?.weight_of(&self.name, date),
+        }
     }
 
     pub fn moved(&self, date: Date, (from, to): (usize, usize)) -> Option<f64> {
         let logs = &self.day(date)?.logs;
         let moved = f64::from(*logs.get(to)?) - f64::from(*logs.get(from)?);
         (!moved.is_nan()).then_some(moved)
+    }
+
+    pub fn priced_until(&self, date: Date) -> Option<Date> {
+        let before = self.days.partition_point(|day| day.date < date);
+        let mut priced = self.days[..before].iter().rev();
+        priced.find(|day| day.squares.is_some()).map(|day| day.date)
+    }
+
+    pub fn sizes_apart(&self) -> Option<[f64; 2]> {
+        let last = self.days.last()?.date;
+        let before = self.days.get(self.days.len().checked_sub(DAYS_BACK)?)?.date;
+        Some([
+            self.relative_size(before)?,
+            self.relative_size(last.next_day()?)?,
+        ])
     }
 
     pub fn relative_size(&self, date: Date) -> Option<f64> {

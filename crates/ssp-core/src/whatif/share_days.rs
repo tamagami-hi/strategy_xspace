@@ -28,6 +28,7 @@ fn read(
     day: &FreeDay,
     tables: Tables<'_>,
     (lists, names): (&WeightLists, &Names),
+    movers: Vec<String>,
 ) -> Result<OfADay, String> {
     let date = day.date();
     let hours = Hours::of(tables.sessions, day.index(), date).ok_or(NO_HOURS)?;
@@ -37,7 +38,18 @@ fn read(
         let minutes = minutes_of(&mover, (date, hours), weights, &closes);
         (mover, minutes)
     };
-    Ok(lists.movers().into_iter().map(of).collect())
+    Ok(movers.into_iter().map(of).collect())
+}
+
+pub fn read_mover(
+    root: &Path,
+    day: &FreeDay,
+    tables: Tables<'_>,
+    given: (&WeightLists, &Names),
+    mover: &str,
+) -> Result<Vec<MoverMinute>, String> {
+    let read = read(root, day, tables, given, vec![mover.to_string()])?;
+    Ok(read.into_values().flatten().collect())
 }
 
 pub fn share_days(
@@ -50,7 +62,9 @@ pub fn share_days(
     let listing = free_days(index, &calendar, &trading, |dates| {
         chain_expiries(root, UnderlyingKind::Index, index.name(), dates)
     });
-    let every = spread(threads, &listing.days, |day| read(root, day, tables, given));
+    let every = spread(threads, &listing.days, |day| {
+        read(root, day, tables, given, given.0.movers())
+    });
     let mut found = ShareDays::default();
     for (day, read) in listing.days.iter().zip(every) {
         match read {
@@ -68,4 +82,4 @@ pub fn share_days(
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/share_days.rs"]
-mod tests;
+pub(crate) mod tests;

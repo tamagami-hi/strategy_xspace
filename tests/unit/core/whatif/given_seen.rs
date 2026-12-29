@@ -109,7 +109,21 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
     seen.extend(days(90, HEAVIEST - 1, &crowded));
     seen.extend(days(90, HEAVIEST, &held));
     seen.extend(days(150, 0, &|_| Err("no_weight")));
-    let told = given_json(&seen, &LEARNS_AT);
+    let (told, holds) = given_told(&seen, &LEARNS_AT);
+    assert_eq!(
+        (&holds.tested[..], &holds.shares[..], &holds.banks[..]),
+        (&LEARNS_AT[..], &[30][..], &[30, 90][..])
+    );
+    let more = HoldsAt {
+        tested: vec![60],
+        shares: vec![],
+        banks: vec![60],
+    };
+    let both = holds.joined(more);
+    assert_eq!(
+        (both.tested.len(), both.shares, both.banks),
+        (6, vec![30], vec![30, 60, 90])
+    );
     assert_eq!(
         told["offered_at"],
         json!({"shares": [30], "banks": [30, 90]})
@@ -130,7 +144,7 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
             ..hour
         })
     };
-    let adds_nothing = given_json(&days(30, HEAVIEST, &known_already), &LEARNS_AT);
+    let (adds_nothing, _) = given_told(&days(30, HEAVIEST, &known_already), &LEARNS_AT);
     let banks = &adds_nothing["starts"]["30"]["the_banks"];
     assert_eq!(
         banks["moves_of_2_usual_hours_or_more"]["knowing"][0]["passes"],
@@ -140,5 +154,6 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
     let refused = &told["starts"]["150"]["the_heaviest"];
     assert_eq!(refused["refused"], json!({"no_weight": 1_000}));
     assert_eq!(refused["holds"], json!(false));
-    assert_eq!(given_json(&[], &LEARNS_AT), json!("no shares given"));
+    let nobody = (json!("no shares given"), HoldsAt::default());
+    assert_eq!(given_told(&[], &LEARNS_AT), nobody);
 }
