@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COPIED_FOR_MS } from '../../../src/pages/docs/CopyAll'
-import { MANUALS } from '../../../src/pages/docs/manuals'
+import { manualsText } from '../../../src/pages/docs/clipboard'
+import { MANUAL_IDS, MANUAL_NAMES, MANUALS } from '../../../src/pages/docs/manuals'
 import { json } from '../admin/serve'
 import { renderAt, signedIn, signedOut } from '../../support/routed'
 
@@ -43,6 +44,15 @@ async function contents() {
 }
 
 describe('the docs page', () => {
+  it('says under its title how many manuals it holds, and names each of them', async () => {
+    renderAt('/docs', AS_A_VISITOR)
+    await screen.findByRole('heading', { level: 1, name: 'Docs' })
+    const line = screen.getByText(new RegExp(`^${manualsText(MANUAL_IDS.length)}: `, 'i'))
+    expect(new Set(MANUAL_NAMES).size).toBe(MANUAL_IDS.length)
+    expect(line).toHaveTextContent(MANUAL_NAMES.join(', ').replace(/, ([^,]*)$/, ' and $1'))
+    expect(line).toHaveTextContent(/^[A-Z]/)
+  })
+
   it('opens for a visitor with no app session, outside the shell, and says where to sign in', async () => {
     renderAt('/docs', AS_A_VISITOR)
     expect(await screen.findByRole('heading', { level: 1, name: 'Docs' })).toBeInTheDocument()

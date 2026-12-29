@@ -11,7 +11,7 @@ const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven
 
 export const REFUSED = 'The browser refused to copy. Select the text and press Ctrl C (⌘ C) instead.'
 
-function manualsText(count: number): string {
+export function manualsText(count: number): string {
   return `${NUMBER_WORDS[count] ?? countText(count)} ${unitOf(count, 'manuals')}`
 }
 

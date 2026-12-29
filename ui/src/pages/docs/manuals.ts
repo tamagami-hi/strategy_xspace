@@ -14,7 +14,21 @@ export interface Manual {
 
 export const MANUAL_IDS = ['getting-started', 'strategies', 'expressions', 'sweeps', 'simulator', 'what-if', 'claude'] as const
 
-const SOURCES: Record<(typeof MANUAL_IDS)[number], string> = {
+type ManualId = (typeof MANUAL_IDS)[number]
+
+const NAMES: Record<ManualId, string> = {
+  'getting-started': 'getting started',
+  strategies: 'strategies',
+  expressions: 'expressions',
+  sweeps: 'sweeps',
+  simulator: 'the simulator',
+  'what-if': 'What if',
+  claude: 'Claude',
+}
+
+export const MANUAL_NAMES: readonly string[] = MANUAL_IDS.map((id) => NAMES[id])
+
+const SOURCES: Record<ManualId, string> = {
   'getting-started': gettingStarted,
   strategies,
   expressions,
