@@ -1,12 +1,14 @@
 use super::*;
 use crate::whatif::form::{After, Group, Way};
 use crate::whatif::made::{Held, Market, Truth, weekdays};
+use crate::whatif::numbers::Learns;
 use crate::whatif::times::Times;
 use std::collections::BTreeSet;
 use time::macros::date;
 
 fn numbers() -> Numbers {
     Numbers {
+        learns: Learns::FromTheYearsBefore,
         start_every: 1_800,
         times_every: 1_800,
         least_days: 1,

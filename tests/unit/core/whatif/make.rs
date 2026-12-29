@@ -4,6 +4,7 @@ use crate::whatif::cells::tests::cells_alone;
 use crate::whatif::form::{After, Way};
 use crate::whatif::judge::Judged;
 use crate::whatif::made::{Held, Market, Truth, weekdays};
+use crate::whatif::numbers::Learns;
 use std::sync::OnceLock;
 use time::Date;
 use time::macros::date;
@@ -27,6 +28,7 @@ fn make_year(
 
 pub(crate) fn small() -> Numbers {
     Numbers {
+        learns: Learns::FromTheYearsBefore,
         start_every: 2_700,
         times_every: 2_700,
         least_days: 5,

@@ -39,7 +39,9 @@ use std::io::{self, Write};
 use std::path::Path;
 use time::Date;
 
+mod ceiling;
 mod later;
+use ceiling::ceiling;
 use later::later;
 
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -81,6 +83,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
         WhatIfArgs::Bend(args) => bent(args, least),
         WhatIfArgs::Exam(args) => examined(args, least),
         WhatIfArgs::Peak(args) => peaked(args, least),
+        WhatIfArgs::Later(args) if args.ceiling => ceiling(args, least),
         WhatIfArgs::Later(args) => later(args, least),
         WhatIfArgs::Past(folders) => past(folders),
         WhatIfArgs::Shares(args) => shares(args),

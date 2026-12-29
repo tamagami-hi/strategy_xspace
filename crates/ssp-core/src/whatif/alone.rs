@@ -1,7 +1,7 @@
 use crate::whatif::bends_read::{Bends, NO_BENDS};
 use crate::whatif::form::{After, Group, Key, Shape};
 use crate::whatif::growth::Grows;
-use crate::whatif::numbers::Numbers;
+use crate::whatif::numbers::{Learns, Numbers};
 use crate::whatif::rules::{Alone, TIMES};
 use crate::whatif::times::Times;
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,6 +52,15 @@ impl Needed {
             last
         };
         Self(places().map(of).collect())
+    }
+
+    pub fn to_learn(learns: Learns, years: &[Times]) -> Self {
+        let mut needed = Self::by(years);
+        if learns != Learns::FromTheYearsBefore {
+            let each = needed.0.iter_mut().flat_map(BTreeMap::values_mut);
+            each.for_each(|last| *last = i32::MAX);
+        }
+        needed
     }
 
     pub fn from(&self, year: i32, key: Key) -> impl Iterator<Item = Step> {

@@ -7,6 +7,7 @@ use crate::whatif::make::YearRule;
 use crate::whatif::make::tests::known_rules;
 use crate::whatif::measure::tests::{Whole, setting, whole_of};
 use crate::whatif::measure::{Measured, made_from};
+use crate::whatif::numbers::Learns;
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::rule::tests::chosen_with;
 use std::sync::OnceLock;
@@ -177,6 +178,39 @@ fn own_numbers_are_made_from_the_days_given_alone_by_the_rule_s_own_steps() {
         if key.group != crate::whatif::form::Group::More {
             assert!(made.is_none_or(|made| made.from != key.group));
         }
+    }
+}
+
+#[test]
+fn numbers_may_be_taught_by_the_other_years_or_by_every_year_and_their_own() {
+    let (whole, _) = week();
+    let every: Vec<_> = whole.days.iter().collect();
+    let taught = |learns: Learns| {
+        let mut setting = setting(4);
+        (setting.numbers.learns, setting.numbers.drifts) = (learns, 2);
+        made_from(&every, &setting, |day| whole.read(day))
+    };
+    let of = |rule: &YearRule| -> Vec<_> {
+        let made = Key::all().map(|key| rule.at(FORM, key));
+        made.map(|made| made.map(|made| (made.time.step, made.dial, made.days)))
+            .collect()
+    };
+    let plain = taught(Learns::FromTheYearsBefore);
+    let before = |year: i32| of(plain.iter().find(|rule| rule.year == year).unwrap());
+    assert_eq!(plain.len(), 3);
+    let others = taught(Learns::FromTheOtherYears);
+    let years = |made: &[YearRule]| made.iter().map(|rule| rule.year).collect::<Vec<i32>>();
+    assert_eq!(
+        years(&others),
+        [2020, 2021],
+        "2019 is not judged and teaches"
+    );
+    assert_eq!(of(&others[1]), before(2021), "nothing lies after the last");
+    assert_ne!(of(&others[0]), before(2020), "2021 teaches 2020 too");
+    let own = taught(Learns::FromEveryYear);
+    assert_eq!(years(&own), [2020, 2021]);
+    for rule in &own {
+        assert_eq!(of(rule), before(2022), "{}", rule.year);
     }
 }
 

@@ -171,7 +171,7 @@ impl Making<'_> {
         let years = days.iter().map(|day| day.date.year());
         let first = years.clone().min();
         let span = first.zip(years.max()).into_iter();
-        let after = span.flat_map(|(first, last)| first + 1..=last + 1);
+        let after = span.flat_map(|(first, last)| self.numbers.learns.years(first, last));
         after.map(|year| self.drifts(days, year)).collect()
     }
 
@@ -201,7 +201,8 @@ impl Making<'_> {
         year: i32,
         before_it: impl Fn(After, Group) -> Before + Sync,
     ) -> Times {
-        let before: Vec<&DayTimes> = days.iter().filter(|day| day.date.year() < year).collect();
+        let known = |day: &&DayTimes| self.numbers.learns.lets(day.date.year(), year);
+        let before: Vec<&DayTimes> = days.iter().filter(known).collect();
         let wanted: Vec<(After, Group)> = places().collect();
         let made = spread(self.threads, &wanted, |(after, group)| {
             let held: Vec<DayRows<'_>> = before

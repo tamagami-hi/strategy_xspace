@@ -236,11 +236,12 @@ impl<F> Run<F> {
     {
         let mut times = self.times(days, (&setting.numbers, &setting.bends));
         times.retain(|times| times.year >= setting.tested_from);
+        let needed = Needed::to_learn(setting.numbers.learns, &times);
         Search {
             look: |numbers: &Numbers, needed: &Needed| {
                 self.each(days, |judged| looked_at(judged, numbers, needed))
             },
-            needed: Needed::by(&times),
+            needed,
             times,
             threads: self.threads,
         }

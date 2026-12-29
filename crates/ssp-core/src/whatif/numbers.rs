@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 const FINE_FROM: i32 = -20;
 const FINE_TO: i32 = 80;
 const FINE: f64 = 0.05;
@@ -12,8 +14,33 @@ const LEVEL_OUTER: [f64; 4] = [1.0, 3.0, 7.0, 15.0];
 const GROWTH_OUTER: [f64; 3] = [1.0, 3.0, 7.0];
 const FINEST_IN_A_FILLED_GAP: f64 = 5.0;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Learns {
+    FromTheYearsBefore,
+    FromTheOtherYears,
+    FromEveryYear,
+}
+
+impl Learns {
+    pub fn lets(self, of_the_day: i32, year: i32) -> bool {
+        match self {
+            Self::FromTheYearsBefore => of_the_day < year,
+            Self::FromTheOtherYears => of_the_day != year,
+            Self::FromEveryYear => true,
+        }
+    }
+
+    pub fn years(self, first: i32, last: i32) -> RangeInclusive<i32> {
+        match self {
+            Self::FromTheYearsBefore => first + 1..=last + 1,
+            _ => first..=last,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Numbers {
+    pub learns: Learns,
     pub start_every: u64,
     pub times_every: u64,
     pub least_days: usize,
@@ -36,6 +63,7 @@ impl Numbers {
         let levels = (-10..=20).map(|step| f64::from(step) * LEVEL_FINE);
         let growths = (-5..=10).map(|step| f64::from(step) * LEVEL_FINE);
         Self {
+            learns: Learns::FromTheYearsBefore,
             start_every: 300,
             times_every: 900,
             least_days: 40,

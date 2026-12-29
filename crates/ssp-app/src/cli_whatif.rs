@@ -81,6 +81,7 @@ pub struct LaterArgs {
     pub folders: Folders,
     pub rule: PathBuf,
     pub finer: bool,
+    pub ceiling: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -136,13 +137,14 @@ const CLOCK_ALL_ALIKE: &str = "--clock-all-alike";
 const DIALS_REMEMBER: &str = "--dials-remember";
 const FINER: &str = "--finer";
 const FOLLOW: &str = "--follow";
-const SWITCHES: [&str; 6] = [
+const SWITCHES: [&str; 7] = [
     "--choose",
     "--open",
     CLOCK_ALL_ALIKE,
     DIALS_REMEMBER,
     FINER,
     FOLLOW,
+    CEILING,
 ];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
 const MEASURE: [&str; 8] = [
@@ -158,7 +160,8 @@ const MEASURE: [&str; 8] = [
 const TIME: [&str; 3] = ["--underlying", "--bends", FINER];
 const BEND: [&str; 2] = ["--underlying", FINER];
 const PEAK: [&str; 1] = ["--rule"];
-const LATER: [&str; 2] = ["--rule", FINER];
+const CEILING: &str = "--ceiling";
+const LATER: [&str; 3] = ["--rule", FINER, CEILING];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const TIMED: [Index; 2] = [Index::Nifty, Index::Banknifty];
@@ -321,6 +324,7 @@ pub(crate) fn parse_whatif(
                 folders: given.folders()?,
                 rule: PathBuf::from(given.needed("--rule")?),
                 finer: given.is_set(FINER),
+                ceiling: given.is_set(CEILING),
             }))
         }
         Some("redraw") => Ok(WhatIfArgs::Redraw(Given::read(args, &REDRAW)?.redraw()?)),

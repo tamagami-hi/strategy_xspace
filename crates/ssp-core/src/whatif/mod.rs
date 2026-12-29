@@ -23,6 +23,8 @@ pub mod breaks;
 pub mod by_kind;
 pub mod by_week;
 pub mod by_year;
+pub mod ceiling;
+pub mod ceiling_report;
 pub mod cells;
 pub mod check;
 pub mod choice;

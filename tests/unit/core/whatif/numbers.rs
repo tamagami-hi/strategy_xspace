@@ -13,6 +13,7 @@ fn the_plan_s_numbers_are_the_approved_ones() {
     );
     assert_eq!((plan.least_days, plan.least_days_for_two), (40, 100));
     assert_eq!(plan.least_days_to_remember, 250);
+    assert_eq!(plan.learns, Learns::FromTheYearsBefore);
     let ranges = [&plan.coarse, &plan.nodes, &plan.levels, &plan.growths];
     for values in ranges {
         assert!(ascending(values));
@@ -88,4 +89,29 @@ fn the_gaps_a_memory_s_dial_may_lie_in_are_filled_to_quarters_and_no_gap_further
         (&plan.levels, &plan.growths)
     );
     assert_eq!(filled.filled(), None);
+}
+
+#[test]
+fn a_year_is_taught_by_those_before_it_by_the_others_or_by_all() {
+    let by = |learns: Learns| {
+        let taught = |year: i32| (2020..=2022).filter(move |day| learns.lets(*day, year));
+        let years = learns.years(2020, 2022);
+        years
+            .map(|year| (year, taught(year).collect::<Vec<i32>>()))
+            .collect::<Vec<_>>()
+    };
+    let before = [
+        (2021, vec![2020]),
+        (2022, vec![2020, 2021]),
+        (2023, vec![2020, 2021, 2022]),
+    ];
+    assert_eq!(by(Learns::FromTheYearsBefore), before);
+    let others = [
+        (2020, vec![2021, 2022]),
+        (2021, vec![2020, 2022]),
+        (2022, vec![2020, 2021]),
+    ];
+    assert_eq!(by(Learns::FromTheOtherYears), others);
+    let every = by(Learns::FromEveryYear).into_iter();
+    assert!(every.map(|(_, days)| days.len()).eq([3, 3, 3]));
 }

@@ -169,3 +169,27 @@ fn the_closer_drifts_lie_a_hundredth_apart_within_one_step_of_a_year_s_own_and_n
     let every = tried.at(After::Close, Group::OneLeft);
     assert_eq!(every.len(), (29 + 10) * Shape::ALL.len());
 }
+
+#[test]
+fn a_step_is_worked_out_up_to_its_last_year_or_on_every_day_where_later_ones_teach_too() {
+    let years = [
+        Times::alike(2020, (2, 10)),
+        Times::alike(2021, (2, 20)),
+        Times::alike(2022, (2, 10)),
+    ];
+    let key = Key {
+        after: After::Sixty,
+        group: Group::OneLeft,
+        way: Way::Fall,
+    };
+    let of = |learns| {
+        let needed = Needed::to_learn(learns, &years);
+        let drifts = |year| needed.from(year, key).map(|step| step.drift);
+        [2021, 2022, 2023].map(|year| drifts(year).collect::<Vec<i32>>())
+    };
+    let before = [vec![10, 20], vec![10], vec![]];
+    assert_eq!(of(Learns::FromTheYearsBefore), before);
+    for learns in [Learns::FromTheOtherYears, Learns::FromEveryYear] {
+        assert_eq!(of(learns), [vec![10, 20], vec![10, 20], vec![10, 20]]);
+    }
+}

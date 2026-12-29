@@ -58,12 +58,17 @@ pub struct Numbers<'a> {
     pub lines: [Option<Ruled<'a>>; Line::ALL.len()],
 }
 
-struct First<'a> {
+pub struct First<'a> {
     of: [Option<Ruled<'a>>; Line::ALL.len() + 1],
     shared: InYear<'a>,
 }
 
-impl First<'_> {
+impl<'a> First<'a> {
+    pub fn of(rule: Option<Ruled<'a>>, shared: InYear<'a>) -> Self {
+        let of = [None, None, rule];
+        Self { of, shared }
+    }
+
     fn asked<T>(&self, of: impl Fn(&dyn Dialled) -> Option<T>) -> Option<T> {
         let mut held = self.of.iter().flatten();
         held.find_map(|held| of(held)).or_else(|| of(&self.shared))

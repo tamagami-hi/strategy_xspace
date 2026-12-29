@@ -22,9 +22,12 @@ use ssp_core::whatif::threads::spread;
 use ssp_core::whatif::versions::DialsOf;
 use std::collections::BTreeMap;
 
-type Made = BTreeMap<Later, Vec<YearRule>>;
+pub(super) type Made = BTreeMap<Later, Vec<YearRule>>;
 
-fn of_the_year(made: &Made, (form, group, year): (Form, Later, i32)) -> Option<Ruled<'_>> {
+pub(super) fn of_the_year(
+    made: &Made,
+    (form, group, year): (Form, Later, i32),
+) -> Option<Ruled<'_>> {
     let rule = made[&group].iter().find(|rule| rule.year == year)?;
     Some(Ruled { form, rule })
 }
@@ -168,4 +171,4 @@ pub(crate) fn later(args: &LaterArgs, least: &Least) -> Result<(u8, Value), Stri
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/check_whatif/later.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -95,7 +95,11 @@ impl Making<'_> {
 
     fn before(&self, month: u8, forms: impl Iterator<Item = (Form, Memory)>) -> YearRule {
         let year = self.times.year;
-        let known = |day: &&DayCells| (day.date.year(), u8::from(day.date.month())) < (year, month);
+        let known = |day: &&DayCells| {
+            let of_the_day = day.date.year();
+            let so_far = of_the_day == year && u8::from(day.date.month()) < month;
+            so_far || self.numbers.learns.lets(of_the_day, year)
+        };
         let days: Vec<&DayCells> = self.days.iter().filter(known).collect();
         let wanted: Vec<(Form, Memory, Key)> = forms
             .flat_map(|(form, memory)| Key::all().map(move |key| (form, memory, key)))

@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::lock::Question;
+use ssp_core::whatif::numbers::Learns;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
@@ -42,6 +43,7 @@ pub(crate) fn small() -> Least {
             nights: 1,
         },
         numbers: Numbers {
+            learns: Learns::FromTheYearsBefore,
             start_every: 3_720,
             times_every: 3_720,
             least_days: 1,

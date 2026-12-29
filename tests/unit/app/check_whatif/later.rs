@@ -7,11 +7,12 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-fn asked(place: &Place, out: &str, threads: usize) -> LaterArgs {
+pub(crate) fn asked(place: &Place, out: &str, threads: usize) -> LaterArgs {
     LaterArgs {
         folders: place.folders(out, threads),
         rule: place.path("chosen/rule.json"),
         finer: false,
+        ceiling: false,
     }
 }
 
@@ -132,9 +133,17 @@ fn later_names_its_folders_and_a_rule_and_may_ask_for_finer_steps() {
         folders,
         rule: PathBuf::from("/r.json"),
         finer: true,
+        ceiling: false,
     };
     let asked = of("--finer --rule /r.json");
-    assert_eq!(asked, Ok(WhatIfArgs::Later(expected)));
+    assert_eq!(asked, Ok(WhatIfArgs::Later(expected.clone())));
+    let ceiling = LaterArgs {
+        finer: false,
+        ceiling: true,
+        ..expected
+    };
+    let asked = of("--rule /r.json --ceiling");
+    assert_eq!(asked, Ok(WhatIfArgs::Later(ceiling)));
     assert_eq!(of(""), Err(UsageError::MissingWhatIfFlag("--rule")));
     let other = "--rule /r.json --underlying NIFTY";
     let unknown = UsageError::UnknownFlag("--underlying".to_string());
