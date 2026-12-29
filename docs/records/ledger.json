@@ -16794,7 +16794,8 @@
         {
           "id": "97 the page after the operator's look of 30 December",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f60e4e3",
           "also": [],
           "brief": "UI-40: Live data only in the session, the theme's own ground outside the drawing areas, no notice inside a chart, square small charts, a centred plus sign, the words as a tab beside Basis",
           "paths": [
@@ -16808,9 +16809,27 @@
           "cites": [
             "UI-40"
           ],
+          "checked": "tip",
           "accept": [
             "the ui suite and the What if and docs journeys are green",
             "looked at in both themes"
+          ],
+          "landedAt": "2026-12-29T22:36:18.788Z"
+        },
+        {
+          "id": "98 the speed as buttons, Fit on every chart, the late straddle",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "UI-41: the replay page's row of speed buttons in place of the list; a Fit button on every chart, on by default; the at-the-money straddle draws no closest path from 15:00 of an expiry day on",
+          "paths": [
+            "ui/src/whatif/**",
+            "ui/src/pages/whatif/**",
+            "ui/src/replay/**",
+            "ui/src/styles/whatIf*.css"
+          ],
+          "cites": [
+            "UI-41"
           ]
         },
         {

@@ -9134,6 +9134,34 @@
         "ui/src/pages/whatif/**",
         "ui/src/styles/whatIf*.css"
       ]
+    },
+    {
+      "id": "UI-41",
+      "group": "plans",
+      "text": "**The What if page: speed, Fit and the late straddle** (2026-12-30, beside UI-40). (1) The speed is set by a row of buttons, as on the replay page, not by a list that opens. (2) Every chart, large or small, has a Fit button that is on from the start and on again whenever a chart is opened, chosen or moved to another place: the whole day and every price drawn stand in view. A drag or a zoom turns it off for that chart alone. (3) The at-the-money straddle must stay readable in the last half hour of an expiry day. The form is the builder's choice until the operator says otherwise: from 15:00 on an expiry day that chart ends the ten closest paths and keeps the cloud, its edges, the middle and the three named lines; Basis says why.",
+      "since": "2026-12-29",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-29T22:18:46.124Z",
+      "said": "\"straddle path did became messier as the market moved into the later hours, and don't keep the speed multiplier to be a dropdown, keep it like how it was in the replay page.\" and \"also add a fit button to every chart which is going to be the default even while selected or even without being selected.\" and \"fix all these problems by, tomorrow morning\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "the speed is a row of buttons, the pressed one marked",
+        "Fit is on by default on every chart, large and small, and stays on when a chart is chosen",
+        "with Fit on, no drawn path is cut off at the top or the bottom",
+        "on an expiry day the at-the-money straddle draws no closest path from 15:00 on"
+      ],
+      "paths": [
+        "ui/src/whatif/**",
+        "ui/src/pages/whatif/**",
+        "ui/src/replay/**",
+        "ui/src/styles/whatIf*.css"
+      ]
     }
   ],
   "replaced": [
