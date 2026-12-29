@@ -1,3 +1,4 @@
+use crate::results::json::parse_json;
 use crate::whatif::answered::Method;
 use crate::whatif::days::Index;
 use crate::whatif::given_seen::HoldsAt;
@@ -46,8 +47,7 @@ impl Offered {
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(named(error.to_string())),
         };
-        let offered: Self =
-            serde_json::from_slice(&bytes).map_err(|error| named(error.to_string()))?;
+        let offered: Self = parse_json(&bytes).map_err(|error| named(error.to_string()))?;
         let is_its = offered.underlying == index.name() && offered.method == method;
         if !is_its {
             tracing::warn!("what if: the test of a share's move is of another method");

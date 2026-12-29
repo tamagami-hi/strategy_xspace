@@ -1,4 +1,5 @@
 use super::*;
+use crate::results::json::write_json;
 use crate::whatif::answered::tests::method;
 
 fn holds() -> HoldsAt {
@@ -29,12 +30,13 @@ fn a_minute_is_offered_between_two_tested_starts_that_hold_and_stand_half_an_hou
 }
 
 #[test]
-fn what_another_method_or_index_has_passed_offers_nothing_and_a_broken_file_is_named() {
+fn what_another_method_or_index_has_passed_offers_nothing_and_a_file_of_no_check_is_named() {
     let folder = tempfile::tempdir().unwrap();
     let read = |method: Method| Offered::read(folder.path(), Index::Nifty, method);
     assert_eq!(read(method()), Ok(None));
-    let write = |text: &[u8]| fs::write(folder.path().join(OFFERED_FILE), text).unwrap();
-    write(&serde_json::to_vec(&offered()).unwrap());
+    let path = folder.path().join(OFFERED_FILE);
+    let write = |held: &Offered| write_json(&path, held).unwrap();
+    write(&offered());
     assert_eq!(read(method()), Ok(Some(offered())));
     let other = Method {
         whole: !method().whole,
@@ -45,8 +47,10 @@ fn what_another_method_or_index_has_passed_offers_nothing_and_a_broken_file_is_n
         underlying: "BANKNIFTY".to_string(),
         ..offered()
     };
-    write(&serde_json::to_vec(&of_a_bank).unwrap());
+    write(&of_a_bank);
     assert_eq!(read(method()), Ok(None));
-    write(b"{");
-    assert!(read(method()).unwrap_err().contains(OFFERED_FILE));
+    for text in [b"{".to_vec(), serde_json::to_vec(&offered()).unwrap()] {
+        fs::write(&path, text).unwrap();
+        assert!(read(method()).unwrap_err().contains(OFFERED_FILE));
+    }
 }

@@ -1,5 +1,6 @@
 use super::whatif_world::{FIRST, OPENS_AT, World, levels, rule};
 use serde_json::json;
+use ssp_core::results::json::write_json;
 use ssp_core::results::table::write_table;
 use ssp_core::whatif::answered::Method;
 use ssp_core::whatif::behind::Form;
@@ -72,6 +73,5 @@ pub fn write_offered(world: &World, [shares, banks]: [&[usize]; 2]) {
         "shares": shares,
         "banks": banks,
     });
-    let file = world.folder().join("shares/offered.json");
-    fs::write(file, offered.to_string()).unwrap();
+    write_json(&world.folder().join("shares/offered.json"), &offered).unwrap();
 }
