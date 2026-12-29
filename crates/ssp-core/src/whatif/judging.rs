@@ -5,6 +5,7 @@ use crate::whatif::measure::NO_RULE;
 use crate::whatif::one_day::{Around, OneDay};
 use crate::whatif::past_table::PastTable;
 use crate::whatif::paths::{Dice, Paths, paths};
+use crate::whatif::planned::Planned;
 use crate::whatif::played::PlayedDay;
 use crate::whatif::real_way::RealWay;
 use crate::whatif::rule::ChosenRule;
@@ -76,6 +77,7 @@ pub struct Judging<'a> {
     pub around: Around<'a>,
     pub rule: &'a ChosenRule,
     pub dice: Dice,
+    pub planned: &'a Planned,
 }
 
 pub struct Start<'a, D> {

@@ -1,13 +1,16 @@
 use crate::candles::replay_day::CandleReplayDay;
 use crate::whatif::behind::Form;
 use crate::whatif::blind::{BlindSeen, blind_seen};
+use crate::whatif::breaks::{BreaksSeen, WholeDays, breaks_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
+use crate::whatif::last_hour::{LastHourSeen, last_hour_seen};
 use crate::whatif::monthly::is_monthly;
 use crate::whatif::pays::{PAYS_FROM, PaysSeen, pays_seen};
 use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_seen};
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
+use crate::whatif::planned::{HourSeen, hours_seen};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::priced_seen::{MOST_DAYS_LEFT, PricedSeen, priced_seen};
 use crate::whatif::reached::{ReachedSeen, reached_seen};
@@ -38,10 +41,11 @@ pub enum Part {
     Stacks,
     Pays,
     Swap,
+    RealDays,
 }
 
 impl Part {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -56,6 +60,7 @@ impl Part {
         Self::Stacks,
         Self::Pays,
         Self::Swap,
+        Self::RealDays,
     ];
 
     pub fn name(self) -> &'static str {
@@ -74,6 +79,7 @@ impl Part {
             Self::Stacks => "stacks",
             Self::Pays => "pays",
             Self::Swap => "swap",
+            Self::RealDays => "real_days",
         }
     }
 
@@ -85,13 +91,25 @@ impl Part {
         match self {
             Self::Marks | Self::Prices | Self::Cooling => every_start(),
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
-            Self::Small | Self::Reached | Self::Blind | Self::Stacks | Self::Swap => {
+            Self::Small
+            | Self::Reached
+            | Self::Blind
+            | Self::Stacks
+            | Self::Swap
+            | Self::RealDays => {
                 vec![DECIDES]
             }
             Self::Stays => STAYS_FROM.to_vec(),
             Self::Pin | Self::Peaks | Self::LastHalf | Self::Pays => vec![],
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RealDaysSeen {
+    pub breaks: BreaksSeen,
+    pub last_hour: Option<LastHourSeen>,
+    pub hours: Vec<HourSeen>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -110,6 +128,7 @@ pub struct Parts {
     pub stacks: Option<StacksSeen>,
     pub pays: Option<PaysSeen>,
     pub swap: Option<SwapSeen>,
+    pub real_days: Option<RealDaysSeen>,
 }
 
 #[derive(Default)]
@@ -174,10 +193,25 @@ pub fn parts_of(
     starts.sort_unstable();
     starts.dedup();
     let mut held = Day::default();
-    let mut found = judging.on(day, (&[form], &starts), |start| held.parts(start, asked));
     let settles_today = day.expiry() == Some(PlayedDay::date(day));
     let index = judging.around.known.index;
     let is_monthly = is_monthly(index, PlayedDay::date(day)) == Some(true);
+    let kind = match (settles_today, is_monthly) {
+        (false, _) => 0,
+        (true, false) => 1,
+        (true, true) => 2,
+    };
+    let mut found = judging.on(day, (&[form], &starts), |start| {
+        let mut parts = held.parts(start, asked);
+        if asked.contains(&Part::RealDays) && start.paths.from == DECIDES {
+            parts.real_days = WholeDays::of(start).map(|days| RealDaysSeen {
+                breaks: breaks_seen(start.known.date(), &days),
+                last_hour: last_hour_seen(start.known.date(), &days, kind),
+                hours: hours_seen(start, &days, judging.planned),
+            });
+        }
+        parts
+    });
     if asked.contains(&Part::LastHalf) && settles_today && is_monthly {
         found.extend(judging.on(day, (&[form], &[HALF_START]), |start| Parts {
             last_half: half_seen(start),

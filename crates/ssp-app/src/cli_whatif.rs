@@ -1,5 +1,5 @@
 use crate::cli::{UsageError, once, value_of};
-use crate::cli_whatif_drawn::{ANSWERED, DAYS, MINUTES, PARTS, PATHS, REDRAW, VARIANT};
+use crate::cli_whatif_drawn::{ANSWERED, DAYS, EVENTS, MINUTES, PARTS, PATHS, REDRAW, VARIANT};
 pub use crate::cli_whatif_drawn::{PathsArgs, PathsExam, RedrawArgs};
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::lock::Question;
@@ -88,7 +88,7 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 21] = [
+const VALUES: [&str; 22] = [
     ANSWERED,
     "--candles",
     "--admin",
@@ -110,6 +110,7 @@ const VALUES: [&str; 21] = [
     DAYS,
     PARTS,
     VARIANT,
+    EVENTS,
 ];
 const ASKED: [Question; 3] = [
     Question::Rule2024,

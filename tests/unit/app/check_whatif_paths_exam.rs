@@ -35,6 +35,7 @@ fn asks(ready: &Ready, out: &str, open: bool) -> PathsArgs {
         variant: None,
         paths: 100,
         seed: 1,
+        events: None,
         exam: Some(PathsExam {
             question: Question::Paths2024,
             answered: ready.place.path("free_days.json"),

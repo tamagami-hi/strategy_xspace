@@ -22,6 +22,7 @@ use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::paths::Dice;
 use ssp_core::whatif::paths_report::{Judged, judged};
+use ssp_core::whatif::planned::Planned;
 use ssp_core::whatif::ranges::marks_asked;
 use ssp_core::whatif::report::reasons;
 use ssp_core::whatif::threads::spread;
@@ -155,6 +156,7 @@ pub(crate) fn examined_paths(
                 around,
                 rule: &chosen.rule,
                 dice,
+                planned: &Planned::default(),
             },
             candles: &folders.candles,
             threads: folders.threads,

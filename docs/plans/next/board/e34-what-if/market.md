@@ -202,6 +202,14 @@ The operator, 27 December 2026: "Instead of just luck, let's include, bad luck, 
 - **The trap.** After 10:15 the index leaves the range of the day so far by at least 0.05 U ([U](#days-that-turn)), and within 60 minutes stands beyond the middle of that range. The first such break of a day on each side counts, breaks after 14:15 do not. Counted: how many breaks fail in this way, and how far the index stands from the middle 60 minutes later.
 - **Forced closing.** The size of the last 60 minutes, and its direction against that of the day, on days that stood at least 1 U from their opening price at 14:30, against the days that did not. Expiry days apart, monthly ones apart from both, since their last half hour has a size of its own already.
 
+**How it is counted, E34:94** (`breaks.rs`, `last_hour.rs`, `planned.rs`, the part `real_days` of `check whatif paths`, from the picture of 09:45). A path is set behind the day's real morning, so the range and the opening price are the day's own.
+
+- *The trap:* for each side, on how many days the range is left, against the share of the day's paths that leave it; of the days that leave it, how many breaks fail, against the paths that broke to that side; and where the index stands 60 minutes later, by rank among those paths. A day with fewer than 100 such paths is not judged.
+- *Forced closing:* each day beside its own paths that stood at 14:30 on the same side of the opening price and as far, a day's move or less: on how many days the last 60 minutes were larger than on the middle path, and on how many they went on the same way.
+- *Anticipation:* a path knows of no event, so it moves by the clock and India VIX alone. On how many days with an event the 60 minutes before the hour and the 60 from it on were larger than on the middle path, India VIX's change over both, and the same for the ten nearest days without an event. The events come from `--events <file>`, rows as `market_events` holds them, never from the admin rows, whose fingerprint belongs to the rule. A day with two planned hours has none, and stands on neither side.
+
+Tests: a break by hand, at a twentieth, at 14:15 and a minute later; falls as the mirror of rises; days that fail as often as their paths pass, days that fail half as often again do not; the ten nearest days leave out any with another event. Control: take the middle of the whole day's range.
+
 A strike that pulls is asked by B9, and a market that thins out in a fast move stands in the table of spreads, which is measured by speed. So neither is asked twice.
 
 ### A path that remembers

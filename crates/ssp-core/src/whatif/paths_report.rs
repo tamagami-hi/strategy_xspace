@@ -1,14 +1,17 @@
 use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
+use crate::whatif::breaks::{BreaksSeen, breaks_json};
 use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
 use crate::whatif::by_year::years_json;
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
+use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
 use crate::whatif::mark::Mark;
-use crate::whatif::parts::{Part, Parts};
+use crate::whatif::parts::{Part, Parts, RealDaysSeen};
 use crate::whatif::pays::{PaysSeen, pays_json};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
+use crate::whatif::planned::{HourSeen, hours_json};
 use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks, watched};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks, past_days};
 use crate::whatif::reached::{ReachedSeen, reached_json};
@@ -247,6 +250,19 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
             "where_the_width_of_the_prices_comes_from".to_string(),
             swap_json(&swap),
         );
+    }
+    if asked.contains(&Part::RealDays) {
+        let days: Vec<RealDaysSeen> = all.every(|parts| parts.real_days.as_ref());
+        let breaks: Vec<BreaksSeen> = days.iter().map(|day| day.breaks).collect();
+        let last: Vec<LastHourSeen> = days.iter().filter_map(|day| day.last_hour).collect();
+        let hours: Vec<HourSeen> = days.into_iter().flat_map(|day| day.hours).collect();
+        let told = json!({
+            "judges": false,
+            "trap": breaks_json(&breaks),
+            "forced_closing": last_hour_json(&last),
+            "anticipation": hours_json(&hours),
+        });
+        json.insert("three_things_of_real_days".to_string(), told);
     }
     if asked.contains(&Part::Pays) {
         let pays: Vec<PaysSeen> = all.every(|parts| parts.pays.as_ref());

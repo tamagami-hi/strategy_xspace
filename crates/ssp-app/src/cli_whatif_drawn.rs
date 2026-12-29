@@ -32,6 +32,7 @@ pub struct PathsArgs {
     pub paths: usize,
     pub seed: u64,
     pub exam: Option<PathsExam>,
+    pub events: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +56,7 @@ pub(crate) const REDRAW: [&str; 8] = [
 const MANY: usize = 2_000;
 const MOST_PATHS: usize = 20_000;
 const SEED: u64 = 1;
-pub(crate) const PATHS: [&str; 11] = [
+pub(crate) const PATHS: [&str; 12] = [
     "--past",
     "--rule",
     DAYS,
@@ -67,9 +68,11 @@ pub(crate) const PATHS: [&str; 11] = [
     ANSWERED,
     "--openings",
     "--open",
+    EVENTS,
 ];
 pub(crate) const ANSWERED: &str = "--answered";
 pub(crate) const MINUTES: &str = "--minutes";
+pub(crate) const EVENTS: &str = "--events";
 pub(crate) const DAYS: &str = "--days";
 pub(crate) const PARTS: &str = "--parts";
 pub(crate) const VARIANT: &str = "--variant";
@@ -166,6 +169,7 @@ impl Given {
             paths,
             seed: self.number("--seed", SEED)?,
             exam,
+            events: self.optional(EVENTS).map(PathBuf::from),
         })
     }
 }

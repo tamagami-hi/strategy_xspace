@@ -57,7 +57,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check whatif paths --past <file> --rule <file> --candles <dir> \
                            --admin <file> --out <dir> --commit <hash> [--threads <n>] \
                            [--days <YYYY-MM-DD[,...]> [--parts <name[,...]>] \
-                           [--variant <name>]] [--paths <n>] [--seed <n>] \
+                           [--variant <name>]] [--events <file>] [--paths <n>] [--seed <n>] \
                          | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \

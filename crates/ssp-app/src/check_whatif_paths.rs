@@ -1,6 +1,7 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::COMPLETE;
 use crate::check_whatif::{Least, VERSION, add, begin, head, held, unwritten, write};
+use crate::check_whatif_events::read_events;
 use crate::check_whatif_exam::{chosen, judged_rule, past_sha256};
 use crate::check_whatif_paths_exam::examined_paths;
 use crate::cli_whatif::PathsArgs;
@@ -22,6 +23,7 @@ use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::paths::Dice;
 use ssp_core::whatif::paths_report::{Judged, judged};
+use ssp_core::whatif::planned::Planned;
 use ssp_core::whatif::ranges::THIRDS;
 use ssp_core::whatif::report::reasons;
 use ssp_core::whatif::seen::{Seen, day_seen};
@@ -180,6 +182,10 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     let held = held(folders, &rows, index, least)?;
     let listing = held.free_days();
     let days = asked_days(args, listing.days)?;
+    let given = args.events.as_deref();
+    let given = given.map(|path| read_events(path, index)).transpose()?;
+    let nothing = Planned::default();
+    let planned = given.as_ref().map_or(&nothing, |given| &given.planned);
     let around = Around {
         known: held.known(),
         table: &table,
@@ -195,6 +201,7 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
                 paths: args.paths,
                 least_past_days: least.past_days,
             },
+            planned,
         },
         candles: &folders.candles,
         threads: folders.threads,
@@ -216,6 +223,7 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     report.insert("rule".to_string(), judged_rule(&chosen));
     report.insert("past_sha256".to_string(), json!(past_sha256));
     report.insert("admin_sha256".to_string(), json!(rows.sha256));
+    report.insert("events".to_string(), json!(given.map(|given| given.told)));
     let same = rows.sha256 == chosen.rule.inputs.admin_sha256;
     report.insert("admin_rows_are_the_rule_s".to_string(), json!(same));
     report.insert("paths".to_string(), json!(args.paths));
