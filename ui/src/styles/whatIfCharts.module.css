@@ -3,7 +3,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 0.75rem clamp(20rem, calc(100% - var(--big-share)), calc(100% - 27.75rem));
-  height: max(20rem, calc(100dvh - var(--work-top, 12rem) - var(--space-2)));
+  height: max(20rem, calc(100dvh - var(--work-top, 12rem) - var(--space-3)));
   min-width: 0;
 }
 .split[data-stacked='true'] {

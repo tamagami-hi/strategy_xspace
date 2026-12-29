@@ -80,12 +80,11 @@
   .status {
     flex-wrap: wrap;
     align-content: start;
-    height: 3rem;
+    min-height: 3.625rem;
   }
 }
 @media (max-width: 48rem) {
   .status {
-    height: auto;
     white-space: normal;
   }
   .status > * {

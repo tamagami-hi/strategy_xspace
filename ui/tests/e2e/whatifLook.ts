@@ -33,6 +33,17 @@ export async function faultsOf(page: Page): Promise<string[]> {
       if (isSeen(each) && each.scrollWidth > each.clientWidth + ROOM && getComputedStyle(each).display !== 'inline' && !(hides && each.title !== '')) {
         faults.push(`cut off: ${say(each)}`)
       }
+      for (let around = each.parentElement; around !== null && around !== main; around = around.parentElement) {
+        const { overflowY } = getComputedStyle(around)
+        const isHidden = overflowY === 'hidden' || overflowY === 'clip'
+        if (isHidden && isSeen(each) && each.getBoundingClientRect().bottom > around.getBoundingClientRect().bottom + ROOM) {
+          faults.push(`cut off below: ${say(each)}`)
+          break
+        }
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+          break
+        }
+      }
       const line = each.closest('[data-line]')
       if (line !== null && isSeen(each) && each.getBoundingClientRect().bottom > line.getBoundingClientRect().bottom + ROOM) {
         faults.push(`below its line: ${say(each)}`)
