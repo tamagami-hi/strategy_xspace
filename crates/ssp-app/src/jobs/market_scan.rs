@@ -74,7 +74,12 @@ impl MarketScan {
         }
         if let Some(root) = self.sources.candles.clone() {
             let expiries = self.chain_expiries.clone();
-            summary["past_minutes"] = past_minutes::add(pool, &root, &inputs, &stop).await;
+            let past = past_minutes::add(pool, &root, &inputs, &stop).await;
+            if past_minutes::are_new(&past) {
+                summary["what_if_reads_it_again"] =
+                    past_minutes::lent_to(&self.what_if, pool).await;
+            }
+            summary["past_minutes"] = past;
             summary["what_if_days"] = watched_days::add(pool, &self.what_if, &inputs, &stop).await;
             let stopped = move || stop.load(Ordering::Relaxed);
             blocking(move || expiries.read_indices(&root, stopped)).await?;

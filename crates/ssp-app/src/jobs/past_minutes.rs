@@ -1,6 +1,7 @@
 use crate::check_whatif_past::told;
 use crate::db::tables;
 use crate::jobs::market::MarketInputs;
+use crate::replay::whatif::installed::{Rows, WhatIf};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::tables::HolidayRow;
@@ -29,6 +30,25 @@ pub async fn add(
     let work = move || write(&root, &inputs, &holidays, &stop);
     let done = tokio::task::spawn_blocking(work).await;
     done.unwrap_or_else(|error| failed(error.to_string()))
+}
+
+pub fn are_new(told: &Value) -> bool {
+    let added = told["added"].as_u64().unwrap_or_default();
+    let made_anew = told["made_anew"].as_array().map_or(0, Vec::len);
+    added > 0 || made_anew > 0
+}
+
+pub async fn lent_to(what_if: &WhatIf, pool: &PgPool) -> Value {
+    let rows = Rows::read(pool).await.map_err(|error| error.to_string());
+    let read = match rows {
+        Ok(rows) => what_if.read_again(rows).await,
+        Err(error) => Err(error),
+    };
+    let Err(error) = read else {
+        return json!({ "read": true });
+    };
+    tracing::warn!("market_scan: what if keeps the past's minutes it had: {error}");
+    json!({ "error": error })
 }
 
 fn failed(error: String) -> Value {

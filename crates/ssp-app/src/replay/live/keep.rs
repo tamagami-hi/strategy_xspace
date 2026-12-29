@@ -26,16 +26,17 @@ pub struct Keeper {
 
 impl Keeper {
     pub async fn run(self) {
-        let Some(desk) = self.what_if.desk().await else {
-            return;
-        };
-        let installed = &desk.installed;
-        let Some(underlying) = Underlying::from_name(installed.ground.index().name()) else {
-            return;
-        };
         let mut failed: Option<OffsetDateTime> = None;
         let mut looked: Option<OffsetDateTime> = None;
-        loop {
+        while self.what_if.is_set_up() {
+            let Some(desk) = self.what_if.desk().await else {
+                tokio::time::sleep(self.tick).await;
+                continue;
+            };
+            let installed = &desk.installed;
+            let Some(underlying) = Underlying::from_name(installed.ground.index().name()) else {
+                return;
+            };
             let now = self.clock.now();
             let is_due = failed.is_none_or(|at| now - at >= AGAIN_AFTER);
             if self.live.turn_on(underlying).is_ok() && is_due {

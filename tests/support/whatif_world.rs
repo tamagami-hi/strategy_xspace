@@ -98,7 +98,7 @@ fn wanders(date: Date, at: usize) -> f64 {
     (at as f64 / 25.0 + f64::from(date.ordinal())).sin()
 }
 
-fn past_rows(date: Date) -> Vec<PastMinute> {
+pub fn past_rows(date: Date) -> Vec<PastMinute> {
     let (expiry, days_left) = left(date);
     let levels = levels(date);
     let of = |at: usize| {

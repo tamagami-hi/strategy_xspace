@@ -1,8 +1,9 @@
 use super::*;
 use crate::replay::whatif::whatif_days::{LATER, RUNNING, RUNNING_EXPIRY};
-use crate::replay::whatif::whatif_world::{DAY, EXPIRY, World, holidays};
+use crate::replay::whatif::whatif_world::{DAY, EXPIRY, World, dates_to, holidays, past_rows};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::Segment;
+use ssp_core::whatif::past_file::add_days;
 use std::sync::{Mutex, PoisonError, Weak};
 use time::macros::{date, time};
 
@@ -243,4 +244,38 @@ async fn a_caller_waits_for_the_reading_and_learns_when_there_is_no_rule() {
         ..folders(&ready.world)
     };
     assert!(WhatIf::reading(nowhere, rows()).desk().await.is_none());
+}
+
+#[tokio::test]
+async fn a_new_day_of_the_table_is_lent_to_the_next_caller_and_a_table_that_fails_takes_nothing() {
+    let world = World::new();
+    let what_if = WhatIf::reading(folders(&world), rows());
+    let before = what_if.desk().await.unwrap();
+    let held = |desk: &Desk| desk.installed.table.days_before(Date::MAX).count();
+    let days = dates_to(DAY).into_iter().map(|date| (date, date));
+    let days: Vec<(Date, Date)> = days.collect();
+    let read = |date: &Date| Ok((past_rows(*date), Default::default()));
+    let added = add_days(&world.table(), &days, |_| false, 1, read).unwrap();
+    assert_eq!(added.added.len(), 1);
+    what_if.read_again(rows()).await.unwrap();
+    let after = what_if.desk().await.unwrap();
+    assert_eq!(held(&after), held(&before) + 1);
+    std::fs::write(world.rule(), b"{").unwrap();
+    assert!(what_if.read_again(rows()).await.is_err());
+    assert!(Arc::ptr_eq(&what_if.desk().await.unwrap(), &after));
+    let absent = WhatIf::absent();
+    absent.read_again(rows()).await.unwrap();
+    assert!(absent.desk().await.is_none() && !absent.is_set_up());
+}
+
+#[tokio::test]
+async fn a_table_that_comes_later_is_taken_without_a_new_start() {
+    let world = World::new();
+    let away = world.path().join("away");
+    std::fs::rename(world.table(), &away).unwrap();
+    let what_if = WhatIf::reading(folders(&world), rows());
+    assert!(what_if.desk().await.is_none() && what_if.is_set_up());
+    std::fs::rename(&away, world.table()).unwrap();
+    what_if.read_again(rows()).await.unwrap();
+    assert!(matches!(what_if.standing(), Standing::Installed(_)));
 }

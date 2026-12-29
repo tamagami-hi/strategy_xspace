@@ -18,7 +18,7 @@ use ssp_core::whatif::judging::form_name;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::looking::{self, Asks, LaterDay, ToLookAt};
-use ssp_core::whatif::past_file::read_past;
+use ssp_core::whatif::past_file::read_table_of;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::rule::ChosenRule;
 use ssp_core::whatif::start::{NoStart, Start};
@@ -107,12 +107,13 @@ impl Installed {
         let method = Method::of(&chosen.rule, FORM);
         let answered = Answered::read(&folders.whatif, method, &chosen.sha256)?;
         let table = folders.whatif.join(MINUTES).join(index.name());
-        let past = read_past(&table).map_err(|error| format!("{}: {error}", table.display()))?;
+        let past = read_table_of(&table);
+        let past = past.map_err(|error| format!("{}: {error}", table.display()))?;
         let tables = rows.tables(&chosen.rule.inputs.admin_sha256);
         let least = LeastDays::PLAN;
         let ground = Ground::read(&folders.candles, index, tables, least, READING_THREADS);
         Ok(Self {
-            table: PastTable::of(&past),
+            table: past,
             ground: ground.map_err(|error| error.to_string())?,
             rule: chosen.rule,
             rule_sha256: chosen.sha256,
@@ -202,6 +203,7 @@ impl Drop for Desk {
     }
 }
 
+#[derive(Clone)]
 pub enum Standing {
     Absent,
     BeingRead,
@@ -209,7 +211,10 @@ pub enum Standing {
 }
 
 #[derive(Clone)]
-pub struct WhatIf(watch::Receiver<Option<Arc<Desk>>>);
+pub struct WhatIf {
+    stands: watch::Sender<Standing>,
+    folders: Option<Arc<Folders>>,
+}
 
 impl WhatIf {
     pub async fn start(config: &AppConfig, pool: Option<&PgPool>) -> Result<Self, TablesError> {
@@ -230,35 +235,65 @@ impl WhatIf {
     }
 
     pub fn absent() -> Self {
-        Self(watch::channel(None).1)
-    }
-
-    pub fn reading(folders: Folders, rows: Rows) -> Self {
-        let (told, held) = watch::channel(None);
-        tokio::task::spawn_blocking(move || match Installed::read(&folders, &rows) {
-            Ok(installed) => {
-                let days = installed.ground.trading().dates().len();
-                tracing::info!("what if: the rule is installed, {days} trading days are held");
-                told.send_replace(Some(Arc::new(Desk::sharing(Arc::new(installed)))));
-            }
-            Err(why) => tracing::warn!("what if: no rule is offered: {why}"),
-        });
-        Self(held)
-    }
-
-    pub fn standing(&self) -> Standing {
-        match self.0.borrow().clone() {
-            Some(desk) => Standing::Installed(desk),
-            None if self.0.has_changed().is_err() => Standing::Absent,
-            None => Standing::BeingRead,
+        Self {
+            stands: watch::Sender::new(Standing::Absent),
+            folders: None,
         }
     }
 
-    pub async fn desk(&self) -> Option<Arc<Desk>> {
-        let mut held = self.0.clone();
-        let found = held.wait_for(Option::is_some).await;
-        found.ok().and_then(|found| found.clone())
+    pub fn reading(folders: Folders, rows: Rows) -> Self {
+        let folders = Arc::new(folders);
+        let what_if = Self {
+            stands: watch::Sender::new(Standing::BeingRead),
+            folders: Some(folders.clone()),
+        };
+        let stands = what_if.stands.clone();
+        tokio::spawn(async move {
+            stands.send_replace(match desk_of(folders, rows).await {
+                Ok(desk) => Standing::Installed(desk),
+                Err(why) => {
+                    tracing::warn!("what if: no rule is offered: {why}");
+                    Standing::Absent
+                }
+            });
+        });
+        what_if
     }
+
+    pub async fn read_again(&self, rows: Rows) -> Result<(), String> {
+        let Some(folders) = self.folders.clone() else {
+            return Ok(());
+        };
+        self.desk().await;
+        let desk = desk_of(folders, rows).await?;
+        self.stands.send_replace(Standing::Installed(desk));
+        Ok(())
+    }
+
+    pub fn is_set_up(&self) -> bool {
+        self.folders.is_some()
+    }
+
+    pub fn standing(&self) -> Standing {
+        self.stands.borrow().clone()
+    }
+
+    pub async fn desk(&self) -> Option<Arc<Desk>> {
+        let mut stands = self.stands.subscribe();
+        let read = stands.wait_for(|stands| !matches!(stands, Standing::BeingRead));
+        match read.await.ok()?.clone() {
+            Standing::Installed(desk) => Some(desk),
+            _ => None,
+        }
+    }
+}
+
+async fn desk_of(folders: Arc<Folders>, rows: Rows) -> Result<Arc<Desk>, String> {
+    let read = tokio::task::spawn_blocking(move || Installed::read(&folders, &rows)).await;
+    let installed = read.map_err(|error| error.to_string())??;
+    let days = installed.ground.trading().dates().len();
+    tracing::info!("what if: the rule is installed, {days} trading days are held");
+    Ok(Arc::new(Desk::sharing(Arc::new(installed))))
 }
 
 #[cfg(test)]
