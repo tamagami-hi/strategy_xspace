@@ -15387,8 +15387,10 @@
           "id": "14 The table of past minutes, kept up to date",
           "track": "whatif",
           "status": "landed",
-          "commit": "a80de8f",
-          "also": [],
+          "commit": "8050fc9",
+          "also": [
+            "a80de8f"
+          ],
           "brief": "docs/plans/next/board/e34-what-if/market.md; T14 to T20 after gate A",
           "cites": [
             "ENG-30"
@@ -15463,17 +15465,20 @@
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
           "track": "whatif",
           "status": "landed",
-          "commit": "a3c9559",
+          "commit": "c825a65",
           "also": [
             "0d0e738",
+            "1cd0ed3",
             "20fb80a",
             "2fb849c",
             "4f5e07c",
             "6e5d05e",
+            "a3c9559",
             "a589f80",
             "a66d71a",
             "b1f3912",
             "cb51ac6",
+            "d5d9175",
             "de88acc",
             "e4414b7",
             "e682ee9",
@@ -15510,10 +15515,11 @@
         },
         {
           "id": "23 The what-if inside the replay session",
-          "track": "whatifjoin",
+          "track": "whatif",
           "status": "landed",
-          "commit": "3398970",
+          "commit": "c6a715b",
           "also": [
+            "3398970",
             "5eceb6d"
           ],
           "checked": "tip",
@@ -15521,9 +15527,9 @@
         },
         {
           "id": "24 The routes",
-          "track": "whatifrunning",
+          "track": "whatif",
           "status": "landed",
-          "commit": "be7f6f8",
+          "commit": "d74c78a",
           "also": [
             "01b88e0",
             "0857022",
@@ -15536,6 +15542,7 @@
             "5ac23fe",
             "a21733e",
             "a798dd3",
+            "be7f6f8",
             "ce2ddd7",
             "d49f04a",
             "e0d41f4",
@@ -15653,8 +15660,10 @@
           "id": "34 Over the nights to the expiry, by the same marks",
           "track": "whatif",
           "status": "landed",
-          "commit": "fbefec9",
-          "also": [],
+          "commit": "457eed0",
+          "also": [
+            "fbefec9"
+          ],
           "checked": "tip",
           "landedAt": "2026-12-29T11:38:04.647Z"
         },
@@ -16626,14 +16635,18 @@
           "id": "92 where the width of the prices comes from",
           "track": "whatif",
           "status": "landed",
-          "commit": "fcc88a4",
+          "commit": "982c18d",
           "also": [
+            "13b6842",
             "13c0fd5",
             "3e1fbbb",
             "479b4eb",
+            "4aac80f",
             "4ed26ff",
             "9a45c78",
-            "9ca6de8"
+            "9ca6de8",
+            "e1c32ef",
+            "fcc88a4"
           ],
           "brief": "A part of check whatif paths that judges nothing: every priced thing read four times (as judged; the index as it went; volatility as the rule says; both), with the days above the middle, and the count of last trades of 5, 10 and 15 paise on expiry days.",
           "checked": "tip",
@@ -16647,8 +16660,10 @@
           "id": "93 the smile's day chosen by the index's run",
           "track": "whatif",
           "status": "landed",
-          "commit": "47fff1a",
-          "also": [],
+          "commit": "d653da3",
+          "also": [
+            "47fff1a"
+          ],
           "brief": "The past day that lends volatility's own part is drawn, run by run, among the days with the same time left, by how like its index run is to the one the path was given.",
           "checked": "tip",
           "accept": [
@@ -16691,6 +16706,39 @@
           ],
           "checked": "tip",
           "landedAt": "2026-12-29T11:38:04.647Z"
+        },
+        {
+          "id": "95 the price rule on every day before the expiry",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-54: the usual smile, the drift and the answers to a move for each number of days left; each measured by itself; made by gradient where the search in steps does not do",
+          "cites": [
+            "ENG-54",
+            "ENG-38",
+            "ENG-43"
+          ],
+          "accept": [
+            "each number of days left has its own marks in the report",
+            "the numbers for 0 and 1 day left change only on a pass",
+            "2024 is not read"
+          ]
+        },
+        {
+          "id": "96 the test of two analyses in one folder waits for its turn at the lock",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "f437c95",
+          "also": [],
+          "brief": "a race in tests/integration/app/analysis_delete_races.rs stopped a landing on 29 December 2026: one try at the claim lock met the app's own runner",
+          "paths": [
+            "tests/integration/app/analysis_delete_races.rs"
+          ],
+          "checked": "tip",
+          "accept": [
+            "the second claim waits for the lock as a real worker does, and fails when it never comes free"
+          ],
+          "landedAt": "2026-12-29T13:11:02.441Z"
         },
         {
           "id": "36 The close",

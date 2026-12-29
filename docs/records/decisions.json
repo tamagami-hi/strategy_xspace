@@ -8825,10 +8825,10 @@
       "section": "Decided",
       "text": "**The marks of the paths that rest on luck share one wider limit, and the unseen days end on 24 December 2026** (2026-12-27). (1) In the test of What if's 2,000 paths the marks that rest on luck (B3, B4, B6, B7, B9, B10 and C3) ask what they asked, and one common limit of 999 in 1,000 takes the place of 99, 98 and 95 in 100, because many marks asked together stop a right tool too often. It was fixed on made-up days, before any run over all real days. The marks with a fixed width stay as they are; the old limits stay beside the new ones, to be watched. (2) The days kept unseen for the last judgement of the paths are those from 1 September to 24 December 2026. Days that run live from 28 December 2026 on are looked at and never judged.",
       "since": "2026-12-27",
-      "status": "decided 2026-12-27, not built",
-      "state": "decided, not built",
+      "status": "decided 2026-12-27, built on main (E34)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-27T04:07:21.498Z",
+      "on": "2026-12-29T12:27:47.859Z",
       "said": "\"For the questions, 1. I am with the recommendation with the strictness 2. Yes the end at 24 3. Yes 4. Already answered\", asked for one common, wider limit for the test of the paths, for 24 December 2026 as the last of the unseen days, and for days of January 2027 being looked at",
       "via": {
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
@@ -8841,7 +8841,13 @@
       "paths": [
         "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-29T12:27:47.859Z"
+      }
     },
     {
       "id": "ENG-49",
@@ -8967,15 +8973,42 @@
       "section": "Decided",
       "text": "**On an expiry day, What if's option prices at the close are judged by the settlement value, not by the last trade** (2026-12-29). The settlement is what a holder is paid, the average of the index over the last half hour, and it is what a path itself is priced at in that minute; a far option's last trade can stand a price step or more above a settlement of nothing. It changes a pass mark, and it was proposed after the marks at that place had been seen to fail; the limits themselves stay as they were written. The last trades stay in the report beside it and judge nothing. Every other time and day is judged by the traded price as before.",
       "since": "2026-12-29",
-      "status": "decided 2026-12-29, not built",
-      "state": "decided, not built",
+      "status": "decided 2026-12-29, built on main (E34)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-29T08:51:15.787Z",
+      "on": "2026-12-29T12:27:48.271Z",
       "said": "\"Yes, settlement\", to the question \"On expiry days at the close, may option prices be judged by the settlement value?\" (choices: \"Yes, settlement\" or \"Keep the last trade\"; told that it is proposed after seeing these checks fail and that it is not known how many would then pass)",
       "via": {
         "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**"
+      ],
+      "statusVia": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-29T12:27:48.271Z"
+      }
+    },
+    {
+      "id": "ENG-54",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if's price rule, with volatility weighing more the further out an option lies (ENG-38), is made and tested for every day before the expiry** (2026-12-29), not for the expiry day and the day before alone. Each number of days left is measured by itself, for the rule and for the prices along the paths. Its numbers are optimised by gradient (back propagation) where that is needed, from earlier years alone, as every number of the rule is made. 2024 stays shut.",
+      "since": "2026-12-29",
+      "status": "decided 2026-12-29, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-29T12:18:14.153Z",
+      "said": "\"ok 2024 stays as closed, and this engine is not just for dte 0 or 1 thats the part where we see the effect of theta decay. it should run on all days. [...] and since you said we are tested only for dte 0 and 1 see what other (including everyday before expiry) days adds, and optimise it with backpropagation if required.\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
       },
       "paths": [
         "docs/plans/next/board/e34-what-if/**",
