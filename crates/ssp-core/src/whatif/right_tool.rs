@@ -61,11 +61,12 @@ pub fn a_day_by(law: Law, sizes: &[f64], dice: &mut SplitMix64) -> Vec<f64> {
     let kept = 0.5_f64.powf(1.0 / FADES_BY_HALF_IN);
     let fresh = law.now * (1.0 - kept * kept).sqrt();
     let (of_the_day, mut now) = (law.of_the_day * bell(dice), law.now * bell(dice));
+    let even = law.of_the_day.powi(2) + law.now.powi(2);
     let mut logs = vec![0.0];
     let mut log = 0.0;
     for size in sizes {
         now = kept * now + fresh * bell(dice);
-        log += size * (of_the_day + now).exp() * bell(dice);
+        log += size * (of_the_day + now - even).exp() * bell(dice);
         logs.push(log);
     }
     logs

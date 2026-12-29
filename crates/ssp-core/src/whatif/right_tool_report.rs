@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 
 const SEED: u64 = 0x7E57_0F7E_5754;
 const A_BLOCK: usize = 20;
+const TRIALS: usize = 1_000;
 const COOLING: &str = "the_cooling";
 
 #[derive(Default)]
@@ -98,22 +99,22 @@ pub fn in_blocks(even: &[f64], dice: &mut SplitMix64) -> Vec<f64> {
     drawn
 }
 
-fn trials(days: &[&RightToolSeen]) -> usize {
-    let trials = days.iter().map(|day| day.by_its_own.len());
-    trials.min().unwrap_or_default()
+fn truths(days: &[&RightToolSeen]) -> usize {
+    let truths = days.iter().map(|day| day.by_its_own.len());
+    truths.min().unwrap_or_default()
 }
 
-fn right_tools(days: &[&RightToolSeen], in_a_row: Option<&[f64]>) -> Told {
+fn right_tools(days: &[&RightToolSeen], in_a_row: Option<&[f64]>, trials: usize) -> Told {
     let (mut told, mut dice) = (Told::default(), SplitMix64::new(SEED));
-    let trials = trials(days);
+    let held = truths(days);
     for _ in 0..trials {
         let places = in_a_row.map(|even| in_blocks(even, &mut dice));
         let each = days.iter().enumerate().map(|(at, day)| {
             let place = match &places {
-                Some(places) => (places[at] * trials as f64) as usize,
-                None => dice.below(trials as u64) as usize,
+                Some(places) => (places[at] * held as f64) as usize,
+                None => dice.below(held as u64) as usize,
             };
-            &day.by_its_own[place.min(trials - 1)]
+            &day.by_its_own[place.min(held - 1)]
         });
         let truths: Vec<&Truth> = each.collect();
         let seen: Vec<Seen> = truths.iter().map(|truth| truth.seen.clone()).collect();
@@ -125,30 +126,37 @@ fn right_tools(days: &[&RightToolSeen], in_a_row: Option<&[f64]>) -> Told {
     told
 }
 
-fn wrong_tools(days: &[&RightToolSeen], law: usize) -> Told {
-    let mut told = Told::default();
-    for trial in 0..trials(days) {
-        let seen = days.iter().map(|day| day.by_a_law[law][trial].clone());
+fn wrong_tools(days: &[&RightToolSeen], law: usize, trials: usize) -> Told {
+    let (mut told, mut dice) = (Told::default(), SplitMix64::new(SEED));
+    let held = truths(days);
+    for _ in 0..trials {
+        let mut place = || dice.below(held as u64) as usize;
+        let seen = days.iter().map(|day| day.by_a_law[law][place()].clone());
         told.add(&seen.collect::<Vec<Seen>>(), (&[], &[]));
     }
     told
 }
 
 pub fn right_tool_json(seen: &[&RightToolSeen]) -> Value {
+    told_by(seen, TRIALS)
+}
+
+fn told_by(seen: &[&RightToolSeen], trials: usize) -> Value {
     let mut days = seen.to_vec();
     days.sort_by_key(|day| day.date);
     let sizes: Vec<Stands> = days.iter().map(|day| day.real_size).collect();
     let even = even_places(&sizes);
+    let trials = if truths(&days) == 0 { 0 } else { trials };
     let wrong = LAWS.iter().enumerate().map(|(law, of)| {
-        let told = wrong_tools(&days, law).json();
+        let told = wrong_tools(&days, law, trials).json();
         (of.name.to_string(), told)
     });
     json!({
         "days": days.len(),
         "days_in_a_block": A_BLOCK,
         "right_tools": {
-            "each_day_by_itself": right_tools(&days, None).json(),
-            "as_lively_in_a_row_as_the_real_days": right_tools(&days, Some(&even)).json(),
+            "each_day_by_itself": right_tools(&days, None, trials).json(),
+            "as_lively_in_a_row_as_the_real_days": right_tools(&days, Some(&even), trials).json(),
         },
         "wrong_tools": wrong.collect::<Map<String, Value>>(),
     })

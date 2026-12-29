@@ -4,6 +4,7 @@ use time::macros::date;
 
 const DAYS: usize = 120;
 const TRUTHS: usize = 8;
+const ASKED: usize = 12;
 
 fn stands(place: usize) -> Stands {
     Stands {
@@ -69,21 +70,25 @@ fn right_tools_hold_and_one_that_is_far_too_narrow_never_does() {
     let mut made = Made::new();
     let days: Vec<RightToolSeen> = (0..DAYS).map(|day| a_day(&mut made, day)).collect();
     let days: Vec<&RightToolSeen> = days.iter().rev().collect();
-    let told = right_tool_json(&days);
+    let told = told_by(&days, ASKED);
     assert_eq!(told["days"], DAYS);
     let of = |told: &Value, name: &str| told[name].as_u64().unwrap() as usize;
     let right = &told["right_tools"]["each_day_by_itself"];
-    assert_eq!(of(right, "trials"), TRUTHS);
+    assert_eq!(of(right, "trials"), ASKED);
     let held = of(right, "hold_every_list");
     let lost = right["lost"].as_object().unwrap().values();
     let lost: usize = lost.map(|times| times.as_u64().unwrap() as usize).sum();
-    assert!(held > 0 && TRUTHS - held <= lost, "{right}");
+    assert!(held > 0 && ASKED - held <= lost, "{right}");
     assert_eq!(right["hold"].as_object().unwrap().len(), 1);
     assert_eq!(right["hold_the_index_s_and_the_prices"], held);
     let [first, second] = LAWS.map(|law| &told["wrong_tools"][law.name]);
     assert!(of(first, "hold_every_list") > 0, "{first}");
     assert_eq!(of(second, "hold_every_list"), 0);
-    assert_eq!(second["lost"]["B1 close"], TRUTHS);
+    assert_eq!(second["lost"]["B1 close"], ASKED);
     let not_asked = second["not_asked"].as_object().unwrap();
     assert!(not_asked.keys().all(|name| name.starts_with("B8")));
+    assert_eq!(
+        right_tool_json(&[])["right_tools"]["each_day_by_itself"]["trials"],
+        0
+    );
 }

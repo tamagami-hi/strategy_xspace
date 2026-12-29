@@ -99,6 +99,8 @@ fn a_law_keeps_one_size_all_day_or_lets_it_fade_by_half_in_an_hour() {
         let days: Vec<[f64; 2]> = (0..2_000)
             .map(|_| halves(&a_day_by(law, &sizes, &mut dice)))
             .collect();
+        let usual = days.iter().map(|day| (2.0 * day[0]).exp()).sum::<f64>() / 2_000.0;
+        assert!((usual.sqrt() - 1.0).abs() < 0.03, "{usual}");
         let size = |of: &dyn Fn(&[f64; 2]) -> f64| {
             let squares = days.iter().map(|day| of(day).powi(2));
             (squares.sum::<f64>() / days.len() as f64).sqrt()
