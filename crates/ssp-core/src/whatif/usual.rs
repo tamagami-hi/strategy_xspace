@@ -35,21 +35,21 @@ impl SmilesOfDay {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Usual {
-    pub growth: [Growth; NEAR.len()],
+pub struct Usual<const KINDS: usize = { NEAR.len() }> {
+    pub growth: [Growth; KINDS],
     pub ranges: [Option<[f64; 2]>; PLACES.len()],
     pub days: [usize; PLACES.len()],
 }
 
 #[derive(Debug, Clone, Copy)]
 pub struct NearDay<'a> {
-    pub days_left: usize,
+    pub kind: usize,
     pub smiles: &'a SmilesOfDay,
     pub grown: &'a Grown,
 }
 
-fn level(days: &[NearDay<'_>], (left, place): (usize, usize), gain: f64) -> Option<f64> {
-    let held = days.iter().filter(|day| day.days_left == left);
+fn level(days: &[NearDay<'_>], (kind, place): (usize, usize), gain: f64) -> Option<f64> {
+    let held = days.iter().filter(|day| day.kind == kind);
     let lines = held.map(|day| day.smiles.0[place]);
     let levels = lines
         .filter(|line| line.smiles > 0.0)
@@ -59,13 +59,23 @@ fn level(days: &[NearDay<'_>], (left, place): (usize, usize), gain: f64) -> Opti
 }
 
 pub fn usual(days: &[NearDay<'_>], redraws: usize, seed: u64) -> Option<Usual> {
+    usual_of(days, redraws, seed)
+}
+
+pub fn usual_of<const KINDS: usize>(
+    days: &[NearDay<'_>],
+    redraws: usize,
+    seed: u64,
+) -> Option<Usual<KINDS>> {
     let gained = gains(days.iter().map(|day| (1.0, day.grown)));
     let read = |place: usize| {
         let gain = gained[place]?;
-        let [today, one] = NEAR.map(|left| level(days, (left, place), gain));
-        Some((gain, [today?, one?]))
+        let levels: Vec<f64> = (0..KINDS)
+            .filter_map(|kind| level(days, (kind, place), gain))
+            .collect();
+        Some((gain, <[f64; KINDS]>::try_from(levels).ok()?))
     };
-    let mut found: [Option<(f64, [f64; NEAR.len()])>; PLACES.len()] = std::array::from_fn(read);
+    let mut found: [Option<(f64, [f64; KINDS])>; PLACES.len()] = std::array::from_fn(read);
     let reaches = |place: &usize| PLACES[*place].abs() <= ONE_MOVE;
     if (0..PLACES.len())
         .filter(reaches)
@@ -80,8 +90,8 @@ pub fn usual(days: &[NearDay<'_>], redraws: usize, seed: u64) -> Option<Usual> {
         found[place] = found[place].or(found[(place - 1).max(BELOW)]);
     }
     let gain_at: AtPlaces = found.map(|held| held.map_or(0.0, |(gain, _)| gain));
-    let growth = NEAR.map(|left| Growth {
-        level: found.map(|held| held.map_or(0.0, |(_, level)| level[left])),
+    let growth = std::array::from_fn(|kind| Growth {
+        level: found.map(|held| held.map_or(0.0, |(_, level)| level[kind])),
         gain: gain_at,
     });
     let mut again: [Vec<f64>; PLACES.len()] = Default::default();
@@ -105,4 +115,4 @@ pub fn usual(days: &[NearDay<'_>], redraws: usize, seed: u64) -> Option<Usual> {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/usual.rs"]
-mod tests;
+pub(crate) mod tests;

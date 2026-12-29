@@ -10,6 +10,14 @@ fn above(place: usize, left: f64, level: f64) -> f64 {
     heights * (level + RISES * gone(left))
 }
 
+pub(crate) fn smiles_of(left: f64, above: impl Fn(usize) -> f64) -> SmilesOfDay {
+    let mut day = SmilesOfDay::default();
+    for (place, line) in day.0.iter_mut().enumerate() {
+        line.add(gone(left), above(place));
+    }
+    day
+}
+
 type Read = (SmilesOfDay, Grown);
 
 fn day(lefts: &[f64], level: f64, places: std::ops::Range<usize>) -> Read {
@@ -24,7 +32,7 @@ fn day(lefts: &[f64], level: f64, places: std::ops::Range<usize>) -> Read {
 
 fn near_days<'a>(days: &[(usize, &'a Read)]) -> Vec<NearDay<'a>> {
     let near = |(days_left, read): &(usize, &'a Read)| NearDay {
-        days_left: *days_left,
+        kind: *days_left,
         smiles: &read.0,
         grown: &read.1,
     };

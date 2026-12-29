@@ -17,7 +17,7 @@ pub(crate) const FORM: Form = Form {
     shape: Shape::Height,
     kind: Kind::One,
 };
-const EVERY: u64 = 3_600;
+pub(crate) const EVERY: u64 = 3_600;
 
 pub(crate) fn market() -> Market {
     let years = [
@@ -52,7 +52,7 @@ pub(crate) fn week() -> &'static (Whole, Measured) {
     })
 }
 
-fn judged(held: &Held, days_left: usize) -> Judged {
+pub(crate) fn judged(held: &Held, days_left: usize) -> Judged {
     let days = held.market.days();
     let day = days.iter().rfind(|day| day.days_left == days_left).unwrap();
     Judged::read(*day, &held.market.frames(day), &held.known()).unwrap()
@@ -80,20 +80,28 @@ fn a_day_is_priced_by_the_shared_numbers_and_by_its_group_s_own_on_the_same_opti
         form: FORM,
         rule: other,
     };
-    let found = later_day(
-        &day,
-        EVERY,
-        Numbers {
+    let priced = |its_own, lines| {
+        let numbers = Numbers {
             shared,
-            its_own: Some(own),
-        },
+            its_own,
+            lines,
+        };
+        later_day(&day, EVERY, numbers)
+    };
+    let found = priced(Some(own), [None, None]);
+    let expected = day_errors(&day, EVERY, &[&shared, &own, &own, &own]);
+    assert_eq!(
+        found.errors, expected,
+        "without a line its own numbers stand"
     );
-    let expected = day_errors(&day, EVERY, &[&shared, &own]);
-    assert_eq!(found.errors, expected);
-    let without = |its_own| later_day(&day, EVERY, Numbers { shared, its_own });
+    let expected = day_errors(&day, EVERY, &[&shared, &shared, &own, &own]);
+    assert_eq!(priced(None, [Some(own), None]).errors, expected);
+    let expected = day_errors(&day, EVERY, &[&shared, &shared, &shared, &own]);
+    assert_eq!(priced(None, [None, Some(own)]).errors, expected);
+    let without = |its_own| priced(its_own, [None, None]);
     let alone = without(None);
     for row in &alone.errors.rows {
-        assert_eq!(row.errors[SHARED], row.errors[ITS_OWN]);
+        assert_eq!(row.errors[SHARED], row.errors[EACH_ITS_OWN]);
     }
     let empty = YearRule::clone(&known_rules()[0]);
     assert!(empty.is_empty());
@@ -115,6 +123,7 @@ fn the_cells_hold_every_judged_option_once_with_its_misses_and_its_time_value() 
     let numbers = Numbers {
         shared,
         its_own: None,
+        lines: [None, None],
     };
     let found = later_day(&day, EVERY, numbers);
     let mut cells: BTreeMap<_, Sums> = BTreeMap::new();
@@ -137,6 +146,18 @@ fn the_cells_hold_every_judged_option_once_with_its_misses_and_its_time_value() 
             assert!((missed - error).abs() < 1e-6);
         }
     }
+    let signed = |rule: usize| {
+        let each = found.cells.values().map(|sums| sums.signed[rule]);
+        (
+            each.clone().any(|off| off < 0.0),
+            each.clone().any(|off| off > 0.0),
+        )
+    };
+    assert_eq!(
+        signed(0),
+        (true, true),
+        "too cheap in one cell, too dear in another"
+    );
     let puts = found.cells.keys().filter(|place| place.is_a_put).count();
     assert!(puts > 0 && puts < found.cells.len());
 }

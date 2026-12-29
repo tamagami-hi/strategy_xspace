@@ -5,17 +5,23 @@ use crate::whatif::errors::{DayErrors, Dialled, Distance, Hour, SIMPLE, errors_s
 use crate::whatif::form::{After, Dial, Key, Shape, Way};
 use crate::whatif::grown::Grown;
 use crate::whatif::growth::gone;
+use crate::whatif::hour_before::HourBefore;
 use crate::whatif::judge::{Contract, Judged, Pair};
+use crate::whatif::later_forward::Gains;
+use crate::whatif::later_usual::Line;
 use crate::whatif::make::Ruled;
 use crate::whatif::nights::{Evening, Morning, evening, morning};
 use crate::whatif::rule::InYear;
 use crate::whatif::rules::Alone;
+use crate::whatif::usual::SmilesOfDay;
 use std::collections::BTreeMap;
 use time::Date;
 
 pub const SHARED: usize = SIMPLE;
 pub const ITS_OWN: usize = SIMPLE + 1;
-pub const TOLD: usize = SIMPLE + 2;
+pub const ONE_LINE: usize = SIMPLE + 2;
+pub const EACH_ITS_OWN: usize = SIMPLE + 3;
+pub const TOLD: usize = SIMPLE + 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Later {
@@ -49,22 +55,31 @@ impl Later {
 pub struct Numbers<'a> {
     pub shared: InYear<'a>,
     pub its_own: Option<Ruled<'a>>,
+    pub lines: [Option<Ruled<'a>>; Line::ALL.len()],
 }
 
-struct ItsOwn<'a>(Numbers<'a>);
+struct First<'a> {
+    of: [Option<Ruled<'a>>; Line::ALL.len() + 1],
+    shared: InYear<'a>,
+}
 
-impl ItsOwn<'_> {
+impl First<'_> {
     fn asked<T>(&self, of: impl Fn(&dyn Dialled) -> Option<T>) -> Option<T> {
-        let its_own = self.0.its_own.as_ref();
-        its_own
-            .and_then(|own| of(own))
-            .or_else(|| of(&self.0.shared))
+        let mut held = self.of.iter().flatten();
+        held.find_map(|held| of(held)).or_else(|| of(&self.shared))
     }
 }
 
-impl Dialled for ItsOwn<'_> {
+impl<'a> Numbers<'a> {
+    fn first(&self, of: [Option<Ruled<'a>>; Line::ALL.len() + 1]) -> First<'a> {
+        let shared = self.shared;
+        First { of, shared }
+    }
+}
+
+impl Dialled for First<'_> {
     fn shape(&self) -> Shape {
-        self.0.shared.shape()
+        self.shared.shape()
     }
 
     fn alone(&self, key: Key) -> Option<Alone> {
@@ -83,6 +98,7 @@ pub struct Place {
     pub is_a_put: bool,
     pub distance: Distance,
     pub hour: Hour,
+    pub before: Option<HourBefore>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -108,19 +124,36 @@ impl Sums {
 pub struct LaterDay {
     pub errors: DayErrors,
     pub cells: BTreeMap<Place, Sums>,
+    pub gains: Gains,
 }
 
 pub fn later_day(day: &Judged, start_every: u64, numbers: Numbers<'_>) -> LaterDay {
     let mut cells: BTreeMap<Place, Sums> = BTreeMap::new();
-    let its_own = ItsOwn(numbers);
-    let dialled: [&dyn Dialled; 2] = [&numbers.shared, &its_own];
+    let Numbers {
+        its_own,
+        lines: [one, each],
+        ..
+    } = numbers;
+    let first = [
+        numbers.first([None, None, its_own]),
+        numbers.first([None, one, its_own]),
+        numbers.first([each, one, its_own]),
+    ];
+    let [its_own, one, each] = &first;
+    let dialled: [&dyn Dialled; TOLD - SIMPLE] = [&numbers.shared, its_own, one, each];
+    let mut before: BTreeMap<u64, Option<HourBefore>> = BTreeMap::new();
+    let mut gained: BTreeMap<(After, u64), (Way, f64)> = BTreeMap::new();
     let seen = |pair: &Pair<'_>, contract: &Contract, prices: &[f64]| {
+        let before = before.entry(pair.start);
+        let gain = (pair.key.way, pair.ahead.beyond_the_index());
+        gained.insert((pair.key.after, pair.start), gain);
         let place = Place {
             after: pair.key.after,
             way: pair.key.way,
             is_a_put: contract.side == Side::Put,
             distance: Distance::of(contract.distance),
             hour: Hour::of(pair.start - day.hours.open),
+            before: *before.or_insert_with(|| HourBefore::of(day, pair.start)),
         };
         let off: [f64; TOLD] = std::array::from_fn(|rule| prices[rule] - contract.real);
         cells.entry(place).or_default().add(&Sums {
@@ -130,9 +163,17 @@ pub fn later_day(day: &Judged, start_every: u64, numbers: Numbers<'_>) -> LaterD
             missed: off.map(f64::abs),
         });
     };
+    let errors = errors_seen(day, day.starts(start_every), &dialled, seen);
+    let mut gains = Gains::new();
+    for ((after, _), (way, points)) in gained {
+        let (starts, sum) = gains.entry((after, way)).or_default();
+        *starts += 1;
+        *sum += points;
+    }
     LaterDay {
-        errors: errors_seen(day, day.starts(start_every), &dialled, seen),
+        errors,
         cells,
+        gains,
     }
 }
 
@@ -141,20 +182,23 @@ pub struct Bending {
     pub date: Date,
     pub days_left: usize,
     pub by_day: Grown,
+    pub smiles: SmilesOfDay,
     pub evening: Option<Evening>,
     pub morning: Option<Morning>,
 }
 
 pub fn bending(day: &Judged, start_every: u64) -> Bending {
-    let mut by_day = Grown::default();
-    for start in day.starts(start_every) {
-        let ends = LENGTHS.map(|after| after.end(start, day.hours.close));
-        let ends = ends.into_iter().flatten();
-        let ends: Vec<u64> = ends.filter(|end| day.is_before_the_average(*end)).collect();
-        let Some(then) = day.cut(start).ok().filter(|_| !ends.is_empty()) else {
+    let (mut by_day, mut smiles) = (Grown::default(), SmilesOfDay::default());
+    let starts = day.starts(start_every);
+    for start in starts.filter(|start| day.is_before_the_average(*start)) {
+        let Ok(then) = day.cut(start) else {
             continue;
         };
-        for now in ends.into_iter().filter_map(|end| day.cut(end).ok()) {
+        smiles.add(&then);
+        let ends = LENGTHS.map(|after| after.end(start, day.hours.close));
+        let ends = ends.into_iter().flatten();
+        let ends = ends.filter(|end| day.is_before_the_average(*end));
+        for now in ends.filter_map(|end| day.cut(end).ok()) {
             by_day.add(&then, &now);
         }
     }
@@ -162,6 +206,7 @@ pub fn bending(day: &Judged, start_every: u64) -> Bending {
         date: day.day.date,
         days_left: day.day.days_left,
         by_day,
+        smiles,
         evening: evening(day),
         morning: morning(day),
     }

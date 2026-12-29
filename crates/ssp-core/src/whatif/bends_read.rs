@@ -7,12 +7,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub static NO_BENDS: Bends = Bends {
     years: BTreeMap::new(),
+    further: BTreeMap::new(),
     sha256: None,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bends {
     years: BTreeMap<i32, [Grows; NEAR.len()]>,
+    further: BTreeMap<i32, Grows>,
     sha256: Option<String>,
 }
 
@@ -58,8 +60,17 @@ impl Bends {
             true => Err("it holds no year with a usual smile".to_string()),
             false => Ok(Self {
                 years,
+                further: BTreeMap::new(),
                 sha256: Some(sha256_hex(bytes)),
             }),
+        }
+    }
+
+    pub fn further(years: impl Iterator<Item = (i32, Growth)>) -> Self {
+        Self {
+            years: BTreeMap::new(),
+            further: years.map(|(year, held)| (year, Grows::of(held))).collect(),
+            sha256: None,
         }
     }
 
@@ -77,12 +88,15 @@ impl Bends {
     }
 
     pub(super) fn tried(&self, group: Group) -> BTreeSet<Grows> {
-        let years = self.years.keys();
+        let years = self.years.keys().chain(self.further.keys());
         years.filter_map(|year| self.of(*year, group)).collect()
     }
 
     pub(super) fn of(&self, year: i32, group: Group) -> Option<Grows> {
-        Some(self.years.get(&year)?[group.days_left()?])
+        match group.days_left() {
+            Some(left) => self.years.get(&year).map(|held| held[left]),
+            None => self.further.get(&year).copied(),
+        }
     }
 }
 

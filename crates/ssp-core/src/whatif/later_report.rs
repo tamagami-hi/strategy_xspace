@@ -1,12 +1,17 @@
+use crate::whatif::by_week::ByWeek;
 use crate::whatif::days::TradingDays;
 use crate::whatif::dials_report::dials;
-use crate::whatif::errors::{DayErrors, Distance, Hour};
+use crate::whatif::errors::{DayErrors, Distance, SIMPLE};
 use crate::whatif::form::{After, Form, Group, Key, Way};
 use crate::whatif::grown::{Grown, gains};
 use crate::whatif::growth::PLACES;
 use crate::whatif::later::{
-    Bending, ITS_OWN, Later, LaterDay, Place, SHARED, Sums, TOLD, over_the_night,
+    Bending, EACH_ITS_OWN, ITS_OWN, Later, LaterDay, ONE_LINE, Place, SHARED, Sums, TOLD,
+    over_the_night,
 };
+use crate::whatif::later_cells::{by_the_hour_before, one_way, year_by_year};
+use crate::whatif::later_forward::gains_json;
+use crate::whatif::later_usual::{YearsLines, lines_json};
 use crate::whatif::limits::Limits;
 use crate::whatif::make::YearRule;
 use crate::whatif::nights::Morning;
@@ -17,26 +22,33 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const TOGETHER: &str = "2_or_more";
-const NAMES: [&str; TOLD] = ["m", "k", "shared", "its_own"];
-const RULES: [&str; 2] = ["shared", "its_own"];
-const LESS: [(&str, usize, usize); 1] = [("its_own_than_the_shared", SHARED, ITS_OWN)];
+const NAMES: [&str; TOLD] = ["m", "k", "shared", "its_own", "one_line", "each_its_own"];
+pub(super) const RULES: [&str; TOLD - SIMPLE] = ["shared", "its_own", "one_line", "each_its_own"];
+const LESS: [(&str, usize, usize); 4] = [
+    ("its_own_than_the_shared", SHARED, ITS_OWN),
+    ("one_line_than_the_shared", SHARED, ONE_LINE),
+    ("one_line_than_its_own", ITS_OWN, ONE_LINE),
+    ("each_its_own_than_one_line", ONE_LINE, EACH_ITS_OWN),
+];
+const JUDGED_AFTER: [After; 3] = [After::Sixty, After::Long, After::Close];
+const A_HUNDREDTH_LESS: f64 = 0.99;
 const FAIR_TO_JUDGE_ALONE: f64 = 0.95;
-const TIMES_AS_MANY: usize = 10;
-const OUTSIDE_A_SIDE: usize = 2_000;
-const LEAST_DAYS: usize = 40;
 const ONE_DAY_LEFT: &str = "1";
 
 type Its = BTreeMap<Later, Vec<YearRule>>;
 
 pub struct Found<'a> {
     pub form: Form,
-    pub its_own: &'a Its,
+    pub made: [&'a Its; RULES.len() - 1],
+    pub lines: &'a [YearsLines],
     pub days: &'a [LaterDay],
+    pub last_two: &'a [LaterDay],
+    pub at_the_real_forward: &'a [LaterDay],
     pub bending: &'a [Bending],
     pub trading: &'a TradingDays,
 }
 
-fn of_day(day: &LaterDay, wanted: impl Fn(&Place) -> bool) -> Option<Sums> {
+pub(super) fn of_day(day: &LaterDay, wanted: impl Fn(&Place) -> bool) -> Option<Sums> {
     let mut sums = Sums::default();
     let held = day.cells.iter().filter(|(place, _)| wanted(place));
     held.for_each(|(_, held)| sums.add(held));
@@ -108,118 +120,6 @@ fn missed(days: &[&LaterDay], redraws: usize) -> Vec<Value> {
         }
     }
     rows
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Cell {
-    after: After,
-    way: Way,
-    is_a_put: bool,
-    distance: Option<Distance>,
-    hour: Option<Hour>,
-}
-
-impl Cell {
-    fn all() -> Vec<Self> {
-        let mut cells = Vec::new();
-        let distances = Distance::JUDGED.map(|distance| (Some(distance), None));
-        let hours = Hour::ALL.map(|hour| (None, Some(hour)));
-        for (after, parts) in [
-            (After::Sixty, distances),
-            (After::Close, distances),
-            (After::Sixty, hours),
-        ] {
-            for way in Way::ALL {
-                for is_a_put in [true, false] {
-                    cells.extend(parts.map(|(distance, hour)| Self {
-                        after,
-                        way,
-                        is_a_put,
-                        distance,
-                        hour,
-                    }));
-                }
-            }
-        }
-        cells
-    }
-
-    fn holds(&self, place: &Place) -> bool {
-        let its = (place.after, place.way, place.is_a_put) == (self.after, self.way, self.is_a_put);
-        its && self.distance.is_none_or(|held| place.distance == held)
-            && self.hour.is_none_or(|held| place.hour == held)
-    }
-
-    fn name(&self) -> String {
-        let options = if self.is_a_put { "puts" } else { "calls" };
-        let of = self.distance.map(Distance::name);
-        let of = of.or(self.hour.map(Hour::name)).unwrap_or("all");
-        let after = self.after.name();
-        format!("{options} {of} after a {} at {after}", self.way.name())
-    }
-}
-
-fn one_way(days: &[&LaterDay], redraws: usize) -> Value {
-    let cells = Cell::all();
-    let of = |(cell, day): (&Cell, &&LaterDay)| {
-        of_day(day, |place| cell.holds(place)).map_or([0.0; 3], |sums| {
-            let options = f64::from(sums.options);
-            [sums.time_value, sums.signed[SHARED], sums.signed[ITS_OWN]].map(|sum| sum / options)
-        })
-    };
-    let held: Vec<Vec<[f64; 3]>> = cells
-        .iter()
-        .map(|cell| days.iter().map(|day| of((cell, day))).collect())
-        .collect();
-    let mut again = vec![[Vec::new(), Vec::new()]; cells.len()];
-    drawn(days.len(), redraws * TIMES_AS_MANY, SEED, |counts| {
-        for (held, again) in held.iter().zip(&mut again) {
-            let mut sums = [0.0; 3];
-            for (day, count) in held.iter().zip(counts).filter(|(_, count)| **count > 0) {
-                for (sum, value) in sums.iter_mut().zip(day) {
-                    *sum += f64::from(*count) * value;
-                }
-            }
-            if sums[0] > 0.0 {
-                again[0].push(sums[1] / sums[0]);
-                again[1].push(sums[2] / sums[0]);
-            }
-        }
-    });
-    let mut outside = [Vec::new(), Vec::new()];
-    let mut rows = Vec::new();
-    for ((cell, held), again) in cells.iter().zip(&held).zip(again) {
-        let read = held
-            .iter()
-            .filter(|day| day[0] != 0.0 || day[1] != 0.0)
-            .count();
-        let sum = |part: usize| held.iter().map(|day| day[part]).sum::<f64>();
-        let mut row = json!({"cell": cell.name(), "days": read});
-        for (rule, mut found) in again.into_iter().enumerate() {
-            found.sort_by(f64::total_cmp);
-            let cut = found.len() / OUTSIDE_A_SIDE;
-            let ends = found
-                .get(cut)
-                .zip(found.len().checked_sub(cut + 1).map(|at| &found[at]));
-            let is_outside = ends.is_some_and(|(low, high)| *low > 0.0 || *high < 0.0);
-            let is_outside = is_outside && read >= LEAST_DAYS;
-            if is_outside {
-                outside[rule].push(cell.name());
-            }
-            row[RULES[rule]] = json!({
-                "missed_of_the_time_value": sum(rule + 1) / sum(0),
-                "rupees": sum(rule + 1) / read as f64,
-                "999_of_1000": ends.map(|(low, high)| [*low, *high]),
-                "outside_luck": is_outside,
-            });
-        }
-        rows.push(row);
-    }
-    let [shared, its_own] = outside;
-    json!({
-        "cells": rows,
-        "outside_luck": {"shared": shared, "its_own": its_own},
-    })
 }
 
 fn told(told: &Told) -> Value {
@@ -306,6 +206,31 @@ fn lacking(form: Form, made: &[YearRule], days: &[&LaterDay]) -> Vec<Value> {
     years.into_iter().flat_map(of).collect()
 }
 
+fn second_line(days: &[LaterDay]) -> Value {
+    let of = |rule: usize| -> Vec<f64> {
+        let missed = |day: &LaterDay| {
+            let each = JUDGED_AFTER.into_iter();
+            let each = each.filter_map(|after| of_day(day, |place| place.after == after));
+            let each = each.map(|sums| sums.missed[rule] / f64::from(sums.options));
+            each.sum::<f64>()
+        };
+        days.iter().map(missed).collect()
+    };
+    let (one, each) = (of(ONE_LINE), of(EACH_ITS_OWN));
+    let weeks = ByWeek::of(days.iter().map(|day| day.errors.date));
+    let again = weeks.redrawn([&one, &each]);
+    let less = again
+        .iter()
+        .filter(|[one, each]| *each <= A_HUNDREDTH_LESS * one);
+    let share = less.count() as f64 / again.len() as f64;
+    let sum = |days: &[f64]| days.iter().sum::<f64>();
+    json!({
+        "misses_less_by": 1.0 - sum(&each) / sum(&one),
+        "a_hundredth_less_in_redraws": share,
+        "takes_the_place_of_the_first": share >= FAIR_TO_JUDGE_ALONE,
+    })
+}
+
 pub fn later_json(found: &Found<'_>, limits: &Limits, redraws: usize) -> Value {
     let mut groups = Map::new();
     let mut alone = true;
@@ -316,27 +241,66 @@ pub fn later_json(found: &Found<'_>, limits: &Limits, redraws: usize) -> Value {
             group.is_none_or(|group| Later::of(day.errors.days_left) == Some(group))
         };
         let days: Vec<&LaterDay> = found.days.iter().filter(is_its).collect();
+        let later = found.at_the_real_forward.iter();
+        let later = later.filter(|day| Later::of(day.errors.days_left).is_some());
+        let knowing: Vec<&LaterDay> = later.filter(is_its).collect();
         let judged: Vec<DayErrors> = days.iter().map(|day| day.errors.clone()).collect();
-        let [shared, its_own] =
-            [SHARED, ITS_OWN].map(|rule| marks_told(&judged, rule, limits, (redraws, at as u64)));
-        let share = shared.a_right_rule_holds_them;
+        let marks = [SHARED, ITS_OWN, ONE_LINE, EACH_ITS_OWN]
+            .map(|rule| marks_told(&judged, rule, limits, (redraws, at as u64)));
+        let share = marks[0].a_right_rule_holds_them;
         alone &= group.is_none() || share.is_some_and(|share| share >= FAIR_TO_JUDGE_ALONE);
         right.insert(name.to_string(), json!(share));
-        let mut numbers = group.map_or_else(Vec::new, |group| dials(&found.its_own[&group]));
-        numbers.retain(|row| row["form"] == found.form.name() && row["group"] == TOGETHER);
-        let lacks = group.map(|group| lacking(found.form, &found.its_own[&group], &days));
+        let marks = RULES.iter().zip(&marks);
+        let marks: Map<String, Value> = marks
+            .map(|(rule, marks)| (rule.to_string(), told(marks)))
+            .collect();
+        let numbers = |group: Later| -> Map<String, Value> {
+            let made = RULES[1..].iter().zip(found.made);
+            let of = |(rule, made): (&&str, &Its)| {
+                let mut numbers = dials(&made[&group]);
+                numbers.retain(|row| row["form"] == found.form.name() && row["group"] == TOGETHER);
+                (rule.to_string(), Value::Array(numbers))
+            };
+            made.map(of).collect()
+        };
+        let lacks = group.map(|group| lacking(found.form, &found.made[0][&group], &days));
         groups.insert(
             name.to_string(),
             json!({
                 "days": days.len(),
-                "its_own_numbers": numbers,
+                "numbers": group.map(numbers),
                 "shared_for_want_of_days": lacks,
                 "missed": missed(&days, redraws),
-                "marks_as_they_would_read": {"shared": told(&shared), "its_own": told(&its_own)},
-                "missed_in_one_direction": one_way(&days, redraws),
+                "marks_as_they_would_read": marks,
+                "missed_in_one_direction": one_way(&days, RULES.len(), redraws),
+                "at_the_real_forward": {
+                    "missed": missed(&knowing, redraws),
+                    "missed_in_one_direction": one_way(&knowing, RULES.len(), redraws),
+                },
+                "by_the_hour_before": by_the_hour_before(&days, RULES.len(), redraws),
             }),
         );
     }
+    let mut before = Map::new();
+    let mut one_direction = Map::new();
+    let last_two = [0, 1].map(|days_left: usize| {
+        let [days, knowing] = [found.last_two, found.at_the_real_forward].map(|days| {
+            let days = days.iter().filter(|day| day.errors.days_left == days_left);
+            days.collect::<Vec<&LaterDay>>()
+        });
+        let name = days_left.to_string();
+        let told = json!({
+            "as_the_rule_has_it": one_way(&days, 1, redraws),
+            "at_the_real_forward": one_way(&knowing, 1, redraws),
+        });
+        one_direction.insert(name.clone(), told);
+        before.insert(name.clone(), by_the_hour_before(&days, 1, redraws));
+        (name, year_by_year(&days, redraws))
+    });
+    let every_day: Vec<&LaterDay> = found.at_the_real_forward.iter().collect();
+    let is_later = |day: &&LaterDay| Later::of(day.errors.days_left).is_some();
+    let knowing = found.at_the_real_forward.iter().filter(is_later);
+    let knowing: Vec<LaterDay> = knowing.cloned().collect();
     let every: Vec<DayErrors> = found.days.iter().map(|day| day.errors.clone()).collect();
     let mut control = errors(&every, &RULES, &[]);
     control.retain(|row| row["by"] == "group");
@@ -346,10 +310,17 @@ pub fn later_json(found: &Found<'_>, limits: &Limits, redraws: usize) -> Value {
         "to_be_judged": if alone { "each_group_by_itself" } else { "2_or_more_together" },
         "groups": groups,
         "errors_as_the_rule_s_own_report_has_them": control,
+        "the_last_two_days_by_year": last_two.into_iter().collect::<Map<String, Value>>(),
+        "the_last_two_days_by_the_hour_before": before,
+        "the_last_two_days_in_one_direction": one_direction,
+        "the_forward_beyond_the_index_s_move": gains_json(&every_day, redraws),
         "the_bend": bends(found, redraws),
+        "the_usual_smile": lines_json(found.lines),
+        "the_second_line": second_line(found.days),
+        "the_second_line_at_the_real_forward": second_line(&knowing),
     })
 }
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/later_report.rs"]
-mod tests;
+pub(crate) mod tests;

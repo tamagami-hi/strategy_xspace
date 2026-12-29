@@ -38,7 +38,7 @@ fn the_days_with_2_or_more_left_are_told_by_group_beside_the_rule_named_and_judg
     assert_eq!(said["to_be_judged"], report["to_be_judged"]);
     assert_eq!(said["to_be_judged"], "2_or_more_together");
     let two = &report["groups"]["2"];
-    let numbers = two["its_own_numbers"].as_array().unwrap();
+    let numbers = two["numbers"]["its_own"].as_array().unwrap();
     assert!(!numbers.is_empty());
     assert!(numbers.iter().all(|row| row["group"] == "2_or_more"));
     let mut days_behind: BTreeMap<i64, u64> = BTreeMap::new();
@@ -52,6 +52,22 @@ fn the_days_with_2_or_more_left_are_told_by_group_beside_the_rule_named_and_judg
         days_behind,
         BTreeMap::from([(2021, 1), (2022, 2)]),
         "each year is made from the days before it"
+    );
+    let each = two["numbers"]["each_its_own"].as_array().unwrap();
+    assert!(each.iter().all(|row| row["bend"].is_object()), "{each:?}");
+    assert_eq!(each.len(), numbers.len());
+    let one = two["numbers"]["one_line"].as_array().unwrap();
+    assert!(one.iter().all(|row| row["bend"].is_null()), "{one:?}");
+    let smiles = report["the_usual_smile"]["each"].as_array().unwrap();
+    let smiles: Vec<_> = smiles
+        .iter()
+        .map(|row| (&row["year"], &row["group"]))
+        .collect();
+    assert!(smiles.contains(&(&json!(2021), &json!("2"))), "{smiles:?}");
+    let second = "the_second_line";
+    assert_eq!(
+        (&said[second], report[second].is_object()),
+        (&report[second], true)
     );
     let left_out = report["left_out"].as_array().unwrap();
     let no_rule = left_out

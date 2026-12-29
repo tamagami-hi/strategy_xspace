@@ -119,7 +119,7 @@ impl Sum {
 impl BendsOfDay {
     pub fn near(&self) -> NearDay<'_> {
         NearDay {
-            days_left: self.days_left,
+            kind: self.days_left,
             smiles: &self.smiles,
             grown: &self.grown,
         }

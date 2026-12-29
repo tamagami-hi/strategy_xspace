@@ -154,6 +154,7 @@ pub struct Judged {
     pub unread: Missed,
     timed: Timed,
     chain: BTreeMap<u64, Prices>,
+    pub(super) knows_the_forwards: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -251,6 +252,7 @@ impl Judged {
             unread: Missed::new(),
             timed,
             chain,
+            knows_the_forwards: false,
         })
     }
 
@@ -319,7 +321,10 @@ impl Judged {
                     miss("end_no_index", 1);
                     continue;
                 };
-                let ahead = Ahead::new(&cut, to);
+                let Some(ahead) = self.ahead(&cut, (end, to)) else {
+                    miss("end_no_forward", 1);
+                    continue;
+                };
                 let (contracts, lost) = contracts(&cut, &ahead, then, prices);
                 for (reason, count) in lost.named() {
                     miss(reason, count);

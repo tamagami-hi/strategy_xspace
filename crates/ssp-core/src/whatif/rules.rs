@@ -147,6 +147,10 @@ impl<'a> Ahead<'a> {
         Self { cut, to, forward }
     }
 
+    pub fn beyond_the_index(&self) -> f64 {
+        self.forward - self.cut.forward * self.to.index / self.cut.moment.index
+    }
+
     pub fn strike_at(&self, x: f64) -> f64 {
         let rest = self.forward * (x * self.to.tau.sqrt()).exp();
         self.to.settling.forward(rest)
