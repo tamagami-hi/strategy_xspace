@@ -9014,6 +9014,35 @@
         "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
       ]
+    },
+    {
+      "id": "ENG-55",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The What if page on the test server draws with the paths that follow one whole past day each** (2026-12-29). They passed every deciding mark on the open days, which the form drawn until now, pieces of about two hours from different days, did not. The page says beside them that they were tried on the open days and are not yet judged on unseen ones. It draws 2,000 paths all day: with this form more add nothing, because there are only as many different paths as past days, so ENG-51's 5,000 in the morning falls away and its lower limit of 2,000 stays. The question what the index does if one share or the banks move is offered with it, at the starts where it passed. 2024 stays shut and judges at the end, on the operator's word; no release comes before the remaining gates.",
+      "since": "2026-12-29",
+      "status": "decided 2026-12-29, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-29T16:20:05.655Z",
+      "said": "\"Yes, new paths\", to the question \"Should the What if page on the test server draw with the new paths?\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "the page on the test server draws whole past days, 2,000 paths at every minute",
+        "the warning that they are not yet judged on unseen days stands beside the picture",
+        "the question on the shares and the banks is offered at the starts that passed and at no other",
+        "nothing of it reaches the live version before the gates"
+      ],
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**",
+        "crates/ssp-app/src/http/what_if/**",
+        "ui/src/**/whatif/**"
+      ]
     }
   ],
   "replaced": [

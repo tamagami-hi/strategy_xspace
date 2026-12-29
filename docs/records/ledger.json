@@ -15387,8 +15387,9 @@
           "id": "14 The table of past minutes, kept up to date",
           "track": "whatif",
           "status": "landed",
-          "commit": "8050fc9",
+          "commit": "8919254",
           "also": [
+            "8050fc9",
             "a80de8f"
           ],
           "brief": "docs/plans/next/board/e34-what-if/market.md; T14 to T20 after gate A",
@@ -15530,7 +15531,7 @@
           "id": "24 The routes",
           "track": "whatif",
           "status": "landed",
-          "commit": "d74c78a",
+          "commit": "56e894d",
           "also": [
             "01b88e0",
             "0857022",
@@ -15546,6 +15547,7 @@
             "be7f6f8",
             "ce2ddd7",
             "d49f04a",
+            "d74c78a",
             "e0d41f4",
             "e19f600"
           ],
@@ -16590,9 +16592,10 @@
           "id": "87 as many paths as the minute needs",
           "track": "whatif",
           "status": "landed",
-          "commit": "f1d8ebc",
+          "commit": "cd334d2",
           "also": [
-            "1a4f5b5"
+            "1a4f5b5",
+            "f1d8ebc"
           ],
           "brief": "The count of paths as one function of the minute, more early, fewer late, its floor from how steady the edges are.",
           "checked": "tip",
@@ -16639,7 +16642,7 @@
           "id": "92 where the width of the prices comes from",
           "track": "whatif",
           "status": "landed",
-          "commit": "982c18d",
+          "commit": "bc7b2d2",
           "also": [
             "13b6842",
             "13c0fd5",
@@ -16647,6 +16650,8 @@
             "479b4eb",
             "4aac80f",
             "4ed26ff",
+            "82d456d",
+            "982c18d",
             "9a45c78",
             "9ca6de8",
             "e1c32ef",
@@ -16698,9 +16703,15 @@
           "id": "53 What if one share, or the banks, move",
           "track": "whatif",
           "status": "landed",
-          "commit": "3e84054",
+          "commit": "414e6e5",
           "also": [
-            "1c3ab42"
+            "1c3ab42",
+            "3e84054",
+            "7b8a817",
+            "92abedf",
+            "9d38056",
+            "bca48d5",
+            "ccbb047"
           ],
           "brief": "ENG-39: the 2,000 paths moved to where they would stand if one of the five heaviest shares, or the banks as one, moved by x% in the next hour. After the paths (T17 to T21), before the page is closed.",
           "paths": [
@@ -16717,9 +16728,11 @@
           "id": "95 the price rule on every day before the expiry",
           "track": "whatif",
           "status": "landed",
-          "commit": "9356046",
+          "commit": "3a1edc8",
           "also": [
-            "349c275"
+            "1818e64",
+            "349c275",
+            "9356046"
           ],
           "brief": "ENG-54: the usual smile, the drift and the answers to a move for each number of days left; each measured by itself; made by gradient where the search in steps does not do",
           "cites": [
