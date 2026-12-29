@@ -281,6 +281,8 @@ The index keeps its days to the last bit. Two forms are named by it, `whole_day_
 
 Tests, on a made-up market whose volatility rises with the index, against the rule: on the paths volatility's own part goes with the path's moves, and without the form it does not; the index is unchanged; a minute later most paths keep both days. Control: compare with the smile day's run an hour later.
 
+**Run on the open days on 29 December 2026: not passed.** `whole_day`, the form that stands, keeps its plain smile.
+
 ### The own part, by the lender's own clock
 
 E34:92. A past day lends a path what the rule missed on it: its real volatility over the rule's answer to that day's index. How much time was left at each of its minutes is told by the clock, and the clock learns. Read by today's clock, a day of long ago brings along what the years changed in the clock itself, as if the rule had missed it. So in this form **a lender's volatility is read by the clock of its own day:** the one made from the days before it, as a judged day's is. A day from before the first clock lends no volatility; how many there are is counted.
@@ -297,6 +299,8 @@ Nothing else changes: the dials are those of today's rule, the index and its day
 The first seed judges, the four others are shown beside it. The mark asks for the middle; the width is not what this mends. The two forms with a like smile are run only after a mark of their own is written here.
 
 Tests, on a made-up market whose clock changes half way: a day lends exactly what it lends when it is told by its own clock, and its index is unchanged; a day without a clock of its own lends no volatility and still lends its index; on whole paths the index and its days stay the same to the last bit and the height does not. Control: today's clock in the form.
+
+**Run on the open days on 29 December 2026: not passed for `whole_day`,** which goes on by today's clock. The two forms with a like smile get no mark and are not run, and no further form of the paths is tried on these days.
 
 ### Small moves that fade
 
