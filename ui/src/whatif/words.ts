@@ -8,8 +8,9 @@ const NO_RULE = 'No rule is installed, so nothing can be drawn.'
 const NO_PAST =
   "The past's minutes are not all there, so there is nothing to draw from. The next market scan makes what is missing."
 export const WAITING = 'Another picture is being drawn first. Yours comes next.'
-export const NOT_TESTED = 'Not tested yet: only to be looked at, on the test stack.'
-export const NOT_TESTED_SHORT = 'Not tested yet'
+export const NOT_TESTED =
+  'Tried on the past days that were open while What if was built, not yet judged on the days kept unseen: only to be looked at, on the test stack.'
+export const NOT_TESTED_SHORT = 'Tried on open days, not yet on unseen ones'
 export const WHAT_IT_DOES =
   'From any minute of a past day, What if draws thousands of ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
 

@@ -8,7 +8,8 @@ use std::fs;
 use time::Date;
 
 pub const DRAWN_BY: Form = Form {
-    remembers: true,
+    every_day: true,
+    whole: true,
     ..Form::plain(120)
 };
 pub const TESTED: [usize; 2] = [270, 300];

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NOT_TESTED } from '../../../src/whatif/words'
 import { THE_OFFER, start, visit, LINK, begun } from './desk'
 
 vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInChart'))
@@ -43,13 +44,13 @@ describe('What if in full screen', () => {
 })
 
 describe('the status line above the charts', () => {
-  it('says once that the paths are not tested yet, with the whole sentence as its title', async () => {
+  it('says once, in plain sight, that no unseen day has judged the paths, with the whole sentence as its title', async () => {
     await start()
-    expect(screen.getByText('Not tested yet')).toHaveAttribute('title', 'Not tested yet: only to be looked at, on the test stack.')
+    expect(screen.getByText('Tried on open days, not yet on unseen ones')).toHaveAttribute('title', NOT_TESTED)
   })
 
   it('says nothing of it once the paths are trusted', async () => {
     await begun(visit(LINK, {}, { ...THE_OFFER, marks: { ...THE_OFFER.marks, paths: true } }))
-    expect(screen.queryByText('Not tested yet')).not.toBeInTheDocument()
+    expect(screen.queryByText('Tried on open days, not yet on unseen ones')).not.toBeInTheDocument()
   })
 })

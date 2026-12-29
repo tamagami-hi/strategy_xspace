@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WhatIfAsked } from '../../../src/api/types/whatif'
 import { replayStore } from '../../../src/replay/replayStore'
+import { NOT_TESTED } from '../../../src/whatif/words'
 import { changes, json } from '../admin/serve'
 import { LINK, START, THE_OFFER, THE_SETTING, begun, settle, start, startAndDraw, stateAt, visit } from './desk'
 
@@ -51,7 +52,7 @@ describe('before a start', () => {
     const { sent, strays } = visit('/what-if')
     await field('Day')
     expect(screen.getByText(/thousands of ways the rest of the day could have gone/)).toBeInTheDocument()
-    expect(screen.getByText('Not tested yet: only to be looked at, on the test stack.')).toBeInTheDocument()
+    expect(screen.getByText(NOT_TESTED)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toHaveAttribute('title', 'Choose a day first.')
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(changes(sent)).toEqual([])

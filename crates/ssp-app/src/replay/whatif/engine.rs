@@ -101,7 +101,8 @@ fn drawn_paths(
     known: &Known,
 ) -> Result<Paths, NotKnown> {
     let rule = rule_of(installed, known)?;
-    paths(known, &start.behind, &rule, dice_at(known, seed))
+    let dice = dice_at(known, start.behind.form, seed);
+    paths(known, &start.behind, &rule, dice)
 }
 
 fn added(

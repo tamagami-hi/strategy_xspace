@@ -88,7 +88,8 @@ pub fn watched<D: PlayedDay>(
         let second = hours.open + minute as u64 * MINUTE;
         let known = start.known(day, second)?;
         let way = RealWay::of(&known, day);
-        let paths = paths(&known, &start.behind, dialled, dice_at(&known, seed))?;
+        let dice = dice_at(&known, start.behind.form, seed);
+        let paths = paths(&known, &start.behind, dialled, dice)?;
         let (real, spots) = (way.column(), paths.spots());
         let last = spots.minutes() - 1;
         let ends = ENDS.map(|(_, minutes)| {

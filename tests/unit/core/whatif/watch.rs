@@ -77,7 +77,7 @@ fn a_day_is_held_against_the_rule_and_the_paths_at_every_half_hour() {
             let is_there = [left > 15, left > 60, true];
             assert_eq!(found.ends.map(|end| end.is_some()), is_there, "{minute}");
             let drawn = found.ends.map(|end| end.map_or(0, |end| end.of));
-            assert_eq!(drawn[2], paths_for(left), "{minute}");
+            assert_eq!(drawn[2], paths_for(start.behind.form, left), "{minute}");
         }
 
         let known = start.known(&day, ends_on(date, 30)).unwrap();

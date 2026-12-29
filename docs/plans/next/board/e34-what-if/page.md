@@ -11,7 +11,7 @@ T26 to T32, T42, T46, T55, T58 and T65 of [the plan](README.md). **[p]** marks a
 (ENG-46, the operator, 26 December 2026.) The page and its routes may be written before gates B and C, to be looked at. Until both are passed:
 
 - they live **on a branch and on the test stack only;** nothing of them is on `main` or in a release;
-- **"Not tested yet" is said once,** in the line above the charts, with the whole sentence as its title, until the installed rule says that the paths have passed. No chart and no tab says it again; a test that failed is still said wherever it matters.
+- **How far the paths are tested is said once,** in plain sight in the line above the charts: "Tried on open days, not yet on unseen ones", with the whole sentence as its title, until the installed rule says that the paths have passed (the operator, 29 December 2026, ENG-55). No chart and no tab says it again; a test that failed is still said wherever it matters.
 - no percentage, no count at a level and no premium after a turn is shown, as below;
 - no gate, no mark and no test falls away. If a gate fails, the page waits or changes with what comes back.
 
@@ -40,7 +40,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 (PRJ-29 to PRJ-31, the operator, 27 December 2026.) **The first line of the page is the switch "Historical data | Live data".** Under historical data stands "By the second | By the minute": the archive or the candles. The list of days holds every day of both; one that the chosen data lacks cannot be chosen and says so, "held by the minute alone".
 
-**Live data** takes the place of the question: the index, since when it is live, the last price with its age and whether it came from the line or from the recorder's file, and how many minutes are missing, up to three of them named. There is no clock to move, no start and no new seed: the picture follows the market, drawn anew once a minute by the server and asked for once for each version. "Live" stands on every picture beside "Not tested yet". A replay with a strategy or with trades is closed only after a press; a page that is loaded anew goes on with the same picture, and its paths stay ranked from the minute they were. The other pages never show a live day.
+**Live data** takes the place of the question: the index, since when it is live, the last price with its age and whether it came from the line or from the recorder's file, and how many minutes are missing, up to three of them named. There is no clock to move, no start and no new seed: the picture follows the market, drawn anew once a minute by the server and asked for once for each version. "Live" stands on every picture, and the warning above the charts as on any day. A replay with a strategy or with trades is closed only after a press; a page that is loaded anew goes on with the same picture, and its paths stay ranked from the minute they were. The other pages never show a live day.
 
 **The switch neither opens nor closes the line to the exchange.** It is shut while live data is off, on a day without a session, and after the close, and the reason stands beside it. While prices come from the recorder's file because the app's own line is not set up, the line says that in one sentence; an admin also reads how many settings are missing, and their names behind "Which?", which opens below the line. The server's `warnings` are counted beside them as notes and open with them, for everybody. A live what-if that the server has lost, as after a restart of the app, is opened again by itself with the next status that is read; the page then says once that added lines and kept pictures of before are gone.
 
@@ -117,7 +117,7 @@ The page's sentences, so that they are the same everywhere:
 
 | When | The page says |
 | --- | --- |
-| gates B and C are not passed | "Not tested yet", once, in the line above the charts |
+| gates B and C are not passed | "Tried on open days, not yet on unseen ones", once, in the line above the charts |
 | always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
 | the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
 | the group has few days | "Few days: this rests on 93 past days." |

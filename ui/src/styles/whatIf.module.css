@@ -111,6 +111,9 @@
   color: var(--color-warning);
   font-weight: 600;
 }
+.status .untested {
+  font-size: 0.8125rem;
+}
 .opening {
   grid-column: 1 / -1;
   place-self: center;

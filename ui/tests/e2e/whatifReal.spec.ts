@@ -74,8 +74,8 @@ test('a what-if runs through the real server: its seven tabs, an added line, a k
     await stands(page, '14:30')
     const charts = page.getByRole('region', { name: /^Chart \d of \d: / })
     await expect(charts).toHaveCount(3)
-    await expect(charts.getByText('Not tested yet')).toHaveCount(0)
-    await expect(page.getByText('Not tested yet', { exact: true })).toHaveCount(1)
+    await expect(charts.getByText('Tried on open days, not yet on unseen ones')).toHaveCount(0)
+    await expect(page.getByText('Tried on open days, not yet on unseen ones', { exact: true })).toHaveCount(1)
     await shot('start')
 
     await page.getByRole('button', { name: 'On one minute' }).click()

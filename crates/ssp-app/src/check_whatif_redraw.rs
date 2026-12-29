@@ -11,6 +11,7 @@ use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::how_many::paths_for;
 use ssp_core::whatif::judge;
+use ssp_core::whatif::judging::WHOLE;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::looking::{Asks, ToLookAt};
 use ssp_core::whatif::measure::NO_RULE;
@@ -26,10 +27,7 @@ use ssp_core::whatif::spot::MINUTE;
 use std::time::Instant;
 use time::Time;
 
-pub(crate) const FORM: Form = Form {
-    remembers: true,
-    ..Form::plain(120)
-};
+pub(crate) const FORM: Form = WHOLE;
 
 struct Around<'a> {
     known: judge::Known<'a>,
@@ -121,7 +119,7 @@ impl Around<'_> {
             let left = known.hours().close.saturating_sub(known.second()) / MINUTE;
             let dice = Dice {
                 seed: args.seed,
-                paths: args.paths.unwrap_or(paths_for(left as usize)),
+                paths: args.paths.unwrap_or(paths_for(FORM, left as usize)),
                 least_past_days: self.least_past_days,
             };
             let how = (dice, &asked(&known)[..], args.folders.threads);

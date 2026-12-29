@@ -357,6 +357,12 @@ The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-p
 
 **At most two sessions redraw at once [p]**; a third waits its turn and its picture says "waiting".
 
+### Which form the page draws
+
+(The operator, 29 December 2026, ENG-55.) `whole_day` ([above](#paths-that-differ-in-how-lively-their-day-is)), on the replay, on a live day and in `check whatif redraw`: each path follows one past day from its minute to the close, brought to the size expected today. It is the form that stands on the free days; 2024 has not judged it, and the page says so until it has. An answer, a list of what is offered or a kept picture belongs to the rule and the form it was made with, so none of another form's is read.
+
+**With it 2,000 are drawn all day,** and the 5,000 of ENG-51 fall away. There are only as many different lines of the index as past days that hold the minutes left; more paths would draw the same lines again. The count below, with the time left, is that of every form whose paths change their day on the way.
+
 ### How many paths
 
 (The operator, 29 December 2026, ENG-51: as many as possible at the start and fewer later, never under 2,000.) `how_many.rs`: 5,000 × the minutes left ÷ 375, by whole hundreds, never under 2,000. So 4,900 at 09:20, 4,600 at 09:45, 4,000 at 10:30, 3,000 at 11:45, and 2,000 from 13:00 on.
