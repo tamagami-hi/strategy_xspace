@@ -36,10 +36,11 @@ pub fn size(logs: &[f64]) -> f64 {
 fn hour(logs: &[f64], usual: f64) -> Option<Hour> {
     let last = logs.get(STANDS_AT..=CLOSES_AT)?;
     let (stood, moved) = (last[0] - logs[0], last[CLOSES_AT - STANDS_AT] - last[0]);
-    Some(Hour {
+    let size = size(last);
+    (!size.is_nan()).then_some(Hour {
         is_far: stood.abs() >= usual,
         way: Way::of(0.0, stood),
-        size: size(last),
+        size,
         goes_on: stood * moved > 0.0,
     })
 }
@@ -63,7 +64,7 @@ pub fn last_hour_seen(date: Date, days: &WholeDays, kind: usize) -> Option<LastH
     })
 }
 
-pub fn last_hour_json(seen: &[LastHourSeen]) -> Value {
+pub fn last_hour_json(seen: &[LastHourSeen], days: usize) -> Value {
     let kinds = KINDS.iter().enumerate().map(|(kind, name)| {
         let marks = [(true, "a_day_s_move_away"), (false, "nearer")];
         let marks = marks.into_iter().flat_map(|(is_far, stood)| {
@@ -87,7 +88,10 @@ pub fn last_hour_json(seen: &[LastHourSeen]) -> Value {
         let marks: Vec<Value> = marks.map(|mark| mark.json()).collect();
         (name.to_string(), json!(marks))
     });
-    Value::Object(kinds.collect::<Map<String, Value>>())
+    let mut told: Map<String, Value> = kinds.collect();
+    let without = json!(days - seen.len());
+    told.insert("days_without_a_whole_last_hour".to_string(), without);
+    Value::Object(told)
 }
 
 #[cfg(test)]

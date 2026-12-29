@@ -259,7 +259,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         let told = json!({
             "judges": false,
             "trap": breaks_json(&breaks),
-            "forced_closing": last_hour_json(&last),
+            "forced_closing": last_hour_json(&last, breaks.len()),
             "anticipation": hours_json(&hours),
         });
         json.insert("three_things_of_real_days".to_string(), told);

@@ -20,6 +20,22 @@ fn day(stood: f64, moves: f64, lively: f64) -> Vec<f64> {
     each.collect()
 }
 
+#[test]
+fn a_day_whose_index_ends_before_the_close_has_no_last_hour() {
+    let whole = day(1.2 * U, 0.002, 1.0);
+    let paths = vec![whole.clone(); 120];
+    assert!(seen(whole.clone(), paths.clone()).is_some());
+    let mut short = whole.clone();
+    short.truncate(361);
+    assert_eq!(seen(short, paths.clone()), None);
+    let mut halted = whole.clone();
+    halted[350..].fill(f64::NAN);
+    assert_eq!(seen(halted.clone(), paths.clone()), None);
+    let mut some = paths;
+    some.push(halted);
+    assert_eq!(seen(whole, some).unwrap().alike, 120);
+}
+
 fn seen(real: Vec<f64>, paths: Vec<Vec<f64>>) -> Option<LastHourSeen> {
     let days = WholeDays {
         usual: U,
@@ -68,7 +84,8 @@ fn each_kind_of_day_and_each_side_has_its_own_marks() {
     let days: Vec<LastHourSeen> = (0..60)
         .flat_map(|at| [one(0, Way::Rise, 3 * at), one(2, Way::Fall, 190)])
         .collect();
-    let told = last_hour_json(&days);
+    let told = last_hour_json(&days, 141);
+    assert_eq!(told["days_without_a_whole_last_hour"], json!(21));
     let marks = |kind: &str| told[kind].as_array().unwrap().clone();
     assert_eq!(marks("weekly_expiry").len(), 8);
     assert!(
