@@ -1,4 +1,4 @@
-use crate::whatif::given::{HOUR, LEARNS_AT, Learnt, Refused, given, hours_then};
+use crate::whatif::given::{HOUR, Learnt, Refused, given, hours_then};
 use crate::whatif::judging::Start;
 use crate::whatif::luck::{Stands, miss};
 use crate::whatif::mark::{Mark, Named, ranges};
@@ -137,13 +137,13 @@ fn holds(marks: &[Mark]) -> bool {
     !marks.is_empty() && marks.iter().all(|mark| mark.passes)
 }
 
-pub fn given_json(seen: &[GivenSeen]) -> Value {
+pub fn given_json(seen: &[GivenSeen], from: &[usize]) -> Value {
     if seen.is_empty() {
         return json!("no shares given");
     }
     let mut starts = Map::new();
     let mut offered = [Vec::new(), Vec::new()];
-    for start in LEARNS_AT {
+    for start in from.iter().copied() {
         let mut each = Map::new();
         let mut hold = [true; PLACES.len()];
         for (place, name) in PLACES.iter().enumerate() {

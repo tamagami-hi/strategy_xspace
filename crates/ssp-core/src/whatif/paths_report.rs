@@ -4,6 +4,7 @@ use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
 use crate::whatif::by_year::years_json;
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::days_behind::{DaysBehindSeen, days_behind_json};
+use crate::whatif::given::{BETWEEN, LEARNS_AT};
 use crate::whatif::given_seen::{GivenSeen, given_json};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
@@ -37,6 +38,14 @@ use std::collections::BTreeMap;
 use time::Date;
 
 pub const NOT_CHOSEN_ON: [i32; 3] = [2023, 2025, 2026];
+const GIVEN: [(Part, &str, [usize; 5]); 2] = [
+    (Part::Given, "what_if_a_share_moves", LEARNS_AT),
+    (
+        Part::GivenBetween,
+        "what_if_a_share_moves_half_an_hour_later",
+        BETWEEN,
+    ),
+];
 
 pub fn clock(start: usize) -> String {
     let minute = 9 * 60 + 15 + start;
@@ -335,9 +344,11 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         });
         json.insert("three_things_of_real_days".to_string(), told);
     }
-    if asked.contains(&Part::Given) {
-        let given: Vec<GivenSeen> = all.every(|parts| Some(&parts.given)).concat();
-        json.insert("what_if_a_share_moves".to_string(), given_json(&given));
+    for (part, name, from) in GIVEN {
+        if asked.contains(&part) {
+            let given: Vec<GivenSeen> = all.every(|parts| Some(&parts.given)).concat();
+            json.insert(name.to_string(), given_json(&given, &from));
+        }
     }
     if asked.contains(&Part::Pays) {
         let pays: Vec<PaysSeen> = all.every(|parts| parts.pays.as_ref());

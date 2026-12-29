@@ -7,7 +7,8 @@ use crate::whatif::shares::BANKS;
 
 pub const HOUR: usize = 60;
 pub const LEARNS_AT: [usize; 5] = [30, 90, 150, 210, 270];
-const LATEST: usize = 300;
+pub const BETWEEN: [usize; 5] = [60, 120, 180, 240, LATEST];
+pub const LATEST: usize = 300;
 const LEAST_HOURS: usize = 500;
 const LARGE: f64 = 2.0;
 const FURTHEST: [f64; 2] = [4.0, 3.0];

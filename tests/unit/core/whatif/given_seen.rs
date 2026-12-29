@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::behind::Form;
+use crate::whatif::given::LEARNS_AT;
 use crate::whatif::judging::tests::asked;
 use crate::whatif::mover::tests::{beside, day_of, lively};
 use crate::whatif::price::tests::Play;
@@ -108,7 +109,7 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
     seen.extend(days(90, HEAVIEST - 1, &crowded));
     seen.extend(days(90, HEAVIEST, &held));
     seen.extend(days(150, 0, &|_| Err("no_weight")));
-    let told = given_json(&seen);
+    let told = given_json(&seen, &LEARNS_AT);
     assert_eq!(
         told["offered_at"],
         json!({"shares": [30], "banks": [30, 90]})
@@ -129,7 +130,7 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
             ..hour
         })
     };
-    let adds_nothing = given_json(&days(30, HEAVIEST, &known_already));
+    let adds_nothing = given_json(&days(30, HEAVIEST, &known_already), &LEARNS_AT);
     let banks = &adds_nothing["starts"]["30"]["the_banks"];
     assert_eq!(
         banks["moves_of_2_usual_hours_or_more"]["knowing"][0]["passes"],
@@ -139,5 +140,5 @@ fn a_start_is_offered_only_where_both_ranges_hold_for_all_moves_and_for_the_larg
     let refused = &told["starts"]["150"]["the_heaviest"];
     assert_eq!(refused["refused"], json!({"no_weight": 1_000}));
     assert_eq!(refused["holds"], json!(false));
-    assert_eq!(given_json(&[]), json!("no shares given"));
+    assert_eq!(given_json(&[], &LEARNS_AT), json!("no shares given"));
 }

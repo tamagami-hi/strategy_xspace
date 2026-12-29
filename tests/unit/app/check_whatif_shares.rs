@@ -71,7 +71,7 @@ fn a_small_file_a_mover_is_written_with_what_it_was_made_from_and_read_back() {
         past: ready.place.path("past_minutes"),
         rule: ready.place.path("chosen/rule.json"),
         days: vec![date!(2021 - 01 - 06), date!(2021 - 01 - 07)],
-        parts: vec![Part::Given],
+        parts: vec![Part::Given, Part::GivenBetween],
         variant: None,
         paths: 100,
         seed: 1,
@@ -85,6 +85,19 @@ fn a_small_file_a_mover_is_written_with_what_it_was_made_from_and_read_back() {
     let starts = &judged["what_if_a_share_moves"]["starts"];
     let first = &starts["30"]["the_heaviest"];
     assert_eq!(first["refused"], json!({"no_prices": 2}), "{starts}");
+    let later = &judged["what_if_a_share_moves_half_an_hour_later"]["starts"];
+    let asked = |starts: &Value| {
+        starts
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(asked(starts), ["150", "210", "270", "30", "90"]);
+    assert_eq!(asked(later), ["120", "180", "240", "300", "60"]);
+    let told = &later["120"]["the_heaviest"]["refused"];
+    assert_eq!(told, &json!({"no_prices": 2}), "{later}");
     let table = PastTable::default();
     let (movers, sha256) = read_movers(&ready.place.path("shares"), &table).unwrap();
     assert_eq!((movers.len(), sha256.len()), (4, 64));

@@ -249,6 +249,18 @@ Tests: the lines and both ends of the central range by hand from one session, a 
 
 `TurnsPart.tsx`, the tab Days that turn, from the answers of T24, asked by the same definition from the start the user has chosen. The contracts with a chart are priced on every path already, the two at the money are added. Tests: the counts are the answer's; the two at-the-money contracts stand there with no chart open; the three moments and the minute of the turn stand together; fewer than 100 paths show the count alone; before B11 has passed no premium is found in the block, and its reason stands there; the sentence that nothing is foretold is always there; the figures of past days are the answer's, counted anew, never written into the page.
 
+### T53: what if one share, or the banks, move, on the page
+
+`ShareMoves.tsx`, in the tab Lines below the added line, only where the offer has `shares`. A choice of the five heaviest shares and "The banks", each with its weight; a field for the percent with a step of 0.1, held to the largest move that was tested, which stands beside it; one button, "Show it", and "Take it off". The answer stands below in words and on the spot's chart as lines of a look of their own: the middle one, and 90 of 100 on either side, over the next hour alone.
+
+> If HDFCBANK falls 1% by 11:15, NIFTY stands between 19,940 and 20,010 in 90 of 100 paths, with 19,975 in the middle. Without it, between 19,952 and 20,057. Its own weight alone moves NIFTY by 0.13%.
+>
+> In past hours in which HDFCBANK fell like this, most of the market fell with it. This tells what came along then. It does not foretell that HDFCBANK will fall. It rests on 1,874 of 2,000 paths.
+
+A new picture asks again by itself and the answer goes on from its minute; until it is there the old lines are taken off, not left beside a new cloud. After 14:15, and where the test has not passed, the reason stands in place of the button. Option prices are not told, and the block says so: "What options would cost then has not been tested, so it is not shown."
+
+Tests: the words from the answer's fields, for a fall, a rise and the banks; the largest move holds the field; one press asks once and a new version asks again; the lines of an older version are never drawn; without `shares` in the offer the block is not there; each refusal in plain words.
+
 ### T65: the ten closest paths on the page, the market as candles
 
 (UI-35, the operator, 27 December 2026: "Rank them with colors and scores with 1-100", the market "as candles with a line on it connecting the closing of every minute"; later the same day only the paths closest to the market so far are listed, by their gap in points.) The ranking is the engine's; the page takes it from the answer and works out none of it.

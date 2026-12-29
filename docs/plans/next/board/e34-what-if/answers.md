@@ -756,6 +756,44 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
 - The offer's `spreads.days` are read from the same table; without one `spreads` is `null` with `no_day_measured`.
 - A strike that never traded before the start is not in the list.
 
+## What if a share moves
+
+`GET /api/v1/replays/{id}/what-if/share?of=HDFCBANK&percent=-1`; without `of` and `percent` the answer has the movers alone and `asked` is `null`.
+
+```json
+{
+  "version": 1,
+  "minute_ts": 1678867200000,
+  "ends_ts": 1678870800000,
+  "movers": [
+    {"of": "HDFCBANK", "weight_percent": 13.1, "usual_hour_percent": 0.42, "furthest_percent": 1.68, "refused": null},
+    {"of": "RELIANCE", "weight_percent": 8.4, "usual_hour_percent": null, "furthest_percent": null, "refused": "no_prices"},
+    {"of": "banks", "weight_percent": 31.0, "usual_hour_percent": 0.35, "furthest_percent": 1.05, "refused": null}
+  ],
+  "asked": {
+    "of": "HDFCBANK",
+    "percent": -1.0,
+    "usual_hours": -2.4,
+    "alone_percent": -0.13,
+    "paths": 1874,
+    "of_paths": 2000,
+    "missing": null,
+    "levels": {
+      "minutes": [1678867200000, 1678867260000],
+      "p5": [2000455, 1999010], "p25": [2000455, 1999420], "p50": [2000455, 1999705], "p75": [2000455, 1999985], "p95": [2000455, 2000390]
+    },
+    "without": {"p5": 1995210, "p25": 1998330, "p50": 2000470, "p75": 2002610, "p95": 2005740}
+  }
+}
+```
+
+- `movers` are the five heaviest shares of the day's list and the banks as one, in this order; a list that names fewer gives fewer. `usual_hour_percent` is the size of a usual hour of the share for the next 60 minutes, `furthest_percent` the largest move that was tested, up or down.
+- `refused`, of a mover and as `asked.missing`: `not_tested` (this minute, or this rule, has not passed the test), `too_late` (after 14:15), `no_weight` (no list younger than 240 days names it), `no_prices` (too few of the days before, or of the paths' past days, hold its prices), `too_few_hours`, `no_vix`, `beyond_tested` (further than `furthest_percent`). With `missing` the figures of `asked` but `of` and `percent` are `null`.
+- `levels` are the index in paise at each of the next 60 minutes on the paths that could answer, `without` the same paths after the hour as they are drawn. `alone_percent` is the weight times the move and needs no path.
+- `percent` is any number but 0, with at most two decimals, up to 20 either way; anything else is `400`, and so is an `of` that is not in `movers`.
+- Where the shares are not installed, or for a stock, the whole answer is `422 what_if_refused` with `no_shares`, and the page shows no such question. The offer says so before: `shares` is `true` or `false`.
+- It draws nothing and changes no picture. It answers for the picture that stands, named by `version`, on a replay and on the running day.
+
 ## Why a price moved, what time takes, the Greeks, the peak
 
 `GET /api/v1/replays/{id}/what-if/reading?line=normal&ts=…&contract=pe:2000000`

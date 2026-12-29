@@ -4,7 +4,7 @@ use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::breaks::{BreaksSeen, WholeDays, breaks_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::days_behind::{DaysBehindSeen, days_behind};
-use crate::whatif::given::LEARNS_AT;
+use crate::whatif::given::{BETWEEN, LEARNS_AT};
 use crate::whatif::given_seen::{GivenSeen, LearntOf, given_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
@@ -53,6 +53,7 @@ pub enum Part {
     Swap,
     RealDays,
     Given,
+    GivenBetween,
     OwnPart,
     DaysBehind,
     Nights,
@@ -101,6 +102,7 @@ impl Part {
             Self::Swap => "swap",
             Self::RealDays => "real_days",
             Self::Given => "given",
+            Self::GivenBetween => "given_between",
             Self::OwnPart => "own_part",
             Self::DaysBehind => "days_behind",
             Self::Nights => "nights",
@@ -114,6 +116,7 @@ impl Part {
             Self::Nights,
             Self::RightTool,
             Self::ShockTiming,
+            Self::GivenBetween,
             Self::PricesLater,
         ];
         let mut every = Self::ALL.into_iter().chain(by_name);
@@ -140,6 +143,7 @@ impl Part {
             }
             Self::Stays => STAYS_FROM.to_vec(),
             Self::Given => LEARNS_AT.to_vec(),
+            Self::GivenBetween => BETWEEN.to_vec(),
             Self::Pin | Self::Peaks | Self::LastHalf | Self::Pays => vec![],
         }
     }
@@ -283,7 +287,12 @@ pub fn parts_of(
         if asked.contains(&Part::RightTool) && start.paths.from == DECIDES {
             parts.right_tool = right_tool_seen(start, judging.dice);
         }
-        if asked.contains(&Part::Given) && LEARNS_AT.contains(&start.paths.from) {
+        let given = [Part::Given, Part::GivenBetween];
+        let is_given = |part: &Part| part.starts().contains(&start.paths.from);
+        if given
+            .iter()
+            .any(|part| asked.contains(part) && is_given(part))
+        {
             parts.given = given_seen(start, judging.movers, &mut learnt);
         }
         parts
