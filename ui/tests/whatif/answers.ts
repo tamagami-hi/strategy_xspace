@@ -61,6 +61,7 @@ export const SETTING: WhatIfSetting = {
   closes_ts: 1678874400000,
   vix_x100: 1372,
   vix_group: { group: 'middle', trusted: null, reason: 'not_judged_yet' },
+  recorded_evening: null,
   past_days: { alike: 151, by_run: [{ from_ts: 1678872600000, to_ts: 1678874400000, days: 149 }], few: false },
   events: [{ day: '2023-03-15', kind: 'results', words: 'made up for this example' }],
   strikes: { at_the_money_paise: 2_000_000, step_paise: 5000, lowest_traded_paise: 1_940_000, highest_traded_paise: 2_060_000 },

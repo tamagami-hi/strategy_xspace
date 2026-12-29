@@ -53,6 +53,14 @@ describe('the past days that the paths rest on', () => {
     expect(part('The past days')).toHaveTextContent('Few days: this rests on 93 past days.')
   })
 
+  it('stand beside the day before, which is said to come from the recorder only while its candles are not there', () => {
+    const { unmount } = shown()
+    expect(part('The past days')).not.toHaveTextContent('recorder')
+    unmount()
+    shown(settingWith({ recorded_evening: '2023-03-14' }))
+    expect(part('The past days')).toHaveTextContent("The close of 14 March 2023 is from our own recorder, because that day's download has not come yet.")
+  })
+
   it('are told without India VIX where it is not known', () => {
     shown(settingWith({ vix_x100: null }))
     expect(part('The past days')).toHaveTextContent('India VIX is not known at 15:00.')

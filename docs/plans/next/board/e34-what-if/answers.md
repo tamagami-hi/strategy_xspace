@@ -85,6 +85,7 @@ The four kinds of a line are `{"kind":"ordinary","which":7}` (1, 3, 5, 7 or 9: t
   "closes_ts": 1678874400000,
   "vix_x100": 1372,
   "vix_group": {"group": "middle", "trusted": null, "reason": "not_judged_yet"},
+  "recorded_evening": null,
   "past_days": {"alike": 151, "by_run": [{"from_ts": 1678872600000, "to_ts": 1678874400000, "days": 149}], "few": false},
   "events": [{"day": "2023-03-15", "kind": "results", "words": "made up for this example"}],
   "strikes": {"at_the_money_paise": 2000000, "step_paise": 5000, "lowest_traded_paise": 1940000, "highest_traded_paise": 2060000},
@@ -101,6 +102,7 @@ The four kinds of a line are `{"kind":"ordinary","which":7}` (1, 3, 5, 7 or 9: t
 }
 ```
 
+- `recorded_evening` is the day before as a date where its index and India VIX were read from the recorder's own day, because its candles are not there yet, and `null` where the candles were read.
 - `line_reached_by_paths` is how many drawn paths come as near on their own; under 20 the page says that the line is pushed.
 - `warnings` are among `not_judged_yet`, `group_not_trusted`, `few_days`, `few_fast_days`, `budget_day`, `rbi_day`, `election_day`, `events_not_entered`, `last_hour_of_expiry`, `last_half_hour_of_expiry`, `monthly_expiry` (its last half hour moves further than the paths know, until [T49](market.md#t49-the-last-half-hour-of-a-monthly-expiry-day) has passed), `line_is_pushed`, `named_day`.
 

@@ -185,6 +185,7 @@ async fn a_start_answers_its_setting_and_the_charts_that_are_asked_for() {
         ("closes_ts", json!(ends(360) * 1_000)),
         ("vix_x100", json!(1_400)),
         ("vix_group", Value::Null),
+        ("recorded_evening", Value::Null),
         (
             "events",
             json!([{"day": DAY.to_string(), "kind": "budget", "words": "a made-up budget"}]),

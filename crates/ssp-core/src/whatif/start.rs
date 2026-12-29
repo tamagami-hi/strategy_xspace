@@ -6,12 +6,11 @@ use crate::whatif::ground::Ground;
 use crate::whatif::judge::Timed;
 use crate::whatif::known::{Before, Evening, Known, NotKnown};
 use crate::whatif::lock::spot_of;
-use crate::whatif::looking::{Asks, IndexLent, days_before};
+use crate::whatif::looking::{Folders, IndexLent, days_before};
 use crate::whatif::past_table::PastTable;
 use crate::whatif::pivots::Pivots;
 use crate::whatif::played::PlayedDay;
 use crate::whatif::spot::Hours;
-use std::path::Path;
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -43,6 +42,7 @@ pub struct Start {
     pub behind: Behind,
     pub trading: TradingDays,
     pub pivots: Option<Pivots>,
+    pub recorded_evening: Option<Date>,
     pub next_opening: Option<u64>,
     entered: Vec<Entered>,
     index: Index,
@@ -54,18 +54,18 @@ pub struct Start {
 impl Start {
     pub fn of(
         (ground, table): (&Ground, &PastTable),
-        (candles, asks): (&Path, Asks<'_>),
+        folders: Folders<'_>,
         (date, expiry): (Date, Date),
         form: Form,
     ) -> Result<Self, NoStart> {
         let index = ground.index();
         let trading = ground.trading().going_on(expiry);
         let evening = trading.before(date);
-        if !asks.may_start(index, date) {
+        if !folders.asks.may_start(index, date) {
             return Err(NoStart::Locked(date));
         }
         let lent = |evening: Date| {
-            let lent = IndexLent::of(index, evening, asks);
+            let lent = IndexLent::of(index, evening, folders.asks);
             lent.ok_or(NoStart::Locked(evening))
         };
         let lent = evening.map(lent).transpose()?;
@@ -79,17 +79,21 @@ impl Start {
         };
         let known = ground.known(&trading);
         let timed = Timed::of(day, &known).map_err(|why| unread(why.name()))?;
-        let before = days_before((candles, asks), (index, date), &trading, ground.sessions());
+        let before = days_before(folders, (index, date), &trading, ground.sessions());
         let before = before.map_err(NoStart::Unread)?;
         let behind = Behind::of((day, &timed), table, &known, &before.week, form)?;
-        let pivots = lent.and_then(|lent| {
-            let spot = spot_of(candles, &lent).ok()?;
-            Pivots::of_day(lent.date(), &spot)
-        });
+        let pivots = match &before.recorded {
+            Some(recorded) => recorded.pivots.clone(),
+            None => lent.and_then(|lent| {
+                let spot = spot_of(folders.candles, &lent).ok()?;
+                Pivots::of_day(lent.date(), &spot)
+            }),
+        };
         let next = trading.after(date);
         let next = next.and_then(|next| Hours::of(ground.sessions(), index, next));
         Ok(Self {
             pivots,
+            recorded_evening: before.recorded.map(|recorded| recorded.date),
             next_opening: next.map(|hours| hours.open),
             entered: Vec::new(),
             index,

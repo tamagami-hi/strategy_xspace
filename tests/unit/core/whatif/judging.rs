@@ -53,6 +53,7 @@ fn asked_by<R>(
                 vix: today.vix,
             },
             week: vec![Walk::along(until, [&minutes[0], &minutes[1]], None)],
+            recorded: None,
         })
     });
     drawn(&read.unwrap(), (&RULE, DICE), (&[form], starts), ask)

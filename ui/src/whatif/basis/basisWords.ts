@@ -40,6 +40,10 @@ export function fewText({ past_days: { alike, by_run: runs, few } }: WhatIfSetti
   return few ? `Few days: this rests on ${counted(Math.min(alike, ...runs.map(({ days }) => days)), 'past days')}.` : null
 }
 
+export function eveningText({ recorded_evening: evening }: WhatIfSetting) {
+  return evening === null ? null : `The close of ${dayText(evening)} is from our own recorder, because that day's download has not come yet.`
+}
+
 function timeName({ days_left: left, from, to }: WhatIfOffer['marks']['time_alone'][number]) {
   return `What time takes, ${left === 0 ? 'on the expiry day' : `${counted(left, 'days')} left`}, ${from} to ${to}`
 }

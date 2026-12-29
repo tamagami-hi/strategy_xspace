@@ -9,7 +9,7 @@ use ssp_core::archive::layout::parse_date;
 use ssp_core::clock::unix_second;
 use ssp_core::live::archived::archived_day;
 use ssp_core::live::candles::RunningCandles;
-use ssp_core::whatif::looking::Asks;
+use ssp_core::whatif::looking::{self, Asks};
 use ssp_core::whatif::picture::at_the_money;
 use ssp_core::whatif::spot::Hours;
 use ssp_core::whatif::start::Start;
@@ -65,6 +65,7 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
     let folders = Folders {
         whatif: folder("SSP_TIMING_WHATIF"),
         candles: folder("SSP_TIMING_CANDLES"),
+        recorder: None,
     };
     let date = parse_date(&named("SSP_TIMING_DAY")).unwrap();
     let open = unix_second(date, time!(9:15));
@@ -79,7 +80,7 @@ fn a_real_day_s_minutes_are_drawn_and_their_time_and_memory_are_told() {
     let made = || {
         let ground = installed.as_it_stands(&rows).unwrap();
         let held = (&ground, &installed.table);
-        let asks = (installed.candles.as_path(), Asks::ToLook);
+        let asks = looking::Folders::of_candles(&installed.candles, Asks::ToLook);
         Start::of(held, asks, (date, expiry), FORM)
     };
     let start = timed("the start", made);

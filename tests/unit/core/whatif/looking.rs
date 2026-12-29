@@ -151,7 +151,7 @@ fn the_evening_before_and_the_days_before_it_are_the_index_s_own_minutes() {
     let asked = (Index::Nifty, WEDNESDAY);
     let before = |root: &Path| {
         days_before(
-            (root, Asks::ToLook),
+            Folders::of_candles(root, Asks::ToLook),
             asked,
             held.trading(),
             rows.tables().sessions,
@@ -195,4 +195,67 @@ fn the_evening_before_and_the_days_before_it_are_the_index_s_own_minutes() {
     empty(TUESDAY);
     let why = before(root.path()).unwrap_err();
     assert!(why.contains("2021-01-05"), "{why}");
+}
+
+type Told = (Date, Vec<f64>, Vec<Option<f64>>);
+
+fn told_by(week: &[Walk]) -> Vec<Told> {
+    let vix = |walk: &Walk| (0..=walk.last()).map(|at| walk.vix(at)).collect();
+    let told = |walk: &Walk| (walk.date, walk.logs().to_vec(), vix(walk));
+    week.iter().map(told).collect()
+}
+
+#[test]
+fn the_last_evening_is_the_recorder_s_where_its_candles_are_not_there_and_no_other() {
+    let rows = rows();
+    let held = rows.held(&what_if(), Index::Nifty);
+    let tuesday = ToLookAt::day(Index::Nifty, TUESDAY).unwrap();
+    let tuesday = tuesday.by_the_minute(&what_if()).unwrap();
+    let expiry = tuesday.expiry().unwrap();
+    let (archive, _) = seconds_day(TUESDAY, expiry, &by_the_second(&tuesday));
+    let before = |candles: &Path, recorder: Option<&Path>| {
+        let folders = Folders {
+            recorder,
+            ..Folders::of_candles(candles, Asks::ToLook)
+        };
+        let asked = (Index::Nifty, WEDNESDAY);
+        days_before(folders, asked, held.trading(), rows.tables().sessions)
+    };
+    let by_candles = before(&what_if(), Some(archive.path())).unwrap();
+    assert_eq!(
+        by_candles.recorded, None,
+        "the candles win once they are there"
+    );
+    assert_eq!(by_candles, before(&what_if(), None).unwrap());
+    for folder in ["NIFTY", "INDIAVIX"] {
+        let root = copied(&what_if());
+        let file = |date: Date| {
+            let file = format!("1MIN/INDEX/NSE/{folder}/2021/{date}.bin.zst");
+            root.path().join(file)
+        };
+        std::fs::remove_file(file(TUESDAY)).unwrap();
+        assert!(before(root.path(), None).is_err());
+        let found = before(root.path(), Some(archive.path())).unwrap();
+        assert_eq!(found.evening, by_candles.evening);
+        assert_eq!(told_by(&found.week), told_by(&by_candles.week));
+        let recorded = found.recorded.unwrap();
+        assert_eq!(
+            (recorded.date, recorded.pivots.unwrap().session),
+            (TUESDAY, TUESDAY)
+        );
+        let nowhere = tempfile::tempdir().unwrap();
+        let why = before(root.path(), Some(nowhere.path())).unwrap_err();
+        assert!(
+            why.contains("2021-01-05") && !why.contains("recorder"),
+            "{why}"
+        );
+    }
+    let root = copied(&what_if());
+    let monday = root
+        .path()
+        .join("1MIN/INDEX/NSE/NIFTY/2021/2021-01-04.bin.zst");
+    std::fs::remove_file(monday).unwrap();
+    let found = before(root.path(), Some(archive.path())).unwrap();
+    assert_eq!(found.recorded, None);
+    assert_eq!(found.week.len(), by_candles.week.len() - 1);
 }

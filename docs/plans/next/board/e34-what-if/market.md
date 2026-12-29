@@ -322,6 +322,7 @@ ENG-46, the operator, 26 December 2026: the code of these tasks may be built bef
 
 - **The day** comes from the minute candles, or with `--archive` from the per-second files; both say the same of a minute ([T15](#t15-what-is-known-at-a-minute)).
 - **`--recent`** holds the index and India VIX of the days just before, laid out like the candles, for the evening's two closes and the week the size asks for; without it they come from `--candles`.
+- **The last evening may come from the recorder** (T80), on the page alone: where the candles of the day before the start are not there yet, or not whole, its index and India VIX are read by the minute from the recorder's own day, with the high, the low and the close for its pivots. Whole candles win as soon as they are there, no earlier day is read so, no option of that day is opened, and the start says it (`recorded_evening`). Without it a live morning waited for the night's download.
 - **What may be opened stands in the code** (`looking.rs`), not in a flag: every free day, each day after 24 December 2026 among them; beside them 27 October and 22 December 2026, to look at and never to judge by; and of 18 to 24 December 2026 the index and India VIX alone, no option.
 - **What came** is read for the report after the picture is drawn, never before.
 

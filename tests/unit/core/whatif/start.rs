@@ -12,10 +12,10 @@ use crate::whatif::cut::Prices;
 use crate::whatif::days::Index;
 use crate::whatif::held::Tables;
 use crate::whatif::lock::Question;
-use crate::whatif::looking::IndexLent;
-use crate::whatif::looking::LaterDay;
+use crate::whatif::looking::{Asks, LaterDay};
 use crate::whatif::past_file::read_past;
 use crate::whatif::played::Closes;
+use crate::whatif::played::tests::{one_strike, open_of, seconds_day};
 use crate::whatif::spot::tests::sessions;
 use crate::whatif::whatif_days::{LATER, RUNNING, RUNNING_EXPIRY, ends};
 use crate::whatif::whatif_world::{DAY, EXPIRY, World, dates_to, ends_on, holidays, levels, rule};
@@ -67,8 +67,12 @@ impl Held {
     }
 
     fn asked(&self, asks: Asks<'_>, day: (Date, Date)) -> Result<Start, NoStart> {
-        let held = (&self.ground, &self.table);
-        Start::of(held, (&self.world.candles(), asks), day, FORM)
+        let candles = self.world.candles();
+        self.from(Folders::of_candles(&candles, asks), day)
+    }
+
+    fn from(&self, folders: Folders<'_>, day: (Date, Date)) -> Result<Start, NoStart> {
+        Start::of((&self.ground, &self.table), folders, day, FORM)
     }
 }
 
@@ -198,6 +202,35 @@ fn a_day_whose_evening_cannot_be_read_is_unread_and_says_which() {
     assert!(refused.to_string().contains("2026-08-27"), "{refused}");
     let refused = held.start(DAY, date!(2027 - 01 - 05)).unwrap_err();
     assert_eq!(refused.name(), "unread", "{refused}");
+}
+
+#[test]
+fn a_day_starts_from_the_recorder_s_evening_where_the_candles_have_not_come_and_says_so() {
+    let held = Held::new();
+    let evening = date!(2026 - 08 - 27);
+    assert_eq!(held.start(DAY, EXPIRY).unwrap().recorded_evening, None);
+    let closes = levels(evening);
+    let open = open_of(evening);
+    let frames = closes.iter().zip(0_u64..).skip(1);
+    let frames = frames.map(|(level, at)| (open + at * 60 - 1, (*level, 1_400), one_strike()));
+    let frames = frames.collect();
+    let (archive, _) = seconds_day(evening, EXPIRY, &frames);
+    let file = "1MIN/INDEX/NSE/NIFTY/2026/2026-08-27.bin.zst";
+    std::fs::remove_file(held.world.candles().join(file)).unwrap();
+    assert_eq!(held.start(DAY, EXPIRY).unwrap_err().name(), "unread");
+    let candles = held.world.candles();
+    let nothing_passed = Answered::default();
+    let folders = Folders {
+        recorder: Some(archive.path()),
+        ..Folders::of_candles(&candles, Asks::ToStart(&nothing_passed))
+    };
+    let start = held.from(folders, (DAY, EXPIRY)).unwrap();
+    assert_eq!(start.recorded_evening, Some(evening));
+    assert_eq!(start.pivots.as_ref().unwrap().session, evening);
+    let minutes = CandleReplayDay::open_index(&candles, nifty(), DAY, &[LTP]).unwrap();
+    let known = start.known(&minutes, ends(31)).unwrap();
+    let close = levels(evening)[375] as f64 / 100.0;
+    assert_eq!((known.evening().index, known.evening().vix), (close, 14.0));
 }
 
 #[test]

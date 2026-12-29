@@ -10,6 +10,7 @@ use crate::whatif::judge::NoDay;
 use crate::whatif::known::Evening;
 use crate::whatif::lock::{OpenedDay, Permit, spot_of, vix_of};
 use crate::whatif::openings::Opened;
+use crate::whatif::recorded::Recorded;
 use crate::whatif::spot::{Hours, Minutes};
 use crate::whatif::walk::Walk;
 use std::path::Path;
@@ -147,14 +148,38 @@ impl IndexLent {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct Folders<'a> {
+    pub candles: &'a Path,
+    pub recorder: Option<&'a Path>,
+    pub asks: Asks<'a>,
+}
+
+impl<'a> Folders<'a> {
+    pub fn of_candles(candles: &'a Path, asks: Asks<'a>) -> Self {
+        Self {
+            candles,
+            recorder: None,
+            asks,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct DaysBefore {
     pub evening: Evening,
     pub week: Vec<Walk>,
+    pub recorded: Option<Recorded>,
+}
+
+fn evening_of(hours: Hours, date: Date, [index, vix]: &[Minutes; 2]) -> Option<Evening> {
+    let index = hours.last_index(date, index)?;
+    let (_, vix) = hours.last_word(vix)?;
+    Some(Evening { index, vix })
 }
 
 pub fn days_before(
-    (root, asks): (&Path, Asks<'_>),
+    folders: Folders<'_>,
     (index, date): (Index, Date),
     trading: &TradingDays,
     sessions: &[SessionRow],
@@ -165,12 +190,26 @@ pub fn days_before(
     let earlier = earlier.skip_while(|held| **held >= date).take(WEEK);
     let mut dates: Vec<Date> = earlier.copied().collect();
     dates.reverse();
-    let (mut week, mut evening) = (Vec::new(), None);
+    let (mut week, mut evening, mut recorded) = (Vec::new(), None, None);
     for held in dates {
-        let read = IndexLent::of(index, held, asks)
+        let hours = Hours::of(sessions, index, held);
+        let hours = hours.ok_or_else(|| format!("{}: {held}", NoDay::NoSession.name()))?;
+        let lent = IndexLent::of(index, held, folders.asks);
+        let read = lent
             .ok_or_else(|| format!("{held} is shut"))
-            .and_then(|lent| lent.read(root));
-        let [spot, vix] = match read {
+            .and_then(|lent| lent.read(folders.candles));
+        let is_whole = |read: &[Minutes; 2]| evening_of(hours, held, read).is_some();
+        let recorder = folders.recorder.filter(|_| held == last);
+        if let Some((archive, lent)) = recorder.zip(lent)
+            && !read.as_ref().is_ok_and(is_whole)
+        {
+            recorded = Recorded::read(archive, lent, hours).ok();
+        }
+        let read = recorded
+            .as_ref()
+            .map(|day| day.minutes.clone())
+            .map_or(read, Ok);
+        let minutes = match read {
             Ok(read) => read,
             Err(why) if held == last => return Err(why),
             Err(_) => {
@@ -178,17 +217,21 @@ pub fn days_before(
                 continue;
             }
         };
-        let hours = Hours::of(sessions, index, held);
-        let hours = hours.ok_or_else(|| format!("{}: {held}", NoDay::NoSession.name()))?;
         let told: Option<Evening> = evening;
         let until = (held, hours.open, hours.close);
-        week.push(Walk::along(until, [&spot, &vix], told.map(|told| told.vix)));
-        let index = hours.last_index(held, &spot);
-        let vix = hours.last_word(&vix).map(|(_, vix)| vix);
-        evening = index.zip(vix).map(|(index, vix)| Evening { index, vix });
+        week.push(Walk::along(
+            until,
+            minutes.each_ref(),
+            told.map(|told| told.vix),
+        ));
+        evening = evening_of(hours, held, &minutes);
     }
     let evening = evening.ok_or_else(|| format!("the evening of {last} is not whole"))?;
-    Ok(DaysBefore { evening, week })
+    Ok(DaysBefore {
+        evening,
+        week,
+        recorded,
+    })
 }
 
 #[cfg(test)]

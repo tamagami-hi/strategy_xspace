@@ -71,6 +71,7 @@ pub(crate) fn folders(world: &World) -> Folders {
     Folders {
         whatif: world.folder(),
         candles: world.candles(),
+        recorder: Some(world.archive()),
     }
 }
 
@@ -168,12 +169,32 @@ fn a_day_that_runs_or_ran_live_starts_without_any_option_of_the_days_before_it()
 }
 
 #[test]
+fn a_live_morning_starts_from_the_recorder_s_evening_until_the_candles_have_come() {
+    let world = World::after_the_lock();
+    let [(evening, _), (date, expiry), ..] = LATER;
+    let file = format!("1MIN/INDEX/NSE/NIFTY/{}/{evening}.bin.zst", evening.year());
+    let (file, away) = (world.candles().join(file), world.path().join("away"));
+    let ready = Ready::new(world);
+    let start = || ready.installed.start(&rows(), date, expiry);
+    assert_eq!(start().unwrap().recorded_evening, None);
+    std::fs::rename(&file, &away).unwrap();
+    let by_the_recorder = start().unwrap();
+    assert_eq!(by_the_recorder.recorded_evening, Some(evening));
+    assert_eq!(by_the_recorder.pivots.unwrap().session, evening);
+    std::fs::rename(&away, &file).unwrap();
+    assert_eq!(start().unwrap().recorded_evening, None);
+}
+
+#[test]
 fn a_part_that_is_not_there_is_named_and_nothing_is_installed() {
     let ready = Ready::shared();
     let empty = tempfile::tempdir().unwrap();
     let at = |whatif: PathBuf| {
-        let candles = ready.world.candles();
-        Installed::read(&Folders { whatif, candles }, &rows()).unwrap_err()
+        let folders = Folders {
+            whatif,
+            ..folders(&ready.world)
+        };
+        Installed::read(&folders, &rows()).unwrap_err()
     };
     assert!(at(empty.path().to_path_buf()).contains("rule.json"));
     std::fs::copy(ready.world.rule(), empty.path().join("rule.json")).unwrap();
@@ -197,7 +218,7 @@ fn a_table_of_spreads_may_be_missing_and_one_that_cannot_be_read_is_said() {
     let read = || {
         let folders = Folders {
             whatif: folder.path().to_path_buf(),
-            candles: ready.world.candles(),
+            ..folders(&ready.world)
         };
         Installed::read(&folders, &rows())
     };
@@ -216,7 +237,7 @@ async fn a_caller_waits_for_the_reading_and_learns_when_there_is_no_rule() {
     assert_eq!(desk.installed.rule.made_on, "NIFTY");
     let nowhere = Folders {
         whatif: ready.world.path().join("nowhere"),
-        candles: ready.world.candles(),
+        ..folders(&ready.world)
     };
     assert!(WhatIf::reading(nowhere, rows()).desk().await.is_none());
 }

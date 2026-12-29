@@ -2,7 +2,7 @@ use crate::whatif::behind::{Behind, Form};
 use crate::whatif::days::{Day, TradingDays};
 use crate::whatif::judge::{self, Timed};
 use crate::whatif::known::{Before, Known, NotKnown};
-use crate::whatif::looking::{Asks, DaysBefore, days_before};
+use crate::whatif::looking::{Asks, DaysBefore, Folders, days_before};
 use crate::whatif::past_table::PastTable;
 use crate::whatif::played::PlayedDay;
 use crate::whatif::smiles::Smiles;
@@ -33,7 +33,7 @@ impl<'a, D: PlayedDay> OneDay<'a, D> {
     pub fn of(day: &'a D, around: Around<'a>) -> Result<Self, String> {
         Self::with(day, around, |trading| {
             days_before(
-                (around.recent, around.asks),
+                Folders::of_candles(around.recent, around.asks),
                 (around.known.index, day.date()),
                 trading,
                 around.known.sessions,

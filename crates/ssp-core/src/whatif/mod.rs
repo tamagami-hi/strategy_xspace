@@ -104,6 +104,7 @@ pub mod ranges;
 pub mod ranked;
 pub mod reached;
 pub mod real_way;
+pub mod recorded;
 pub mod redraw;
 pub mod report;
 pub mod rule;

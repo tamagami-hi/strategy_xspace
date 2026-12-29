@@ -15,7 +15,7 @@ use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::lock::RULE_FILE;
-use ssp_core::whatif::looking::{Asks, LaterDay, ToLookAt};
+use ssp_core::whatif::looking::{self, Asks, LaterDay, ToLookAt};
 use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::rule::ChosenRule;
@@ -34,6 +34,7 @@ const READING_THREADS: usize = 2;
 pub struct Folders {
     pub whatif: PathBuf,
     pub candles: PathBuf,
+    pub recorder: Option<PathBuf>,
 }
 
 pub struct Rows {
@@ -80,6 +81,7 @@ pub struct Installed {
     pub table: PastTable,
     pub ground: Ground,
     pub candles: PathBuf,
+    pub recorder: Option<PathBuf>,
     pub spreads: Option<SpreadTable>,
 }
 
@@ -113,6 +115,7 @@ impl Installed {
             rule: chosen.rule,
             answered,
             candles: folders.candles.clone(),
+            recorder: folders.recorder.clone(),
             spreads: spreads(&folders.whatif, index)?,
         })
     }
@@ -160,7 +163,11 @@ impl Installed {
         let ground = self.as_it_stands(rows).map_err(NoStart::Unread)?;
         let start = Start::of(
             (&ground, &self.table),
-            (&self.candles, asks),
+            looking::Folders {
+                candles: &self.candles,
+                recorder: self.recorder.as_deref(),
+                asks,
+            },
             (date, expiry),
             FORM,
         )?;
@@ -207,7 +214,12 @@ impl WhatIf {
             return Ok(Self::absent());
         };
         let rows = Rows::read(pool).await?;
-        Ok(Self::reading(Folders { whatif, candles }, rows))
+        let folders = Folders {
+            whatif,
+            candles,
+            recorder: config.archive_dir.clone(),
+        };
+        Ok(Self::reading(folders, rows))
     }
 
     pub fn absent() -> Self {

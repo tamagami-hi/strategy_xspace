@@ -94,6 +94,7 @@ export interface WhatIfSetting {
   closes_ts: number
   vix_x100: number | null
   vix_group: VixGroup | null
+  recorded_evening: string | null
   past_days: { alike: number; by_run: readonly { from_ts: number; to_ts: number; days: number }[]; few: boolean }
   events: readonly { day: string; kind: string; words: string }[]
   strikes: { at_the_money_paise: WhatIfPaise; step_paise: WhatIfPaise; lowest_traded_paise: WhatIfPaise; highest_traded_paise: WhatIfPaise }

@@ -79,6 +79,10 @@ pub(crate) fn turned_round(later: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
 
 pub(crate) type Frames = Vec<(u64, (i64, i64), Vec<(i64, Quote, Quote)>)>;
 
+pub(crate) fn one_strike() -> Vec<(i64, Quote, Quote)> {
+    vec![(2_000_000, Quote::default(), Quote::default())]
+}
+
 pub(crate) fn by_the_second(day: &CandleReplayDay) -> Frames {
     let mut frames = Frames::new();
     let strikes = day.strikes().to_vec();

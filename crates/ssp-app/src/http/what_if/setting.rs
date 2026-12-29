@@ -172,6 +172,7 @@ pub(super) async fn answer(
         "closes_ts": known.hours().close * MILLIS,
         "vix_x100": known.india_vix().map(paise),
         "vix_group": null,
+        "recorded_evening": setting.start.recorded_evening.map(|date| date.to_string()),
         "past_days": past_days(shown),
         "events": told,
         "strikes": strikes(known),
