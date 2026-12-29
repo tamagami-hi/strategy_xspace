@@ -9043,6 +9043,31 @@
         "crates/ssp-app/src/http/what_if/**",
         "ui/src/**/whatif/**"
       ]
+    },
+    {
+      "id": "ENG-56",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if uses our own implied volatility everywhere; a run keeps the user's choice** (2026-12-29). The volatility that FYERS saves with its candles counts the time to an expiry differently on days up to 2023, so on those expiry days it stands far below the one that the option's price gives. What if never reads it: the rule, the paths, the chain, the Greeks and the real volatility lines on its page are worked out from the prices, by Black-76 with the time to the session's end. A run and a sweep are not changed: whoever starts one chooses there whose volatility it reads.",
+      "since": "2026-12-29",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-29T16:57:59.330Z",
+      "said": "\"strategy space has a selection mechanism where the user can select which to select before running a strategy, but for the what if engine our own iv will go.\"",
+      "via": {
+        "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "no part of What if, its page's real lines included, reads the volatility saved in a candle file"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "crates/ssp-app/src/replay/whatif/**",
+        "crates/ssp-app/src/replay/candle_lines.rs"
+      ]
     }
   ],
   "replaced": [

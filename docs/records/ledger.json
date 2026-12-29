@@ -16627,8 +16627,10 @@
           "id": "91 paths that differ in how lively their day is",
           "track": "whatif",
           "status": "landed",
-          "commit": "20b51c5",
+          "commit": "ab64cb6",
           "also": [
+            "20b51c5",
+            "6c4fab4",
             "c97b5d8"
           ],
           "brief": "ENG-52: the paths' method reworked after the free days' answer of 29 December: a day's liveliness lasts from hour to hour, more after a fall, and the first 15 minutes are wide enough. At most three forms, named with their marks before a day is read; chosen on 2020 to 2022; the pass marks unchanged; 2024 judges last.",
@@ -16728,10 +16730,12 @@
           "id": "95 the price rule on every day before the expiry",
           "track": "whatif",
           "status": "landed",
-          "commit": "3a1edc8",
+          "commit": "0134ad7",
           "also": [
             "1818e64",
             "349c275",
+            "3a1edc8",
+            "5b15268",
             "9356046"
           ],
           "brief": "ENG-54: the usual smile, the drift and the answers to a move for each number of days left; each measured by itself; made by gradient where the search in steps does not do",
