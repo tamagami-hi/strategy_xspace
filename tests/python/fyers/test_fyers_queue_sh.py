@@ -13,6 +13,14 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[3] / "tools" / "fyers" / "queue.sh"
 SINCE, NSE, MCX = "2026-12-03", "2018-10-10", "2018-10-11"
 ROUND = ["1", "2", "3", "6", "4", "7"]
+A_DAY, LAST_DAY, DAY_AFTER = "2026-12-29", "2026-12-31", "2027-01-01"
+IS_DONE = "is done; the next begins"
+CLOCK = """#!/bin/bash
+if [[ $1 != -d ]]; then exec {date} -d "{day} {hour}:00" "$@"; fi
+text=${{2/yesterday/{before}}}
+text=${{text/today/{day}}}
+exec {date} -d "${{text/tomorrow/{after}}}" "${{@:3}}"
+"""
 FAKE = """#!{python}
 import json, os, subprocess, sys, time
 from pathlib import Path
@@ -43,15 +51,12 @@ class Queue:
         self.state = self.out / "_state"
         (self.state / "frames").mkdir(parents=True)
         today = date.today().isoformat()
-        held = self.out / "_raw" / "masters" / today
-        held.mkdir(parents=True)
-        (held / "MCX_COM.csv.zst").write_text("")
         (self.state / "limits.json").write_text(f'{{"date": "{today}", "count": 0}}')
         (self.state / "left-fno.txt").write_text(
             "NSE:ACC-EQ 2018-10-25 2025-07-31\\nNSE:M&MFIN-EQ 2018-10-25 2025-07-31\\n"
             "NSE:RAYMOND-BE 2018-10-25 2019-09-26\\n".replace("\\n", "\n")
         )
-        (self.state / "topup.round").write_text("2999-01-01\n")
+        self.rounded(A_DAY)
         self.token = tmp_path / "token.json"
         self.token.write_text("{}")
         self.tools = tmp_path / "bin"
@@ -62,6 +67,22 @@ class Queue:
             f'#!/bin/sh\necho "$1" >> "{tmp_path}/sleeps"\nexec /bin/sleep 0.02\n',
         )
         self.running = []
+        self.clock(A_DAY)
+
+    def clock(self, day, hour=17):
+        at = datetime.fromisoformat(f"{day} {hour:02}:00")
+        self.now = at.timestamp()
+        os.utime(self.token, (self.now, self.now))
+        held = self.out / "_raw" / "masters" / day
+        held.mkdir(parents=True, exist_ok=True)
+        (held / "MCX_COM.csv.zst").write_text("")
+        before, after = (at.date() + timedelta(days=n) for n in (-1, 1))
+        real = shutil.which("date")
+        text = CLOCK.format(date=real, day=day, hour=hour, before=before, after=after)
+        self.stub("date", text)
+
+    def rounded(self, day):
+        (self.state / "topup.round").write_text(f"{day}\n")
 
     def stub(self, name, text):
         (self.tools / name).write_text(text)
@@ -115,6 +136,11 @@ class Queue:
         return [words[2] for words in found if words[0] == "topup"]
 
     @property
+    def slept(self):
+        path = self.home / "sleeps"
+        return path.read_text().split() if path.exists() else []
+
+    @property
     def log(self):
         path = self.state / "topup.log"
         return path.read_text() if path.exists() else ""
@@ -135,14 +161,8 @@ def queue(tmp_path):
         queue.stop(script)
 
 
-def over():
-    now = datetime.now()
-    day = now.date() if now.hour >= 16 else now.date() - timedelta(days=1)
-    return day.isoformat()
-
-
-def day_files(stage):
-    since, whole = f"--from {SINCE} --to {over()}", f"--from {NSE} --to {over()}"
+def day_files(stage, to=A_DAY):
+    since, whole = f"--from {SINCE} --to {to}", f"--from {NSE} --to {to}"
     frames, fno = f"frames --stage {stage} {since}", f"fno {since}"
     left = " ".join(f"--underlying {name}" for name in ("ACC", "M&MFIN", "RAYMOND"))
     return {
@@ -150,8 +170,8 @@ def day_files(stage):
         "2": [frames, fno],
         "3": [frames],
         "4": [frames, fno],
-        "6": [f"fno --exchange MCX --from {MCX} --to {over()}"],
-        "7": [f"fno --exchange MCX --from {MCX} --to {over()}"],
+        "6": [f"fno --exchange MCX --from {MCX} --to {to}"],
+        "7": [f"fno --exchange MCX --from {MCX} --to {to}"],
         "8": [
             f"frames --stage 8 {whole}",
             f"fno --exchange NSE {left} {whole}",
@@ -164,12 +184,12 @@ def test_every_stage_is_followed_by_all_its_day_files_and_the_round_by_the_year_
 ):
     queue.lines(*ROUND, "8")
     queue.start()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert queue.downloads() == [*ROUND, "8"]
     expected = [line for stage in [*ROUND, "8"] for line in day_files(stage)]
     *files, days = queue.converted()
     assert files == expected
-    assert days.startswith("days --year 2026")
+    assert days == "days --year 2026"
     assert not (queue.state / "topup.queue").read_text()
     assert not (queue.state / "topup.convert").read_text()
 
@@ -178,14 +198,14 @@ def test_with_no_left_stock_found_the_wide_files_of_every_stock_are_not_asked(qu
     (queue.state / "left-fno.txt").write_text("")
     queue.lines("8")
     queue.start()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert queue.converted()[:-1] == day_files("8")[:1]
 
 
 def test_each_left_stock_is_one_whole_argument_of_the_one_call(queue):
     queue.lines("8")
     queue.start()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     (argv,) = [entry[1] for entry in queue.calls() if entry[1][0] == "fno"]
     names = [argv[n + 1] for n, word in enumerate(argv) if word == "--underlying"]
     assert names == ["ACC", "M&MFIN", "RAYMOND"]
@@ -194,7 +214,7 @@ def test_each_left_stock_is_one_whole_argument_of_the_one_call(queue):
 def test_one_conversion_at_a_time_under_nice_and_a_memory_limit(queue):
     queue.lines("1", "2", "4")
     queue.start()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     begins = [e for e in queue.calls("begins") if e[1][0] != "topup"]
     ends = [e for e in queue.calls("ends") if e[1][0] != "topup"]
     assert [e[1] for e in begins] == [e[1] for e in ends]
@@ -211,7 +231,7 @@ def test_the_next_download_does_not_wait_for_a_conversion(queue):
     queue.until(lambda: "topup --stage 2" in " ".join(queue.asked("ends")))
     queue.until(lambda: queue.converted() == day_files("1")[:1])
     (queue.home / "hold-frames").unlink()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert queue.converted()[:-1] == [*day_files("1"), *day_files("2")]
 
 
@@ -229,7 +249,7 @@ def test_a_conversion_cut_short_is_done_again_by_the_next_start(queue):
     (queue.home / "calls.jsonl").unlink()
     (queue.state / "topup.log").unlink()
     queue.start()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert queue.downloads() == []
     assert queue.converted()[:-1] == [*day_files("1"), *day_files("4")]
 
@@ -249,7 +269,7 @@ def test_a_conversion_left_running_neither_blocks_the_next_start_nor_is_done_twi
     time.sleep(0.5)
     assert again.poll() is None
     hold.unlink()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert queue.converted()[:-1] == day_files("1")
 
 
@@ -259,9 +279,9 @@ def test_a_rejected_token_waits_for_the_next_login_and_asks_the_stage_again(queu
     queue.start()
     queue.until(lambda: "waiting for the day's FYERS login" in queue.log)
     assert queue.downloads() == ["3"] and not queue.converted()
-    later = time.time() + 5
+    later = queue.now + 5
     os.utime(queue.token, (later, later))
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert queue.downloads() == ["3", "3"]
     assert queue.converted()[0] == day_files("3")[0]
 
@@ -272,7 +292,7 @@ def test_a_network_error_is_asked_again_and_another_failure_stops_the_queue(queu
     script = queue.start()
     assert script.wait(timeout=30) == 1
     assert queue.downloads() == ["3", "3"]
-    assert "60" in (queue.home / "sleeps").read_text().split()
+    assert "60" in queue.slept
     assert "stopped: exit 1" in queue.log
     assert (queue.state / "topup.queue").read_text() == "3\n"
     assert not queue.converted()
@@ -282,17 +302,95 @@ def test_a_conversion_that_fails_is_named_and_the_queue_goes_on(queue):
     queue.lines("2", "3")
     (queue.home / "codes-frames---stage-2").write_text("1")
     queue.start()
-    queue.until(lambda: "is done; the next begins" in queue.log)
+    queue.until(lambda: IS_DONE in queue.log)
     assert "stage 2: frames exit 1: did frames --stage 2" in queue.log
     assert queue.converted()[:-1] == [*day_files("2"), *day_files("3")]
 
 
 def test_a_new_round_begins_when_a_newer_weekday_is_over(queue):
-    (queue.state / "topup.round").write_text("2020-01-01\n")
-    queue.lines()
+    queue.rounded("2026-12-28")
     queue.start()
     queue.until(lambda: queue.downloads() == ROUND)
-    assert "a new round, to " in queue.log
+    assert f"a new round, to {A_DAY}" in queue.log
+
+
+@pytest.mark.parametrize(("day", "hour"), [(LAST_DAY, 17), (DAY_AFTER, 9)])
+def test_the_round_to_the_last_day_begins_as_any_other(queue, day, hour):
+    queue.clock(day, hour)
+    queue.rounded("2026-12-30")
+    queue.start()
+    queue.until(lambda: "the last one goes there once more" in queue.log)
+    queue.until(lambda: queue.slept.count("60") > 3)
+    assert f"a new round, to {LAST_DAY}" in queue.log
+    assert queue.downloads() == ROUND
+    assert not (queue.state / "topup.last-round").exists()
+
+
+@pytest.mark.parametrize("day", [DAY_AFTER, "2027-01-04", "2029-06-12"])
+def test_once_the_day_after_is_over_the_last_round_goes_there_again_and_the_queue_ends(
+    queue, day
+):
+    queue.clock(day)
+    queue.rounded(LAST_DAY)
+    assert queue.start().wait(timeout=30) == 0
+    assert f"the last round, to {LAST_DAY}, for what expired that day" in queue.log
+    assert "the last round is done, and with it FYERS' work" in queue.log
+    assert queue.downloads() == ROUND
+    assert (queue.state / "topup.round").read_text() == f"{LAST_DAY}\n"
+    assert queue.start().wait(timeout=30) == 0
+    assert queue.downloads() == ROUND
+
+
+def test_nothing_goes_over_the_last_day_whatever_the_clock_and_the_files_say(queue):
+    queue.clock("2027-01-05")
+    queue.rounded("2026-12-30")
+    queue.lines("8", "3 --to 2027-01-04")
+    (queue.state / "topup.convert").write_text("2 2027-01-04\n")
+    assert queue.start().wait(timeout=30) == 0
+    assert queue.downloads() == ["8", "3", *ROUND]
+    ends = [line.rpartition("--to ")[2] for line in queue.asked() if "--to" in line]
+    assert {end.split()[0] for end in ends} == {LAST_DAY}
+    assert queue.converted()[:2] == day_files("2", LAST_DAY)
+    years = [line for line in queue.asked() if line.startswith("days ")]
+    assert set(years) == {"days --year 2026"}
+
+
+def test_the_last_round_cut_short_is_gone_on_with_and_not_begun_again(queue):
+    queue.clock(DAY_AFTER)
+    queue.rounded(LAST_DAY)
+    (queue.home / "codes-topup---stage-6").write_text("1")
+    assert queue.start().wait(timeout=30) == 1
+    assert queue.downloads() == ROUND[:4]
+    assert queue.start().wait(timeout=30) == 0
+    assert queue.downloads() == [*ROUND[:4], *ROUND[3:]]
+
+
+def test_lines_added_while_it_waits_are_asked_so_the_last_round_can_begin_earlier(
+    queue,
+):
+    queue.clock(DAY_AFTER, 9)
+    queue.rounded(LAST_DAY)
+    script = queue.start()
+    queue.until(lambda: queue.slept.count("60") > 3)
+    assert queue.downloads() == []
+    queue.lines("8")
+    queue.until(lambda: queue.log.count("the last one goes there once more") == 2)
+    assert queue.downloads() == ["8"]
+    (queue.state / "topup.last-round").write_text(DAY_AFTER)
+    queue.lines(*ROUND)
+    assert script.wait(timeout=30) == 0
+    assert queue.downloads() == ["8", *ROUND]
+
+
+def test_a_line_s_own_earlier_last_day_is_kept(queue):
+    queue.lines("3 --to 2026-12-10", "3 --to=2026-12-11")
+    queue.start()
+    queue.until(lambda: IS_DONE in queue.log)
+    asked = [line.split() for line in queue.asked() if line.startswith("topup ")]
+    assert [words[words.index("--workers") - 1] for words in asked] == [
+        "2026-12-10",
+        "2026-12-11",
+    ]
 
 
 def test_a_second_copy_does_not_start(queue):

@@ -4,6 +4,9 @@
 # stage's download is followed by all its day files, one conversion at a time, in the background; what waits is in
 # _state/topup.convert, and the next start goes on with it. When the queue is empty and a newer weekday is over, a new
 # round begins. Deletes no data. One copy at a time.
+# LAST_DAY is FYERS' last day (SRC-31): no round, download or day file goes over it, whatever the clock says. FYERS gives
+# an expired contract only the day after, so once that day is over too the last round goes to LAST_DAY once more, noted in
+# _state/topup.last-round, and after it the queue ends.
 # Stop it: tmux kill-session -t fyers-topup
 set -uo pipefail
 
@@ -36,12 +39,27 @@ next_day() {
 guard_holds() {
   python3 -c 'import datetime, json, sys; g = json.load(open(sys.argv[1])); sys.exit(not (g["date"] == str(datetime.date.today()) and g["count"] >= 2))' "$O/_state/limits.json"
 }
-over() { if ((10#$(date +%H) >= 16)); then date +%F; else date -d yesterday +%F; fi; }
+earlier() { if [[ $1 < $2 ]]; then echo "$1"; else echo "$2"; fi; }
+finished_day() { if ((10#$(date +%H) >= 16)); then date +%F; else date -d yesterday +%F; fi; }
+past_the_last() { [[ $(finished_day) > $LAST_DAY ]]; }
+over() { earlier "$(finished_day)" "$LAST_DAY"; }
 weekday_over() {
   local d
   d=$(over)
   while (($(date -d "$d" +%u) > 5)); do d=$(date -d "$d - 1 day" +%F); done
   echo "$d"
+}
+round_due() { past_the_last || [[ $(weekday_over) > $(cat "$ROUND" 2>/dev/null) ]]; }
+# A line may name an earlier day of its own.
+line_to() {
+  local to word before=
+  to=$(over)
+  for word in "$@"; do
+    if [[ $before == --to ]]; then to=$(earlier "$to" "$word"); fi
+    if [[ $word == --to=* ]]; then to=$(earlier "$to" "${word#--to=}"); fi
+    before=$word
+  done
+  echo "$to"
 }
 first_line() { grep -m1 . "$1" 2>/dev/null || true; }
 added() {
@@ -74,7 +92,8 @@ converted() {
 }
 left_names() { sed -E 's/^[A-Z]+:([^ ]+)-[A-Z0-9]+ .*$/\1/' "$O/_state/left-fno.txt"; }
 day_files() {
-  local stage=$1 to=$2 name left=()
+  local stage=$1 to name left=()
+  to=$(earlier "$2" "$LAST_DAY")
   local label="stage $stage" log="topup-stage$stage.log"
   say "$label: writing day files to $to"
   case $stage in
@@ -108,8 +127,9 @@ convert_waiting() {
   ) 8>"$O/_state/topup-frames.lock" 9>&-
 }
 year_files() {
-  local years=(--year 2026)
-  [[ $(date +%Y) == 2026 ]] || years+=(--year "$(date +%Y)")
+  local last years=(--year 2026)
+  last=$(over)
+  [[ ${last%%-*} == 2026 ]] || years+=(--year "${last%%-*}")
   (
     flock 8
     converted "daily files" topup-days.log days "${years[@]}"
@@ -121,6 +141,7 @@ main() {
   cd "${FYERS_VPS_FOLDER:-/srv/dev_stack/HISTORICAL_DATA}" || exit 1
   export FYERS_OUT="${FYERS_OUT:-/srv/data/DATA_DOWNLOADER/OHLC}" FYERS_TOKEN="${FYERS_TOKEN:-$HOME/.config/fyers/token.json}"
   O=$FYERS_OUT QUEUE=$FYERS_OUT/_state/topup.queue ROUND=$FYERS_OUT/_state/topup.round CONVERT=$FYERS_OUT/_state/topup.convert
+  LAST_ROUND=$FYERS_OUT/_state/topup.last-round LAST_DAY=2026-12-31
   FROM=2026-12-03 NSE_FROM=2018-10-10 MCX_FROM=2018-10-11 MEMORY_KB="${MEMORY_KB:-3000000}" newer_than=0
   exec 9>"$O/_state/topup.lock"
   flock -n 9 || {
@@ -134,11 +155,25 @@ main() {
     if [[ -z $line ]]; then
       wait
       year_files
-      say "the round to $(cat "$ROUND" 2>/dev/null) is done; the next begins when a newer weekday is over"
-      until [[ $(weekday_over) > $(cat "$ROUND" 2>/dev/null) ]]; do sleep 60; done
+      if [[ -s $LAST_ROUND ]]; then
+        say "the last round is done, and with it FYERS' work: no day after $LAST_DAY is asked or written; the queue ends"
+        exit 0
+      fi
+      if [[ $(cat "$ROUND" 2>/dev/null) == "$LAST_DAY" ]]; then
+        say "the round to $LAST_DAY is done; the last one goes there once more when the day after it is over"
+      else
+        say "the round to $(cat "$ROUND" 2>/dev/null) is done; the next begins when a newer weekday is over"
+      fi
+      until round_due || [[ -n $(first_line "$QUEUE") ]]; do sleep 60; done
+      [[ -z $(first_line "$QUEUE") ]] || continue
       printf '1\n2\n3\n6\n4\n7\n' >"$QUEUE"
       weekday_over >"$ROUND"
-      say "a new round, to $(cat "$ROUND")"
+      if past_the_last; then
+        date +%F >"$LAST_ROUND"
+        say "the last round, to $(cat "$ROUND"), for what expired that day as well"
+      else
+        say "a new round, to $(cat "$ROUND")"
+      fi
       continue
     fi
     wait_login
@@ -151,7 +186,7 @@ main() {
     fi
     read -r -a args <<<"$line"
     say "stage $line: download starts"
-    python3 -m tools.fyers topup --stage "${args[@]}" --workers "${WORKERS:-5}" --per-minute 300
+    python3 -m tools.fyers topup --stage "${args[@]}" --to "$(line_to "${args[@]}")" --workers "${WORKERS:-5}" --per-minute 300
     code=$?
     say "stage $line: download exit $code"
     case $code in
