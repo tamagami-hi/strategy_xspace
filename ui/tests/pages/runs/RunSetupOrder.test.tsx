@@ -84,7 +84,7 @@ describe('run setup asks the data type first', () => {
     await userEvent.click(await screen.findByRole('radio', { name: MINUTES }))
     const minutes = screen.getByRole('group', { name: 'On minute candles' })
     expect(within(minutes).getByText('NIFTY: 3 days of minute candles in this range')).toBeInTheDocument()
-    expect(within(minutes).getByText("A minutes run fills at the next bar's open (next_bar_open), with no delay.")).toBeInTheDocument()
+    expect(within(minutes).getByText(/^In a minutes run a stop, a target and an exit rule fill inside the bar.* fills at the next bar's open \(next_bar_open\), with no delay\.$/)).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Fill delay, seconds')).not.toBeInTheDocument()
     expect(screen.queryByText(/7 with a trusted axis/)).not.toBeInTheDocument()

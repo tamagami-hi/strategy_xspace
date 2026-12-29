@@ -23,8 +23,14 @@ const PLAIN: Record<string, string> = {
 const ON_CANDLES = /^OHLC (\d+)m \(FYERS\): path (\w+), slippage (₹[\d.]+) per unit a fill, IV (.+); fills approximate \(no quotes\)$/
 const PATHS: Record<string, string> = {
   adverse: 'the end of a candle worse for the open trade comes first',
-  low_first: 'the low of a candle comes before its high',
-  high_first: 'the high of a candle comes before its low',
+  low_first: "the index's low comes before its high in every candle, so a call meets its low first and a put its high",
+  high_first: "the index's high comes before its low in every candle, so a call meets its high first and a put its low",
+}
+const IVS: Record<string, string> = {
+  fyers: "atm_iv is FYERS' own at each close",
+  black76: 'atm_iv is ours at each close',
+  black76_frames: 'atm_iv is ours at the open, both extremes and the close',
+  'not read': 'atm_iv is not read',
 }
 
 function candlesText(label: string) {
@@ -32,7 +38,7 @@ function candlesText(label: string) {
   if (minutes === undefined || PATHS[path] === undefined) {
     return null
   }
-  return `Tested on ${minutes}-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: ${PATHS[path]}, each fill is ${slippage} a unit worse, IV ${iv}`
+  return `Tested on ${minutes}-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: ${PATHS[path]}, each fill is ${slippage} a unit worse, ${IVS[iv] ?? `IV ${iv}`}`
 }
 
 function noteOf(label: string) {

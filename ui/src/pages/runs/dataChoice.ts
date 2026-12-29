@@ -32,16 +32,16 @@ export const ONE_MINUTE = '1m'
 export const TIMEFRAMES = [ONE_MINUTE, '3m', '5m', '10m', '15m', '30m', '60m']
 export const CANDLE_PATHS: [Exclude<CandlePath, ''>, string][] = [
   ['adverse', 'adverse first: a lone sold leg meets its high before its low, a bought leg its low first; legs held together move with the spot, in the order worse for them'],
-  ['low_first', 'low first, every minute'],
-  ['high_first', 'high first, every minute'],
+  ['low_first', "low first: the index's low before its high in every bar"],
+  ['high_first', "high first: the index's high before its low in every bar"],
 ]
 export function storedPath(path: string) {
   return path === 'colour' ? 'adverse' : path
 }
 export const CANDLE_IVS: [Exclude<CandleIv, ''>, string][] = [
-  ['fyers', "FYERS' own IV, at each minute's close"],
-  ['black76', "Black-76 on each minute's close"],
-  ['black76_frames', 'Black-76 at every frame: the open, both extremes and the close'],
+  ['fyers', "FYERS' own IV at each close; entry rules looked at once a bar"],
+  ['black76', 'Ours at each close; entry rules looked at once a bar'],
+  ['black76_frames', 'Ours at the open, both extremes and the close; entry rules looked at each time'],
 ]
 export const CANDLE_DELTAS: [CandleDelta, string][] = [
   ['black76', 'Ours (Black-76 on each close)'],

@@ -14,7 +14,9 @@ import {
   timeframeOf,
   timeframesFor,
 } from './dataChoice'
+import { CANDLE_SETTINGS, FYERS_IV_WARNING, NOT_CHOSEN } from './candleWords'
 import { MINUTES_FILL } from './dataGroups'
+import { SetupWarning } from './SetupSection'
 
 export interface ChoiceShown {
   offer: DataOffer
@@ -107,9 +109,16 @@ export function CandleFields({ form, onChange, choice, note = MINUTES_FILL }: Om
         />
       </div>
       {refused && <p className={styles.note}>{refused}</p>}
-      <p className={styles.note}>
-        The path orders each minute's high and low; the slippage moves every fill against the trader, per unit; the IV form is the one atm_iv takes. These three are not chosen for you. The delta, which delta strikes, stops and targets read, starts as ours: Black-76 on each close.
-      </p>
+      {form.candleIv === 'fyers' && <SetupWarning>{FYERS_IV_WARNING}</SetupWarning>}
+      <dl aria-label="What each candle setting changes" className={layout.changes}>
+        {CANDLE_SETTINGS.map(([name, changes]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{changes}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={styles.note}>{NOT_CHOSEN}</p>
       {slippage && <p className={styles.problem}>The candle slippage is a whole number of paise, 0 or more</p>}
       <p className={styles.note}>{note}</p>
     </div>

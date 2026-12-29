@@ -43,8 +43,10 @@ export function otherDaysNote(side: DataSide, ticked: boolean) {
   return (ticked ? OTHER_DAYS_TICKED : OTHER_DAYS_UNTICKED)[side]
 }
 
-export const MINUTES_FILL = "A minutes run fills at the next bar's open (next_bar_open), with no delay."
-export const CANDLE_DAYS_FILL = "These days fill at the next bar's open (next_bar_open), with no delay."
+const FILLS =
+  "a stop, a target and an exit rule fill inside the bar, at the level where they were met, and so does an entry rule that is looked at each time. Anything else fills at the next bar's open (next_bar_open), with no delay."
+export const MINUTES_FILL = `In a minutes run ${FILLS}`
+export const CANDLE_DAYS_FILL = `On these days ${FILLS}`
 
 function otherSide(side: DataSide): DataSide {
   return side === 'seconds' ? 'minutes' : 'seconds'

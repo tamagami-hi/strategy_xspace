@@ -199,7 +199,20 @@ describe('the run result', () => {
     )
     expect(
       await screen.findByText(
-        'The stops and targets of the whole strategy acted before the slippage percentage was taken. Tested on 1-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: the end of a candle worse for the open trade comes first, each fill is ₹0.25 a unit worse, IV black76.',
+        'The stops and targets of the whole strategy acted before the slippage percentage was taken. Tested on 1-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: the end of a candle worse for the open trade comes first, each fill is ₹0.25 a unit worse, atm_iv is ours at each close.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("says of a run on low first that a call met its low first and a put its high, and whose IV atm_iv was", async () => {
+    const label = "OHLC 5m (FYERS): path low_first, slippage ₹0.50 per unit a fill, IV fyers; fills approximate (no quotes)"
+    renderAt(
+      '/runs/r1',
+      runRoutes({ [`GET ${RUN}/metrics?adjustment=base`]: json({ view: 'base', metrics: metrics(-346903, 13, [label]) }) }),
+    )
+    expect(
+      await screen.findByText(
+        "Tested on 5-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: the index's low comes before its high in every candle, so a call meets its low first and a put its high, each fill is ₹0.50 a unit worse, atm_iv is FYERS' own at each close.",
       ),
     ).toBeInTheDocument()
   })

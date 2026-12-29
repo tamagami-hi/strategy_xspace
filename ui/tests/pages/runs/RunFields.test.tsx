@@ -54,7 +54,7 @@ describe('the data and run fields', () => {
     expect(screen.getByLabelText('Candle slippage, paise')).toHaveValue('')
     expect(screen.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Fill delay, seconds')).not.toBeInTheDocument()
-    expect(screen.getByText("A minutes run fills at the next bar's open (next_bar_open), with no delay.")).toBeInTheDocument()
+    expect(screen.getByText(/^In a minutes run a stop, a target and an exit rule fill inside the bar.* fills at the next bar's open \(next_bar_open\), with no delay\.$/)).toBeInTheDocument()
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
       expect.arrayContaining(['1m', '3m', '5m', '10m', '15m', '30m', '60m']),
     )
@@ -87,7 +87,7 @@ describe('the data and run fields', () => {
     render(<Form offer={BOTH_HELD} />)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
     const candles = within(screen.getByRole('group', { name: 'On minute candles: the days only the candles hold' }))
-    expect(candles.getByText("These days fill at the next bar's open (next_bar_open), with no delay.")).toBeInTheDocument()
+    expect(candles.getByText(/^On these days a stop, a target and an exit rule fill inside the bar.* fills at the next bar's open \(next_bar_open\), with no delay\.$/)).toBeInTheDocument()
   })
 
   it('offers only 1m to a strategy that counts minutes, and says why in the refusal\'s own words', async () => {
@@ -111,10 +111,38 @@ describe('the data and run fields', () => {
     ])
     await userEvent.selectOptions(delta, 'fyers')
     expect(delta).toHaveValue('fyers')
-    expect(
-      screen.getByText(/These three are not chosen for you\. The delta, which delta strikes, stops and targets read, starts as ours: Black-76 on each close\.$/),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/None of these is chosen/)).not.toBeInTheDocument()
+    expect(screen.getByText('The first four are not chosen for you.')).toBeInTheDocument()
+  })
+
+  it('says of every candle setting what it changes', async () => {
+    render(<Form offer={BOTH_HELD} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    const changes = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent
+    expect(changes('Bar timeframe')).toContain('on longer bars the strategy looks at the market less often')
+    expect(changes('Candle path')).toContain('on low first a call meets its low first, a put its high')
+    expect(changes('Candle slippage')).toContain('A sale never goes below one tick, 5 paise on an index option.')
+    expect(changes('IV form')).toContain('how often an entry rule is looked at')
+    expect(changes('Delta')).toContain('a stop or target by delta')
+    const forms = within(screen.getByLabelText('IV form')).getAllByRole('option')
+    expect(forms.map((option) => option.textContent)).toEqual([
+      'choose one',
+      "FYERS' own IV at each close; entry rules looked at once a bar",
+      'Ours at each close; entry rules looked at once a bar',
+      'Ours at the open, both extremes and the close; entry rules looked at each time',
+    ])
+  })
+
+  it("warns beside FYERS' IV, and beside no other, that it is too low on the expiry days before 2025", async () => {
+    render(<Form offer={BOTH_HELD} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    const warning = () => screen.queryByText(/On expiry days before 2025 FYERS' IV is far too low, the more so the later in the day/)
+    const iv = screen.getByLabelText('IV form')
+    for (const own of ['', 'black76', 'black76_frames']) {
+      await userEvent.selectOptions(iv, own)
+      expect(warning()).toBeNull()
+    }
+    await userEvent.selectOptions(iv, 'fyers')
+    expect(warning()).toBeVisible()
   })
 
   it('names a candle slippage that is not a whole number of paise', async () => {
