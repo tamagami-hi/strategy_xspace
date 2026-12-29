@@ -7,7 +7,7 @@ use crate::backtest::ohlc_support::{
 use crate::backtest::support::golden::{check, of_folder};
 use crate::backtest::support::read_only;
 use crate::candles::delta::DeltaForm;
-use crate::candles::iv::IvForm;
+use crate::candles::iv::{EntryIvForm, IvForm};
 use crate::candles::path::PathOrder;
 use crate::exchange::Exchange;
 use crate::spec::document::Document;
@@ -93,7 +93,7 @@ fn reading_iv_and_delta() -> Document {
     read_only(&json)
 }
 
-fn on_forms(iv: IvForm, delta: DeltaForm) -> Value {
+fn on_forms(iv: IvForm, delta: DeltaForm, entry_iv: Option<EntryIvForm>) -> Value {
     let root = run_week();
     let mut bench = OhlcBench::new();
     bench.rates = vec![RiskFreeRateRow {
@@ -104,6 +104,7 @@ fn on_forms(iv: IvForm, delta: DeltaForm) -> Value {
     let run = CandleRun {
         iv: Some(iv),
         delta,
+        entry_iv,
         ..candles(&root, PathOrder::Adverse)
     };
     let fields = ohlc_fields(MONDAY, FRIDAY);
@@ -114,8 +115,8 @@ fn on_forms(iv: IvForm, delta: DeltaForm) -> Value {
 
 #[test]
 fn a_run_deciding_on_the_iv_and_the_delta_of_its_form_equals_its_golden() {
-    let fyers = on_forms(IvForm::Fyers, DeltaForm::Fyers);
-    let ours = on_forms(IvForm::Black76, DeltaForm::Black76);
+    let fyers = on_forms(IvForm::Fyers, DeltaForm::Fyers, None);
+    let ours = on_forms(IvForm::Black76, DeltaForm::Black76, None);
     check("ohlc_reads_fyers", &fyers);
     check("ohlc_reads_black76", &ours);
     for (read, form) in [(&fyers, "fyers"), (&ours, "black76")] {
@@ -126,4 +127,14 @@ fn a_run_deciding_on_the_iv_and_the_delta_of_its_form_equals_its_golden() {
         fyers["fills"], ours["fills"],
         "the two forms must decide apart"
     );
+}
+
+#[test]
+fn whose_iv_is_kept_at_an_entry_moves_nothing_of_a_run_that_decides_on_iv_and_delta() {
+    for kept in [EntryIvForm::Own, EntryIvForm::Fyers].map(Some) {
+        let fyers = on_forms(IvForm::Fyers, DeltaForm::Fyers, kept);
+        check("ohlc_reads_fyers", &fyers);
+        let ours = on_forms(IvForm::Black76, DeltaForm::Black76, kept);
+        check("ohlc_reads_black76", &ours);
+    }
 }
