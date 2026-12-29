@@ -2,6 +2,7 @@ const ONE_IN: usize = 100;
 pub const INNER: [usize; 2] = [5, 25];
 pub const STEPS: usize = 160;
 const A_LITTLE: f32 = 0.02;
+const LEVELS: usize = 8;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Columns<'a> {
@@ -56,12 +57,41 @@ pub struct Edges {
     pub inner: [[Vec<f32>; 2]; INNER.len()],
 }
 
-pub fn placed(values: &mut [f32], place: usize) -> f32 {
-    if place >= values.len() {
-        return f32::NAN;
+fn places(known: usize) -> [usize; LEVELS] {
+    let outside = |in_a_hundred: usize| (known * in_a_hundred / ONE_IN).max(1);
+    let [edge, ninety, half] = [1, INNER[0], INNER[1]].map(outside);
+    [
+        edge - 1,
+        ninety - 1,
+        half - 1,
+        (known - 1) / 2,
+        known / 2,
+        known - half,
+        known - ninety,
+        known - edge,
+    ]
+}
+
+fn placed(values: &mut [f32], from: usize, places: &[usize], levels: &mut [f32]) {
+    let Some(&place) = places.get(places.len() / 2) else {
+        return;
+    };
+    let (below, level, above) = values.select_nth_unstable_by(place - from, f32::total_cmp);
+    let level = if level.is_finite() { *level } else { f32::NAN };
+    let first = places.partition_point(|at| *at < place);
+    let next = places.partition_point(|at| *at <= place);
+    levels[first..next].fill(level);
+    placed(below, from, &places[..first], &mut levels[..first]);
+    placed(above, place + 1, &places[next..], &mut levels[next..]);
+}
+
+fn levels(values: &mut [f32]) -> [f32; LEVELS] {
+    let mut levels = [f32::NAN; LEVELS];
+    if !values.is_empty() {
+        let places = places(values.len());
+        placed(values, 0, &places, &mut levels);
     }
-    let placed = *values.select_nth_unstable_by(place, f32::total_cmp).1;
-    if placed.is_finite() { placed } else { f32::NAN }
+    levels
 }
 
 struct Ended {
@@ -104,20 +134,14 @@ pub fn edges_beside(columns: &Columns<'_>, index: &Columns<'_>) -> Edges {
     };
     for minute in 0..columns.minutes() {
         let mut values = ended.beyond(columns.at(minute), |path| !index.at(minute)[path].is_nan());
-        let known = values.len();
-        let mut both = |in_a_hundred: usize| {
-            let outside = (known * in_a_hundred / ONE_IN).max(1);
-            [outside - 1, known.wrapping_sub(outside)].map(|place| placed(&mut values, place))
-        };
-        let [lower, upper] = both(1);
+        let found = levels(&mut values);
+        let [lower, ninety, half, below, above, half_up, ninety_up, upper] = found;
         edges.lower.push(lower);
         edges.upper.push(upper);
-        for (inner, in_a_hundred) in edges.inner.iter_mut().zip(INNER) {
-            let sides = inner.iter_mut().zip(both(in_a_hundred));
-            sides.for_each(|(levels, level)| levels.push(level));
+        let sides = [[ninety, ninety_up], [half, half_up]];
+        for (levels, level) in edges.inner.iter_mut().flatten().zip(sides.concat()) {
+            levels.push(level);
         }
-        let two = [known.wrapping_sub(1) / 2, known / 2];
-        let [below, above] = two.map(|place| placed(&mut values, place));
         edges.middle.push(below + (above - below) / 2.0);
     }
     edges
