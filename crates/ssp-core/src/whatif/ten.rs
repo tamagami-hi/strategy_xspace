@@ -1,5 +1,5 @@
 use crate::whatif::cloud::{Columns, edges};
-use crate::whatif::judging::{Start, third_of};
+use crate::whatif::judging::Start;
 use crate::whatif::luck::miss;
 use crate::whatif::paths::Paths;
 use crate::whatif::played::PlayedDay;
@@ -226,7 +226,7 @@ pub fn ten_seen<D>(picture: &KeptPicture, fresh: &Start<'_, D>) -> Option<TenSee
     Some(TenSeen {
         date: fresh.known.date(),
         days_left: fresh.known.day().days_left,
-        third: third_of(fresh.limits, vix * PERCENT),
+        third: fresh.third(),
         read_at: fresh.paths.from,
         first: each(&|ranked| later.miss(|minute| reading.moves_on(&ranked.first, minute))),
         as_they_stand: each(&|ranked| {

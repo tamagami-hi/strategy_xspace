@@ -105,3 +105,18 @@ fn the_marks_between_the_two_limits_are_counted_for_the_first_line() {
     ];
     assert_eq!([0, 1, 3].map(said), words);
 }
+
+#[test]
+fn a_group_that_no_day_fell_into_is_named_on_the_first_line() {
+    let all = judged(&found(|_| 1.0), &[Part::Marks]);
+    assert_eq!(all.said_without_a_day(), "");
+    let mut calm = found(|_| 1.0);
+    for day in &mut calm {
+        let seen = day.found.as_mut().unwrap().seen.as_mut().unwrap();
+        seen.third = Some(0);
+    }
+    assert_eq!(
+        judged(&calm, &[Part::Marks]).said_without_a_day(),
+        " NO DAY AT ALL IN THE GROUPS: middle, nervous."
+    );
+}

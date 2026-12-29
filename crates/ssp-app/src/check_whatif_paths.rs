@@ -123,11 +123,12 @@ fn first_line(args: &PathsArgs, choice: Option<&Choice>, found: Option<&Judged>)
         false => "THE YEARS IT WAS NOT CHOSEN ON SAY THE OPPOSITE",
     };
     format!(
-        "Gate B on the free days, {}: the paths' marks: {}; the prices' marks: {}; {agree}. {}",
+        "Gate B on the free days, {}: the paths' marks: {}; the prices' marks: {}; {agree}. {}{}",
         form_name(form),
         said(gate),
         said(prices),
         found.said_to_watch(),
+        found.said_without_a_day(),
     )
 }
 

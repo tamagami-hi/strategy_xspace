@@ -15,6 +15,7 @@ pub const DECIDES: usize = 30;
 pub const DECIDES_AT: u16 = 9 * 60 + 45;
 const EVERY: usize = 30;
 const HALVES_A_DAY: usize = 12;
+const HUNDREDTHS: f64 = 100.0;
 
 const fn form(run: usize, remembers: bool, one_size: bool) -> Form {
     Form {
@@ -80,7 +81,13 @@ pub fn vix_limits(table: &PastTable, before: Date, least: usize) -> Option<[f64;
     (count >= least.max(1)).then(|| [then[count / 3], then[2 * count / 3]])
 }
 
-pub fn third_of(limits: Option<[f64; 2]>, vix_x100: f64) -> Option<usize> {
+impl<D> Start<'_, D> {
+    pub fn third(&self) -> Option<usize> {
+        third_of(self.limits, HUNDREDTHS * self.known.india_vix()?)
+    }
+}
+
+fn third_of(limits: Option<[f64; 2]>, vix_x100: f64) -> Option<usize> {
     let limits = limits?.into_iter();
     Some(limits.filter(|limit| vix_x100 >= *limit).count())
 }

@@ -1,7 +1,7 @@
 use crate::whatif::behind::Behind;
 use crate::whatif::fast::FAST;
 use crate::whatif::hours_after::HoursAfter;
-use crate::whatif::judging::{Start, third_of};
+use crate::whatif::judging::Start;
 use crate::whatif::known::Known;
 use crate::whatif::luck::{Stands, bell_miss, miss};
 use crate::whatif::mark::EDGE;
@@ -223,7 +223,7 @@ pub fn seen(known: &Known, behind: &Behind, paths: &Paths, way: &RealWay) -> Opt
 pub fn day_seen<D>(start: &Start<'_, D>) -> Option<Seen> {
     let seen = seen(start.known, start.behind, start.paths, start.way)?;
     Some(Seen {
-        third: third_of(start.limits, seen.vix * PERCENT),
+        third: start.third(),
         ..seen
     })
 }

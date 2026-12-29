@@ -65,11 +65,12 @@ fn answer(path: &Path, [rule, past]: [&str; 2]) -> Result<Answer, String> {
 fn first_line(exam: &PathsExam, found: &Judged, days: usize) -> String {
     let said = |passes: bool| if passes { "hold" } else { "DO NOT HOLD" };
     format!(
-        "{} on {days} days: the paths' marks {}; the prices' marks {}. {}",
+        "{} on {days} days: the paths' marks {}; the prices' marks {}. {}{}",
         exam.question.name(),
         said(found.gate.passes),
         said(found.prices_hold.unwrap_or_default()),
         found.said_to_watch(),
+        found.said_without_a_day(),
     )
 }
 

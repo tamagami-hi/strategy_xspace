@@ -3,7 +3,9 @@ use crate::whatif::behind::tests::{MadeDay, Played, REMEMBERS, RULE};
 use crate::whatif::known::Evening;
 use crate::whatif::looking::{Asks, DaysBefore};
 use crate::whatif::price::tests::{Play, play};
+use crate::whatif::seen::day_seen;
 use crate::whatif::spot::Minutes;
+use crate::whatif::ten::{KeptPicture, ten_seen};
 use crate::whatif::walk::Walk;
 use std::path::Path;
 
@@ -89,6 +91,33 @@ fn the_three_groups_of_india_vix_are_cut_by_the_days_before_alone() {
     assert_eq!(thirds, [Some(0), Some(1), Some(1), Some(2)]);
     assert_eq!(vix_limits(&table, day, 91), None);
     assert_eq!(third_of(None, 1_300.0), None);
+}
+
+#[test]
+fn a_calm_a_middle_and_a_nervous_day_come_out_as_such_wherever_a_group_is_asked() {
+    let levels = [13.0, 16.0, 20.0];
+    let mut play = play(1);
+    for (at, day) in play.world.days.iter_mut().enumerate() {
+        day.vix = 12.0 + (at % 9) as f64;
+    }
+    let of = |level: f64| {
+        let today = MadeDay {
+            vix: level,
+            ..play.today.clone()
+        };
+        let mut kept = None;
+        let found = asked((&play, &today), REMEMBERS, &[30, 150], |start| {
+            assert_eq!(start.limits, Some([1_400.0, 1_700.0]));
+            let seen = day_seen(start).unwrap().third;
+            let ten = kept.as_ref().map(|kept| ten_seen(kept, start).unwrap());
+            kept.get_or_insert_with(|| KeptPicture::of(start));
+            (seen, ten.map(|ten| ten.third))
+        });
+        let found = found.into_iter().map(|day| day.found.unwrap());
+        found.collect::<Vec<_>>()
+    };
+    let third = |at: usize| [(Some(at), None), (Some(at), Some(Some(at)))];
+    assert_eq!(levels.map(of), [third(0), third(1), third(2)]);
 }
 
 #[test]

@@ -37,6 +37,7 @@ pub struct Judged {
     pub later_years: Gate,
     pub prices_hold: Option<bool>,
     pub to_watch: usize,
+    pub without_a_day: Vec<&'static str>,
     pub thirds: [bool; THIRDS.len()],
     pub last_half: Option<bool>,
     pub blind: Option<[Value; 2]>,
@@ -49,6 +50,13 @@ impl Judged {
             0 => "No mark holds by the wider limit alone.".to_string(),
             1 => "1 mark holds by the wider limit alone.".to_string(),
             many => format!("{many} marks hold by the wider limit alone."),
+        }
+    }
+
+    pub fn said_without_a_day(&self) -> String {
+        match self.without_a_day.as_slice() {
+            [] => String::new(),
+            names => format!(" NO DAY AT ALL IN THE GROUPS: {}.", names.join(", ")),
         }
     }
 }
@@ -161,6 +169,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     let all = AllDays { found, asked };
     let every = all.marks(DECIDES, |_| true);
     let later = all.marks(DECIDES, |year| NOT_CHOSEN_ON.contains(&year));
+    let judged: Vec<Seen> = all.at(DECIDES, |parts| parts.seen.as_ref(), |_| true);
     let (gate, later_years) = (gate(&every), crate::whatif::ranges::gate(&later));
     let mut json = Map::new();
     let gated = |gate: &Gate| {
@@ -236,6 +245,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         later_years,
         prices_hold,
         to_watch,
+        without_a_day: groups_without_a_day(&judged),
         thirds,
         last_half,
         blind,
