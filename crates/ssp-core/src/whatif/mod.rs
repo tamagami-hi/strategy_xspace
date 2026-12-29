@@ -21,6 +21,7 @@ pub mod between;
 pub mod blind;
 pub mod by_kind;
 pub mod by_week;
+pub mod by_year;
 pub mod cells;
 pub mod check;
 pub mod choice;

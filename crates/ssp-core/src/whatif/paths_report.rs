@@ -1,5 +1,6 @@
 use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
 use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
+use crate::whatif::by_year::years_json;
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
@@ -109,6 +110,7 @@ impl AllDays<'_> {
             report.insert("groups_without_a_day".to_string(), json!(without));
             report.insert("past_days_to_draw_from".to_string(), past_days(&seen));
             report.insert("by_kind_of_day".to_string(), kinds_json(&seen));
+            report.insert("whole_day_by_year".to_string(), years_json(&seen));
             report.insert("days_below_the_paths".to_string(), levels_json(&seen));
             let halted = seen.iter().filter(|day| day.ended.is_some());
             let halted: Vec<String> = halted.map(|day| day.date.to_string()).collect();

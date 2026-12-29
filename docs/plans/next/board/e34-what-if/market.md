@@ -281,6 +281,7 @@ None of it judges; no number may be chosen by it. `by_kind.rs`, `paths/different
 
 - **70 of 100 means 70:** for each start, on how many days the market lay below the level that 10, 30, 50, 70 and 90 of 100 paths stand below, after 15 minutes, after 60 and at the close. One line in `paths.txt`, for the close from 09:45. A tie counts half.
 - **By kind of day,** each known at the minute the picture is made at: opened far below, near or far above the evening's close (half of a usual day's move by India VIX **[p]**); calm, usual or lively so far (the size since the open under 0.8 or over 1.25 of the usual one **[p]**); an expiry day or none. For each its days, those beyond either edge, those outside the half, and the miss beside that of a bell at India VIX. A kind with few days says little, so its count stands first.
+- **The whole day by year** (`by_year.rs`): for the five things of B6, on how many days of each year the real one lay beyond the paths on either side. Years that lean to one side ask for another look at the size formula, not at how the days are drawn.
 - **How many different past days** a picture rests on: one over the chance that two of its paths took the same day for a run. The days nearest in India VIX are drawn more often, so this is fewer than the days there are. The page says the run with the fewest.
 
 ## The redraw, and its budget
