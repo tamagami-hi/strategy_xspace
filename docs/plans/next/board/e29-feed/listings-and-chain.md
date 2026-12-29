@@ -55,7 +55,7 @@ An unclassified index's folder is T9's. `kind`, `q`, `limit` and `cursor` work o
 | **`meta`** | `source: "candles"`, `as_of_ts`, `refused_frames` |
 
 - There is **no bid or ask**, and none is made up.
-- **IV and delta, for an index:** `CandleReplayDay::open_index` with `close_greeks::CandleGreeks`, the code the dashboard's candle chain uses, so the two agree (SRC-16): FYERS' own where the minute has them, worked out in the gaps and marked `iv_computed` and `delta_computed`, and `greeks_unknown` naming why when neither. `gamma`, `theta` and `vega` are FYERS' own or absent.
+- **IV and delta, for an index:** `CandleReplayDay::open_index` with `close_greeks::CandleGreeks`, the code a run's `fyers` delta uses (SRC-16; the dashboard's own chain shows our IV instead since 2026-12-29): FYERS' own where the minute has them, worked out in the gaps and marked `iv_computed` and `delta_computed`, and `greeks_unknown` naming why when neither. `gamma`, `theta` and `vega` are FYERS' own or absent.
 - **For a stock:** `read_chain`, FYERS' own values only, and `greeks_unknown: "not_computed"` where it gave none.
 - `atm±N` uses `view::atm::atm_of` on the minute's spot, with its rule for a spot beyond the strikes (SPEC-29).
 - A day with a spot and no chain is `404 no_data`, saying so. An archived day asked without `source` never falls back to the candles; its `no_data` message names `source=candles` when that file exists.

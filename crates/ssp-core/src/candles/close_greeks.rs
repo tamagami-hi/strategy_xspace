@@ -3,10 +3,11 @@ use crate::candles::frame::Cell;
 use crate::clock::sources::SourceDays;
 use crate::greeks::{FramePricing, Greeks, PriceBasis, Unknown, frame_pricing_by};
 use crate::market_table::minutes::Pricing;
-use crate::view::View;
+use crate::view::{Snapshot, View};
 use std::sync::Arc;
 
 const PERCENT: f64 = 100.0;
+const PAISE: f64 = 100.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct SideGreeks {
@@ -41,6 +42,43 @@ pub fn side_greeks(cell: Cell, computed: impl FnOnce() -> Result<Greeks, Unknown
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OwnGreeks {
+    pub greeks: Greeks,
+    pub other_side: bool,
+}
+
+pub fn own_greeks(
+    pricing: &FramePricing,
+    chain: &Snapshot<'_>,
+    side: Side,
+    position: usize,
+) -> Result<OwnGreeks, Unknown> {
+    let why = match pricing.greeks(chain, side, position) {
+        Ok(greeks) => {
+            return Ok(OwnGreeks {
+                greeks,
+                other_side: false,
+            });
+        }
+        Err(why) => why,
+    };
+    let holds_no_volatility = matches!(
+        why,
+        Unknown::UnderIntrinsic | Unknown::OverUpperBound | Unknown::Solver
+    );
+    if !holds_no_volatility {
+        return Err(why);
+    }
+    let strike = chain.strikes()[position] as f64 / PAISE;
+    let other = pricing.greeks(chain, side.other(), position);
+    let greeks = other.and_then(|other| pricing.at_iv(side, strike, other.iv));
+    greeks.map_err(|_| why).map(|greeks| OwnGreeks {
+        greeks,
+        other_side: true,
+    })
+}
+
 pub struct CloseGreeks {
     view: View<Arc<SourceDays>>,
     pricing: Result<FramePricing, Unknown>,
@@ -66,6 +104,16 @@ impl CloseGreeks {
         let snapshot = self.view.latest().ok_or(Unknown::NoQuote)?;
         pricing.greeks(&snapshot, side, position)
     }
+
+    pub fn own(&self, side: Side, position: usize) -> Result<OwnGreeks, Unknown> {
+        let pricing = self.pricing?;
+        let snapshot = self.view.latest().ok_or(Unknown::NoQuote)?;
+        own_greeks(&pricing, &snapshot, side, position)
+    }
+
+    pub fn pricing(&self) -> Result<FramePricing, Unknown> {
+        self.pricing
+    }
 }
 
 pub struct CandleGreeks {
@@ -83,6 +131,9 @@ impl CandleGreeks {
     }
 }
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/own_greeks.rs"]
+mod own_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/close_greeks.rs"]
 mod tests;

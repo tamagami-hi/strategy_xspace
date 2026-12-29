@@ -66,7 +66,7 @@ async fn the_chain_on_a_date_both_hold_is_the_candle_files() {
     let chain = get(&held, &format!("{REPLAYS}/{id}/chain?ts={between}")).await;
     assert_eq!(chain.status, 200, "{}", chain.text);
     assert_eq!(chain.body["source"], "candles");
-    assert_eq!(chain.body["greeks_source"], "fyers_or_computed");
+    assert_eq!(chain.body["greeks_source"], "black76");
     assert_eq!(chain.body["ts"], closes[2]);
     let unrated = &chain.body["strikes"][4]["ce"];
     assert_eq!(
@@ -76,9 +76,9 @@ async fn the_chain_on_a_date_both_hold_is_the_candle_files() {
     );
     sqlx::query(RATE).execute(&held.app.pool).await.unwrap();
     let rated = get(&held, &format!("{REPLAYS}/{id}/chain?ts={between}")).await;
-    let computed = &rated.body["strikes"][4]["ce"];
-    assert_eq!(computed["iv_computed"], true, "{}", rated.text);
-    assert_eq!(computed["greeks_unknown"], Value::Null, "{}", rated.text);
+    let priced = &rated.body["strikes"][4]["ce"];
+    assert!(priced["iv"].is_f64(), "{}", rated.text);
+    assert_eq!(priced["greeks_unknown"], Value::Null, "{}", rated.text);
     let call = &chain.body["strikes"][1]["ce"];
     let expected = oracle.leg(2, Side::Call, 1).unwrap();
     assert_eq!(call["ltp_paise"], json!(expected.close()));

@@ -5,7 +5,7 @@ use crate::replay::stock::ONLY_ITS_SPOT;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
-use ssp_core::candles::close_greeks::{CandleGreeks, SideGreeks};
+use ssp_core::candles::close_greeks::{CloseGreeks, OwnGreeks};
 use ssp_core::candles::frame::Cell;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
@@ -13,11 +13,12 @@ use ssp_core::greeks::Unknown;
 use ssp_core::instrument::key::InstrumentKey;
 use ssp_core::instrument::of_day::option_key;
 use ssp_core::market_table::minutes::Pricing;
+use ssp_core::tables::rate_in_force;
 use ssp_core::view::straddle::StraddlePick;
 use time::Date;
 
 const CANDLES: &str = "candles";
-const FYERS_OR_COMPUTED: &str = "fyers_or_computed";
+const OWN: &str = "black76";
 const NO_CHAIN_FILE: Refused = ("of", "no chain file for this day");
 const CHAIN_LINES: [&str; 9] = [
     "ce",
@@ -137,7 +138,12 @@ pub fn candle_series(
     }
 }
 
-fn side_view(cell: Cell, key: Option<InstrumentKey>, greeks: SideGreeks) -> Value {
+fn side_view(
+    cell: Cell,
+    key: Option<InstrumentKey>,
+    own: Option<Result<OwnGreeks, Unknown>>,
+) -> Value {
+    let known = own.and_then(Result::ok);
     json!({
         "key": key.map(|key| key.to_string()),
         "ltp_paise": cell.close(),
@@ -148,11 +154,10 @@ fn side_view(cell: Cell, key: Option<InstrumentKey>, greeks: SideGreeks) -> Valu
         "ask_paise": null,
         "volume": cell.volume(),
         "oi": cell.oi(),
-        "iv": greeks.iv,
-        "delta": greeks.delta,
-        "iv_computed": greeks.iv_computed,
-        "delta_computed": greeks.delta_computed,
-        "greeks_unknown": greeks.missing.map(Unknown::code),
+        "iv": known.map(|own| own.greeks.iv),
+        "delta": known.map(|own| own.greeks.delta),
+        "iv_other_side": known.is_some_and(|own| own.other_side),
+        "greeks_unknown": own.and_then(Result::err).map(Unknown::code),
     })
 }
 
@@ -174,11 +179,14 @@ pub fn candle_chain(
     pricing: Pricing<'_>,
 ) -> Option<Value> {
     let frame = day.closed_by(second)?;
-    let greeks = CandleGreeks::at(day.days(), second, pricing);
+    let closes = CloseGreeks::at(day.days(), second, pricing);
+    let priced = closes.pricing().ok();
+    let forward = priced.map(|pricing| pricing.forward_paise.round() as i64);
+    let rate = rate_in_force(pricing.rates, day.days().date());
     let side = |side, position, strike| {
         let cell = day.leg(frame, side, position).unwrap_or_default();
-        let read = greeks.side(cell, side, position);
-        side_view(cell, side_key(underlying, day.expiry(), strike, side), read)
+        let own = cell.exists().then(|| closes.own(side, position));
+        side_view(cell, side_key(underlying, day.expiry(), strike, side), own)
     };
     let strikes: Vec<Value> = day
         .strikes()
@@ -197,10 +205,10 @@ pub fn candle_chain(
         "spot_paise": day.spot(frame).close(),
         "vix_x100": day.vix(frame).close(),
         "expiry": day.expiry().map(|expiry| expiry.to_string()),
-        "forward_paise": null,
-        "risk_free_rate_ppb": null,
+        "forward_paise": forward,
+        "risk_free_rate_ppb": rate.map(|rate| rate.rate_ppb),
         "source": CANDLES,
-        "greeks_source": FYERS_OR_COMPUTED,
+        "greeks_source": OWN,
         "step_seconds": day.step_seconds(),
         "strikes": strikes,
     }))

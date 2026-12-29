@@ -1,8 +1,7 @@
-use crate::replay::book::Contract;
 use crate::replay::day::ReplayDay;
 use crate::replay::grid::MILLIS;
 use crate::replay::manual::Manual;
-use crate::replay::payoff::{Figures, priced};
+use crate::replay::payoff::{Figures, option_side, priced};
 use crate::replay::payoff_market::{Cause, Market, Tables};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::candles::replay_day::CandleReplayDay;
@@ -31,13 +30,7 @@ impl OptionPricing {
 
 pub(in crate::replay) fn options_held(manual: &Manual, second: u64) -> Vec<(Side, i64)> {
     let book = manual.book_at(second);
-    let options = book
-        .legs()
-        .iter()
-        .filter_map(|leg| match leg.instrument.contract {
-            Contract::Option { side, strike_paise } => Some((side, strike_paise)),
-            Contract::Future => None,
-        });
+    let options = book.legs().iter().filter_map(option_side);
     options.collect()
 }
 
@@ -55,7 +48,9 @@ fn market_at(manual: &Manual, chain: Option<Snapshot<'_>>, second: u64) -> Marke
             Some(snapshot) => Market::of_frame(&snapshot, &tables, &options_held(manual, second)),
             None => unpriced("no_frame", NO_FRAME),
         },
-        OptionPricing::Candles(day) => Market::of_candles(day, second, &tables),
+        OptionPricing::Candles(day) => {
+            Market::of_candles(day, second, &tables, &options_held(manual, second))
+        }
         OptionPricing::NoChain => unpriced("no_chain", NO_CHAIN),
     }
 }

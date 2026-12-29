@@ -2,7 +2,7 @@ import type { ChainSide, ChainStrike } from '../api/types/market'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/chain.module.css'
-import { ComputedMark } from './ComputedMark'
+import { OtherSideMark } from './OtherSideMark'
 import { causeOf } from './greeksUnknown'
 import { TradeButtons, type TradeToggles } from './TradeButtons'
 import { strikeText } from '../format/strike'
@@ -40,15 +40,6 @@ interface Shade {
   'data-itm': boolean
 }
 
-function GreekCell({ shade, computed, text }: { shade: Shade; computed: boolean; text: string }) {
-  return (
-    <td {...shade} data-computed={computed || undefined}>
-      {text}
-      {computed && <ComputedMark />}
-    </td>
-  )
-}
-
 function GreekCells({
   side,
   cell,
@@ -72,8 +63,13 @@ function GreekCells({
   }
   const ivText = greek(cell?.iv, rateEntered, (value) => `${(value * 100).toFixed(2)}%`)
   const deltaText = greek(cell?.delta, rateEntered, (value) => value.toFixed(2))
-  const iv = <GreekCell shade={shade} computed={cell?.iv_computed === true} text={ivText} />
-  const delta = <GreekCell shade={shade} computed={cell?.delta_computed === true} text={deltaText} />
+  const iv = (
+    <td {...shade}>
+      {ivText}
+      {cell?.iv_other_side && <OtherSideMark side={side} />}
+    </td>
+  )
+  const delta = <td {...shade}>{deltaText}</td>
   return side === 'CE' ? (
     <>
       {iv}

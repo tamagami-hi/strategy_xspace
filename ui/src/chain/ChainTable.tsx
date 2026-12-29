@@ -12,9 +12,9 @@ export type { ChainPick, OptionSide, TradesOf } from './ChainCells'
 
 const CALL_HEADERS = ['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP']
 const PUT_HEADERS = ['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI']
-const FYERS_GREEKS: readonly string[] = ['IV', 'Delta']
+const GREEKS: readonly string[] = ['IV', 'Delta']
 const SOURCE_WORDS: Record<NonNullable<Chain['greeks_source']>, string> = {
-  fyers_or_computed: 'FYERS or computed',
+  black76: 'our own',
 }
 const TRADE = 'Trade'
 const STRIKE = 'Strike'
@@ -23,7 +23,7 @@ const PAISE_PER_RUPEE = 100
 type GreeksSource = Chain['greeks_source']
 
 function headerText(name: string, source: GreeksSource) {
-  return source && FYERS_GREEKS.includes(name) ? `${name}, ${SOURCE_WORDS[source]}` : name
+  return source && GREEKS.includes(name) ? `${name}, ${SOURCE_WORDS[source]}` : name
 }
 
 interface Marks {
@@ -156,7 +156,7 @@ export function ChainTable({
 }) {
   const { strike: atm, why } = atmOf(chain)
   const pain = useMemo(() => maxPain(chain), [chain])
-  const rateEntered = chain.risk_free_rate_ppb !== null || chain.greeks_source !== undefined
+  const rateEntered = chain.risk_free_rate_ppb !== null
   const scroller = useAtmInTheMiddle(atm)
   return (
     <div className={styles.chain} data-fit={fit}>

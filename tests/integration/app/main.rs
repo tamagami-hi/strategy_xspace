@@ -7,6 +7,8 @@ mod clock {
 }
 #[path = "../support/db.rs"]
 mod db;
+#[path = "../../support/expiry_afternoon.rs"]
+mod expiry_afternoon;
 #[path = "../support/http.rs"]
 mod http;
 #[path = "../support/keys.rs"]

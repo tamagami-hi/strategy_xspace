@@ -73,7 +73,10 @@ async fn market_of(
     let ts_ms = book.second * MILLIS;
     let day = handle.day.upgrade().ok_or_else(ApiError::not_found)?;
     let underlying = match (&handle.watched, day) {
-        (_, ReplayDay::Candles(day)) => return Ok(Market::of_candles(&day, book.second, &tables)),
+        (_, ReplayDay::Candles(day)) => {
+            let options = book.options();
+            return Ok(Market::of_candles(&day, book.second, &tables, &options));
+        }
         (Watched::Index(underlying), ReplayDay::Chain(_)) => *underlying,
         _ => return Ok(Market::unpriced(ts_ms, &Cause::new("no_chain", STOCK_DAY))),
     };

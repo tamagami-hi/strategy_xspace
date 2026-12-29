@@ -72,6 +72,7 @@ fn day_of(world: &World, after: i64) {
     let made = Made {
         levels: &day,
         vix: if after == 0 { |_| VIX } else { wild },
+        ..Made::of(&day)
     };
     let candles = world.candles();
     made.write_chain(&candles);

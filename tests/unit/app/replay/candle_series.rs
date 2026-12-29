@@ -3,12 +3,9 @@ use crate::replay::series::series_view;
 use serde_json::json;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
-use ssp_core::candles::iv::close_iv;
 use ssp_core::exchange::Exchange;
-use ssp_core::greeks::{PriceBasis, frame_pricing_by};
 use ssp_core::market_table::minutes::Pricing;
 use ssp_core::tables::{RiskFreeRateRow, Segment, SessionRow};
-use ssp_core::view::View;
 use std::path::Path;
 use time::Date;
 use time::macros::{date, time};
@@ -234,11 +231,13 @@ fn the_chain_is_the_frame_closed_by_the_second_with_its_candles() {
     assert_eq!(chain["ts"], json!(day.second(0) * 1_000));
     assert_eq!(chain["spot_paise"], json!(spot_open(0) + CLOSE_OVER_OPEN));
     assert_eq!(chain["source"], "candles");
-    assert_eq!(chain["greeks_source"], "fyers_or_computed");
+    assert_eq!(chain["greeks_source"], "black76");
     assert_eq!(chain["step_seconds"], 60);
     assert_eq!(chain["expiry"], "2026-11-03");
-    assert_eq!(chain["forward_paise"], Value::Null);
-    assert_eq!(chain["risk_free_rate_ppb"], Value::Null);
+    let closes = CloseGreeks::at(day.days(), between, pricing);
+    let forward = closes.pricing().unwrap().forward_paise.round() as i64;
+    assert_eq!(chain["forward_paise"], json!(forward));
+    assert_eq!(chain["risk_free_rate_ppb"], json!(55_000_000));
     let first = &chain["strikes"][0];
     assert_eq!(first["strike_paise"], STRIKES[0]);
     let call = &first["ce"];
@@ -251,8 +250,6 @@ fn the_chain_is_the_frame_closed_by_the_second_with_its_candles() {
     for unknown in ["bid_paise", "ask_paise", "greeks_unknown"] {
         assert_eq!(call[unknown], Value::Null, "{unknown}");
     }
-    assert_eq!(call["iv"], json!(0.125));
-    assert_eq!(call["delta"], json!(0.75));
     let missing = candle_chain(&day, nifty(), day.second(2), pricing).unwrap();
     let empty = &missing["strikes"][0]["ce"];
     for field in ["ltp_paise", "volume", "oi", "iv", "delta", "greeks_unknown"] {
@@ -280,87 +277,55 @@ fn a_stocks_candle_day_serves_its_spot_alone() {
     );
 }
 
-fn black76(
-    day: &CandleReplayDay,
-    frame: usize,
-    side: Side,
-    k: usize,
-    pricing: Pricing,
-) -> [f64; 2] {
-    let mut view = View::new(day.days());
-    view.advance(day.second(frame));
-    let snapshot = view.latest().unwrap();
-    let iv = close_iv(&snapshot, side, k, pricing).unwrap();
-    let basis = PriceBasis::Close;
-    let priced = frame_pricing_by(&snapshot, pricing.rates, pricing.sessions, basis).unwrap();
-    [iv, priced.greeks(&snapshot, side, k).unwrap().delta]
-}
-
-fn marks(side: &Value) -> [Value; 2] {
-    [side["iv_computed"].clone(), side["delta_computed"].clone()]
-}
-
 #[test]
-fn from_the_first_of_september_a_candle_without_fyers_greeks_shows_them_computed() {
-    let day = opened("NIFTY", OVERLAP);
+fn every_candle_shows_our_own_iv_and_delta_whatever_fyers_saved() {
     let (rates, sessions) = rows();
     let pricing = pricing(&rates, &sessions);
-    let chain = candle_chain(&day, nifty(), day.second(0), pricing).unwrap();
-    let computed = &chain["strikes"][4]["ce"];
-    let [iv, delta] = black76(&day, 0, Side::Call, 4, pricing);
-    assert_eq!(
-        [computed["iv"].clone(), computed["delta"].clone()],
-        [json!(iv), json!(delta)]
-    );
-    assert_eq!(marks(computed), [json!(true), json!(true)]);
-    assert_eq!(computed["greeks_unknown"], Value::Null);
-    assert_eq!(
-        marks(&chain["strikes"][0]["ce"]),
-        [json!(false), json!(false)]
-    );
-    let no_iv = &candle_chain(&day, nifty(), day.second(4), pricing).unwrap()["strikes"][1]["pe"];
-    let [iv, _] = black76(&day, 4, Side::Put, 1, pricing);
-    assert_eq!(
-        [no_iv["iv"].clone(), no_iv["delta"].clone()],
-        [json!(iv), json!(-0.375)]
-    );
-    assert_eq!(marks(no_iv), [json!(true), json!(false)]);
-    assert_eq!(no_iv["greeks_unknown"], Value::Null);
+    let mut other_sides = 0;
+    for (name, date) in [("NIFTY", OVERLAP), ("SENSEX", date!(2024 - 03 - 28))] {
+        let day = opened(name, date);
+        let underlying = Underlying::from_name(name).unwrap();
+        let chain = candle_chain(&day, underlying, day.second(0), pricing).unwrap();
+        let closes = CloseGreeks::at(day.days(), day.second(0), pricing);
+        for (position, row) in chain["strikes"].as_array().unwrap().iter().enumerate() {
+            for (side, name) in [(Side::Call, "ce"), (Side::Put, "pe")] {
+                let shown = &row[name];
+                let Some(_) = shown["ltp_paise"].as_i64() else {
+                    continue;
+                };
+                let own = closes.own(side, position);
+                let greeks = own.ok().map(|own| [own.greeks.iv, own.greeks.delta]);
+                assert_eq!(
+                    json!([shown["iv"], shown["delta"]]),
+                    json!(greeks.map_or([None; 2], |of| of.map(Some)))
+                );
+                assert_eq!(shown["greeks_unknown"], json!(own.err().map(Unknown::code)));
+                assert_eq!(
+                    shown["iv_other_side"],
+                    json!(own.is_ok_and(|own| own.other_side))
+                );
+                other_sides += usize::from(shown["iv_other_side"] == true);
+            }
+        }
+    }
+    assert!(other_sides > 0);
 }
 
 #[test]
-fn where_black76_cannot_price_a_candle_the_cause_is_named() {
+fn where_ours_cannot_price_a_candle_the_cause_is_named_and_fyers_figure_is_not_shown() {
     let day = opened("NIFTY", OVERLAP);
     let (_, sessions) = rows();
     let chain = candle_chain(&day, nifty(), day.second(0), pricing(&[], &sessions)).unwrap();
-    let unpriced = &chain["strikes"][4]["ce"];
-    assert_eq!(
-        [unpriced["iv"].clone(), unpriced["delta"].clone()],
-        [Value::Null, Value::Null]
-    );
-    assert_eq!(unpriced["greeks_unknown"], "no_risk_free_rate");
-    assert_eq!(marks(unpriced), [json!(false), json!(false)]);
-    assert_eq!(chain["strikes"][0]["ce"]["iv"], json!(0.125));
-}
-
-#[test]
-fn before_the_first_of_september_a_candle_without_fyers_greeks_shows_them_computed_too() {
-    let day = opened("SENSEX", date!(2024 - 03 - 28));
-    let (rates, sessions) = rows();
-    let sensex = Underlying::from_name("SENSEX").unwrap();
-    let pricing = pricing(&rates, &sessions);
-    let chain = candle_chain(&day, sensex, day.second(0), pricing).unwrap();
-    assert_eq!(chain["greeks_source"], "fyers_or_computed");
-    let traded = &chain["strikes"][0]["ce"];
-    assert!(traded["ltp_paise"].is_i64(), "{traded}");
-    let [iv, delta] = black76(&day, 0, Side::Call, 0, pricing);
-    assert_eq!(
-        [traded["iv"].clone(), traded["delta"].clone()],
-        [json!(iv), json!(delta)]
-    );
-    assert_eq!(traded["greeks_unknown"], Value::Null);
-    assert_eq!(marks(traded), [json!(true), json!(true)]);
-    let near = &chain["strikes"][50]["ce"];
-    assert!(near["iv"].is_f64(), "{near}");
-    assert_eq!(marks(near), [json!(false), json!(false)]);
+    assert!(day.leg(0, Side::Call, 0).unwrap().iv().is_some());
+    for strike in [0, 4] {
+        let unpriced = &chain["strikes"][strike]["ce"];
+        assert_eq!(
+            json!([unpriced["iv"], unpriced["delta"]]),
+            json!([null, null])
+        );
+        assert_eq!(unpriced["greeks_unknown"], "no_risk_free_rate");
+        assert_eq!(unpriced["iv_other_side"], false);
+    }
+    assert_eq!(chain["forward_paise"], Value::Null);
+    assert_eq!(chain["risk_free_rate_ppb"], Value::Null);
 }

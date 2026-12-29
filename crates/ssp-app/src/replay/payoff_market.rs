@@ -1,5 +1,5 @@
 use ssp_core::archive::chain::columns::Side;
-use ssp_core::candles::close_greeks::CandleGreeks;
+use ssp_core::candles::close_greeks::CloseGreeks;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::Exchange;
 use ssp_core::feed::chain::{Cell, ChainAnswer};
@@ -14,14 +14,23 @@ const PAISE: f64 = 100.0;
 const PPB: f64 = 1e9;
 const MILLIS: u64 = 1_000;
 const MID: &str = "the mid of the strike's bid and ask at the second, from the archive";
-const FYERS_OR_COMPUTED: &str = "FYERS's IV for the minute that holds the second, from the candle \
-     files, or, where FYERS gave none, Black-76 on the minute's closes at the repo rate (SRC-16)";
-const FYERS_NONE: &str = "FYERS gave no IV for this option in the minute that holds the second";
+const OWN: &str = "our own, Black-76 on the closes of the minute that holds the second at the repo \
+     rate, never FYERS's; an option whose close leaves no room for a volatility takes the other \
+     side's at its strike (SRC-16)";
+const NOT_TRADED: &str = "the option did not trade in the minute that holds the second";
+const NO_TWO_CLOSES: &str = "no strike has a close on both sides";
+const UNDER_INTRINSIC: &str = "its close is at or under what it is worth exercised, and the other \
+     side of its strike has no IV either";
+const OVER_UPPER_BOUND: &str = "its close is at or over the most it can be worth, and the other \
+     side of its strike has no IV either";
+const NO_FIT: &str =
+    "no volatility gives its close, and the other side of its strike has no IV either";
 const NO_CANDLE: &str = "no candle has closed by the second";
 const NO_CHAIN: &str = "the day has no option chain";
 const UNTRUSTED: &str = "the day's strike axis is untrusted, so no option is priced from it";
 const NOT_READ: &str = "the ATM IV is read for the payoff, not for an alert's delta";
-const CARRIED: &str = "the spot carried to the expiry at the repo rate, as FYERS gives no forward";
+const FROM_CLOSES: &str = "the options' own, by put-call parity at the strike where the call's and \
+     the put's closes are nearest";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cause {
@@ -63,7 +72,7 @@ pub struct Market {
     pub atm_iv: Result<f64, Cause>,
     pub iv_source: &'static str,
     pub forward_source: Option<&'static str>,
-    pub computed: Vec<(Side, i64)>,
+    pub other_side: Vec<(Side, i64)>,
 }
 
 pub struct Tables<'a> {
@@ -106,8 +115,8 @@ impl Market {
         found.unwrap_or_else(|| Err(Cause::new("not_in_day", NO_CHAIN)))
     }
 
-    pub fn iv_computed(&self, side: Side, strike: i64) -> bool {
-        self.computed.contains(&(side, strike))
+    pub fn takes_the_other_side(&self, side: Side, strike: i64) -> bool {
+        self.other_side.contains(&(side, strike))
     }
 
     pub fn unpriced(ts_ms: u64, why: &Cause) -> Self {
@@ -122,7 +131,7 @@ impl Market {
             atm_iv: Err(why.clone()),
             iv_source: MID,
             forward_source: None,
-            computed: Vec::new(),
+            other_side: Vec::new(),
         }
     }
 
@@ -148,41 +157,70 @@ impl Market {
             atm_iv: Err(Cause::of(Unknown::NoQuote)),
             iv_source: MID,
             forward_source: None,
-            computed: Vec::new(),
+            other_side: Vec::new(),
         };
         market.atm_iv = market.atm(&strikes, chain.spot_paise);
         market
     }
 
-    pub fn of_candles(day: &CandleReplayDay, second: u64, tables: &Tables<'_>) -> Self {
+    pub fn of_candles(
+        day: &CandleReplayDay,
+        second: u64,
+        tables: &Tables<'_>,
+        wanted: &[(Side, i64)],
+    ) -> Self {
         let Some(frame) = day.closed_by(second) else {
             return Self::unpriced(second * MILLIS, &Cause::new("no_candle", NO_CANDLE));
         };
         let ts_ms = day.second(frame) * MILLIS;
         let spot_paise = day.spot(frame).close();
-        let spot = spot_paise.map(|spot| spot as f64 / PAISE);
         let (rate, years) = (tables.rate(), tables.years(ts_ms, day.expiry()));
-        let forward = match (&rate, &years, spot) {
-            (Ok(rate), Ok(years), Some(spot)) => Ok(spot * (rate.value * years).exp()),
-            (Err(why), _, _) | (_, Err(why), _) => Err(why.clone()),
-            (_, _, None) => Err(Cause::of(Unknown::NoForward)),
+        let pricing = Pricing {
+            rates: tables.rates,
+            sessions: tables.sessions,
         };
-        let strikes = day.strikes().to_vec();
-        let (ivs, computed) = candle_ivs(day, frame, second, tables);
+        let closes = CloseGreeks::at(day.days(), second, pricing);
+        let forward = closes
+            .pricing()
+            .map(|pricing| pricing.forward_paise / PAISE);
+        let forward = forward.map_err(|unknown| match (&rate, &years) {
+            (Err(why), _) | (_, Err(why)) => why.clone(),
+            _ => close_cause(unknown),
+        });
+        let at_the_money = spot_paise.and_then(|spot| atm_of(day.strikes(), spot).ok());
+        let at_the_money = at_the_money.map(|position| day.strikes()[position]);
+        let both = at_the_money
+            .into_iter()
+            .flat_map(|strike| [(Side::Call, strike), (Side::Put, strike)]);
+        let (mut ivs, mut other_side) = (Vec::new(), Vec::new());
+        for (side, strike) in wanted.iter().copied().chain(both) {
+            let Ok(position) = day.strikes().binary_search(&strike) else {
+                continue;
+            };
+            let own = closes.own(side, position);
+            if own.is_ok_and(|own| own.other_side) {
+                other_side.push((side, strike));
+            }
+            ivs.push((
+                side,
+                strike,
+                own.map(|own| own.greeks.iv).map_err(close_cause),
+            ));
+        }
         let mut market = Self {
             ts_ms,
-            spot,
+            spot: spot_paise.map(|spot| spot as f64 / PAISE),
             expiry: day.expiry(),
             forward,
             rate,
             years,
             ivs,
             atm_iv: Err(Cause::of(Unknown::NoQuote)),
-            iv_source: FYERS_OR_COMPUTED,
-            forward_source: Some(CARRIED),
-            computed,
+            iv_source: OWN,
+            forward_source: Some(FROM_CLOSES),
+            other_side,
         };
-        market.atm_iv = market.atm(&strikes, spot_paise);
+        market.atm_iv = market.atm(day.strikes(), spot_paise);
         market
     }
 
@@ -219,7 +257,7 @@ impl Market {
             atm_iv: Err(Cause::new("not_read", NOT_READ)),
             iv_source: MID,
             forward_source: None,
-            computed: Vec::new(),
+            other_side: Vec::new(),
         }
     }
 
@@ -236,42 +274,16 @@ impl Market {
     }
 }
 
-type SideIv = (Side, i64, Result<f64, Cause>);
-
-fn candle_ivs(
-    day: &CandleReplayDay,
-    frame: usize,
-    second: u64,
-    tables: &Tables<'_>,
-) -> (Vec<SideIv>, Vec<(Side, i64)>) {
-    let pricing = Pricing {
-        rates: tables.rates,
-        sessions: tables.sessions,
+fn close_cause(unknown: Unknown) -> Cause {
+    let words = match unknown {
+        Unknown::NoQuote => NOT_TRADED,
+        Unknown::NoForward => NO_TWO_CLOSES,
+        Unknown::UnderIntrinsic => UNDER_INTRINSIC,
+        Unknown::OverUpperBound => OVER_UPPER_BOUND,
+        Unknown::Solver => NO_FIT,
+        _ => return Cause::of(unknown),
     };
-    let greeks = CandleGreeks::at(day.days(), second, pricing);
-    let (mut ivs, mut computed) = (Vec::new(), Vec::new());
-    for (position, strike) in day.strikes().iter().enumerate() {
-        for side in [Side::Call, Side::Put] {
-            let cell = day.leg(frame, side, position).unwrap_or_default();
-            let read = greeks.side(cell, side, position);
-            if read.iv_computed {
-                computed.push((side, *strike));
-            }
-            ivs.push((
-                side,
-                *strike,
-                read.iv.ok_or_else(|| missing_cause(read.missing)),
-            ));
-        }
-    }
-    (ivs, computed)
-}
-
-fn missing_cause(missing: Option<Unknown>) -> Cause {
-    match missing {
-        Some(unknown) => Cause::of(unknown),
-        None => Cause::new("fyers_none", FYERS_NONE),
-    }
+    Cause::new(unknown.code(), words)
 }
 
 fn first_cause(rate: &Result<Rate, Cause>, years: &Result<f64, Cause>, last: Unknown) -> Cause {

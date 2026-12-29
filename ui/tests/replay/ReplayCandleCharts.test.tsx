@@ -174,22 +174,22 @@ describe('a candle day on the charts', () => {
     expect(reads(sent, '/market/series')).toEqual([])
   })
 
-  it('shows the chain from the candles, its bid and ask a dash and its IV and delta named FYERS or computed', async () => {
+  it('shows the chain from the candles, its bid and ask a dash and its IV and delta named our own', async () => {
     const chain = {
       ts: at(MINUTE),
       spot_paise: 2_500_000,
       vix_x100: 1_400,
       expiry: OLD,
-      forward_paise: null,
-      risk_free_rate_ppb: null,
+      forward_paise: 2_501_000,
+      risk_free_rate_ppb: 55_000_000,
       source: 'candles',
-      greeks_source: 'fyers_or_computed',
+      greeks_source: 'black76',
       step_seconds: MINUTE,
       strikes: [
         {
           strike_paise: ATM,
-          ce: { key: null, ltp_paise: 10_000, bid_paise: null, ask_paise: null, oi: null, volume: 12, iv: 0.12, delta: null, greeks_unknown: 'fyers_none' },
-          pe: { key: null, ltp_paise: 9_000, bid_paise: null, ask_paise: null, oi: 400, volume: 3, iv: 0.13, delta: -0.48, greeks_unknown: null },
+          ce: { key: null, ltp_paise: 10_000, bid_paise: null, ask_paise: null, oi: null, volume: 12, iv: 0.12, delta: 0.52, iv_other_side: false, greeks_unknown: null },
+          pe: { key: null, ltp_paise: 9_000, bid_paise: null, ask_paise: null, oi: 400, volume: 3, iv: 0.13, delta: -0.48, iv_other_side: false, greeks_unknown: null },
         },
       ],
     }
@@ -197,12 +197,12 @@ describe('a candle day on the charts', () => {
     send(['state', state(MINUTE)])
     await userEvent.click(screen.getByRole('button', { name: 'Show the option chain' }))
     const table = await screen.findByRole('table', { name: 'Option chain' })
-    expect(within(table).getAllByRole('columnheader', { name: 'IV, FYERS or computed' })).toHaveLength(2)
-    expect(within(table).getAllByRole('columnheader', { name: 'Delta, FYERS or computed' })).toHaveLength(2)
+    expect(within(table).getAllByRole('columnheader', { name: 'IV, our own' })).toHaveLength(2)
+    expect(within(table).getAllByRole('columnheader', { name: 'Delta, our own' })).toHaveLength(2)
     expect(within(table).getAllByRole('cell', { name: 'candles hold no bid or ask' })).toHaveLength(4)
     expect(within(table).getByText('12.00%')).toBeInTheDocument()
     expect(within(table).getByText('-0.48')).toBeInTheDocument()
-    expect(within(table).getAllByText('unknown')).toHaveLength(2)
+    expect(within(table).getAllByText('unknown')).toHaveLength(1)
     expect(within(table).queryByText('no rate entered')).not.toBeInTheDocument()
   })
 })

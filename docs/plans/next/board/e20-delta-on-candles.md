@@ -1,6 +1,6 @@
 # E20: delta strategies on candles, and a premium floor that waits
 
-The operator's decisions of 2026-12-18: SRC-16 (as replaced), SPEC-38 and SPEC-39 (`docs/records/decisions.json`). SPEC-40 followed the same day. Track `candledelta` builds task 1, and track `deltafloor` builds tasks 2 and 4. Task 3 is the main session's.
+The operator's decisions of 2026-12-18: SRC-16 (as replaced), SPEC-38 and SPEC-39 (`docs/records/decisions.json`). SPEC-40 followed the same day. **SRC-16 was replaced again on 2026-12-29: the chain view shows our own IV and delta on every candle day ([E37](e37-own-iv.md)); a run's `candles.delta` stays as task 1 and SRC-20 have it.** Track `candledelta` builds task 1, and track `deltafloor` builds tasks 2 and 4. Task 3 is the main session's.
 
 ## Why
 

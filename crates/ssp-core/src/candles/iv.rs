@@ -111,16 +111,6 @@ pub fn side_iv_priced(
     }
 }
 
-pub fn close_iv(
-    snapshot: &Snapshot<'_>,
-    side: Side,
-    position: usize,
-    pricing: Pricing<'_>,
-) -> Result<f64, Unknown> {
-    let priced = close_pricing(snapshot, pricing)?;
-    Ok(priced.greeks(snapshot, side, position)?.iv)
-}
-
 pub fn atm_iv(
     snapshot: &Snapshot<'_>,
     form: IvForm,

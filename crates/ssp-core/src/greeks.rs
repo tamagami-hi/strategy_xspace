@@ -173,6 +173,11 @@ impl FramePricing {
         }
         let (forward, strike, mid) = (forward / PAISE, strike / PAISE, mid / PAISE);
         let iv = implied_volatility(side, forward, strike, self.years, self.rate, mid)?;
+        self.at_iv(side, strike, iv)
+    }
+
+    pub fn at_iv(&self, side: Side, strike: f64, iv: f64) -> Result<Greeks, Unknown> {
+        let forward = self.forward_paise / PAISE;
         let values = black76(side, forward, strike, self.years, self.rate, iv)?;
         Ok(Greeks {
             iv,

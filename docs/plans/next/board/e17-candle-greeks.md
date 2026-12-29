@@ -1,6 +1,6 @@
 # E17: the candle chain's IV and Greeks, from FYERS again and computed from 2026-09-01
 
-The operator's decision of 2026-12-17: SRC-16 (`docs/records/decisions.json`). Track `candlegreeks` builds tasks 1 and 2. Task 3 is the main session's, on `beonedge`.
+The operator's decision of 2026-12-17: SRC-16 (`docs/records/decisions.json`). **Replaced on 2026-12-29 for what the replay and the simulator show: our own IV on every candle day ([E37](e37-own-iv.md)).** Task 1's asking again stands. Track `candlegreeks` builds tasks 1 and 2. Task 3 is the main session's, on `beonedge`.
 
 ## What was found (2026-12-17)
 

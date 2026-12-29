@@ -13,6 +13,8 @@ const YEAR: f64 = 365.0 * 86_400.0;
 const EVERY_CELL: u8 = 7;
 const PRESENT: u8 = 3;
 const COLUMNS: usize = 15;
+const WITH_IV_AND_DELTA: u8 = EVERY_CELL | 8 | 16;
+pub const NOT_TRADED: i64 = 0;
 
 struct Bytes(Vec<u8>);
 
@@ -42,11 +44,23 @@ impl Bytes {
     }
 
     fn cells(self, opens: &[i64], closes: &[i64]) -> Self {
+        self.cells_with(opens, closes, None)
+    }
+
+    fn cells_with(self, opens: &[i64], closes: &[i64], saved: Option<[f64; 2]>) -> Self {
         let both = |of: fn(i64, i64) -> i64| -> Vec<i64> {
             let two = opens.iter().zip(closes);
             two.map(|(open, close)| of(*open, *close)).collect()
         };
-        let flags = vec![EVERY_CELL; closes.len()];
+        let where_traded = |value: i64| -> Vec<i64> {
+            let traded = closes.iter().map(|close| *close != NOT_TRADED);
+            traded
+                .map(|traded| if traded { value } else { 0 })
+                .collect()
+        };
+        let flag = saved.map_or(EVERY_CELL, |_| WITH_IV_AND_DELTA);
+        let flags = where_traded(flag.into()).into_iter();
+        let flags: Vec<u8> = flags.map(|flag| flag as u8).collect();
         let priced = self
             .number(closes.len() as i64)
             .put(&flags)
@@ -55,9 +69,13 @@ impl Bytes {
             .numbers(&both(i64::min))
             .numbers(closes);
         let traded = priced
-            .numbers(&vec![900; closes.len()])
-            .numbers(&vec![4_000; closes.len()]);
-        (0..5).fold(traded, |bytes, _| bytes.numbers(&vec![0; closes.len()]))
+            .numbers(&where_traded(900))
+            .numbers(&where_traded(4_000));
+        let [iv, delta] = saved
+            .unwrap_or_default()
+            .map(|value| value.to_bits() as i64);
+        let greeks = [iv, delta, 0, 0, 0].into_iter();
+        greeks.fold(traded, |bytes, greek| bytes.numbers(&where_traded(greek)))
     }
 
     fn candle(self, open: i64, close: i64) -> Self {
@@ -141,6 +159,8 @@ fn premiums(expiry: Date, side: Side, level: i64, second: u64) -> Vec<i64> {
 pub struct Made<'a> {
     pub levels: &'a [i64],
     pub vix: fn(usize) -> i64,
+    pub saved: Option<[f64; 2]>,
+    pub closes: &'a [(Side, i64, i64)],
 }
 
 impl<'a> Made<'a> {
@@ -148,6 +168,8 @@ impl<'a> Made<'a> {
         Self {
             levels,
             vix: |_| VIX,
+            saved: None,
+            closes: &[],
         }
     }
 
@@ -165,14 +187,20 @@ impl<'a> Made<'a> {
             .text("NSE:INDIAVIX-INDEX")
             .number(OPENS_AT);
         let frames = self.levels.windows(2).enumerate().map(|(minute, two)| {
-            let of = |side| premiums(expiry, side, two[1], ends_on(date, minute as u64 + 1));
+            let of = |side| {
+                let mut closes = premiums(expiry, side, two[1], ends_on(date, minute as u64 + 1));
+                for (_, strike, close) in self.closes.iter().filter(|own| own.0 == side) {
+                    closes[strikes().binary_search(strike).unwrap()] = *close;
+                }
+                closes
+            };
             let (calls, puts) = (of(Side::Call), of(Side::Put));
             frame_of(date, minute)
                 .candle(two[0], two[1])
                 .candle((self.vix)(minute), (self.vix)(minute + 1))
-                .cells(&calls, &calls)
+                .cells_with(&calls, &calls, self.saved)
                 .numbers(&strikes())
-                .cells(&puts, &puts)
+                .cells_with(&puts, &puts, self.saved)
         });
         let folder = format!("1MIN/CHAIN/NSE/NIFTY/{}", date.year());
         write(&candles.join(folder), date, header, frames);

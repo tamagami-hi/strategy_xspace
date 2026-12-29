@@ -1,5 +1,5 @@
 import type { Greeks, Payoff, PayoffLeg } from '../api/types/payoff'
-import { ComputedMark } from '../chain/ComputedMark'
+import { OtherSideMark } from '../chain/OtherSideMark'
 import { UNKNOWN } from '../format/unknown'
 import styles from '../styles/simulator.module.css'
 import { bookName, sideWord } from './bookNames'
@@ -58,9 +58,9 @@ export function GreeksTab({ underlying, payoff, timesLot, onTimesLot }: GreeksTa
                 <th scope="row" data-text>
                   {sideWord(leg.side)} {bookName(underlying, leg)}
                 </th>
-                <td data-computed={leg.iv_computed || undefined}>
+                <td>
                   {ivText(leg)}
-                  {leg.iv_computed && <ComputedMark />}
+                  {leg.iv_other_side && leg.kind !== 'FUT' && <OtherSideMark side={leg.kind} />}
                 </td>
                 <Cells greeks={legGreeks(leg, timesLot)} unknown={leg.unknown?.words ?? causesText([])} />
               </tr>

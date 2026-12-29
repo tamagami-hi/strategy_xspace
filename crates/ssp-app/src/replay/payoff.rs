@@ -64,8 +64,15 @@ pub struct Priced<'b> {
     pub units: f64,
     pub realised: Option<i64>,
     pub iv: Option<Result<f64, Cause>>,
-    pub iv_computed: bool,
+    pub iv_other_side: bool,
     pub greeks: Result<Figures, Cause>,
+}
+
+impl PayoffBook {
+    pub fn options(&self) -> Vec<(ChainSide, i64)> {
+        let legs = self.legs.iter();
+        legs.filter_map(|held| option_side(&held.leg)).collect()
+    }
 }
 
 pub fn open_lots_at(leg: &Leg, second: u64) -> i64 {
@@ -84,7 +91,7 @@ fn units_of(leg: &Leg, open_lots: i64) -> f64 {
     (leg.quantity(open_lots) * i64::from(leg.side.sign())) as f64
 }
 
-fn option_side(leg: &Leg) -> Option<(ChainSide, i64)> {
+pub(in crate::replay) fn option_side(leg: &Leg) -> Option<(ChainSide, i64)> {
     match leg.instrument.contract {
         Contract::Option { side, strike_paise } => Some((side, strike_paise)),
         Contract::Future => None,
@@ -104,8 +111,8 @@ pub fn priced<'b>(held: &'b HeldLeg, second: u64, market: &Market) -> Priced<'b>
     let leg = &held.leg;
     let open_lots = open_lots_at(leg, second);
     let units = units_of(leg, open_lots);
-    let iv_computed =
-        option_side(leg).is_some_and(|(side, strike)| market.iv_computed(side, strike));
+    let iv_other_side =
+        option_side(leg).is_some_and(|(side, strike)| market.takes_the_other_side(side, strike));
     let (iv, greeks) = match option_side(leg) {
         _ if open_lots == 0 => (None, Ok(Figures::NONE)),
         None => {
@@ -131,7 +138,7 @@ pub fn priced<'b>(held: &'b HeldLeg, second: u64, market: &Market) -> Priced<'b>
         units,
         realised: realised_at(leg, second),
         iv,
-        iv_computed: iv_computed && open_lots != 0,
+        iv_other_side: iv_other_side && open_lots != 0,
         greeks,
     }
 }

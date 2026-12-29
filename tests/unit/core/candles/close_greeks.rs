@@ -2,7 +2,7 @@ use super::*;
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::layout::Underlying;
 use crate::candles::frame::{EVERY_FLAG, WITHOUT_GREEKS};
-use crate::candles::iv::close_iv;
+use crate::candles::iv::{IvForm, side_iv};
 use crate::candles::replay_day::CandleReplayDay;
 use crate::candles::support::{WIDE_CHAIN, ohlc, place};
 use crate::exchange::Exchange;
@@ -134,8 +134,14 @@ fn close_greeks_are_black76_on_the_closes_as_a_black76_run_reads_them() {
     let mut view = View::new(day.days());
     view.advance(second);
     let snapshot = view.latest().unwrap();
-    let run = close_iv(&snapshot, Side::Call, UNPRICED_CALL, pricing);
-    assert_eq!(greeks.map(|greeks| greeks.iv), run);
+    let run = side_iv(
+        &snapshot,
+        (Side::Call, UNPRICED_CALL),
+        IvForm::Black76,
+        None,
+        pricing,
+    );
+    assert_eq!(greeks.ok().map(|greeks| greeks.iv), run);
     let [iv, delta] = greeks.map_or([0.0; 2], |greeks| [greeks.iv, greeks.delta]);
     assert!(0.0 < iv && iv < 2.0, "{greeks:?}");
     assert!(0.0 < delta && delta < 0.5, "{greeks:?}");

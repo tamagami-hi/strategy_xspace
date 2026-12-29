@@ -2,8 +2,10 @@ use crate::replay::iv::IvOf;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::candles::iv::close_iv;
+use ssp_core::candles::close_greeks::own_greeks;
+use ssp_core::candles::iv::close_pricing;
 use ssp_core::candles::path::{POINTS, PathOrder};
+use ssp_core::greeks::Unknown;
 use ssp_core::market_table::minutes::Pricing;
 use ssp_core::view::atm::NoAtm;
 use ssp_core::view::straddle::{StraddlePick, straddle_by};
@@ -56,12 +58,16 @@ pub fn atm_closes(path: &DayColumns) -> Vec<Option<i64>> {
 }
 
 pub fn iv_of(snapshot: &Snapshot<'_>, of: IvOf, pricing: Pricing<'_>) -> Result<f64, &'static str> {
-    let side_iv = |side, position| close_iv(snapshot, side, position, pricing);
+    let priced = close_pricing(snapshot, pricing);
+    let side_iv = |side, position| {
+        let own = own_greeks(&priced?, snapshot, side, position);
+        own.map(|own| own.greeks.iv)
+    };
     let iv = match of {
         IvOf::Atm => {
             let atm = snapshot.atm_or_why().map_err(NoAtm::code)?;
-            let call = side_iv(Side::Call, atm).map_err(|unknown| unknown.code())?;
-            let put = side_iv(Side::Put, atm).map_err(|unknown| unknown.code())?;
+            let call = side_iv(Side::Call, atm).map_err(Unknown::code)?;
+            let put = side_iv(Side::Put, atm).map_err(Unknown::code)?;
             (call + put) / 2.0
         }
         IvOf::Option { side, strike } => {
@@ -69,7 +75,7 @@ pub fn iv_of(snapshot: &Snapshot<'_>, of: IvOf, pricing: Pricing<'_>) -> Result<
                 .strikes()
                 .binary_search(&strike)
                 .map_err(|_| NO_STRIKE)?;
-            side_iv(side, position).map_err(|unknown| unknown.code())?
+            side_iv(side, position).map_err(Unknown::code)?
         }
     };
     Ok(iv)

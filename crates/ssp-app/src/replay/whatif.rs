@@ -138,12 +138,16 @@ impl NotSet {
 }
 
 #[cfg(test)]
+#[path = "../../../../tests/support/expiry_afternoon.rs"]
+pub(crate) mod expiry_afternoon;
+
+#[cfg(test)]
 #[path = "../../../../tests/support/whatif_days.rs"]
 pub(crate) mod whatif_days;
 
 #[cfg(test)]
 #[path = "../../../../tests/support/whatif_files.rs"]
-mod whatif_files;
+pub(crate) mod whatif_files;
 
 #[cfg(test)]
 #[path = "../../../../tests/support/whatif_shares.rs"]

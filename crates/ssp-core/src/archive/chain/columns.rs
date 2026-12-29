@@ -6,6 +6,15 @@ pub enum Side {
     Put,
 }
 
+impl Side {
+    pub fn other(self) -> Self {
+        match self {
+            Self::Call => Self::Put,
+            Self::Put => Self::Call,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PriceField {
     Ltp,

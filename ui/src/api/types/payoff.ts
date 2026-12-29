@@ -24,7 +24,7 @@ export interface PayoffLeg {
   entry_paise: number
   realised_paise: number | null
   iv: number | null
-  iv_computed?: boolean
+  iv_other_side?: boolean
   greeks: Greeks | null
   unknown: Cause | null
 }

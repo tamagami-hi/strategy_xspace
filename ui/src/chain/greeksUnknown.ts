@@ -18,15 +18,16 @@ const CAUSES: Record<GreeksUnknown, Words> = {
   under_intrinsic: { short: 'under intrinsic value', full: 'the mid of the bid and ask is at or under the intrinsic value' },
   over_upper_bound: { short: 'over its upper bound', full: 'the mid of the bid and ask is at or over the upper bound' },
   solver: { short: 'no volatility fits', full: 'no volatility gives the mid of the bid and ask' },
-  fyers_none: { short: 'none from FYERS', full: 'the candle carries no IV or no delta from FYERS' },
 }
+
+const NOR_THE_OTHER = 'and the other side of the strike has no IV either'
 
 const FROM_CLOSES: Partial<Record<GreeksUnknown, Words>> = {
   no_forward: { short: 'no forward', full: 'no strike has a close on both sides, so the forward is unknown' },
   no_quote: { short: 'no close', full: 'the candle has no close' },
-  under_intrinsic: { short: 'under intrinsic value', full: "the candle's close is at or under the intrinsic value" },
-  over_upper_bound: { short: 'over its upper bound', full: "the candle's close is at or over the upper bound" },
-  solver: { short: 'no volatility fits', full: "no volatility gives the candle's close" },
+  under_intrinsic: { short: 'under intrinsic value', full: `the candle's close is at or under the intrinsic value, ${NOR_THE_OTHER}` },
+  over_upper_bound: { short: 'over its upper bound', full: `the candle's close is at or over the upper bound, ${NOR_THE_OTHER}` },
+  solver: { short: 'no volatility fits', full: `no volatility gives the candle's close, ${NOR_THE_OTHER}` },
 }
 
 export function causeOf(cell: ChainSide | null, candles = false) {

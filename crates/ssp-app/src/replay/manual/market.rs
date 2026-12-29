@@ -102,7 +102,7 @@ impl<D: Holds> DayMarket<'_, D> {
         let delta = asked
             .delta
             .then(|| {
-                let market = Market::of_candles(day, second, &self.tables());
+                let market = Market::of_candles(day, second, &self.tables(), &[(side, strike)]);
                 unit_delta(&market, side, strike)
             })
             .flatten();
@@ -141,3 +141,7 @@ impl<D: Holds> RuleMarket for DayMarket<'_, D> {
         quote_with(self.rows, self.view, second, instrument).map(|quote| quote.price_paise)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/replay/own_iv.rs"]
+mod own_iv_tests;
