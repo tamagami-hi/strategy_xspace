@@ -72,8 +72,8 @@ function PastDays({ session, setting, picture }: Pick<WhatIfPartProps, 'session'
   return (
     <Block title="The past days">
       <p>{alikeText(setting, opens)}</p>
-      <Held words={differentText(setting)} />
       <Held words={fewText(setting)} />
+      <Held words={differentText(setting)} />
       <Held words={eveningText(setting)} />
       <Held words={fewMinutesText(picture?.minute_ts ?? setting.minute_ts, opens)} />
     </Block>

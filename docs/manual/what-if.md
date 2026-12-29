@@ -182,7 +182,8 @@ Past days whose India VIX was near today's are taken more often. No formula for 
 
 The tab **Basis** tells what stands behind the picture you see: the events of the day that are known, how many past days had as much time left, which tests have an outcome, what is to be known of each chart you have on the page, and, once there are some, notes laid down on this server about the tests. What is special about the day also stands as a small button above the charts. Press it to read the whole of it.
 
-- **Few days:** the picture rests on few past days. Its edges may hang on one or two of them.
+- **How many past days:** the index on the paths may come from any past day, one with a near India VIX more often. How the options' volatility moves by itself comes only from the days with as much time left to the expiry and a near India VIX, which are far fewer. Basis tells both numbers.
+- **Few days:** few of those had as much time left and a near India VIX, so the edges of a premium may hang on one or two of them.
 - **A start before 09:45:** how lively today is rests there on few minutes, so one quiet minute narrows the cloud more than it does later in the day, and one lively minute widens it more. India VIX counts from 09:30 on; until then the page takes the one of the evening before, because the first minutes of a day move it too much.
 - **Budget day, RBI day, the count of an election:** the paths do not know what is announced. Look at the earlier ones that the tab lists.
 - **The last hour of an expiry day:** nothing vouches for the prices drawn there.

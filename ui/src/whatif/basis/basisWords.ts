@@ -36,14 +36,15 @@ export function alikeText({ minute_ts: minute, vix_x100: vix, past_days: { alike
     return `India VIX is not known at ${at}. ${days} had as much time left.`
   }
   const stood = isEveningVix(minute, opens) ? `${eveningVixText(vix)} ${whyEveningVix(opens)}` : `At ${at} India VIX stood at ${vixText(vix)}.`
-  return `${stood} ${days} had as much time left and one near it.`
+  return `${stood} ${days} had as much time left and one near it. From them the paths take how the options' volatility moves by itself.`
 }
 
 export function differentText({ past_days: { by_run: runs } }: WhatIfSetting) {
-  const different = runs.flatMap((run) => (run.different === null ? [] : [run.different]))
-  return different.length === 0
+  const drawn = runs.flatMap(({ days, different }) => (different === null ? [] : [{ days, different }]))
+  const [least] = drawn.sort((one, other) => one.different - other.different)
+  return least === undefined
     ? null
-    : `Some of them are drawn more often than others, so together they say as much as ${counted(Math.min(...different), 'past days')} drawn equally often.`
+    : `The index on the paths is drawn from ${counted(least.days, 'past days')}, some more often than others, so together they say as much as ${countText(least.different)} drawn equally often.`
 }
 
 export function fewText({ past_days: { alike, by_run: runs, few } }: WhatIfSetting) {

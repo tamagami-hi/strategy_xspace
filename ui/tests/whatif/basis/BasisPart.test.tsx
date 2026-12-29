@@ -36,7 +36,7 @@ function pictureWith(changed: Partial<PictureAnswer>) {
 describe('the past days that the paths rest on', () => {
   it('are counted as the answer has them, with the minute they were counted at', () => {
     shown()
-    expect(part('The past days')).toHaveTextContent('At 15:00 India VIX stood at 13.72. 151 past days had as much time left and one near it.')
+    expect(part('The past days')).toHaveTextContent("At 15:00 India VIX stood at 13.72. 151 past days had as much time left and one near it. From them the paths take how the options' volatility moves by itself.")
     expect(within(part('The past days')).queryByRole('table')).not.toBeInTheDocument()
   })
 
@@ -68,22 +68,24 @@ describe('the past days that the paths rest on', () => {
     expect(part('The past days')).not.toHaveTextContent('Few days')
   })
 
-  it('count as fewer different days, by the run that has the fewest', () => {
-    shown()
-    expect(part('The past days')).toHaveTextContent('so together they say as much as 118 past days drawn equally often.')
-    const runs = [140, 96, null].map((different, at) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days: 149, different }))
-    cleanup()
-    shown(settingWith({ past_days: { alike: 151, by_run: runs, few: false } }))
-    expect(part('The past days')).toHaveTextContent('as much as 96 past days')
-    cleanup()
-    shown(settingWith({ past_days: { alike: 151, by_run: runs.slice(2), few: false } }))
-    expect(part('The past days')).not.toHaveTextContent('as much as')
+  it('say as much as fewer days drawn equally often, with the days of the run that has the fewest, which are not those with as much time left', () => {
+    const run = (at: number, days: number, different: number | null) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days, different })
+    const said = (...runs: ReturnType<typeof run>[]) => {
+      cleanup()
+      shown(settingWith({ past_days: { alike: 290, by_run: runs, few: false } }))
+      return screen.queryByText(/drawn equally often/)?.textContent
+    }
+    const of = (days: string, different: string) => `The index on the paths is drawn from ${days} past days, some more often than others, so together they say as much as ${different} drawn equally often.`
+    expect(said(run(0, 1500, 880))).toBe(of('1,500', '880'))
+    expect(said(run(0, 149, 140), run(1, 148, 96), run(2, 120, null))).toBe(of('148', '96'))
+    expect(said(run(0, 120, null))).toBeUndefined()
+    expect(screen.getByText(/^At 15:00/)).toHaveTextContent('290 past days had as much time left')
   })
 
   it('are called few with the fewest of them, only when the answer says so', () => {
-    const runs = [149, 93, 120].map((days, at) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days, different: null }))
+    const runs = [149, 93, 120].map((days, at) => ({ from_ts: THREE + at * MINUTE, to_ts: THREE + (at + 1) * MINUTE, days, different: days - 9 }))
     shown(settingWith({ past_days: { alike: 151, by_run: runs, few: true } }))
-    expect(part('The past days')).toHaveTextContent('Few days: this rests on 93 past days.')
+    expect(part('The past days')).toHaveTextContent("how the options' volatility moves by itself.Few days: this rests on 93 past days.The index on the paths")
   })
 
   it('stand beside the day before, which is said to come from the recorder only while its candles are not there', () => {
