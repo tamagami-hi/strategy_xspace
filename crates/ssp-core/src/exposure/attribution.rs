@@ -37,6 +37,7 @@ pub struct Attributed {
     pub rows: Vec<AttributionRow>,
     pub book: Vec<BookRow>,
     pub record: AttributionRecord,
+    pub reads_minutes: bool,
 }
 
 pub struct Given<'a> {
@@ -280,7 +281,10 @@ impl<'a> Attribution<'a> {
 
     pub fn finish(self) -> Attributed {
         let record = self.record();
+        let on_minutes = |date: &Date| self.minute_dates.contains(date);
+        let reads_minutes = self.rows.keys().any(on_minutes);
         Attributed {
+            reads_minutes,
             rows: self.rows.into_values().collect(),
             book: self.book,
             record,

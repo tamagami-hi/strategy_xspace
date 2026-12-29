@@ -14,7 +14,7 @@ use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::ResultsError;
 use crate::results::daily::DAILY_FILE;
 use crate::results::json::{read_json, write_json};
-use crate::results::table::{read_table, write_table};
+use crate::results::table::{read_table, write_table, write_table_noting};
 use crate::results::trades::{TRADES_FILE, Trade};
 use crate::results::view::ViewDay;
 use std::collections::BTreeSet;
@@ -46,6 +46,8 @@ pub enum StoredError {
     NoKind,
 }
 
+pub const MINUTES_IV: &str = "minutes_iv";
+pub const MINUTES_IV_OWN: &str = "own";
 pub const NO_KIND: &str = "run.json's strategy document names no underlying type, index or stock, \
     so its trades cannot be told an index's from a stock's";
 
@@ -130,7 +132,10 @@ impl StoredView {
 }
 
 pub fn write_attribution(view: &Path, attributed: &Attributed) -> Result<(), ResultsError> {
-    write_table(&view.join(ATTRIBUTION_FILE), &attributed.rows)?;
+    let note = attributed
+        .reads_minutes
+        .then_some((MINUTES_IV, MINUTES_IV_OWN));
+    write_table_noting(&view.join(ATTRIBUTION_FILE), &attributed.rows, note)?;
     write_table(&view.join(BOOK_FILE), &attributed.book)?;
     write_json(&view.join(RECORD_FILE), &attributed.record)
 }

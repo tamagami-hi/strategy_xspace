@@ -1,6 +1,7 @@
 use super::holding::Contract;
 use crate::archive::chain::columns::{PriceField, Side};
 use crate::archive::matrix::columns::Leg;
+use crate::candles::close_greeks::own_greeks;
 use crate::greeks::{FramePricing, Greeks, PriceBasis, frame_pricing_by, usable_mid};
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::matrix::MatrixSnapshot;
@@ -58,11 +59,16 @@ fn priced(
     (side, position): (Side, usize),
     basis: ReadBasis,
 ) -> Option<(f64, Greeks)> {
-    let price = match basis {
-        ReadBasis::Quotes => usable_mid(chain, side, position)?,
-        ReadBasis::Minutes => chain.price(side, PriceField::Ltp, position)? as f64,
-    };
-    Some((price, pricing.greeks(chain, side, position).ok()?))
+    match basis {
+        ReadBasis::Quotes => Some((
+            usable_mid(chain, side, position)?,
+            pricing.greeks(chain, side, position).ok()?,
+        )),
+        ReadBasis::Minutes => Some((
+            chain.price(side, PriceField::Ltp, position)? as f64,
+            own_greeks(pricing, chain, side, position).ok()?.greeks,
+        )),
+    }
 }
 
 pub fn read_contract<D: Holds>(

@@ -2,6 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from ssp_worker.inputs import Attribution, View, read_view
 from ssp_worker.market_part import read_part
@@ -42,6 +43,7 @@ BOOK_ROW = (
 DAYS_FILE = "view/attribution.parquet"
 BOOK_FILE = "view/book.parquet"
 RECORD_FILE = "view/attribution.json"
+MINUTES_IV = b"minutes_iv"
 RECORD = (
     "view",
     "step_seconds",
@@ -53,6 +55,11 @@ RECORD = (
     "risk_free_rates",
     "ssp_core_version",
 )
+
+
+def minutes_iv_of(path: Path) -> str | None:
+    noted = (pq.read_metadata(path).metadata or {}).get(MINUTES_IV)
+    return None if noted is None else noted.decode()
 
 
 def read_attributed(folder: Path, market: dict | None = None) -> View:
@@ -67,4 +74,5 @@ def read_attributed(folder: Path, market: dict | None = None) -> View:
         (RECORD_FILE, RECORD),
         {DAYS_FILE: ATTRIBUTION, BOOK_FILE: BOOK_ROW},
     )
-    return replace(view, attribution=Attribution(days, book, record), hashes=hashes)
+    found = Attribution(days, book, record, minutes_iv_of(folder / DAYS_FILE))
+    return replace(view, attribution=found, hashes=hashes)

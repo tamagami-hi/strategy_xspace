@@ -37,8 +37,7 @@ METHOD = {
     "delta": "Σ s·q·Δ·ΔF over each step, the Greeks those of its start",
     "gamma": "Σ s·q·½Γ·ΔF² over each step, the Greeks those of its start",
     "theta": "Σ s·q·Θ·days over each step, calendar time",
-    "vega": "Σ s·q·ν·Δσ over each step, each strike's own IV at the two reads, "
-    "worked out by us on a day of minute candles too",
+    "vega": "Σ s·q·ν·Δσ over each step, each strike's own IV at the two reads",
     "execution": "the fills and carried marks against the mid of their own frame",
     "residual": "the day's gross less the five parts, so the identity is exact",
     "unread": "the part of the residual no complete read covers",
@@ -54,7 +53,6 @@ NO_READS = "no read was made"
 NO_PERCENTAGE = "the view sets no slippage percentage"
 SOURCE = "source"
 MINUTES = "minutes"
-OWN_IV = "own"
 SECONDS = "seconds"
 FROM_CANDLES = "candles"
 
@@ -101,13 +99,15 @@ def sources_of(view: View, rows: list[dict]) -> list:
     return [by_date.get(row["date"]) for row in rows]
 
 
-def counted(sources: list) -> dict:
+def counted(sources: list, minutes_iv: str | None) -> dict:
     found = {}
     for source in sources:
         if source is not None:
             found[source] = found.get(source, 0) + 1
-    minutes_iv = {"minutes_iv": OWN_IV} if MINUTES in found else {}
-    return {"sources": found} | minutes_iv if found else {}
+    if not found:
+        return {}
+    noted = MINUTES in found and minutes_iv is not None
+    return {"sources": found} | ({"minutes_iv": minutes_iv} if noted else {})
 
 
 def params_of(record: dict, rows: list[dict]) -> dict:
@@ -226,7 +226,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     rows = rows_of(attribution.days)
     checked(rows)
     sources = sources_of(view, rows)
-    params = params_of(attribution.record, rows) | counted(sources)
+    params = params_of(attribution.record, rows)
+    params |= counted(sources, attribution.minutes_iv)
     params |= held_reading(view.record["kept_days"], len(rows))
     items = {f"{NAME}.{part}": total_item(rows, part, params) for part in TOTALS}
     items[PCT_SLIPPAGE] = pct_item(view, rows, params)

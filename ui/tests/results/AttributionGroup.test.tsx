@@ -27,6 +27,7 @@ const DONE = {
   tables: ['attribution_days', 'attribution_book'],
 }
 const STACK = { data: [{ type: 'bar', x: ['2026-10-26'], y: [5120.25] }], layout: { title: { text: 'Stack' } } }
+const MADE_BEFORE = /^This split was made before the volatility of candle days was always our own/
 const NO_RATE = 'every held day with an option needs the risk-free rate in force'
 
 function item(patch: object) {
@@ -153,6 +154,22 @@ describe("where the profit came from", () => {
     const group = await older.group()
     expect(await tileOf(group, 'From direction (delta)')).toContain('-₹1,250.50')
     expect(within(group).queryByText(said)).toBeNull()
+    expect(within(group).queryByRole('button', { name: 'Work out the profit split' })).toBeNull()
+  })
+
+  it('marks a split of candle days made before their volatility was our own, and offers to make it again', async () => {
+    const vega = item({ value: 40, params: { sources: { seconds: 1, minutes: 2 } } })
+    const asked = { analysis_id: 'g2', job_id: 'j2', starts_after_ts: null }
+    const { sent, group } = opened({
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/report`]: json({ ...REPORT, items: { ...REPORT.items, 'attribution.vega': vega } }),
+      'POST /api/v1/analyses': json(asked, 202),
+    })
+    const found = await group()
+    expect(await within(found).findByText(MADE_BEFORE)).toBeVisible()
+    await userEvent.click(within(found).getByRole('button', { name: 'Work out the profit split' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} })
   })
 
   it('names in words why the days of the report are unknown', async () => {
@@ -232,6 +249,7 @@ const DAYS_TABLE = {
     { ...KEPT_ROW, date: '2026-10-21', source: 'minutes' },
   ],
 }
+const SECONDS_TABLE = { ...DAYS_TABLE, rows: DAYS_TABLE.rows.map((row) => ({ ...row, source: 'seconds' })) }
 const ADJUSTED_DAYS = [
   { ...DAY, date: '2026-10-19' },
   { ...DAY, date: '2026-10-20', kept: false, removed_by: 'dte' },
@@ -246,7 +264,7 @@ describe("an adjustment's profit split", () => {
       ...viewRoutes('a1', 500, 2),
       [`GET ${RUN}/daily?adjustment=a1`]: json({ view: 'a1', days: ADJUSTED_DAYS }),
       [`GET ${ATTRIBUTION}`]: json(DONE),
-      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json(DAYS_TABLE),
+      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json(SECONDS_TABLE),
     }
     const { sent, group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
     const found = await group()
@@ -258,6 +276,22 @@ describe("an adjustment's profit split", () => {
     expect(within(found).queryByRole('button', { name: 'Work out the profit split' })).not.toBeInTheDocument()
     expect(sent.filter((each) => each.method === 'POST')).toEqual([])
     expect(sent.some((each) => each.path === `${ATTRIBUTION}/report`)).toBe(false)
+  })
+
+  it.each([
+    ['says whose volatility its candle days stand on', { minutes: 1, seconds: 2 }, 'own', /^On the days of minute candles the volatility is our own/],
+    ['marks candle days split before it was ours', { minutes: 1, seconds: 2 }, undefined, MADE_BEFORE],
+  ])('%s', async (_, sources, minutesIv, said) => {
+    const vega = item({ value: 40, params: { sources, minutes_iv: minutesIv } })
+    const adjusted = {
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}/daily?adjustment=a1`]: json({ view: 'a1', days: ADJUSTED_DAYS }),
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json(DAYS_TABLE),
+      [`GET ${ATTRIBUTION}/report`]: json({ ...REPORT, items: { ...REPORT.items, 'attribution.vega': vega } }),
+    }
+    const { group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
+    expect(await within(await group()).findByText(said)).toBeVisible()
   })
 
   it("names why the adjustment's days are unknown when no day was read", async () => {

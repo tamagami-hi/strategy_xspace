@@ -7,17 +7,23 @@ use crate::backtest::support::sessions;
 use crate::candles::support::candle_fixtures;
 use crate::exposure::attribution::{Attributed, Attribution, Given, NO_MARKET_DATA, STEP_SECONDS};
 use crate::exposure::day::Market;
+use crate::exposure::holding::Contract;
 use crate::exposure::minutes::{Mixed, NO_CANDLE_FOLDER, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE};
 use crate::exposure::read::{ReadBasis, pricing_at, read_contract};
+use crate::exposure::rows::ATTRIBUTION_FILE;
 use crate::exposure::step::ViewPart;
-use crate::exposure::stored::StoredView;
+use crate::exposure::stored::{MINUTES_IV, StoredView, write_attribution};
 use crate::exposure::walk::walk;
 use crate::greeks::black76;
 use crate::results::daily::DataSource;
 use crate::results::fills::Side;
 use crate::results::trades::{OptionType, Trade};
 use crate::results::view::ViewDay;
+use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::View;
+use crate::whatif::expiry_afternoon::{self, DAY, DEEP, LEVEL};
+use parquet::file::reader::{FileReader, SerializedFileReader};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -65,8 +71,15 @@ fn attribute(
     candles: Option<&Path>,
     stored: &StoredView,
 ) -> (Attributed, Vec<Date>) {
-    let rates = rates();
-    let sessions = sessions();
+    attribute_on(archive, candles, stored, (&rates(), &sessions()))
+}
+
+fn attribute_on(
+    archive: &Path,
+    candles: Option<&Path>,
+    stored: &StoredView,
+    (rates, sessions): (&[RiskFreeRateRow], &[SessionRow]),
+) -> (Attributed, Vec<Date>) {
     let mut part = Attribution::new(Given {
         view: "base",
         kind: stored.kind,
@@ -74,8 +87,8 @@ fn attribute(
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,
-            rates: &rates,
-            sessions: &sessions,
+            rates,
+            sessions,
             step_seconds: STEP_SECONDS,
         },
         candle_folder: candles.is_some(),
@@ -206,4 +219,80 @@ fn a_hybrid_view_reads_its_seconds_day_from_the_archive_and_its_candle_day_from_
         assert_eq!(row.unknown, None, "{date}");
         assert_eq!(parts_sum(row) + row.residual.unwrap(), gross, "{date}");
     }
+}
+
+fn since_2019() -> (Vec<RiskFreeRateRow>, Vec<SessionRow>) {
+    let (mut rates, mut sessions) = (rates(), sessions());
+    rates[0].effective_from = date!(2019 - 01 - 01);
+    sessions[0].effective_from = date!(2019 - 01 - 01);
+    (rates, sessions)
+}
+
+fn sold_deep_call(gross: i64) -> StoredView {
+    let close = LEVEL - DEEP - 500;
+    let trade = Trade {
+        strike: Some(DEEP),
+        ..hand_trade(
+            &Leg {
+                id: 1,
+                option_type: OptionType::Ce,
+                side: Side::Sell,
+                expiry: DAY,
+                entry: (ms(DAY, time!(09:20:00)), close),
+                exit: Some((ms(DAY, time!(14:40:00)), close)),
+            },
+            DAY,
+        )
+    };
+    hand_view(vec![trade], vec![minute_day(DAY, Some(gross))])
+}
+
+#[test]
+fn an_option_whose_close_holds_no_volatility_is_split_on_the_iv_of_the_other_side() {
+    let (candles, empty) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    expiry_afternoon::write(candles.path());
+    let (rates, sessions) = since_2019();
+    let stored = sold_deep_call(0);
+    let root = Some(candles.path());
+    let (attributed, _) = attribute_on(empty.path(), root, &stored, (&rates, &sessions));
+    let row = row_on(&attributed, DAY);
+    assert_eq!((row.unknown.as_deref(), row.reads_unknown), (None, 0));
+    assert!(row.reads > 2, "{row:?}");
+    assert_eq!(parts_sum(row) + row.residual.unwrap(), 0);
+    let day = Arc::new(stored.minute_days(candles.path()).open(DAY).unwrap());
+    let mut view = View::new(day);
+    view.advance(crate::clock::unix_second(DAY, time!(14:40:00)));
+    let pricing = pricing_at(&view, &rates, &sessions, ReadBasis::Minutes).unwrap();
+    let read = |side| {
+        let contract = Contract::Option {
+            side,
+            strike: DEEP,
+            expiry: DAY,
+        };
+        read_contract(&view, Some(&pricing), &contract, ReadBasis::Minutes).unwrap()
+    };
+    let (call, put) = (read(ChainSide::Call), read(ChainSide::Put));
+    assert_eq!(call.sigma, put.sigma);
+    assert_eq!(call.mid, (LEVEL - DEEP - 500) as f64);
+}
+
+fn noted(attributed: &Attributed) -> Option<String> {
+    let folder = tempfile::tempdir().unwrap();
+    write_attribution(folder.path(), attributed).unwrap();
+    let file = File::open(folder.path().join(ATTRIBUTION_FILE)).unwrap();
+    let reader = SerializedFileReader::new(file).unwrap();
+    let kept = reader.metadata().file_metadata().key_value_metadata();
+    let note = kept.unwrap().iter().find(|entry| entry.key == MINUTES_IV);
+    note.and_then(|entry| entry.value.clone())
+}
+
+#[test]
+fn a_split_that_read_minutes_writes_down_that_their_iv_is_ours_and_one_of_seconds_does_not() {
+    let empty = tempfile::tempdir().unwrap();
+    let trade = || sold_call(MONDAY, time!(09:20:00), time!(10:00:00));
+    let (minutes, _) = attribute(empty.path(), Some(&run_week()), &monday_view(trade()));
+    assert_eq!(noted(&minutes).as_deref(), Some("own"));
+    let on_seconds = hand_view(vec![trade()], vec![view_day(MONDAY, Some(GROSS))]);
+    let (seconds, _) = attribute(empty.path(), None, &on_seconds);
+    assert_eq!(noted(&seconds), None);
 }

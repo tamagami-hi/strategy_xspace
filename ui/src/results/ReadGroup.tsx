@@ -24,7 +24,7 @@ export interface Read {
   shown: (id: string) => ReactNode
 }
 
-function WorkItOut({ read, text }: { read: Read; text: string }) {
+export function WorkItOut({ read, text }: { read: Read; text: string }) {
   const request = useRequestAnalysis()
   const { view } = read
   const ask = () =>

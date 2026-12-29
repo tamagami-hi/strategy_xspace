@@ -126,6 +126,7 @@ class Attribution:
     days: pa.Table
     book: pa.Table
     record: dict
+    minutes_iv: str | None = None
 
 
 @dataclass(frozen=True)

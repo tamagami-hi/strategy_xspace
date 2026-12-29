@@ -5,7 +5,7 @@ import pyarrow.parquet as pq
 import pytest
 from conftest import RESULTS, run_child, write_job
 
-from ssp_worker.attribution_inputs import read_attributed
+from ssp_worker.attribution_inputs import DAYS_FILE, read_attributed
 from ssp_worker.held_on_inputs import HELD_ON, HELD_ON_FILE, read_held_on
 from ssp_worker.inputs import InputRefused, read_view
 
@@ -60,3 +60,12 @@ def test_the_attribution_job_scores_the_adjustments_and_hashes_the_prices(attrib
     assert found["params"]["reason"] == (
         "the run keeps no decision log to name its adjustments"
     )
+
+
+def test_a_split_s_own_file_says_whose_iv_its_minutes_are_on(attributed):
+    path = attributed / DAYS_FILE
+    split = pq.read_table(path)
+    for noted, read in [({}, None), ({"minutes_iv": "own"}, "own")]:
+        marked = {"ssp_schema": "2"} | noted
+        pq.write_table(split.replace_schema_metadata(marked), path)
+        assert read_attributed(attributed).attribution.minutes_iv == read

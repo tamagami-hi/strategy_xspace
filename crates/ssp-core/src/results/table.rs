@@ -31,14 +31,21 @@ pub trait Table: Sized {
 }
 
 pub fn write_table<T: Table>(path: &Path, rows: &[T]) -> Result<(), ResultsError> {
+    write_table_noting(path, rows, None)
+}
+
+pub fn write_table_noting<T: Table>(
+    path: &Path,
+    rows: &[T],
+    note: Option<(&str, &str)>,
+) -> Result<(), ResultsError> {
     let schema = Arc::new(Schema::new(T::fields()));
     let batch = RecordBatch::try_new(schema.clone(), T::columns(rows)?)?;
+    let mut kept = vec![KeyValue::new(SCHEMA_KEY.to_string(), T::SCHEMA.to_string())];
+    kept.extend(note.map(|(key, value)| KeyValue::new(key.to_string(), value.to_string())));
     let properties = WriterProperties::builder()
         .set_compression(Compression::ZSTD(ZstdLevel::default()))
-        .set_key_value_metadata(Some(vec![KeyValue::new(
-            SCHEMA_KEY.to_string(),
-            T::SCHEMA.to_string(),
-        )]))
+        .set_key_value_metadata(Some(kept))
         .build();
     let mut writer = ArrowWriter::try_new(File::create(path)?, schema, Some(properties))?;
     writer.write(&batch)?;
