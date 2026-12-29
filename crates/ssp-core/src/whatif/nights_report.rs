@@ -113,15 +113,16 @@ fn kinds_told(days: &[&NightSeen]) -> Value {
             .filter(|day| day.kind == *kind)
             .copied()
             .collect();
-        let most = of.iter().map(|day| day.largest).fold(f64::NAN, f64::max);
+        let most = of.iter().filter_map(|day| day.largest).reduce(f64::max);
+        let beyond = |day: &&&NightSeen| day.largest.is_some_and(|most| day.real.abs() > most);
         let past = of.iter().map(|day| day.past_nights);
         let lent: Vec<&&NightSeen> = of.iter().filter(|day| day.lent_by != *kind).collect();
         let told = json!({
             "nights": of.len(),
             "past_nights": [past.clone().min(), past.max()],
             "lent_by_the_weekends": lent.len(),
-            "largest_of_the_past_over_india_vix": most.is_finite().then_some(most),
-            "real_beyond_the_largest": of.iter().filter(|day| day.real.abs() > day.largest).count(),
+            "largest_of_the_past_over_india_vix": most,
+            "real_beyond_the_largest": of.iter().filter(beyond).count(),
             "falls": size(&of, |real| real < 0.0),
             "rises": size(&of, |real| real > 0.0),
         });

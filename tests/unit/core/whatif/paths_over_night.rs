@@ -124,6 +124,12 @@ fn a_kind_with_few_nights_borrows_the_weekends_brought_to_its_own_size() {
         (NightKind::Weekend, 1.0)
     );
     assert_eq!(holiday.nights.len(), 120);
+    for (lent, moved) in [(&weekend, 0.004), (&holiday, 0.006), (&ordinary, 0.001)] {
+        assert!((lent.largest.unwrap() - moved / 0.12).abs() < 1e-12);
+    }
+    let weekends = &all[..120];
+    let holiday = Nights::of(weekends, NightKind::Holiday, 0.12, 100).unwrap();
+    assert_eq!(holiday.largest, None);
 }
 
 #[test]

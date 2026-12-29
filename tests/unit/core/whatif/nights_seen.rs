@@ -57,7 +57,7 @@ fn a_night_is_held_against_the_paths_of_each_form_and_each_draw() {
     let [plain, other] = [0, 1].map(|seed| &seen.seen[seed][0]);
     assert_ne!(plain.misses, other.misses);
     assert!(seen.rivals.iter().flatten().all(|miss| *miss > 0.0));
-    assert!(seen.largest > 0.0 && seen.vix_off.is_some());
+    assert!(seen.largest.unwrap() > 0.0 && seen.vix_off.is_some());
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn a_night_wider_than_all_before_it_lies_outside_every_path_and_is_named_so() {
         false => a_quiet_night(at, before),
     };
     let seen = played(a_market(wide)).unwrap().unwrap();
-    assert!(seen.real.abs() > seen.largest);
+    assert!(seen.real.abs() > seen.largest.unwrap());
     for form in seen.seen.iter().flatten() {
         assert_eq!(form.night.under, form.night.of);
         assert_eq!(form.ends[0].under, form.ends[0].of);

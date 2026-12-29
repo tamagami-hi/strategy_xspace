@@ -27,7 +27,7 @@ fn day(at: usize, misses: [f64; FORMS], share: impl Fn(usize, f64) -> f64) -> Ni
         lent_by: kind,
         past_nights: 900,
         real: if at.is_multiple_of(3) { -0.02 } else { 0.01 },
-        largest: 0.015,
+        largest: Some(0.015),
         vix_off: Some(if at.is_multiple_of(2) { 0.02 } else { -0.04 }),
         rivals: [[0.6, 0.7]; ENDS.len()],
         seen: vec![std::array::from_fn(of); SEEDS.len()],

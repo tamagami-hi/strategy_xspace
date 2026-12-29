@@ -38,7 +38,7 @@ pub struct NightSeen {
     pub lent_by: NightKind,
     pub past_nights: usize,
     pub real: f64,
-    pub largest: f64,
+    pub largest: Option<f64>,
     pub vix_off: Option<f64>,
     pub rivals: [[f64; RIVALS.len()]; ENDS.len()],
     pub seen: Vec<[FormSeen; FORMS]>,
@@ -194,8 +194,6 @@ fn seen<D: PlayedDay>(
             form_seen(&drawn, &on, &real, usual)
         }));
     }
-    let of_its_kind = nights.nights.iter().filter(|night| night.kind == kind);
-    let sizes = of_its_kind.map(|night| (night.moved / night.vix).abs());
     Ok(NightSeen {
         date: today.date,
         days_left: today.days_left,
@@ -203,7 +201,7 @@ fn seen<D: PlayedDay>(
         lent_by: nights.lent_by,
         past_nights: nights.nights.len(),
         real: real.night / real.evening_vix,
-        largest: sizes.fold(0.0, f64::max),
+        largest: nights.largest,
         vix_off,
         rivals: rivals(start, &all, (&real, usual)),
         seen: found,

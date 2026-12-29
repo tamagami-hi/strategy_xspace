@@ -75,6 +75,7 @@ pub struct Nights {
     pub kind: NightKind,
     pub lent_by: NightKind,
     pub times: f64,
+    pub largest: Option<f64>,
     pub nights: Vec<NightThen>,
     weights: Weights,
 }
@@ -98,6 +99,9 @@ impl Nights {
             kind,
             lent_by,
             times,
+            largest: of(kind)
+                .map(|then| (then.moved / then.vix).abs())
+                .reduce(f64::max),
             weights: Weights::of(&weights)?,
             nights,
         })
