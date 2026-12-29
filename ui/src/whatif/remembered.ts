@@ -25,11 +25,11 @@ const KEY = 'strategyspace.whatif'
 const FIRST_LOOK: ChartLook = { width: 60, style: 'candles' }
 const FIRST_LAYOUT: LayoutName = 'rows'
 const ONE_LARGE_TWO_SMALL = 3
-const ONLY_THIS_VISIT: readonly string[] = ['realDay', 'trace'] satisfies (keyof Switches)[]
+const ONLY_THIS_VISIT: readonly string[] = ['realDay', 'outline', 'trace'] satisfies (keyof Switches)[]
 
 export const BIG_LAYOUTS = LAYOUTS.filter(([name]) => panesOf(name) !== ONE_LARGE_TWO_SMALL)
 
-type Stored = Partial<Record<'layout' | 'share' | 'charts' | 'switches' | 'last', unknown>>
+type Stored = Partial<Record<'layout' | 'bigShare' | 'charts' | 'switches' | 'last', unknown>>
 
 let made = 0
 
@@ -80,16 +80,16 @@ function readCharts(value: unknown) {
 }
 
 export function rememberedView(): RememberedView {
-  const { layout, share, charts } = stored()
+  const { layout, bigShare, charts } = stored()
   return {
     layout: BIG_LAYOUTS.find(([name]) => name === layout)?.[0] ?? FIRST_LAYOUT,
-    share: readShare(share) ?? FIRST_SHARE,
+    share: readShare(bigShare) ?? FIRST_SHARE,
     charts: readCharts(charts),
   }
 }
 
 export function rememberView({ layout, share, charts }: RememberedView) {
-  store({ layout, share, charts: charts.map(({ content, look }) => ({ ...content, look })) })
+  store({ layout, bigShare: share, charts: charts.map(({ content, look }) => ({ ...content, look })) })
 }
 
 export function rememberedSwitches(): Switches {

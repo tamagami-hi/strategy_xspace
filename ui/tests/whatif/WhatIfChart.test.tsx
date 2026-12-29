@@ -71,7 +71,7 @@ describe('a chart of What if', () => {
   it('says why no path is drawn, the real price going on', () => {
     const vix: ChartSource = { kind: 'vix' }
     const { again } = shown({ source: vix })
-    expect(screen.getByText(/^No path is drawn here: India VIX is a 30-day number/)).toBeVisible()
+    expect(screen.getByText(/^No path is drawn for a volatility/)).toBeVisible()
     expect(chartOf(NAME).data()).toHaveLength(3)
     again({ source: { kind: 'spot' } }, spotWith({ missing: { edges: 'no_smile' } }))
     expect(screen.getByText('No option around the index traded at this minute, so nothing is drawn.')).toBeVisible()

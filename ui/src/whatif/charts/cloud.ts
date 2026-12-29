@@ -27,7 +27,6 @@ const MIDDLE_DASH = [0.0625, 0.1875]
 
 export interface Shown {
   drawing: Drawing | null
-  real: TimedLevels | null
   levels: readonly DrawnLevel[]
   closest: readonly ClosestLine[]
 }
@@ -36,7 +35,7 @@ export interface Cloud {
   draw: (shown: Shown) => void
   lift: (path: number | null) => void
   pathAt: (x: number, y: number) => number | null
-  setMarket: (market: TimedLevels | null) => void
+  hold: (level: Level) => void
   setClock: (clock: DayClock) => void
   setTheme: (theme: ChartTheme) => void
 }
@@ -47,19 +46,18 @@ interface Image {
   canvas: HTMLCanvasElement | null
 }
 
-const NOTHING: Shown = { drawing: null, real: null, levels: [], closest: [] }
+const NOTHING: Shown = { drawing: null, levels: [], closest: [] }
 
-function reachOf({ drawing, real, closest }: Shown): TimedLevels[] {
-  const beside = [...closest, ...(real === null ? [] : [real])]
+function reachOf({ drawing, closest }: Shown): readonly TimedLevels[] {
   if (drawing === null) {
-    return beside
+    return closest
   }
   const { minutes, edges, lines, outline, trace } = drawing
   const bands = [{ minutes, ...edges }, outline, trace].filter((band) => band !== null)
   return [
     ...bands.flatMap((band) => [band.lower, band.upper].map((levels) => ({ minutes: band.minutes, levels }))),
     ...lines.map(({ levels }) => ({ minutes, levels })),
-    ...beside,
+    ...closest,
   ]
 }
 
@@ -81,7 +79,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   const unseen: ISeriesApi<'Line'> = chart.addSeries(LineSeries, UNSEEN)
   let clock = NO_CLOCK
   let shown = NOTHING
-  let market: TimedLevels | null = null
+  let held: Level = null
   let above: number | null = null
   let colours = theme
   let image: Image | null = null
@@ -144,20 +142,14 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   }
 
   function over(scope: Scope, place: Place) {
-    const { drawing, real, levels, closest } = shown
+    const { drawing, levels, closest } = shown
     const liftOf = (path: number) => (above === null || !closest.some((line) => line.path === above) ? 'none' : path === above ? 'this' : 'another')
     levels.forEach((level) => strokeLevels(scope, level, place, levelLook(level.look, colours)))
     closest.forEach((line) => strokeLevels(scope, line, place, closestLook(line.slot, colours, liftOf(line.path))))
-    if (market !== null) {
-      strokeLevels(scope, market, place, lineLook('market', colours))
-    }
     if (drawing !== null) {
       rightOf(scope, place.x(drawing.minute), () =>
         drawing.lines.forEach((line) => strokeLevels(scope, { minutes: drawing.minutes, levels: line.levels }, place, lineLook(line.name, colours))),
       )
-    }
-    if (real !== null) {
-      strokeLevels(scope, real, place, lineLook('real', colours))
     }
   }
 
@@ -187,8 +179,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   unseen.attachPrimitive(primitive)
 
   function drawnAgain() {
-    const isKnown = (level: Level) => level !== null
-    const value = [...(shown.drawing?.middle ?? []), ...(shown.real?.levels ?? [])].find(isKnown) ?? market?.levels.findLast(isKnown) ?? null
+    const value = shown.drawing?.middle.find((level) => level !== null) ?? held
     if (value !== anchor.value || clock.last !== anchor.ts) {
       anchor = { value, ts: clock.last }
       unseen.setData(value === null ? [] : [{ time: chartTime(clock.last), value }])
@@ -205,8 +196,8 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
       const place = shown.closest.length === 0 ? null : placeOf()
       return place === null ? null : pathNear(shown.closest, place, x, y)
     },
-    setMarket(next) {
-      market = next
+    hold(level) {
+      held = level
       drawnAgain()
     },
     draw(next) {

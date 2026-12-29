@@ -4,6 +4,7 @@ use crate::whatif::along::tests::OneRule;
 use crate::whatif::behind::tests::{REMEMBERS, RULE};
 use crate::whatif::form::Shape;
 use crate::whatif::paths::{Dice, paths};
+use crate::whatif::picture::at_the_money;
 use crate::whatif::steps::Steps;
 
 const DICE: Dice = Dice {
@@ -120,5 +121,29 @@ fn a_strike_leaves_the_smile_as_the_time_runs_out_and_the_nearer_one_later() {
         let paths = Paths::of(60, count, [levels.repeat(316), blank.clone(), blank]);
         let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
         assert_eq!(pricer.beyond_from(f64::from(spot)), found);
+    }
+}
+
+#[test]
+fn time_is_taken_from_the_straddle_on_every_path_and_at_every_minute() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let drawn = paths(&known, &behind, &RULE, DICE).unwrap();
+    let (count, minutes) = (drawn.count, drawn.minutes());
+    let still = |of: &[f32]| of.repeat(minutes);
+    let still = [drawn.spot(0), drawn.height(0), drawn.grown(0)].map(still);
+    let still = Paths::of(drawn.from, count, still);
+    let pricer = Pricer::new(&known, &behind, &still, &RULE).unwrap();
+    let strike = at_the_money(&known).unwrap();
+    let legs = [Side::Call, Side::Put].map(|side| pricer.contract(Contract { side, strike }));
+    let straddle = |path: usize| {
+        let [call, put] = legs.each_ref().map(|leg| leg.columns().path(path));
+        let both = call.into_iter().zip(put);
+        both.map(|(call, put)| call + put).collect::<Vec<f32>>()
+    };
+    for path in 0..count {
+        let straddle = straddle(path);
+        assert_eq!(straddle.len(), minutes);
+        assert!(straddle.windows(2).all(|two| two[1] < two[0]), "{path}");
     }
 }

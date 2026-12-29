@@ -11,8 +11,6 @@ import { createPaneChart } from '../../replay/charts/paneChart'
 import { grownBy } from '../../replay/charts/paneReading'
 import { type Shown, createCloud } from './cloud'
 import { type DayClock, NO_CLOCK, minuteOf, placeIn, tsOf } from './dayClock'
-import { closesSoFar } from './levels'
-import { lineLook } from './paint'
 import { type NamedLine, type RealPrice, type Told, priceAt, toldAt } from './reading'
 
 const SMALL_REM = { width: 28, height: 15 }
@@ -23,7 +21,7 @@ const MARKS_APART = 2.5
 const WITH_SECONDS = 4
 const LEAST_BAR = 2
 const UNSEEN = 'transparent'
-const REAL_DAY = 'The real day'
+const NO_GRID = { vertLines: { visible: false }, horzLines: { visible: false } }
 const HELD_IN_VIEW = { lockVisibleTimeRangeOnResize: true, allowShiftVisibleRangeOnWhitespaceReplacement: false }
 const PAGE_SCROLLS = { handleScroll: { mouseWheel: false, vertTouchDrag: false }, handleScale: { mouseWheel: false } }
 
@@ -31,6 +29,7 @@ export interface RealDay {
   key: string
   series: DaySeries | undefined
   position: number
+  until: number
   step: number
 }
 
@@ -74,16 +73,16 @@ function marksApart(height: number, root: number) {
 }
 
 function barsLook(theme: ChartTheme, isNarrow: boolean) {
-  const [line, inside] = isNarrow ? [UNSEEN, UNSEEN] : [theme.muted, theme.surface]
+  const line = theme.muted
   return {
-    upColor: inside,
+    upColor: isNarrow ? line : UNSEEN,
     downColor: line,
     borderVisible: true,
     borderUpColor: line,
     borderDownColor: line,
     wickUpColor: line,
     wickDownColor: line,
-    priceLineColor: lineLook('market', theme).colour,
+    priceLineColor: line,
   }
 }
 
@@ -97,11 +96,12 @@ export function createWhatIfPane(
   let clock = NO_CLOCK
   let progress = NOT_BEGUN
   let position = Number.NEGATIVE_INFINITY
-  let shown: Shown = { drawing: null, real: null, levels: [], closest: [] }
+  let shown: Shown = { drawing: null, levels: [], closest: [] }
   let above: number | null = null
   let colours = theme
   let isSmall = false
   let isNarrow = false
+  let isWhole = false
   let apart = MARKS_APART
   let hasWidth = true
 
@@ -117,7 +117,7 @@ export function createWhatIfPane(
       const start = tsAt(Number(time))
       return start > clock.last ? '' : type === WITH_SECONDS ? istSeconds(start) : istTime(start)
     }
-    made.applyOptions({ ...PAGE_SCROLLS, autoSize: false, localization: { timeFormatter }, timeScale: { ...HELD_IN_VIEW, tickMarkFormatter } })
+    made.applyOptions({ ...PAGE_SCROLLS, autoSize: false, grid: NO_GRID, localization: { timeFormatter }, timeScale: { ...HELD_IN_VIEW, tickMarkFormatter } })
     return { chart: made, price: priced, cloud: createCloud(made, theme) }
   })
   const scale = chart.timeScale()
@@ -126,7 +126,7 @@ export function createWhatIfPane(
 
   function beside(): NamedLine[] {
     const line = shown.closest.find(({ path }) => path === above)
-    return [...(line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }]), ...(shown.real === null ? [] : [{ ...shown.real, words: REAL_DAY }])]
+    return line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }]
   }
 
   function inView(): Seen | null {
@@ -167,15 +167,15 @@ export function createWhatIfPane(
     }
   })
 
-  function drawBars({ series, step }: RealDay & { series: DaySeries }, fresh: boolean): Omit<Progress, 'key'> {
+  function drawBars({ series, until, step }: RealDay & { series: DaySeries }, fresh: boolean): Omit<Progress, 'key'> {
     const { origin, width } = clock
     const from = fresh ? NOTHING_DRAWN : progress.drawn
-    const { changed, drawn } = (step > 1 ? advanceCandles : advance)(series, width, origin, from, position)
+    const { changed, drawn } = (step > 1 ? advanceCandles : advance)(series, width, origin, from, until)
     const bars = spaced(changed, from.last?.start ?? null, width)
     if (style === 'candles') {
       pane.drawBars(bars, fresh)
     } else {
-      const line = width === 1 ? seconds(series, from, position).points : bars.map(({ start, candle }) => ({ ts: start, value: candle?.close ?? null }))
+      const line = width === 1 ? seconds(series, from, until).points : bars.map(({ start, candle }) => ({ ts: start, value: candle?.close ?? null }))
       pane.drawLine(line, fresh)
     }
     return { drawn, candles: grownBy(fresh ? [] : progress.candles, changed) }
@@ -220,16 +220,21 @@ export function createWhatIfPane(
     drawReal(day) {
       const place = seen.current
       const key = `${day.key} ${clock.width}`
-      const isFresh = progress.key !== key || day.position < progress.drawn.to
+      const isFresh = progress.key !== key || day.until < progress.drawn.to
       position = day.position
       const { series } = day
-      cloud.setMarket(series === undefined || style === 'line' ? null : closesSoFar(series, position, clock))
       if (series !== undefined) {
         progress = { ...drawBars({ ...day, series }, isFresh), key }
       } else if (isFresh) {
         pane.drawLine([], true)
         progress = NOT_BEGUN
       }
+      const hasRest = day.until > position
+      if (hasRest !== isWhole) {
+        isWhole = hasRest
+        price.applyOptions({ lastValueVisible: !hasRest })
+      }
+      cloud.hold(progress.candles.at(-1)?.close ?? null)
       if (isFresh || place === null) {
         framed(place)
       }

@@ -79,8 +79,8 @@ export function toldAt(
   drawing: Drawing | null,
   beside: readonly NamedLine[] = [],
 ): Told {
-  const newest = candles.at(-1)
   if (minute === null) {
+    const newest = candles.findLast(({ start }) => start <= candleStart(position, clock.origin, clock.width))
     return newest === undefined
       ? { when: '', real: 'no price yet', paths: '' }
       : { when: whenText(minuteOf(chartTime(newest.start), clock), clock.width), real: candleText(newest, bars), paths: '' }

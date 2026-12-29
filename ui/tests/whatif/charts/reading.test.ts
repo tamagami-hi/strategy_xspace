@@ -41,11 +41,17 @@ describe('the reading of a chart', () => {
     expect(toldAt(closeOf(5), CLOCK, REAL, null)).toEqual({ when: '09:20', real: '', paths: '' })
   })
 
-  it('adds the rest of the real day where it is shown, and reads it alone where there is no picture', () => {
-    const rest = { words: 'The real day', minutes: [3, 4, 5].map(closeOf), levels: [100, null, 104] }
-    expect(toldAt(closeOf(5), CLOCK, REAL, DRAWING, [rest]).paths).toBe('Edges 97.00 to 103.00  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20  The real day 104.00')
-    expect(toldAt(closeOf(4), CLOCK, REAL, null, [rest]).paths).toBe('The real day unknown')
-    expect(toldAt(closeOf(2), CLOCK, REAL, null, [rest]).paths).toBe('')
+  it('is the bar of a minute still to come beside the paths where the whole real day is shown, and the bar of the replay while nothing is pointed at', () => {
+    const whole = { ...REAL, candles: [...REAL.candles, candle(5, 24_440)] }
+    expect(toldAt(closeOf(5), CLOCK, whole, DRAWING)).toMatchObject({ real: 'O 24,439.00  H 24,442.00  L 24,438.00  C 24,440.00', paths: 'Edges 97.00 to 103.00  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20' })
+    expect(toldAt(null, CLOCK, whole, DRAWING)).toMatchObject({ when: '09:18', real: 'O 24,430.20  H 24,433.20  L 24,429.20  C 24,431.20' })
+  })
+
+  it('adds the lines beside the paths that are named to it, from their own first minute on, and reads them alone where there is no picture', () => {
+    const second = { words: 'Closest 2', minutes: [3, 4, 5].map(closeOf), levels: [100, null, 104] }
+    expect(toldAt(closeOf(5), CLOCK, REAL, DRAWING, [second]).paths).toMatch(/Lower extreme 97.20  Closest 2 104.00$/)
+    expect(toldAt(closeOf(4), CLOCK, REAL, null, [second]).paths).toBe('Closest 2 unknown')
+    expect(toldAt(closeOf(2), CLOCK, REAL, null, [second]).paths).toBe('')
   })
 
   it('says unknown for an unknown level, never 0, and nothing of a line that trading has halted', () => {

@@ -107,13 +107,12 @@ export function readContent(value: unknown): Content | null {
   return isStrikeKind(kind) && Number.isInteger(steps) ? { kind, steps: Number(steps) } : null
 }
 
-const CONTRACT = /^(?:(ce|pe|straddle)|iv:(ce|pe)):(\d+)$/
+const CONTRACT = /^(ce|pe|straddle):(\d+)$/
 
 export function contentOfKey(key: string, ladder: Ladder): Content | null {
   if (isPlainKind(key)) {
     return { kind: key }
   }
-  const [, price, iv, strike] = CONTRACT.exec(key) ?? []
-  const kind = iv === undefined ? price : `${iv}_iv`
+  const [, kind, strike] = CONTRACT.exec(key) ?? []
   return kind !== undefined && isStrikeKind(kind) ? contentOf({ kind, strike: Number(strike) }, ladder) : null
 }

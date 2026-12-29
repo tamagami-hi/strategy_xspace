@@ -48,7 +48,7 @@ describe('the big charts', () => {
     const { strays } = await start()
     expect(names()).toEqual(['NIFTY spot', 'NIFTY ATM straddle', 'NIFTY ATM IV'])
     expect(bigNames()).toEqual(['NIFTY spot', 'NIFTY ATM straddle'])
-    expect(remembered()).toMatchObject({ layout: 'rows', share: 70 })
+    expect(remembered()).toMatchObject({ layout: 'rows', bigShare: 65 })
     expect(strays).toEqual([])
   })
 
@@ -203,7 +203,7 @@ describe('what is drawn and asked', () => {
     screens.show((at) => at < 3)
     await settle()
     expect(drawnNames()).toEqual(['NIFTY spot', 'NIFTY ATM straddle', 'NIFTY ATM IV', 'India VIX', 'NIFTY 14,000 PE'])
-    expect(pictures.asked.at(-1)).toEqual(['spot', 'atm_straddle', 'atm_iv', 'pe:1400000'])
+    expect(pictures.asked.at(-1)).toEqual(['spot', 'atm_straddle', 'pe:1400000'])
     screens.show((at) => at === 9)
     await settle()
     expect(pictures.asked.at(-1)).toEqual(['spot', 'atm_straddle', 'pe:1435000'])

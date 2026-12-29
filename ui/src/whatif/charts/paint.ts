@@ -23,21 +23,19 @@ export interface Place {
 export const HAIR_REM = 0.0625
 export const SOLID: readonly number[] = []
 const LINE_REM = 0.125
-const MARKET_REM = 0.09375
 const REAL_REM = 0.1875
 const CLOSEST_REM = 0.078125
 const ASIDE = 0.3
 
-export type LineName = PathLineName | 'market' | 'real'
+export type LineName = PathLineName | 'real'
 
-export function lineLook(name: LineName, { loss, gain, series, text }: ChartTheme): Look {
+export function lineLook(name: LineName, { loss, gain, series, text, muted }: ChartTheme): Look {
   const looks: Record<LineName, Look> = {
     lower: { colour: loss, rem: LINE_REM, dash: SOLID },
     normal: { colour: text, rem: LINE_REM, dash: SOLID },
     upper: { colour: gain, rem: LINE_REM, dash: SOLID },
     added: { colour: series[3], rem: LINE_REM, dash: [0.5, 0.1875, 0.125, 0.1875] },
-    market: { colour: series[0], rem: MARKET_REM, dash: SOLID },
-    real: { colour: series[0], rem: REAL_REM, dash: SOLID },
+    real: { colour: muted, rem: REAL_REM, dash: SOLID },
   }
   return looks[name]
 }

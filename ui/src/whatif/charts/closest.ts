@@ -3,7 +3,7 @@ import { rootFontPixels } from '../../charts/figures'
 import type { ChartSource } from '../../replay/charts/source'
 import type { TimedLevels } from './levels'
 import type { Place } from './paint'
-import { levelsIn, pictureKey, placesPassed, unitOf } from './picture'
+import { levelsOf, pictureKey, placesPassed } from './picture'
 
 const SLOTS = 10
 const REACH_REM = 0.375
@@ -52,7 +52,7 @@ export function closestLines({ ranked, charts, minute_ts: minute, step_ms: step 
       return []
     }
     const ahead = values.slice(passed)
-    return [{ path, rank, slot, minutes: ahead.map((_, each) => minute + each * step), levels: levelsIn(unitOf(source), ahead) }]
+    return [{ path, rank, slot, minutes: ahead.map((_, each) => minute + each * step), levels: levelsOf(ahead) }]
   })
 }
 

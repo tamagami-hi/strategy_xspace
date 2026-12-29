@@ -4,7 +4,7 @@ const DIVIDER_REM = 0.75
 const WHOLE = 100
 const HUNDREDTHS = 100
 
-export const FIRST_SHARE = 70
+export const FIRST_SHARE = 65
 export const STACKED_BELOW_REM = LEAST_BIG_REM + DIVIDER_REM + LEAST_COLUMN_REM
 
 export function readShare(value: unknown): number | null {

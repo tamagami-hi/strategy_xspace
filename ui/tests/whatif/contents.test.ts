@@ -49,20 +49,17 @@ describe('what a chart of the page shows', () => {
     expect(distanceWords(4)).toBe('4 strikes above the money at the start')
   })
 
-  it('asks for the charts that are near alone, each contract once, and never for India VIX', () => {
-    const charts = listed({ kind: 'atm_straddle' }, TWO_BELOW, { kind: 'vix' }, TWO_BELOW, { kind: 'ce', steps: 0 })
-    expect(askedCharts(charts, new Set(['c0', 'c1', 'c2', 'c3']), FEBRUARY)).toEqual(['atm_straddle', 'pe:1410000'])
+  it('asks for the charts that are near alone, each contract once, and never for a volatility, which has no paths', () => {
+    const charts = listed({ kind: 'atm_straddle' }, TWO_BELOW, { kind: 'vix' }, TWO_BELOW, { kind: 'ce', steps: 0 }, { kind: 'atm_iv' }, { kind: 'pe_iv', steps: 0 })
+    expect(askedCharts(charts, new Set(['c0', 'c1', 'c2', 'c3', 'c5', 'c6']), FEBRUARY)).toEqual(['atm_straddle', 'pe:1410000'])
     expect(askedCharts(charts, new Set(['c4']), FEBRUARY)).toEqual(['ce:1420000'])
     expect(askedCharts(charts, new Set(), FEBRUARY)).toEqual([])
   })
 
   it.each([
     [{ kind: 'spot' }, 'spot'],
-    [{ kind: 'atm_iv' }, 'atm_iv'],
     [{ kind: 'pe', steps: -2 }, 'pe:1410000'],
     [{ kind: 'straddle', steps: 1 }, 'straddle:1425000'],
-    [{ kind: 'pe_iv', steps: 0 }, 'iv:pe:1420000'],
-    [{ kind: 'ce_iv', steps: 2 }, 'iv:ce:1430000'],
   ] as [Content, string][])('spells %j as the server does, %s, and reads it back', (content, key) => {
     const source = sourceOf(content, FEBRUARY)
     expect(source && pictureKey(source)).toBe(key)

@@ -1,5 +1,5 @@
 import type { Missing, PathEdges, PathLineName, PictureAnswer, Trusted, WhatIfPaise } from '../../api/types/whatif'
-import { type ChartSource, isIv } from '../../replay/charts/source'
+import type { ChartSource } from '../../replay/charts/source'
 import { reasonWords } from '../reasonWords'
 import type { Switches } from '../switches'
 
@@ -34,10 +34,9 @@ export interface Drawing {
 }
 
 const PAISE_PER_RUPEE = 100
-const MILLIONTHS_PER_POINT = 10_000
 const COUNT = new Intl.NumberFormat('en-IN')
-const PRICED: readonly ChartSource['kind'][] = ['spot', 'atm_straddle', 'atm_iv', 'straddle', 'ce', 'pe', 'ce_iv', 'pe_iv']
-const SPELLED: Partial<Record<ChartSource['kind'], string>> = { ce_iv: 'iv:ce', pe_iv: 'iv:pe' }
+const PRICED: readonly ChartSource['kind'][] = ['spot', 'atm_straddle', 'straddle', 'ce', 'pe']
+const VOLATILITIES: readonly ChartSource['kind'][] = ['vix', 'atm_iv', 'ce_iv', 'pe_iv']
 const NEEDED = ['values', 'edges', 'middle', 'lines', 'grid'] as const
 const LINE_WORDS: Record<PathLineName, string> = {
   lower: 'Lower extreme',
@@ -48,13 +47,9 @@ const LINE_WORDS: Record<PathLineName, string> = {
 const HALTS = ', trading halts'
 const NOT_PASSED = 'Test not passed'
 const BEYOND_STRIKES = 'Beyond the last strike that traded at the start.'
-const NO_PATHS_OF_VIX =
-  'No path is drawn here: India VIX is a 30-day number made from expiries this page does not price. The at-the-money IV of the nearest expiry is there instead.'
-const NOT_PRICED =
-  'No path is drawn here: the paths price the index, its options and their IV, and nothing else.'
+const NO_PATHS_OF_VOLATILITY = "No path is drawn for a volatility: the options' prices on the paths hold it already."
+const NOT_PRICED = 'No path is drawn here: the paths price the index and its options, and nothing else.'
 const REASONS: Readonly<Record<string, string>> = {
-  part_of_the_settlement_is_known:
-    'Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high.',
   no_smile: 'No option around the index traded at this minute, so nothing is drawn.',
   no_index: 'The index has no price at this minute, so nothing is drawn.',
 }
@@ -77,19 +72,15 @@ function openEdges(missing: Missing) {
   })
 }
 
-export function unitOf(source: ChartSource) {
-  return isIv(source) ? MILLIONTHS_PER_POINT : PAISE_PER_RUPEE
-}
-
-export function levelsIn(unit: number, values: readonly WhatIfPaise[]): Level[] {
-  return values.map((value) => (value === null ? null : value / unit))
+export function levelsOf(values: readonly WhatIfPaise[]): Level[] {
+  return values.map((value) => (value === null ? null : value / PAISE_PER_RUPEE))
 }
 
 export function pictureKey(source: ChartSource): string | null {
   if (!PRICED.includes(source.kind)) {
     return null
   }
-  return 'strike' in source ? `${SPELLED[source.kind] ?? source.kind}:${source.strike}` : source.kind
+  return 'strike' in source ? `${source.kind}:${source.strike}` : source.kind
 }
 
 function partOf({ charts }: PictureAnswer, source: ChartSource) {
@@ -105,12 +96,12 @@ function minutesFrom(first: number, count: number, step: number) {
   return Array.from({ length: count }, (_, at) => first + at * step)
 }
 
-function edgesIn(unit: number, { lower, upper }: PathEdges): PathEdges {
-  return { lower: levelsIn(unit, lower), upper: levelsIn(unit, upper) }
+function edgesOf({ lower, upper }: PathEdges): PathEdges {
+  return { lower: levelsOf(lower), upper: levelsOf(upper) }
 }
 
 function timedEdges(edges: PathEdges, first: number | null, step: number): TimedEdges | null {
-  return first === null ? null : { minutes: minutesFrom(first, edges.lower.length, step), ...edgesIn(PAISE_PER_RUPEE, edges) }
+  return first === null ? null : { minutes: minutesFrom(first, edges.lower.length, step), ...edgesOf(edges) }
 }
 
 export function placesPassed(since: number, minute: number, step: number) {
@@ -132,17 +123,16 @@ export function drawingOf(answer: PictureAnswer, source: ChartSource): Drawing |
     return null
   }
   const { minute_ts: minute, step_ms: step, first, ago } = answer
-  const unit = unitOf(source)
   const isSpot = source.kind === 'spot'
   return {
     minute,
     minutes: minutesFrom(minute, answer.minutes, step),
-    edges: edgesIn(unit, part.edges),
-    middle: levelsIn(unit, part.middle),
+    edges: edgesOf(part.edges),
+    middle: levelsOf(part.middle),
     lines: part.lines
       .filter((line) => line !== null)
-      .map(({ line, values }) => ({ name: line, words: `${LINE_WORDS[line]}${values.at(-1) === null ? HALTS : ''}`, levels: levelsIn(unit, values) })),
-    grid: { from: grid.from / unit, step: grid.step / unit, counts: grid.counts, paths: answer.paths },
+      .map(({ line, values }) => ({ name: line, words: `${LINE_WORDS[line]}${values.at(-1) === null ? HALTS : ''}`, levels: levelsOf(values) })),
+    grid: { from: grid.from / PAISE_PER_RUPEE, step: grid.step / PAISE_PER_RUPEE, counts: grid.counts, paths: answer.paths },
     outline: isSpot ? edgesAhead(first, minute, step) : null,
     trace: isSpot ? timedEdges(ago, ago.from_ts, step) : null,
   }
@@ -158,8 +148,8 @@ export function switched(drawing: Drawing, { cloud, outline, trace }: Switches):
 }
 
 export function whyNotDrawn(answer: PictureAnswer | null, source: ChartSource): string | null {
-  if (source.kind === 'vix') {
-    return NO_PATHS_OF_VIX
+  if (VOLATILITIES.includes(source.kind)) {
+    return NO_PATHS_OF_VOLATILITY
   }
   if (pictureKey(source) === null) {
     return NOT_PRICED

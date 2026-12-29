@@ -81,6 +81,37 @@ fn a_picture_holds_two_thousand_paths_and_its_charts_are_read_along_the_same_thr
 }
 
 #[test]
+fn a_straddle_s_extremes_are_sums_of_a_call_and_a_put_on_one_path() {
+    let ready = Ready::shared();
+    let setting = setting(&ready, 1);
+    let known = Arc::new(known_at(&ready, 200));
+    let picture = draw(&ready.installed, &setting, known).unwrap();
+    let on = (&*picture.known, &picture.paths);
+    let money = (at_the_money(&picture.known).unwrap() * 100.0) as i64;
+    let each = |of: Of| each_of(&ready.installed, &setting, on, of).unwrap();
+    let (calls, puts) = (each(Of::Call(money)), each(Of::Put(money)));
+    let asked = [Of::AtmStraddle, Of::Call(money), Of::Put(money)];
+    let found = charts(&ready.installed, &setting, &picture, &asked);
+    let edges = found
+        .into_iter()
+        .map(|(_, chart)| chart.unwrap().edges.clone());
+    let edges: Vec<Edges> = edges.collect();
+    let [straddle, call, put] = &edges[..] else {
+        panic!("three charts were asked for");
+    };
+    for minute in [0, 1, 60, 160] {
+        let both = calls.iter().zip(&puts);
+        let both = both.map(|(call, put)| call[minute] + put[minute]);
+        let mut both: Vec<f32> = both.collect();
+        both.sort_by(f32::total_cmp);
+        let found = (straddle.lower[minute], straddle.upper[minute]);
+        assert_eq!(found, (both[19], both[1_980]), "{minute}");
+        let apart = call.upper[minute] + put.upper[minute];
+        assert!(minute == 0 || found.1 < apart, "{minute}");
+    }
+}
+
+#[test]
 fn the_day_s_own_events_are_explained_and_no_other_index_s() {
     let ready = Ready::shared();
     let (_, picture) = drawn(&ready);

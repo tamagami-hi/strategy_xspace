@@ -1,9 +1,9 @@
 .split {
-  --big-share: 70%;
+  --big-share: 65%;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 0.75rem clamp(20rem, calc(100% - var(--big-share)), calc(100% - 27.75rem));
-  height: max(20rem, calc(100dvh - var(--work-top, 12rem) - var(--space-3)));
+  height: max(20rem, calc(100dvh - var(--work-top, 12rem) - var(--space-2)));
   min-width: 0;
 }
 .split[data-stacked='true'] {
@@ -100,6 +100,10 @@
   gap: var(--space-2);
   min-width: 0;
 }
+.column .card,
+section.card {
+  background: var(--color-bg);
+}
 .card[data-big='false'] {
   height: 14rem;
 }
@@ -107,8 +111,11 @@
   position: relative;
   flex-wrap: nowrap;
   gap: var(--space-1);
-  min-height: 2.25rem;
-  padding: 0.1875rem var(--space-1) 0.1875rem var(--space-2);
+  min-height: 1.75rem;
+  padding: 0.0625rem var(--space-1) 0.0625rem var(--space-2);
+}
+.card .bar select {
+  min-height: 1.5rem;
 }
 .name {
   flex: 0 1 auto;
@@ -124,7 +131,7 @@
 }
 .bar button[data-variant='ghost'] {
   flex: none;
-  min-height: 1.75rem;
+  min-height: 1.5rem;
   padding: 0 0.3125rem;
   color: var(--color-muted);
 }

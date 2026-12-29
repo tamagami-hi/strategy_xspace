@@ -16,14 +16,15 @@ const HEIGHT = 30_000
 const MINUTES = Array.from({ length: DAY }, (_, at) => closeOf(at + 1))
 const SERIES: DaySeries = { ts: MINUTES, value: MINUTES.map((_, at) => 101 + at), strike: null, step: 60 }
 
-function paneOf(style: 'candles' | 'line', { series = SERIES, step = 60, minute = 3, width = 60, seen = { current: null } as SeenHolder } = {}) {
+function paneOf(style: 'candles' | 'line', { series = SERIES, step = 60, minute = 3, rest = 0, width = 60, seen = { current: null } as SeenHolder } = {}) {
   const box = document.createElement('div')
   box.setAttribute('aria-label', NAME)
   const pane = createWhatIfPane(box, style, THEME, seen, () => undefined)
   pane.setClock(dayClock({ first_ts: OPEN + step * 1_000, last_ts: closeOf(DAY) }, width))
-  pane.drawReal({ key: 'spot', series, position: closeOf(minute), step })
+  const day = { key: 'spot', series, position: closeOf(minute), until: closeOf(minute + rest), step }
+  pane.drawReal(day)
   const chart = chartOf(NAME)
-  return { pane, chart, colours: () => Object.assign({}, ...chart.series().applyOptions.mock.calls.map(([options]) => options as object)) as Record<string, unknown> }
+  return { pane, chart, day, colours: () => Object.assign({}, ...chart.series().applyOptions.mock.calls.map(([options]) => options as object)) as Record<string, unknown> }
 }
 
 function strokes(): Stroke[] {
@@ -45,43 +46,61 @@ describe('the market on a chart of What if', () => {
     document.documentElement.style.fontSize = ''
   })
 
-  it('is candles in a neutral colour, hollow up and filled down, so none is taken for the green or the red line', () => {
+  it('is candles alone, in a neutral colour, hollow up and filled down, so none is taken for the green or the red line', () => {
     const { pane, colours } = paneOf('candles')
-    const neutral = ({ surface, muted, series }: typeof THEME) => ({
-      upColor: surface,
+    const neutral = ({ muted }: typeof THEME) => ({
+      upColor: 'transparent',
       downColor: muted,
       borderVisible: true,
       borderUpColor: muted,
       borderDownColor: muted,
       wickUpColor: muted,
       wickDownColor: muted,
-      priceLineColor: series[0],
+      priceLineColor: muted,
     })
     expect(colours()).toMatchObject(neutral(THEME))
+    expect(strokes()).toEqual([])
     pane.setTheme(OTHER_THEME)
     expect(colours()).toMatchObject(neutral(OTHER_THEME))
   })
 
-  it('has a line through the close of every minute, whatever the width of its bars, up to the replay', () => {
-    paneOf('candles', { width: 300, minute: 7 })
-    expect(strokes()).toEqual([expect.objectContaining({ colour: THEME.series[0], path: [1, 2, 3, 4, 5, 6, 7].map((minute) => [minute - 5, HEIGHT - 100 - minute]) })])
+  it('stands on a plain ground, without a grid, in either theme', () => {
+    const { pane, chart } = paneOf('candles')
+    pane.setTheme(OTHER_THEME)
+    const grids = chart.applyOptions.mock.calls.flatMap(([options]) => (options as { grid?: Partial<Record<'vertLines' | 'horzLines', { visible?: boolean }>> }).grid ?? [])
+    const last = (lines: 'vertLines' | 'horzLines') => grids.findLast((grid) => grid[lines]?.visible !== undefined)?.[lines]?.visible
+    expect([last('vertLines'), last('horzLines')]).toEqual([false, false])
   })
 
-  it('is that line alone where its candles would be under two dots wide, and candles again when a hand draws them wider', () => {
+  it('keeps its candles where they are under two dots wide, filled, since nothing hollow can be seen there, and as before when a hand draws them wider', () => {
     const { chart, colours } = paneOf('candles')
     const bars = () => [colours().upColor, colours().downColor, colours().borderUpColor, colours().wickDownColor]
-    const all = [THEME.surface, THEME.muted, THEME.muted, THEME.muted]
+    const all = ['transparent', THEME.muted, THEME.muted, THEME.muted]
     expect(bars()).toEqual(all)
     chart.drawnAcross(700)
-    expect(bars()).toEqual(Array(4).fill('transparent'))
-    expect(colours().priceLineColor).toBe(THEME.series[0])
-    expect(strokes()).toHaveLength(1)
+    expect(bars()).toEqual(Array(4).fill(THEME.muted))
     const told = chart.series().applyOptions.mock.calls.length
     chart.drawnAcross(690)
     expect(chart.series().applyOptions.mock.calls.length).toBe(told)
     chart.scale.setVisibleLogicalRange({ from: 60, to: 120 })
     chart.zoomTo(null)
     expect(bars()).toEqual(all)
+  })
+
+  it('goes on as candles to the end of the day where the whole real day is shown, and back to the replay when it is not', () => {
+    const { pane, chart, day } = paneOf('candles', { rest: DAY - 3 })
+    const label = () => chart.series().applyOptions.mock.calls.findLast(([options]) => 'lastValueVisible' in (options as object))?.[0]
+    expect(chart.data()).toHaveLength(DAY)
+    expect(strokes()).toEqual([])
+    expect(pane.told(closeOf(9)).real).toBe('O 109.00  H 109.00  L 109.00  C 109.00')
+    expect(pane.told(null)).toMatchObject({ when: '09:18', real: 'O 103.00  H 103.00  L 103.00  C 103.00' })
+    expect(label()).toEqual({ lastValueVisible: false })
+    pane.drawReal({ ...day, position: closeOf(4) })
+    expect(chart.data()).toHaveLength(DAY)
+    pane.drawReal({ ...day, until: closeOf(3) })
+    expect(chart.data()).toHaveLength(3)
+    expect(pane.told(closeOf(9)).real).toBe('')
+    expect(label()).toEqual({ lastValueVisible: true })
   })
 
   it('is one line, not two, where the chart is a line', () => {

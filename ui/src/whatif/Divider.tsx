@@ -8,7 +8,7 @@ export const SHARE_VARIABLE = '--big-share'
 const STEP = 1
 const LEAST = 0
 const MOST = 100
-const HINT = 'Drag it, or use the arrow keys; a double press brings 70 to 30 back'
+const HINT = 'Drag it, or use the arrow keys; a double press brings 65 to 35 back'
 
 export function Divider({ share, box, onShare }: { share: number; box: RefObject<HTMLElement | null>; onShare: (share: number) => void }) {
   const dragged = useRef<number | null>(null)

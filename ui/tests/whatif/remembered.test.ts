@@ -19,7 +19,7 @@ beforeEach(() => localStorage.clear())
 
 describe('the view remembered in the browser', () => {
   it('opens with the spot above the at-the-money straddle, and its IV as the first small chart', () => {
-    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 70 })
+    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 65 })
     expect(charts().map((each) => each.kind)).toEqual(['spot', 'atm_straddle', 'atm_iv'])
   })
 
@@ -51,7 +51,7 @@ describe('the view remembered in the browser', () => {
         { kind: 'ce', steps: 2, look: { width: 7, style: 'smoke' } },
       ],
     })
-    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 70 })
+    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 65 })
     expect(charts()).toEqual([
       { kind: 'atm_iv', look: FIVES },
       { kind: 'spot', look: FIVES },
@@ -87,11 +87,11 @@ describe('the view remembered in the browser', () => {
 })
 
 describe('the switches and the last start', () => {
-  it('are kept beside the view, and the whole real day is off at every visit', () => {
+  it('are kept beside the view, and what stays off at every visit is the whole real day, the first cloud and the trace', () => {
     rememberView({ layout: 'one', share: 70, charts: [] })
-    rememberSwitches({ cloud: false, outline: true, trace: false, closest: false, pivots: true, realDay: true })
+    rememberSwitches({ cloud: false, outline: true, trace: true, closest: false, pivots: true, realDay: true })
     rememberStart({ underlying: 'NIFTY', date: '2021-02-01', minute: '09:45', seed: 4, rule: 1 })
-    expect(rememberedSwitches()).toEqual({ cloud: false, outline: true, trace: false, closest: false, pivots: true, realDay: false })
+    expect(rememberedSwitches()).toEqual({ cloud: false, outline: false, trace: false, closest: false, pivots: true, realDay: false })
     expect(rememberedStart()).toEqual({ underlying: 'NIFTY', date: '2021-02-01', minute: '09:45', seed: 4, rule: 1 })
     expect(rememberedView().layout).toBe('one')
   })

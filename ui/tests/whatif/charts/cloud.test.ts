@@ -30,7 +30,7 @@ interface Primitive {
   autoscaleInfo: (from: number, to: number) => { priceRange: { minValue: number; maxValue: number } } | null
 }
 
-const EMPTY: Shown = { drawing: null, real: null, levels: [], closest: [] }
+const EMPTY: Shown = { drawing: null, levels: [], closest: [] }
 
 function drawingIn(picture: PictureAnswer, source = SPOT): Drawing {
   const drawing = drawingOf(picture, source)
@@ -203,28 +203,6 @@ describe('a cloud on a chart', () => {
     expect(strokes(over())[0].path).toEqual([[20, 100], [30, 119]])
   })
 
-  it('draws the rest of the real day over the paths, thicker than any of them, with or without a picture', () => {
-    const { cloud, over, range } = cloudOn()
-    const real = { minutes: [3, 4, 5].map(closeOf), levels: [100, 104, 105] }
-    cloud.draw({ ...drawn(answer()), real })
-    const line = strokes(over()).find(({ path: points }) => points.length === 3 && points.at(-1)?.[1] === 50)
-    expect(line).toMatchObject({ colour: THEME.series[0], wide: 3, dash: [], path: [[20, 100], [30, 60], [40, 50]] })
-    expect(range(0, 10)?.priceRange.maxValue).toBe(105)
-    cloud.draw({ ...EMPTY, real })
-    expect(strokes(over())[0].path).toEqual([[20, 100], [30, 60], [40, 50]])
-    expect(words(over())).toEqual([])
-  })
-
-  it("draws the market's own line through its closes so far, in the colour the rest of the real day goes on in, under the paths", () => {
-    const { cloud, over } = cloudOn()
-    cloud.setMarket({ minutes: [1, 2].map(closeOf), levels: [98, 100] })
-    expect(strokes(over())).toEqual([{ kind: 'stroke', colour: THEME.series[0], wide: 1.5, dash: [], alpha: 1, from: 0, path: [[0, 120], [10, 100]] }])
-    cloud.draw(drawn(answer()))
-    expect(strokes(over())[0].colour).toBe(THEME.series[0])
-    cloud.setMarket(null)
-    expect(strokes(over())[0].colour).toBe(THEME.loss)
-  })
-
   it('draws the named levels thin and apart by their dash, with no words, and never stretches the scale for one', () => {
     const { cloud, over, range } = cloudOn()
     const across = (look: DrawnLevel['look'], level: number): DrawnLevel => ({ words: look, look, minutes: [closeOf(2), closeOf(5)], levels: [level, level], across: true })
@@ -263,17 +241,17 @@ describe('a cloud on a chart', () => {
     expect(anchor()).toEqual([])
   })
 
-  it("holds that level at the market's own last close where no path is drawn, so the market's line is drawn there too", () => {
+  it("holds that level at the market's last close where no path is drawn, so the named levels are drawn there too", () => {
     const { cloud, anchor, anchored } = cloudOn()
-    cloud.setMarket({ minutes: [1, 2, 3].map(closeOf), levels: [98, 100, null] })
+    cloud.hold(100)
     expect(anchor()).toMatchObject([{ value: 100 }])
     cloud.draw(drawn(answer(), PUT))
     expect(anchor()).toMatchObject([{ value: 50 }])
     const before = anchored.count
-    cloud.setMarket({ minutes: [1, 2, 3].map(closeOf), levels: [98, 100, 101] })
+    cloud.hold(101)
     expect(anchor()).toMatchObject([{ value: 50 }])
     expect(anchored.count).toBe(before)
-    cloud.setMarket(null)
+    cloud.hold(null)
     cloud.draw(EMPTY)
     expect(anchor()).toEqual([])
   })

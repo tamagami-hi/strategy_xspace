@@ -9,7 +9,7 @@ const LEFT = 200
 const REM = 16
 const WIDE = 100 * REM
 
-const kept = { share: 70, told: [] as number[] }
+const kept = { share: 65, told: [] as number[] }
 
 function Page() {
   const box = useRef<HTMLDivElement>(null)
@@ -74,26 +74,26 @@ describe('the line between the two sides', () => {
     expect(kept.told).toEqual([80, 27.75])
   })
 
-  it('moves by the keys, to both ends, and goes back to 70 to 30', async () => {
+  it('moves by the keys, to both ends, and goes back to 65 to 35', async () => {
     const line = show()
     line.focus()
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowRight}{End}{Home}{Enter}')
-    expect(kept.told).toEqual([69, 68, 69, 80, 27.75, 70])
+    expect(kept.told).toEqual([64, 63, 64, 80, 27.75, 65])
     await userEvent.keyboard('{ArrowLeft}')
     await userEvent.dblClick(line)
-    expect(kept.told.slice(-2)).toEqual([69, 70])
+    expect(kept.told.slice(-2)).toEqual([64, 65])
   })
 
-  it('starts a key from where the line really stands, when the window is too narrow for 70 to 30', async () => {
-    const line = show(60 * REM)
+  it('starts a key from where the line really stands, when the window is too narrow for 65 to 35', async () => {
+    const line = show(55 * REM)
     line.focus()
     await userEvent.keyboard('{ArrowLeft}')
-    expect(kept.told[0]).toBe(65.67)
+    expect(kept.told[0]).toBe(62.64)
   })
 
   it('has a place at every width that has two sides', () => {
     for (const width of [47.75, 60, 90, 160]) {
-      const share = heldShare(70, width)
+      const share = heldShare(65, width)
       expect(((100 - share) / 100) * width).toBeGreaterThanOrEqual(19.99)
       expect((share / 100) * width).toBeGreaterThanOrEqual(26.99)
     }

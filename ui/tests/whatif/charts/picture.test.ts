@@ -24,7 +24,7 @@ describe("a chart's part of a picture", () => {
       { kind: 'candle_future', expiry: '2026-08-25' },
       { kind: 'strategy_mtm' },
     ] satisfies ChartSource[]).map(pictureKey)
-    expect(words).toEqual(['spot', 'atm_straddle', 'atm_iv', 'pe:2500000', 'ce:2505000', 'straddle:2500000', 'iv:ce:2500000', 'iv:pe:2500000', null, null, null])
+    expect(words).toEqual(['spot', 'atm_straddle', null, 'pe:2500000', 'ce:2505000', 'straddle:2500000', null, null, null, null, null])
   })
 
   it('is in rupees, a level for each minute from its own on, with the names of its lines from the lowest up', () => {
@@ -39,12 +39,6 @@ describe("a chart's part of a picture", () => {
       { name: 'upper', words: 'Upper extreme', levels: [100, 101.9, 103.1] },
     ])
     expect(drawn?.grid).toEqual({ from: 96, step: 2, counts: SPOT_ANSWER.grid.counts, paths: 8 })
-  })
-
-  it("reads a volatility's millionths of a year as the percent points the replay's own line is drawn in", () => {
-    const drawn = drawingOf(answer(), IV)
-    expect(drawn?.edges).toEqual({ lower: [12.8, 12.5, 12.4], upper: [12.8, 13.3, 13.65] })
-    expect([drawn?.grid?.from, drawn?.grid?.step]).toEqual([12, 0.5])
   })
 
   it('keeps an unknown level unknown, never 0', () => {
@@ -71,7 +65,7 @@ describe("a chart's part of a picture", () => {
     const drawn = drawingOf(answer(), SPOT)
     const off = { cloud: false, outline: false, trace: false, closest: false, pivots: false, realDay: false }
     expect(drawn && switched(drawn, off)).toEqual({ ...drawn, grid: null, outline: null, trace: null })
-    expect(drawn && switched(drawn, FIRST_SWITCHES)).toEqual({ ...drawn, trace: null })
+    expect(drawn && switched(drawn, FIRST_SWITCHES)).toEqual({ ...drawn, outline: null, trace: null })
   })
 
   it('has no first cloud before the first picture of the session is there', () => {
@@ -103,13 +97,10 @@ describe('an edge that is open for a part of the way', () => {
 })
 
 describe('why a chart has no paths', () => {
-  const lastHalfHour = answer({ charts: [{ ...SPOT_ANSWER, of: 'atm_iv', missing: { edges: 'part_of_the_settlement_is_known' } }] })
-
   it('is said in words where the answer names the reason, and nothing is drawn', () => {
-    expect(drawingOf(lastHalfHour, IV)).toBeNull()
-    expect(whyNotDrawn(lastHalfHour, IV)).toBe(
-      'Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high.',
-    )
+    const unread = spotWith({ missing: { edges: 'no_smile' } })
+    expect(drawingOf(unread, SPOT)).toBeNull()
+    expect(whyNotDrawn(unread, SPOT)).toBe('No option around the index traded at this minute, so nothing is drawn.')
     expect(whyNotDrawn(spotWith({ missing: { middle: 'prices_not_passed' } }), SPOT)).toBe("No paths are drawn here: the rule's prices have not passed their test.")
   })
 
@@ -120,21 +111,20 @@ describe('why a chart has no paths', () => {
     expect(notesOf(without, SPOT, null)).toEqual([])
   })
 
-  it('is said of India VIX before anything is asked', () => {
-    expect(whyNotDrawn(null, { kind: 'vix' })).toBe(
-      'No path is drawn here: India VIX is a 30-day number made from expiries this page does not price. The at-the-money IV of the nearest expiry is there instead.',
-    )
+  it.each<ChartSource>([{ kind: 'vix' }, { kind: 'atm_iv' }, { kind: 'pe_iv', strike: 2_500_000 }])('is said of a volatility before anything is asked: %o', (source) => {
+    const words = "No path is drawn for a volatility: the options' prices on the paths hold it already."
+    expect([null, answer()].map((picture) => whyNotDrawn(picture, source))).toEqual([words, words])
+    expect(drawingOf(answer(), source)).toBeNull()
   })
 
   it('is said of a content the paths price in no picture', () => {
-    const words = 'No path is drawn here: the paths price the index, its options and their IV, and nothing else.'
+    const words = 'No path is drawn here: the paths price the index and its options, and nothing else.'
     const others: ChartSource[] = [{ kind: 'strategy_mtm' }, { kind: 'candle_future', expiry: '2021-02-25' }]
     expect(others.map((source) => whyNotDrawn(answer(), source))).toEqual([words, words])
   })
 
   it('is nothing for a chart that is drawn or was not asked for yet', () => {
     expect(whyNotDrawn(answer(), SPOT)).toBeNull()
-    expect(whyNotDrawn(lastHalfHour, SPOT)).toBeNull()
     expect(whyNotDrawn(null, SPOT)).toBeNull()
   })
 })

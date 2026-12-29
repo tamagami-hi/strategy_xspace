@@ -7,4 +7,4 @@ export interface Switches {
   realDay: boolean
 }
 
-export const FIRST_SWITCHES: Switches = { cloud: true, outline: true, trace: false, closest: true, pivots: true, realDay: false }
+export const FIRST_SWITCHES: Switches = { cloud: true, outline: false, trace: false, closest: true, pivots: true, realDay: false }
