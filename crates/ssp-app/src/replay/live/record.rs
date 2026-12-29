@@ -2,6 +2,7 @@ use crate::replay::grid::MILLIS;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ssp_core::archive::layout::{Underlying, parse_date};
+use ssp_core::live::apart::Apart;
 use ssp_core::live::day::RunningDay;
 use ssp_core::whatif::spot::{Hours, MINUTE};
 use std::fs;
@@ -16,6 +17,7 @@ const PARTIAL: &str = "partial";
 pub struct Compared {
     pub minutes_compared: usize,
     pub minutes_differ: usize,
+    pub prices: Option<Apart>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,7 +73,7 @@ impl Record {
         }
     }
 
-    pub fn compared_with(&self, archived: &RunningDay) -> Compared {
+    pub fn compared_with(&self, archived: &RunningDay, used_day: Option<&RunningDay>) -> Compared {
         let used = ends(self.open).zip(&self.checksums);
         let used = used.filter_map(|(ends, sum)| Some((ends, (*sum)?)));
         let differs = |(ends, sum): &(u64, u32)| {
@@ -80,7 +82,19 @@ impl Record {
         };
         Compared {
             minutes_compared: used.clone().count(),
-            minutes_differ: used.filter(differs).count(),
+            minutes_differ: used.clone().filter(differs).count(),
+            prices: used_day.and_then(|day| {
+                let mut prices = None;
+                for (ends, sum) in used {
+                    let held = day.minute(ends).filter(|minute| minute.checksum() == sum);
+                    if let (Some(held), Some(archived)) = (held, archived.minute(ends)) {
+                        prices
+                            .get_or_insert_with(Apart::default)
+                            .add(held, archived);
+                    }
+                }
+                prices
+            }),
         }
     }
 

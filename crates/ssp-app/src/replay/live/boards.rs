@@ -34,6 +34,8 @@ pub struct Boards {
     held: Mutex<Held>,
 }
 
+type Used = Option<Arc<RunningDay>>;
+
 pub struct Prices {
     pub running: Option<PathBuf>,
     pub archive: Option<PathBuf>,
@@ -191,6 +193,20 @@ impl Boards {
             stands.board = Some(Arc::clone(&board));
         }
         Ok(Some(board))
+    }
+
+    pub fn day_used(&self, record: &Record, running: Option<PathBuf>, now: u64) -> Used {
+        if let Some(followed) = self.standing_board(record).and_then(|board| board.follow()) {
+            return Some(followed.running);
+        }
+        let prices = Prices {
+            running,
+            archive: None,
+            now,
+        };
+        read_again(&prices, record, record.hours())
+            .ok()
+            .map(Arc::new)
     }
 
     pub fn not_compared(&self) -> Vec<Record> {

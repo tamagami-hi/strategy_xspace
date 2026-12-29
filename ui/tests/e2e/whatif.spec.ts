@@ -46,7 +46,7 @@ const CLOSED: LiveStatus = {
   ...LIVE,
   now_ts: at('15:31:00'),
   state: 'closed',
-  snapshots: [{ underlying: 'NIFTY', date: TODAY, minute_ts: at('15:29:00'), archive: { minutes_compared: 375, minutes_differ: 2 } }],
+  snapshots: [{ underlying: 'NIFTY', date: TODAY, minute_ts: at('15:29:00'), archive: { minutes_compared: 375, minutes_differ: 2, prices: null } }],
 }
 
 function chart(page: Page, name: string) {

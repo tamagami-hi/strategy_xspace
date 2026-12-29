@@ -14,7 +14,7 @@ vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInCha
 vi.mock('../../../src/pages/whatif/parts', () => ({ PARTS: [] }))
 
 const SHUT = 'The market closed at 15:30. Live data is shut for today.'
-const ARCHIVED: LiveStatus = { ...CLOSED, snapshots: [snapshot({ archive: { minutes_compared: 375, minutes_differ: 2 } })] }
+const ARCHIVED: LiveStatus = { ...CLOSED, snapshots: [snapshot({ archive: { minutes_compared: 375, minutes_differ: 2, prices: null } })] }
 const LOCKED_TODAY = { ...THE_OFFER, refused: [...THE_OFFER.refused, { day: TODAY, reason: 'locked' as const }] }
 const HELD_TODAY = { ...THE_OFFER, days: { minutes: ['2021-01-29'], seconds: ['2021-01-29', TODAY] } }
 

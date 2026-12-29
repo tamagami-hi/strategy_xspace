@@ -1,3 +1,4 @@
+pub mod apart;
 pub mod archived;
 pub mod around;
 pub mod candles;

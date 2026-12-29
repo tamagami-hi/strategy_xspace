@@ -16,11 +16,26 @@ export interface LiveWarning {
   of: string
 }
 
+export interface LivePrices {
+  same: number
+  within_one_tick: number
+  within_five_ticks: number
+  beyond: number
+  on_one_side_only: number
+  largest: { of: 'index' | 'india_vix' | 'call' | 'put'; strike_paise: number | null; minute_ts: number; live_x100: number; archive_x100: number } | null
+}
+
+export interface LiveCompared {
+  minutes_compared: number
+  minutes_differ: number
+  prices: LivePrices | null
+}
+
 export interface LiveSnapshot {
   underlying: string
   date: string
   minute_ts: number
-  archive: { minutes_compared: number; minutes_differ: number } | null
+  archive: LiveCompared | null
 }
 
 export interface LiveStatus {

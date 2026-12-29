@@ -1,5 +1,6 @@
-import type { LiveSnapshot, LiveStatus, LiveUnderlying, LiveWait, LiveWarning } from '../../api/types/live'
+import type { LivePrices, LiveSnapshot, LiveStatus, LiveUnderlying, LiveWait, LiveWarning } from '../../api/types/live'
 import { countText, counted } from '../../format/counts'
+import { strikeText } from '../../format/strike'
 import { istSeconds, istTime } from '../../format/time'
 
 export const FIRST_MINUTE_WAITS = 'The first picture comes when the first whole minute has ended.'
@@ -18,6 +19,7 @@ export const WHAT_LIVE_DOES =
 const SECOND_MS = 1_000
 const MINUTE_S = 60
 const NAMED_MINUTES = 3
+const HUNDREDTHS = 100
 
 const WAITS: Record<LiveWait, string> = {
   token: "Waiting for the day's access token",
@@ -141,15 +143,30 @@ export function missingWords({ missing_minutes: missing }: LiveUnderlying): stri
   return missing.length > NAMED_MINUTES ? `${said}, the last one ${istTime(last)}.` : `${said}: ${missing.map(istTime).join(', ')}.`
 }
 
+function largestWords({ of, strike_paise: strike, minute_ts: minute, live_x100: live, archive_x100: archived }: NonNullable<LivePrices['largest']>) {
+  const name = { index: 'the index', india_vix: 'India VIX', call: 'call', put: 'put' }[of]
+  const named = strike === null ? name : `the ${strikeText(strike)} ${name}`
+  return `The largest difference is ${named} at ${istTime(minute)}: ${(live / HUNDREDTHS).toFixed(2)} live, ${(archived / HUNDREDTHS).toFixed(2)} in the archive.`
+}
+
+function pricesWords(prices: LivePrices) {
+  const { same, within_one_tick: one, within_five_ticks: five, beyond, on_one_side_only: alone, largest } = prices
+  const held = counted(same + one + five + beyond, 'prices')
+  const said = `Of ${held} that both hold, ${countText(same)} are the same, ${countText(one)} lie within one tick, ${countText(five)} within five and ${countText(beyond)} further apart.`
+  const only = alone === 0 ? [] : [`${counted(alone, 'prices')} ${alone === 1 ? 'is' : 'are'} on one side only.`]
+  return [said, ...only, ...(largest === null ? [] : [largestWords(largest)])].join(' ')
+}
+
 export function snapshotWords({ date, archive }: Pick<LiveSnapshot, 'date' | 'archive'>): string[] {
   const stands = `This is a snapshot of ${date}.`
   if (archive === null) {
     return [stands]
   }
-  const { minutes_compared: compared, minutes_differ: differ } = archive
+  const { minutes_compared: compared, minutes_differ: differ, prices } = archive
   const against =
     differ === 0
       ? `All its ${counted(compared, 'minutes')} are the same in the archive.`
       : `${countText(differ)} of its ${counted(compared, 'minutes')} ${differ === 1 ? 'differs' : 'differ'} from the archive.`
-  return [`${stands} The replay of this day is ready.`, against]
+  const apart = differ === 0 || prices === null ? [] : [pricesWords(prices)]
+  return [`${stands} The replay of this day is ready.`, against, ...apart]
 }

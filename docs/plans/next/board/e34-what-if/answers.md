@@ -225,12 +225,12 @@ Every field is always there. `date` is today in India, `opens_ts` and `closes_ts
 {
   "snapshots": [
     {"underlying": "NIFTY", "date": "2026-12-28", "minute_ts": 1798451940000, "archive": null},
-    {"underlying": "SENSEX", "date": "2026-12-28", "minute_ts": 1798451940000, "archive": {"minutes_compared": 375, "minutes_differ": 2}}
+    {"underlying": "SENSEX", "date": "2026-12-28", "minute_ts": 1798451940000, "archive": {"minutes_compared": 375, "minutes_differ": 2, "prices": {"same": 41210, "within_one_tick": 6, "within_five_ticks": 2, "beyond": 1, "on_one_side_only": 0, "largest": {"of": "call", "strike_paise": 8250000, "minute_ts": 1798440120000, "live_x100": 10150, "archive_x100": 10190}}}}
   ]
 }
 ```
 
-`archive` is `null` until the archive holds the day's compressed file. Then it says how many of the minutes that live used differ from the archived ones.
+`archive` is `null` until the archive holds the day's compressed file. Then it says how many of the minutes that live used differ from the archived ones, and `prices` by how much: how many prices are the same, lie within one tick of 5 paise, within five ticks or beyond, how many only one side has, and the largest difference with its name, its minute and both prices in hundredths. It is `null` where the prices that live used are no longer held: after a restart they are read from the recorder's folder, and a minute whose prices are not those that were used is not counted.
 
 ### The chain of the market now
 

@@ -42,12 +42,21 @@ async fn after_a_restart_the_last_picture_is_drawn_again_and_the_archive_s_day_i
         let anew = morning.on(Method::PUT, on, "/what-if", json!({})).await;
         assert_eq!(refused(&anew), is(409, "live_not_open", "closed"));
     }
-    let compared = stands(json!({"minutes_compared": LATE + 1, "minutes_differ": 0}));
     let began = Instant::now();
-    while morning.status().await["snapshots"] != compared {
-        assert!(began.elapsed() < LONG, "{}", morning.status().await);
+    let archive = loop {
+        let snapshots = morning.status().await["snapshots"].take();
+        if !snapshots[0]["archive"].is_null() {
+            break snapshots[0]["archive"].clone();
+        }
+        assert!(began.elapsed() < LONG, "{snapshots}");
         tokio::time::sleep(BETWEEN_LOOKS).await;
-    }
+    };
+    let same = &archive["prices"]["same"];
+    assert!(same.as_u64().unwrap() > 2 * LATE as u64, "{archive}");
+    let prices = json!({"same": same, "within_one_tick": 0, "within_five_ticks": 0,
+        "beyond": 0, "on_one_side_only": 0, "largest": null});
+    let compared = json!({"minutes_compared": LATE + 1, "minutes_differ": 0, "prices": prices});
+    assert_eq!(archive, compared);
     let next_day = morning.restarted(NEXT_MORNING).await;
     let opened = next_day.open(&next_day.ann).await;
     assert_eq!(opened["live"]["snapshot"], true);

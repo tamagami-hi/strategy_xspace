@@ -59,7 +59,10 @@ impl Keeper {
         };
         for record in self.boards.not_compared() {
             let (archive, boards) = (archive.clone(), Arc::clone(&self.boards));
-            let done = tokio::task::spawn_blocking(move || compare(&archive, &boards, &record));
+            let running = (self.live.running().cloned(), unix(self.clock.now()));
+            let done = tokio::task::spawn_blocking(move || {
+                compare(&archive, (&boards, running), &record);
+            });
             if let Err(error) = done.await {
                 tracing::warn!("a live day was not compared: {error}");
             }
@@ -84,13 +87,24 @@ impl Keeper {
     }
 }
 
-fn compare(archive: &Path, boards: &Boards, record: &Record) {
+fn unix(at: OffsetDateTime) -> u64 {
+    at.unix_timestamp().try_into().unwrap_or_default()
+}
+
+fn compare(
+    archive: &Path,
+    (boards, (running, now)): (&Boards, (Option<PathBuf>, u64)),
+    record: &Record,
+) {
     let its = (record.underlying, record.date);
     if !matches!(chain_day_files(archive, its.0, its.1), Ok(Some(_))) {
         return;
     }
     match archived_day(archive, its, record.hours()) {
-        Ok(day) => boards.compared(record, record.compared_with(&day)),
+        Ok(day) => {
+            let used = boards.day_used(record, running, now);
+            boards.compared(record, record.compared_with(&day, used.as_deref()));
+        }
         Err(error) => tracing::warn!("{} on {} is not compared yet: {error}", its.0.name(), its.1),
     }
 }

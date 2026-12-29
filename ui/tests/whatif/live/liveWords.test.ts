@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { LiveStatus } from '../../../src/api/types/live'
+import type { LivePrices, LiveStatus } from '../../../src/api/types/live'
 import { missingWords, notesCount, priceWords, settingsWords, snapshotWords, standWords, warningWords } from '../../../src/whatif/live/liveWords'
 import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, WAITING, at, snapshot, underlying } from './statuses'
 
@@ -80,11 +80,26 @@ describe('where the live data stands, in words', () => {
 
   it('calls the last picture a snapshot, and says more only when the archive holds the day', () => {
     expect(snapshotWords(snapshot())).toEqual(['This is a snapshot of 2021-02-01.'])
-    expect(snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: 2 } }))).toEqual([
+    expect(snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: 2, prices: null } }))).toEqual([
       'This is a snapshot of 2021-02-01. The replay of this day is ready.',
       '2 of its 375 minutes differ from the archive.',
     ])
-    expect(snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: 0 } }))[1]).toBe('All its 375 minutes are the same in the archive.')
-    expect(snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: 1 } }))[1]).toBe('1 of its 375 minutes differs from the archive.')
+    expect(snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: 0, prices: null } }))[1]).toBe('All its 375 minutes are the same in the archive.')
+    expect(snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: 1, prices: null } }))[1]).toBe('1 of its 375 minutes differs from the archive.')
+  })
+
+  it('says how far the prices lie apart, and names the largest difference', () => {
+    const prices = { same: 41_210, within_one_tick: 6, within_five_ticks: 2, beyond: 1, on_one_side_only: 3 }
+    const largest = { of: 'call', strike_paise: 2_500_000, minute_ts: at('11:32'), live_x100: 10_150, archive_x100: 10_190 } as const
+    const said = (more: Partial<LivePrices> = {}, differ = 2) =>
+      snapshotWords(snapshot({ archive: { minutes_compared: 375, minutes_differ: differ, prices: { ...prices, largest, ...more } } }))[2]
+    expect(said()).toBe(
+      'Of 41,219 prices that both hold, 41,210 are the same, 6 lie within one tick, 2 within five and 1 further apart. 3 prices are on one side only. The largest difference is the 25,000 call at 11:32: 101.50 live, 101.90 in the archive.',
+    )
+    expect(said({ on_one_side_only: 1, largest: { ...largest, of: 'index', strike_paise: null, live_x100: 2_500_005, archive_x100: 2_500_065 } })).toMatch(
+      /1 price is on one side only\. The largest difference is the index at 11:32: 25000\.05 live, 25000\.65 in the archive\.$/,
+    )
+    expect(said({ on_one_side_only: 1, largest: null })).toMatch(/1 price is on one side only\.$/)
+    expect(said({}, 0)).toBeUndefined()
   })
 })
