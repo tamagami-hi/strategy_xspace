@@ -54,6 +54,8 @@ fn the_hour_before_and_the_hour_from_it_on_stand_among_the_paths_of_the_same_min
         .collect();
     assert_eq!(hours, [(TEN - 10, false), (TEN, false), (TWO, true)]);
     assert!(found[1].has_another && !found[2].has_another);
+    let before = [0, 1, 2].map(|at| found[at].minutes_before);
+    assert_eq!(before, [5, 15, 60]);
     let known = |at: usize| found[at].sizes.map(|size| size.is_some());
     assert_eq!(
         [known(0), known(1), known(2)],
@@ -72,6 +74,7 @@ fn an_event_is_set_beside_the_ten_nearest_days_that_have_none() {
         minute: TEN,
         has_event,
         has_another,
+        minutes_before: 15,
         sizes: [
             None,
             Some(Stands {
@@ -88,6 +91,7 @@ fn an_event_is_set_beside_the_ten_nearest_days_that_have_none() {
     let told = hours_json(&seen);
     let span = |name: &str| told[name]["the_hour_from_it_on"].clone();
     assert_eq!(told["days"], json!(["2021-03-16"]));
+    assert_eq!(told["days_by_minutes_before"], json!({"15": 1}));
     let (event, without) = (span("with_an_event"), span("the_nearest_without_one"));
     assert_eq!(
         (&event["size"]["days"], &event["size"]["found"]),

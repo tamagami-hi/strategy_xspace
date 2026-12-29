@@ -48,6 +48,7 @@ pub struct HourSeen {
     pub minute: u16,
     pub has_event: bool,
     pub has_another: bool,
+    pub minutes_before: usize,
     pub sizes: [Option<Stands>; SPANS.len()],
     pub vix: [Option<f64>; SPANS.len()],
 }
@@ -86,6 +87,7 @@ pub fn hours_seen<D: PlayedDay>(
             minute,
             has_event,
             has_another: entered.is_some() && !has_event,
+            minutes_before: at.saturating_sub(from).min(HOUR),
             sizes,
             vix,
         })
@@ -128,8 +130,13 @@ pub fn hours_json(seen: &[HourSeen]) -> Value {
     nearest.sort_by_key(|day| (day.date, day.minute));
     nearest.dedup_by_key(|day| (day.date, day.minute));
     let days: Vec<String> = events.iter().map(|day| day.date.to_string()).collect();
+    let mut before: BTreeMap<usize, usize> = BTreeMap::new();
+    for day in &events {
+        *before.entry(day.minutes_before).or_default() += 1;
+    }
     json!({
         "days": days,
+        "days_by_minutes_before": before,
         "with_an_event": told("with_an_event", &events),
         "the_nearest_without_one": told("without", &nearest),
     })
