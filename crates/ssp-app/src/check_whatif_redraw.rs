@@ -9,6 +9,7 @@ use ssp_core::clock::unix_second;
 use ssp_core::results::json::write_json;
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::days::Index;
+use ssp_core::whatif::how_many::paths_for;
 use ssp_core::whatif::judge;
 use ssp_core::whatif::known::NotKnown;
 use ssp_core::whatif::looking::{Asks, ToLookAt};
@@ -21,6 +22,7 @@ use ssp_core::whatif::picture::{asked, picture};
 use ssp_core::whatif::picture_report::Told;
 use ssp_core::whatif::played::PlayedDay;
 use ssp_core::whatif::rule::InYear;
+use ssp_core::whatif::spot::MINUTE;
 use std::time::Instant;
 use time::Time;
 
@@ -114,13 +116,14 @@ impl Around<'_> {
         };
         let of = OneDay::of(day, around)?;
         let behind = of.behind(FORM).map_err(|reason| reason.to_string())?;
-        let dice = Dice {
-            seed: args.seed,
-            paths: args.paths,
-            least_past_days: self.least_past_days,
-        };
         let page = |minute: Time| -> Result<Page, NotKnown> {
             let known = of.known(unix_second(args.day, minute))?;
+            let left = known.hours().close.saturating_sub(known.second()) / MINUTE;
+            let dice = Dice {
+                seed: args.seed,
+                paths: args.paths.unwrap_or(paths_for(left as usize)),
+                least_past_days: self.least_past_days,
+            };
             let how = (dice, &asked(&known)[..], args.folders.threads);
             let picture = picture(&known, &behind, &self.rule, how)?;
             let [paths, prices] = picture.took.map(|took| took.as_millis() as u64);
@@ -135,7 +138,7 @@ impl Around<'_> {
                 name: named(minute),
                 json: told.json(),
                 text: told.text(),
-                millis: json!({"paths": paths, "prices": prices}),
+                millis: json!({"drawn": dice.paths, "paths": paths, "prices": prices}),
             })
         };
         let (mut pages, mut refused) = (Vec::new(), Map::new());

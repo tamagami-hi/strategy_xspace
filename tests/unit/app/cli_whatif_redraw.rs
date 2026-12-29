@@ -20,7 +20,7 @@ fn a_redraw_names_its_day_and_its_minutes_and_draws_two_thousand_paths_unless_to
         minutes: vec![time::macros::time!(09:46), time::macros::time!(15:01)],
         archive: None,
         recent: None,
-        paths: 2_000,
+        paths: None,
         seed: 1,
     };
     let days = "--day 2026-12-28 --minutes 09:46,15:01";
@@ -29,7 +29,7 @@ fn a_redraw_names_its_day_and_its_minutes_and_draws_two_thousand_paths_unless_to
     let told = RedrawArgs {
         archive: Some(PathBuf::from("/q")),
         recent: Some(PathBuf::from("/r")),
-        paths: 500,
+        paths: Some(500),
         seed: 7,
         ..asked
     };

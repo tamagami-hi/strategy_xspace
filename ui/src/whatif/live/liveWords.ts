@@ -14,7 +14,7 @@ export const OPENS_LATER = 'What if on this day opens after the last test of the
 export const UNREAD = 'Where the live data stands could not be read.'
 export const READING = 'Reading where the live data stands…'
 export const WHAT_LIVE_DOES =
-  'Once a minute, What if draws 2,000 ways the rest of today could go, made of real past days, and prices the options on each of them. It does not say which of them comes.'
+  'Once a minute, What if draws thousands of ways the rest of today could go, made of real past days, and prices the options on each of them. It does not say which of them comes.'
 
 const SECOND_MS = 1_000
 const MINUTE_S = 60

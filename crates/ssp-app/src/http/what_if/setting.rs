@@ -2,7 +2,6 @@ use crate::db::market_events::{self, DayEvent};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::replay::grid::MILLIS;
-use crate::replay::whatif::engine::PATHS;
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::shelf::{Shelf, Shown};
 use serde_json::{Value, json};
@@ -145,7 +144,7 @@ pub(super) async fn answer(
         .is_some_and(|line| line.day().is_some());
     let of_the_line = [
         (
-            added.is_some_and(|added| added.is_pushed(PATHS)),
+            added.is_some_and(|added| added.is_pushed(shown.picture.paths.count)),
             "line_is_pushed",
         ),
         (is_a_day, "named_day"),

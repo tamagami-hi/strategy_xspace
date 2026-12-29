@@ -109,7 +109,9 @@ fn a_straddle_s_extremes_are_sums_of_a_call_and_a_put_on_one_path() {
         let mut both: Vec<f32> = both.collect();
         both.sort_by(f32::total_cmp);
         let found = (straddle.lower[minute], straddle.upper[minute]);
-        assert_eq!(found, (both[19], both[1_980]), "{minute}");
+        let outside = both.len() / 100;
+        let expected = (both[outside - 1], both[both.len() - outside]);
+        assert_eq!(found, expected, "{minute}");
         let apart = call.upper[minute] + put.upper[minute];
         assert!(minute == 0 || found.1 < apart, "{minute}");
     }

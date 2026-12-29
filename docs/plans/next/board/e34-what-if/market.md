@@ -1,8 +1,8 @@
-# E34, stage 2: the market itself, 2,000 paths made again at every minute
+# E34, stage 2: the market itself, 2,000 to 5,000 paths made again at every minute
 
 T14 to T25, T34, T41, T43 and T45 of [the plan](README.md). It starts only when [the volatility rule](measure.md#the-pass-marks) has passed gate A. **[p]** marks a number the plan proposed and the operator approved with it.
 
-**What it does.** Given what is known at one minute of a past day, it makes 2,000 ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
+**What it does.** Given what is known at one minute of a past day, it makes [2,000 to 5,000](#how-many-paths) ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
 
 **Only the time that is left counts.** The paths run from the minute to the day's close and no further: from 09:45 the 345 minutes to 15:30, from 15:00 the last 30. Each path is made of the same clock minutes of past days, so from 15:00 it is made of last half hours alone, and its edges are those of a half hour, not of a whole day.
 
@@ -68,7 +68,7 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 
 ## The picture
 
-- **The edges:** at every minute, the 20th lowest and the 20th highest of the 2,000 levels, 1 in 100 on each side.
+- **The edges:** at every minute, the 20th lowest and the 20th highest of 2,000 levels, 1 in 100 on each side of as many as are drawn.
 - **The three lines** are real paths with their zigzag: the one nearest the lower edge all the way, the one nearest the middle (the median at each minute), the one nearest the upper edge. "Nearest" is the mean over the minutes left of the distance divided by half the width between the edges; a tie goes to the lower number. Not the path that merely closes 20th: on simulated days such a path stood anywhere in the cloud an hour after the start, so its line would jump at every redraw.
 - **The cloud:** at every minute how many paths stand in each of 160 **[p]** equal steps between a little outside the lowest and the highest edge; those beyond are counted apart.
 - **The at-the-money straddle rolls** (E34:82, the operator, 29 December 2026, asked whether the decay stands on all paths): at every minute a path has the pair at the listed strike nearest to its own index, by the app's own rule for the strike at the money. A pair kept at one strike becomes an option deep in the money as soon as a path moves away, and its price then follows the index and hides what time takes. The rolling one shows the decay and never what a pair once bought or sold is worth; the page says so, and the straddle at one strike stays a chart of its own. Tests: on every path and minute it is, to the last bit, the call and the put at that path's strike; at the start it is the held pair; two strikes as near take the lower; beyond the listed strikes it is unknown. Control: keep the strike of the start.
@@ -279,17 +279,27 @@ What the index, the time, volatility, the smile and the futures gap have added t
 
 | Work at 09:45, 345 minutes left | Size | From published speeds |
 | --- | --- | --- |
-| 2,000 paths, three numbers a minute | 2.1 million numbers, 8 MB | about 0.02 s |
-| one contract on all paths | 0.69 million prices | about 0.03 s at 40 ns a price on one core |
-| four charts | 2.8 million | about 0.1 s |
+| 4,600 paths, three numbers a minute | 4.8 million numbers, 19 MB | about 0.05 s |
+| one contract on all paths | 1.6 million prices | about 0.06 s at 40 ns a price on one core |
+| four charts | 6.4 million | about 0.25 s |
 | the whole chain on the lines | 0.2 to 0.3 million | about 0.01 s |
-| the whole chain on all paths | 138 million | over 5 s: **not done** |
+| the whole chain on all paths | 317 million | over 10 s: **not done** |
 
 The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-production.md#making-full-repricing-fast), not ours. **The budget [p]:** from a new minute to a ready picture with four charts, at most **0.4 s** for 95 of 100 redraws at 09:45, on two threads of the server; at 60 times speed a minute lasts 1 s. Memory: at most 40 MB a session and 15 MB an underlying's table. T22 measures it before any page is built.
 
 **It never falls behind.** The worker always takes the newest minute; minutes that passed while it worked are left out of the pictures and counted. The edges of a left-out minute, which are cheap, are worked out when it is idle, so the trace of 60 minutes ago stays whole; until then the trace has a gap.
 
 **At most two sessions redraw at once [p]**; a third waits its turn and its picture says "waiting".
+
+### How many paths
+
+(The operator, 29 December 2026, ENG-51: as many as possible at the start and fewer later, never under 2,000.) `how_many.rs`: 5,000 × the minutes left ÷ 375, by whole hundreds, never under 2,000. So 4,900 at 09:20, 4,600 at 09:45, 4,000 at 10:30, 3,000 at 11:45, and 2,000 from 13:00 on.
+
+**Why with the time left:** what an edge misses by the luck of the draw is the width of the cloud ÷ √(paths), and the width grows with √(minutes left). With paths in step with the minutes that miss is the same number of points all the morning, and smaller from 13:00 on.
+
+**The same dice:** path 17 is path 17 however many are drawn. A picture with 100 paths fewer is the one before without its last hundred, and every path that stays keeps its days. A kept picture keeps its own number, and "of so many paths" on the page is always the picture's own.
+
+**What the tests judge** are 2,000 paths at every start; more of the same paths change what luck does and nothing else. **Gate C is timed with the number the page draws,** which is what `check whatif redraw` takes when it is given no `--paths`; its answer tells the number. If 4,600 do not fit the 0.4 s at 09:45, the 5,000 gives way, not the time.
 
 ## The tasks
 

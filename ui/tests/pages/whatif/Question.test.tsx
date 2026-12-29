@@ -50,7 +50,7 @@ describe('before a start', () => {
   it('stands the question alone, with what the page does, and opens nothing', async () => {
     const { sent, strays } = visit('/what-if')
     await field('Day')
-    expect(screen.getByText(/2,000 ways the rest of the day could have gone/)).toBeInTheDocument()
+    expect(screen.getByText(/thousands of ways the rest of the day could have gone/)).toBeInTheDocument()
     expect(screen.getByText('Not tested yet: only to be looked at, on the test stack.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toHaveAttribute('title', 'Choose a day first.')
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))

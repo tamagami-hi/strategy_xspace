@@ -9,7 +9,7 @@ export const WAITING = 'Another picture is being drawn first. Yours comes next.'
 export const NOT_TESTED = 'Not tested yet: only to be looked at, on the test stack.'
 export const NOT_TESTED_SHORT = 'Not tested yet'
 export const WHAT_IT_DOES =
-  'From any minute of a past day, What if draws 2,000 ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
+  'From any minute of a past day, What if draws thousands of ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
 
 type SaidByTheLines = 'line_out_of_reach' | 'day_after_the_start'
 

@@ -4,7 +4,7 @@ use super::ranked::Closest;
 use crate::http::error::ApiError;
 use crate::http::replays::refused;
 use crate::replay::grid::MILLIS;
-use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Chart, NOT_LISTED, Of, PATHS, Picture};
+use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Chart, NOT_LISTED, Of, Picture};
 use crate::replay::whatif::installed::Installed;
 use crate::replay::whatif::shelf::View;
 use serde_json::{Map, Value, json};
@@ -354,7 +354,7 @@ pub(super) fn answer(
         "closes_ts": known.hours().close * MILLIS,
         "step_ms": MINUTE * MILLIS,
         "minutes": picture.paths.minutes(),
-        "paths": PATHS,
+        "paths": picture.paths.count,
         "charts": charts,
         "first": first,
         "ago": ago(view),

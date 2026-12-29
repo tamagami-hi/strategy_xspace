@@ -52,6 +52,7 @@ pub mod growth;
 pub mod halt;
 pub mod held;
 pub mod hours_after;
+pub mod how_many;
 pub mod inputs;
 pub mod judge;
 pub mod judging;

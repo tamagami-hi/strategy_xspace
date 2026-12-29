@@ -109,7 +109,7 @@ impl Ready {
             minutes: vec![time!(10:15), time!(09:14), time!(14:00)],
             archive: None,
             recent: None,
-            paths: 60,
+            paths: Some(60),
             seed: 1,
         }
     }

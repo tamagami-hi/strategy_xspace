@@ -17,7 +17,7 @@ pub struct RedrawArgs {
     pub minutes: Vec<Time>,
     pub archive: Option<PathBuf>,
     pub recent: Option<PathBuf>,
-    pub paths: usize,
+    pub paths: Option<usize>,
     pub seed: u64,
 }
 
@@ -98,12 +98,13 @@ impl Given {
         })
     }
 
-    fn many(&mut self) -> Result<usize, UsageError> {
-        let paths = self.number("--paths", MANY)?;
-        match (1..=MOST_PATHS).contains(&paths) {
-            true => Ok(paths),
-            false => Err(bad("--paths", paths.to_string())),
-        }
+    fn many(&mut self) -> Result<Option<usize>, UsageError> {
+        let Some(asked) = self.optional("--paths") else {
+            return Ok(None);
+        };
+        let paths = asked.parse().ok();
+        let paths = paths.filter(|paths| (1..=MOST_PATHS).contains(paths));
+        paths.map(Some).ok_or_else(|| bad("--paths", asked))
     }
 
     fn named<T>(
@@ -140,7 +141,7 @@ impl Given {
 
     pub(crate) fn paths(&mut self) -> Result<PathsArgs, UsageError> {
         let exam = self.paths_exam()?;
-        let paths = self.many()?;
+        let paths = self.many()?.unwrap_or(MANY);
         let days = self.named(DAYS, |day| date(DAYS, day.to_string()).ok())?;
         let parts = self.named(PARTS, Part::from_name)?;
         let of_name = |name: &str| {

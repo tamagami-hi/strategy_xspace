@@ -1,7 +1,7 @@
 export type Term = readonly [term: string, meaning: string]
 
-const PATHS: Term = ['Paths', '2,000 ways the rest of the day could go, built from past days with a similar India VIX and as much time left. None of them is a forecast.']
-const CLOUD: Term = ['Cloud', 'All 2,000 paths together. Darker means more paths pass there.']
+const PATHS: Term = ['Paths', 'Ways the rest of the day could go: up to 5,000 in the morning, fewer as less of the day is left, and 2,000 from 13:00 on. Built from past days with a similar India VIX and as much time left. None of them is a forecast.']
+const CLOUD: Term = ['Cloud', 'All paths together. Darker means more paths pass there.']
 const BAND: Term = ['Band', 'The two outer thin lines. At any minute 98 of 100 paths lie between them.']
 const MIDDLE: Term = ['Middle', 'At each minute half of the paths are above it and half below.']
 const NORMAL: Term = ['Normal', 'The one path that runs nearest the middle of all.']
