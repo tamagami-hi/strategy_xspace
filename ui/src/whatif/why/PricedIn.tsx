@@ -25,14 +25,14 @@ function because({ missing = {} }: Expected, field: string) {
 }
 
 function expectedText({ minute_ts: minute, expected }: PictureAnswer) {
-  const { options_percent: options, half_of_the_paths_percent: half } = expected
+  const { options_average_percent: options, paths_average_percent: paths } = expected
   const from = istTime(minute)
-  if (options === null && half === null) {
-    return `What the options price from ${from} to the close and how far half of the paths stay is ${UNKNOWN}${because(expected, 'options_percent')}`
+  if (options === null && paths === null) {
+    return `What average move the options price from ${from} to the close and what the paths make is ${UNKNOWN}${because(expected, 'options_average_percent')}`
   }
   return [
-    options === null ? `What the options price from ${from} to the close is ${UNKNOWN}${because(expected, 'options_percent')}` : `From ${from} the options price ±${percent(options)} to the close.`,
-    half === null ? `How far half of the paths stay is ${UNKNOWN}${because(expected, 'half_of_the_paths_percent')}` : `Half of the paths stay within ±${percent(half)}.`,
+    options === null ? `What average move the options price from ${from} to the close is ${UNKNOWN}${because(expected, 'options_average_percent')}` : `From ${from} the options price an average move of ${percent(options)} to the close.`,
+    paths === null ? `What average move the paths make is ${UNKNOWN}${because(expected, 'paths_average_percent')}` : `The paths make ${percent(paths)}.`,
   ].join(' ')
 }
 

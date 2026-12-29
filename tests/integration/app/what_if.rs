@@ -237,7 +237,7 @@ async fn a_start_answers_its_setting_and_the_charts_that_are_asked_for() {
     assert_eq!(body["halted"], json!({"paths": 0, "from_ts": null}));
     let expected = &body["expected"];
     let percent = |name: &str| expected[name].as_f64().unwrap();
-    assert!(percent("options_percent") > 0.0 && percent("half_of_the_paths_percent") > 0.0);
+    assert!(percent("options_average_percent") > 0.0 && percent("paths_average_percent") > 0.0);
     let further = "further_apart_than_95_of_100_days";
     assert_eq!(expected[further], Value::Null);
     assert_eq!(expected["missing"][further], "under_30_minutes_left");

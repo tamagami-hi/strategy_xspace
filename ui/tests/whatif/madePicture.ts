@@ -49,7 +49,7 @@ export function answer(overrides: Partial<PictureAnswer> = {}): PictureAnswer {
     charts: [SPOT_ANSWER, PUT_ANSWER],
     first: { minute_ts: closeOf(1), lower: [9_900, 9_800, 9_750, 9_700, 9_650], upper: [10_100, 10_200, 10_250, 10_300, 10_350] },
     ago: { after_ms: 60 * MINUTE, from_ts: closeOf(2), lower: [9_850, 9_820], upper: [10_150, 10_180] },
-    expected: { options_percent: null, half_of_the_paths_percent: null, further_apart_than_95_of_100_days: null },
+    expected: { options_average_percent: null, paths_average_percent: null, further_apart_than_95_of_100_days: null },
     halted: { paths: 0, from_ts: null },
     turns: null,
     ...overrides,

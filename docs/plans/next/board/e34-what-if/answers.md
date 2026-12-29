@@ -604,7 +604,7 @@ As the server has it (T72), beyond what stands above:
     "upper": [2000455, 2002285, 2003045, 2003625, 2004115, 2004550, 2004940, 2005300, 2005630, 2005945, 2006245, 2006525, 2006795, 2007055, 2007305, 2007545, 2007775, 2008000, 2008220, 2008435, 2008640, 2008845, 2009040, 2009235, 2009420, 2009605, 2009790, 2009965, 2010140, 2010310, 2010480]
   },
   "ago": {"after_ms": 3600000, "from_ts": null, "lower": [], "upper": []},
-  "expected": {"options_percent": 0.52, "half_of_the_paths_percent": 0.27, "further_apart_than_95_of_100_days": false},
+  "expected": {"options_average_percent": 0.41, "paths_average_percent": 0.43, "further_apart_than_95_of_100_days": false},
   "halted": {"paths": 0, "from_ts": null},
   "ranked": null,
   "turns": {
@@ -629,7 +629,7 @@ As the server has it (T72), beyond what stands above:
 - **`atm_straddle` changes its strike:** at every minute each path has the call and the put at the listed strike nearest to its own index then, of two as near the lower, as the market's own at-the-money straddle has. A path that has left the listed strikes by more than half a step has no price from there on. `straddle:2000000` keeps its strike.
 - `tables` and `pivots` stand with `spot` alone. The straddle in `tables` is one pair, held to the close: that at the picture's own minute, whose strike is `held_strike_paise` beside them. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
 - `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.
-- `expected` is what the options price to the close beside what half of the paths keep within. `further_apart_than_95_of_100_days` holds the options' move against the one the size formula expects of the rest of the day, and that ratio against the same one on the past days with the same time left. It is `null` with `under_30_minutes_left` in the last half hour, for which no size was made.
+- `expected` holds one measure on both sides, the average distance from the picture's minute to the close, up and down alike: what the options price, which for a bell is √(2 ÷ π) of their at-the-money volatility over the rest of the day by the clock, and what the paths make. `further_apart_than_95_of_100_days` holds the options' move against the one the size formula expects of the rest of the day, and that ratio against the same one on the past days with the same time left. It is `null` with `under_30_minutes_left` in the last half hour, for which no size was made.
 - **A path on which trading halted** counts from there on beyond all others on its side. An edge that would fall on one is `null` and the chart's `missing` says `halted`. `halted.from_ts` is the first halt of all.
 - `turns` is `null` with a reason: `too_late` from 15:15 on, `no_volatility` without India VIX.
 - `turns.moves_beside_a_usual_day` says how far the paths and the past days move until then, both beside a usual day by their own India VIX: where the paths are drawn livelier they turn more often, and that is no contradiction.

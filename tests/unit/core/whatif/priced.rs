@@ -28,7 +28,7 @@ fn closing_at(closes: &[f32]) -> Paths {
 }
 
 #[test]
-fn the_options_price_the_height_by_the_clock_and_half_of_the_paths_keep_within_the_middle_move() {
+fn both_sides_are_the_average_distance_to_the_close_whichever_way_it_goes() {
     let Play { world, today } = play(1);
     let (known, behind) = (
         world.known(&today, FROM),
@@ -36,10 +36,23 @@ fn the_options_price_the_height_by_the_clock_and_half_of_the_paths_keep_within_t
     );
     let of = |closes: &[f32]| expected(&known, &behind, &closing_at(closes), 1).unwrap();
     let found = of(&[1.01, 0.998, 1.0005, 0.97, 1.003]);
-    near(found.options, HEIGHT * moves_of(SLOTS_LEFT), 0.002);
-    near(found.half_of_the_paths, 0.003, 0.01);
+    let (width, steps) = (HEIGHT * moves_of(SLOTS_LEFT), 100_000);
+    let bell = |at: usize| (at as f64 + 0.5) * 8.0 / steps as f64;
+    let weight = |away: f64| (-away * away / 2.0).exp();
+    let away: f64 = (0..steps).map(|at| bell(at) * weight(bell(at))).sum();
+    let all: f64 = (0..steps).map(|at| weight(bell(at))).sum();
+    near(found.options, width * away / all, 0.002);
+    near(
+        found.paths,
+        (0.01 + 0.002 + 0.0005 + 0.03 + 0.003) / 5.0,
+        0.001,
+    );
     let one_ended_where_it_began = of(&[1.01, 0.998, 1.0005, f32::NAN, 1.003]);
-    near(one_ended_where_it_began.half_of_the_paths, 0.002, 0.01);
+    near(
+        one_ended_where_it_began.paths,
+        (0.01 + 0.002 + 0.0005 + 0.003) / 5.0,
+        0.001,
+    );
 }
 
 struct Graded {

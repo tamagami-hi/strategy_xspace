@@ -1,8 +1,8 @@
 use crate::whatif::average::Settling;
 use crate::whatif::behind::Behind;
-use crate::whatif::cloud::placed;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::paths::{Paths, today};
+use std::f64::consts::FRAC_2_PI;
 
 const EVERY: usize = 5;
 const PERCENT: f64 = 100.0;
@@ -37,7 +37,7 @@ impl NotPriced {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Expected {
     pub options: f64,
-    pub half_of_the_paths: f64,
+    pub paths: f64,
     pub further_apart: Result<bool, NotPriced>,
 }
 
@@ -68,20 +68,17 @@ pub fn expected(
 ) -> Result<Expected, NotPriced> {
     let options = priced(known, behind, (paths.from, behind.close()))?;
     Ok(Expected {
-        options,
-        half_of_the_paths: half_of(paths),
+        options: options * FRAC_2_PI.sqrt(),
+        paths: average_move(paths),
         further_apart: further_apart((known, options), behind, least_past_days),
     })
 }
 
-fn half_of(paths: &Paths) -> f64 {
+fn average_move(paths: &Paths) -> f64 {
     let ended = paths.spots().stood_by(paths.minutes() - 1);
     let moved = ended.iter().zip(paths.spot(0));
-    let mut moved: Vec<f32> = moved
-        .map(|(end, start)| (end / start - 1.0).abs())
-        .collect();
-    let half = (moved.len() - 1) / 2;
-    f64::from(placed(&mut moved, half))
+    let moved = moved.map(|(end, start)| f64::from((end / start - 1.0).abs()));
+    moved.sum::<f64>() / ended.len() as f64
 }
 
 fn further_apart(

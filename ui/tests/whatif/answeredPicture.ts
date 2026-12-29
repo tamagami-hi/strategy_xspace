@@ -216,7 +216,7 @@ export const PICTURE: PictureAnswer = {
     upper: [2_000_455, 2_002_285, 2_003_045, 2_003_625, 2_004_115, 2_004_550, 2_004_940, 2_005_300, 2_005_630, 2_005_945, 2_006_245, 2_006_525, 2_006_795, 2_007_055, 2_007_305, 2_007_545, 2_007_775, 2_008_000, 2_008_220, 2_008_435, 2_008_640, 2_008_845, 2_009_040, 2_009_235, 2_009_420, 2_009_605, 2_009_790, 2_009_965, 2_010_140, 2_010_310, 2_010_480],
   },
   ago: { after_ms: 3_600_000, from_ts: null, lower: [], upper: [] },
-  expected: { options_percent: 0.52, half_of_the_paths_percent: 0.27, further_apart_than_95_of_100_days: false },
+  expected: { options_average_percent: 0.41, paths_average_percent: 0.43, further_apart_than_95_of_100_days: false },
   halted: { paths: 0, from_ts: null },
   turns: {
     until_ts: 1678873500000,

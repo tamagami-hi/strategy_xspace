@@ -34,12 +34,11 @@ describe('priced in against what came', () => {
     expect(part().getAllByRole('listitem')).toHaveLength(4)
   })
 
-  it('says what the options expect beside what the cloud holds, and offers no mean over the paths', async () => {
+  it('says what the options expect beside what the paths make, by one measure', async () => {
     openWhy()
-    expect(await screen.findByText('From 15:00 the options price ±0.52% to the close. Half of the paths stay within ±0.27%.')).toBeVisible()
+    expect(await screen.findByText('From 15:00 the options price an average move of 0.41% to the close. The paths make 0.43%.')).toBeVisible()
     expect(part().getByText('How many times what the options priced each line moved:')).toBeVisible()
     expect(part().queryByText(FAR)).not.toBeInTheDocument()
-    expect(part().queryByText(/average|mean/i)).not.toBeInTheDocument()
   })
 
   it('warns when the two lie further apart than on 95 of 100 past days', async () => {
@@ -48,16 +47,16 @@ describe('priced in against what came', () => {
   })
 
   it.each<[Partial<typeof PICTURE.expected>, string]>([
-    [{ options_percent: null }, 'What the options price from 15:00 to the close is unknown. Half of the paths stay within ±0.27%.'],
-    [{ half_of_the_paths_percent: null }, 'From 15:00 the options price ±0.52% to the close. How far half of the paths stay is unknown.'],
+    [{ options_average_percent: null }, 'What average move the options price from 15:00 to the close is unknown. The paths make 0.43%.'],
+    [{ paths_average_percent: null }, 'From 15:00 the options price an average move of 0.41% to the close. What average move the paths make is unknown.'],
     [{ further_apart_than_95_of_100_days: null }, 'Whether the two lie far apart for a past day is unknown.'],
     [
       { further_apart_than_95_of_100_days: null, missing: { further_apart_than_95_of_100_days: 'under_30_minutes_left' } },
       'Whether the two lie far apart for a past day is unknown: under 30 minutes are left, and nothing was measured for so short a time.',
     ],
     [
-      { options_percent: null, half_of_the_paths_percent: null, missing: { options_percent: 'no_smile', half_of_the_paths_percent: 'no_smile' } },
-      'What the options price from 15:00 to the close and how far half of the paths stay is unknown: no option around the index traded at this minute.',
+      { options_average_percent: null, paths_average_percent: null, missing: { options_average_percent: 'no_smile', paths_average_percent: 'no_smile' } },
+      'What average move the options price from 15:00 to the close and what the paths make is unknown: no option around the index traded at this minute.',
     ],
   ])('says what is unknown: %o', async (changed, said) => {
     openWhy({}, expected(changed))

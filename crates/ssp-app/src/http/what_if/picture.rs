@@ -309,16 +309,16 @@ fn expected(picture: &Picture) -> Value {
     let hundredths = |value: f64| (value * PERCENT * PERCENT).round() / PERCENT;
     let (found, mut missing) = (&picture.expected, Map::new());
     if let Err(why) = found {
-        missing.insert("options_percent".to_string(), json!(why.name()));
-        missing.insert("half_of_the_paths_percent".to_string(), json!(why.name()));
+        missing.insert("options_average_percent".to_string(), json!(why.name()));
+        missing.insert("paths_average_percent".to_string(), json!(why.name()));
     }
     let further = found.and_then(|found| found.further_apart);
     if let Err(why) = further {
         missing.insert(FURTHER_APART.to_string(), json!(why.name()));
     }
     json!({
-        "options_percent": found.ok().map(|found| hundredths(found.options)),
-        "half_of_the_paths_percent": found.ok().map(|found| hundredths(found.half_of_the_paths)),
+        "options_average_percent": found.ok().map(|found| hundredths(found.options)),
+        "paths_average_percent": found.ok().map(|found| hundredths(found.paths)),
         FURTHER_APART: further.ok(),
         "missing": missing,
     })
