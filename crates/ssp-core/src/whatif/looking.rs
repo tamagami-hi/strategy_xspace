@@ -191,6 +191,7 @@ pub fn days_before(
     let mut dates: Vec<Date> = earlier.copied().collect();
     dates.reverse();
     let (mut week, mut evening, mut recorded) = (Vec::new(), None, None);
+    let mut nor = String::new();
     for held in dates {
         let hours = Hours::of(sessions, index, held);
         let hours = hours.ok_or_else(|| format!("{}: {held}", NoDay::NoSession.name()))?;
@@ -203,7 +204,10 @@ pub fn days_before(
         if let Some((archive, lent)) = recorder.zip(lent)
             && !read.as_ref().is_ok_and(is_whole)
         {
-            recorded = Recorded::read(archive, lent, hours).ok();
+            match Recorded::read(archive, lent, hours) {
+                Ok(day) => recorded = Some(day),
+                Err(why) => nor = format!("; {why}"),
+            }
         }
         let read = recorded
             .as_ref()
@@ -211,7 +215,7 @@ pub fn days_before(
             .map_or(read, Ok);
         let minutes = match read {
             Ok(read) => read,
-            Err(why) if held == last => return Err(why),
+            Err(why) if held == last => return Err(why + &nor),
             Err(_) => {
                 evening = None;
                 continue;
@@ -226,7 +230,7 @@ pub fn days_before(
         ));
         evening = evening_of(hours, held, &minutes);
     }
-    let evening = evening.ok_or_else(|| format!("the evening of {last} is not whole"))?;
+    let evening = evening.ok_or_else(|| format!("the evening of {last} is not whole{nor}"))?;
     Ok(DaysBefore {
         evening,
         week,

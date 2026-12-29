@@ -246,7 +246,7 @@ fn the_last_evening_is_the_recorder_s_where_its_candles_are_not_there_and_no_oth
         let nowhere = tempfile::tempdir().unwrap();
         let why = before(root.path(), Some(nowhere.path())).unwrap_err();
         assert!(
-            why.contains("2021-01-05") && !why.contains("recorder"),
+            why.contains("2021-01-05") && why.contains("; the recorder's 2021-01-05: "),
             "{why}"
         );
     }

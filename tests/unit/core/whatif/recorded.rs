@@ -57,6 +57,7 @@ fn a_minute_the_recorder_missed_stays_missing_and_a_day_it_does_not_hold_is_unre
         [10, 11, 12, 13].map(|minute| at(minute).is_some()),
         [true, false, false, true]
     );
+    assert_eq!(found.pivots, None, "its highest and lowest are not known");
     let nowhere = tempfile::tempdir().unwrap();
     let why = Recorded::read(nowhere.path(), lent(), hours()).unwrap_err();
     assert!(why.contains("2021-01-05"), "{why}");

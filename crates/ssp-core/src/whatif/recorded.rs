@@ -24,6 +24,7 @@ impl Recorded {
         let minutes = (hours.open + MINUTE..=ends).step_by(MINUTE as usize);
         let closes = minutes.map(|ends| (ends, day.closes(ends)));
         let closes: Vec<_> = closes.collect();
+        let is_whole = closes.iter().all(|(_, of)| of.index.is_some());
         let opened = day.opened(hours.open).map(|level| (hours.open, level));
         let index = closes.iter().filter_map(|(at, of)| Some((*at, of.index?)));
         let vix = closes.iter().filter_map(|(at, of)| Some((*at, of.vix?)));
@@ -33,7 +34,7 @@ impl Recorded {
                 Minutes::of_closes(index).opening(opened),
                 Minutes::of_closes(vix),
             ],
-            pivots: pivots(&day, (hours.open, ends)),
+            pivots: pivots(&day, (hours.open, ends)).filter(|_| is_whole),
         })
     }
 }
