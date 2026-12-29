@@ -119,6 +119,7 @@ pub mod planned;
 pub mod played;
 pub mod price;
 pub mod priced;
+pub mod priced_later;
 pub mod priced_seen;
 pub mod quotes;
 pub mod ranges;

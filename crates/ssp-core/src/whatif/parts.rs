@@ -17,6 +17,7 @@ use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_se
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
 use crate::whatif::planned::{HourSeen, hours_seen};
 use crate::whatif::played::PlayedDay;
+use crate::whatif::priced_later::priced_later;
 use crate::whatif::priced_seen::{MOST_DAYS_LEFT, PricedSeen, priced_seen};
 use crate::whatif::reached::{ReachedSeen, reached_seen};
 use crate::whatif::right_tool::{RightToolSeen, right_tool_seen};
@@ -37,6 +38,7 @@ pub const READINGS: [usize; 4] = [90, 150, 210, 270];
 pub enum Part {
     Marks,
     Prices,
+    PricesLater,
     Ten,
     Small,
     Cooling,
@@ -84,6 +86,7 @@ impl Part {
         match self {
             Self::Marks => "marks",
             Self::Prices => "prices",
+            Self::PricesLater => "prices_later",
             Self::Ten => "ten",
             Self::Small => "small",
             Self::Cooling => "cooling",
@@ -107,7 +110,12 @@ impl Part {
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        let by_name = [Self::Nights, Self::RightTool, Self::ShockTiming];
+        let by_name = [
+            Self::Nights,
+            Self::RightTool,
+            Self::ShockTiming,
+            Self::PricesLater,
+        ];
         let mut every = Self::ALL.into_iter().chain(by_name);
         every.find(|part| part.name() == name)
     }
@@ -126,6 +134,7 @@ impl Part {
             | Self::Nights
             | Self::RightTool
             | Self::ShockTiming
+            | Self::PricesLater
             | Self::RealDays => {
                 vec![DECIDES]
             }
@@ -147,6 +156,7 @@ pub struct RealDaysSeen {
 pub struct Parts {
     pub seen: Option<Seen>,
     pub priced: Option<Result<PricedSeen, &'static str>>,
+    pub priced_later: Option<Result<PricedSeen, &'static str>>,
     pub ten: Option<TenSeen>,
     pub small: Option<SmallSeen>,
     pub cooled: Option<CooledSeen>,
@@ -189,6 +199,10 @@ impl Day {
         if asks(Part::Prices) {
             let priced = priced_seen(start);
             parts.priced = priced.map(|priced| priced.map_err(|why| why.name()));
+        }
+        if asks(Part::PricesLater) {
+            let later = priced_later(start);
+            parts.priced_later = later.map(|priced| priced.map_err(|why| why.name()));
         }
         if asks(Part::Ten) {
             match &self.kept {

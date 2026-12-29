@@ -297,33 +297,37 @@ pub fn ticks_seen<D: PlayedDay>(
     Ok(std::array::from_fn(of))
 }
 
+pub fn marks_of((group, all): (&'static str, bool), days: &[&PricedSeen]) -> Vec<Mark> {
+    let mut marks = Vec::new();
+    for (of, priced) in PRICED.iter().enumerate() {
+        for (end, (name, _)) in ENDS.iter().enumerate() {
+            let stands = days.iter().filter_map(|day| day.stands[of][end]);
+            let stands: Vec<Stands> = stands.collect();
+            let what = format!("{priced} at {name}");
+            let named = Named {
+                what: &what,
+                group,
+                all,
+            };
+            marks.extend(ranges(["C1", "C2"], named, &stands));
+            marks.extend(edges("C3", named, &stands));
+        }
+    }
+    marks
+}
+
 pub fn priced_marks(seen: &[PricedSeen]) -> Vec<Mark> {
     let groups = [
         (BOTH, None),
         (LEFT[0], Some(0)),
         (LEFT[1], Some(MOST_DAYS_LEFT)),
     ];
-    let mut marks = Vec::new();
-    for (group, left) in groups {
-        let days = || {
-            let days = seen.iter();
-            days.filter(move |day| left.is_none_or(|left| day.days_left == left))
-        };
-        for (of, priced) in PRICED.iter().enumerate() {
-            for (end, (name, _)) in ENDS.iter().enumerate() {
-                let stands: Vec<Stands> = days().filter_map(|day| day.stands[of][end]).collect();
-                let what = format!("{priced} at {name}");
-                let named = Named {
-                    what: &what,
-                    group,
-                    all: left.is_none(),
-                };
-                marks.extend(ranges(["C1", "C2"], named, &stands));
-                marks.extend(edges("C3", named, &stands));
-            }
-        }
-    }
-    marks
+    let of = |(group, left): (&'static str, Option<usize>)| {
+        let is_its = |day: &&PricedSeen| left.is_none_or(|left| day.days_left == left);
+        let days: Vec<&PricedSeen> = seen.iter().filter(is_its).collect();
+        marks_of((group, left.is_none()), &days)
+    };
+    groups.into_iter().flat_map(of).collect()
 }
 
 fn judging(marks: &[Mark]) -> impl Iterator<Item = &Mark> {

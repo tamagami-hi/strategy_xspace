@@ -17,6 +17,7 @@ use crate::whatif::pays::{PaysSeen, pays_json};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
 use crate::whatif::planned::{HourSeen, hours_json};
+use crate::whatif::priced_later::priced_later_json;
 use crate::whatif::priced_seen::{EXPIRY_DAY_CLOSES_BY, PricedSeen, holds, priced_marks, watched};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks, past_days};
 use crate::whatif::reached::{ReachedSeen, reached_json};
@@ -294,6 +295,13 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         json.insert(
             "the_days_behind_each_edge".to_string(),
             days_behind_json(&days),
+        );
+    }
+    if asked.contains(&Part::PricesLater) {
+        let later: Vec<PricedSeen> = all.every(|parts| parts.priced_later.as_ref()?.as_ref().ok());
+        json.insert(
+            "prices_with_more_days_left".to_string(),
+            priced_later_json(&later),
         );
     }
     if asked.contains(&Part::Nights) {
