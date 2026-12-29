@@ -174,6 +174,16 @@ pub fn priced_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<Result<PricedSe
     (days_left <= MOST_DAYS_LEFT).then(|| priced_on(start, start.paths))
 }
 
+struct Ties([[SplitMix64; ENDS.len()]; PRICED.len()]);
+
+impl Ties {
+    fn of(known: &Known) -> Self {
+        let mut seeds = SplitMix64::new(known.second());
+        let mut own = || SplitMix64::new(seeds.next_u64());
+        Self(std::array::from_fn(|_| std::array::from_fn(|_| own())))
+    }
+}
+
 struct LegsDrawn<'a> {
     spots: Columns<'a>,
     sums: [Vec<f32>; PRICED.len()],
@@ -196,7 +206,7 @@ impl<'a> LegsDrawn<'a> {
         drawn(&self.sums[of], (&self.spots, minute))
     }
 
-    fn beside(&self, known: &Known, real: &Real, dice: &mut SplitMix64) -> PricedSeen {
+    fn beside(&self, known: &Known, real: &Real, ties: &mut Ties) -> PricedSeen {
         let mut seen = PricedSeen {
             date: known.date(),
             days_left: known.day().days_left,
@@ -210,7 +220,7 @@ impl<'a> LegsDrawn<'a> {
                 };
                 let drawn = self.at(of, minute);
                 let stands = Stands::among(drawn.iter().copied(), real);
-                seen.stands[of][end] = Some(stands.untied(dice));
+                seen.stands[of][end] = Some(stands.untied(&mut ties.0[of][end]));
                 seen.ticks[of][end] = Ticks::beside(drawn, real);
             }
         }
@@ -225,8 +235,8 @@ pub fn priced_on<D: PlayedDay>(
     let legs = legs(start);
     let drawn = LegsDrawn::of(start, &legs, paths)?;
     let real = real(start, &legs, ClosesBy::Settlement);
-    let mut dice = SplitMix64::new(start.known.second());
-    Ok(drawn.beside(start.known, &real, &mut dice))
+    let mut ties = Ties::of(start.known);
+    Ok(drawn.beside(start.known, &real, &mut ties))
 }
 
 pub fn priced_against<D>(
@@ -243,13 +253,13 @@ pub fn priced_against<D>(
             minute.map_or(Vec::new(), |minute| came.at(of, minute))
         })
     });
-    let mut dice = SplitMix64::new(start.known.second());
+    let mut ties = Ties::of(start.known);
     let beside = |path: usize| {
         let ticks = came.each_ref().map(|ends| {
             let ends = ends.each_ref();
             ends.map(|came| came.get(path).copied().filter(|ticks| ticks.is_finite()))
         });
-        drawn.beside(start.known, &Real { minutes, ticks }, &mut dice)
+        drawn.beside(start.known, &Real { minutes, ticks }, &mut ties)
     };
     Ok((0..truths.count).map(beside).collect())
 }

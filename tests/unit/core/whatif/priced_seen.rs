@@ -131,3 +131,28 @@ fn at_the_close_of_an_expiry_day_the_real_price_is_the_settlement() {
         assert!(puts_1.under <= puts_1.of && puts_2.under <= puts_2.of);
     }
 }
+
+#[test]
+fn a_price_that_is_missing_moves_the_ties_of_no_other() {
+    let play = play(1);
+    let found = asked((&play, &play.today), REMEMBERS, &[30], |start| {
+        let legs = legs(start);
+        let drawn = LegsDrawn::of(start, &legs, start.paths).unwrap();
+        let mut came = real(start, &legs, ClosesBy::Settlement);
+        for of in 0..PRICED.len() {
+            for end in 0..ENDS.len() {
+                came.ticks[of][end] = Some(drawn.at(of, came.minutes[end].unwrap())[0]);
+            }
+        }
+        let beside = |came: &Real| {
+            let seen = drawn.beside(start.known, came, &mut Ties::of(start.known));
+            seen.stands
+        };
+        let whole = beside(&came);
+        came.ticks[0][0] = None;
+        (whole, beside(&came))
+    });
+    let (mut whole, less) = found[0].found.clone().unwrap();
+    assert!(whole[0][0].take().is_some());
+    assert_eq!(whole, less);
+}
