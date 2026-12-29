@@ -3,7 +3,7 @@ use crate::whatif::behind::{Behind, Run};
 use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
 use crate::whatif::errors::Dialled;
-use crate::whatif::fades::{Fades, Small, Stood, TILT, halves};
+use crate::whatif::fades::{Fades, Stood, TILT, halves};
 use crate::whatif::form::Way;
 use crate::whatif::given::{Bend, Given};
 use crate::whatif::growth::Growth;
@@ -21,6 +21,7 @@ pub mod night_smiles;
 mod one_gap;
 pub mod over_night;
 mod ready;
+mod slight;
 
 const PERCENT: f64 = 100.0;
 
@@ -123,14 +124,6 @@ impl Paths {
         let drawn = self.spot.iter().zip(values);
         let without = drawn.filter(|(spot, value)| !spot.is_nan() && value.is_nan());
         without.count()
-    }
-
-    pub fn small(&self, path: usize, minute: usize) -> Small {
-        self.fades.at(path, minute)
-    }
-
-    pub fn halve_after(&self) -> Small {
-        self.fades.halves
     }
 
     pub fn first_halt(&self) -> Option<usize> {

@@ -123,7 +123,7 @@ impl<D: PlayedDay> Told<'_, D> {
         told.insert("along_the_lines".to_string(), json!(along));
         let beyond = json!(drawn.priced.beyond);
         told.insert("beyond_the_last_traded_strike".to_string(), beyond);
-        let from = drawn.priced.beyond_from.map(|at| self.clock(at));
+        let from = drawn.beyond_from.map(|at| self.clock(at));
         told.insert("beyond_it_on_half_the_paths_from".to_string(), json!(from));
         told.insert("without_a_price".to_string(), json!(drawn.priced.unpriced));
         let reason = match (drawn.priced.unpriced, self.picture.paths.halted) {

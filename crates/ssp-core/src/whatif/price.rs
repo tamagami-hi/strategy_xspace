@@ -6,9 +6,9 @@ use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
 use crate::whatif::cut::{Cut, Point};
 use crate::whatif::errors::Dialled;
-use crate::whatif::fades::{BEND, GAP, Small, TILT};
+use crate::whatif::fades::{BEND, Small, TILT};
 use crate::whatif::form::Way;
-use crate::whatif::growth::{Growth, gone};
+use crate::whatif::growth::{Gained, Growth, gone};
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::paths::Paths;
 use crate::whatif::rules::{Alone, Dials, Rule};
@@ -16,9 +16,12 @@ use crate::whatif::spot::MINUTE;
 use crate::whatif::still::Still;
 use means::means;
 pub use rolling::{in_paise, nearest_listed};
+pub use stands::PathAt;
 
+mod beyond;
 mod means;
 mod rolling;
+mod stands;
 
 pub const LONGEST: f64 = 120.0;
 const TILT_REACHES: f64 = 2.0;
@@ -31,12 +34,6 @@ pub struct Contract {
     pub strike: f64,
 }
 
-impl Contract {
-    fn in_every_lane(self) -> (Side, Lanes) {
-        (self.side, [self.strike; WIDE])
-    }
-}
-
 pub fn shown_paise(price: f64) -> i64 {
     let ticks = (price * TICKS_A_RUPEE).round() as i64;
     ticks.max(1) * TICK_PAISE
@@ -47,7 +44,6 @@ pub struct Priced {
     pub count: usize,
     pub values: Vec<f32>,
     pub beyond: bool,
-    pub beyond_from: Option<usize>,
     pub unpriced: usize,
 }
 
@@ -58,28 +54,20 @@ impl Priced {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PathAt {
-    pub spot: f64,
-    pub height: f64,
-    pub grown: f64,
-    pub times: f64,
-    pub mean: f64,
-    pub small: Small,
-}
-
-impl PathAt {
-    fn widened(&self) -> f64 {
-        let gap = self.small[GAP];
-        1.0 + gap * (1.0 + gap / 2.0)
-    }
+struct Bent {
+    gained: Gained,
+    at_the_money: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Minute {
     left: f64,
+    root: f64,
     years: f64,
+    discount: f64,
     settling: Option<(f64, usize)>,
     stretch: f64,
+    bent: Option<Bent>,
 }
 
 impl Minute {
@@ -100,6 +88,7 @@ pub struct Pricer<'a> {
     cut: &'a Cut,
     bend: Option<Growth>,
     second: u64,
+    carried: f64,
     minutes: Vec<Minute>,
     means: Vec<f32>,
 }
@@ -133,6 +122,15 @@ impl<'a> Pricer<'a> {
         let (fall, _) = told(LONGEST).ok_or(NotKnown::NoRule)?;
         let reach = |share: f64, left: f64| share * left.sqrt();
         let then = reach(cut.moment.settling.share(), behind.left(from));
+        let bent = |left: f64| {
+            let by = (gone(cut.moment.tau), gone(left));
+            let gained = fall.bend?.between(cut.height, by);
+            let at_the_money = gained.at(0.0);
+            Some(Bent {
+                gained,
+                at_the_money,
+            })
+        };
         let window = behind.averaged();
         let mut minutes = Vec::with_capacity(paths.minutes());
         for at in 0..paths.minutes() {
@@ -146,11 +144,15 @@ impl<'a> Pricer<'a> {
                     let share = to.saturating_sub(ends) as f64 / (to - opens) as f64;
                     (share, ((ends - opens) / MINUTE) as usize)
                 });
+            let years = behind.years(ends);
             minutes.push(Minute {
                 left,
-                years: behind.years(ends),
+                root: left.sqrt(),
+                years,
+                discount: (-cut.moment.rate * years).exp(),
                 settling,
                 stretch: (reach(settling.map_or(1.0, |(share, _)| share), left) / then).powf(time),
+                bent: bent(left),
             });
         }
         let means = means(known, paths, &minutes)?;
@@ -159,6 +161,7 @@ impl<'a> Pricer<'a> {
             cut,
             bend: fall.bend,
             second,
+            carried: cut.forward / cut.moment.index,
             minutes,
             means,
         })
@@ -171,13 +174,12 @@ impl<'a> Pricer<'a> {
         let held = |x: f64| x.clamp(first.x, last.x);
         let height = self.cut.height;
         let read = |x: f64| self.cut.at(held(x)).unwrap_or(f64::NAN);
-        match &self.bend {
+        match &minute.bent {
             None => read(x * minute.stretch) - height,
-            Some(bend) => {
-                let by = (gone(self.cut.moment.tau), gone(minute.left));
-                let gained = |x: f64| bend.gained(height, by, x);
-                read(x) - height + gained(held(x)) - gained(0.0)
-            }
+            Some(Bent {
+                gained,
+                at_the_money,
+            }) => read(x) - height + gained.at(held(x)) - at_the_money,
         }
     }
 
@@ -189,79 +191,45 @@ impl<'a> Pricer<'a> {
         height * (tilt + small[BEND] * place.powi(2).min(1.0))
     }
 
-    pub fn is_beyond(&self, strike: f64) -> bool {
-        let place = self.cut.place(strike);
-        let points = self.cut.points.first().zip(self.cut.points.last());
-        place
-            .zip(points)
-            .is_none_or(|(place, (first, last))| place < first.x || place > last.x)
-    }
-
-    pub fn beyond_from(&self, strike: f64) -> Option<usize> {
-        let (first, last) = self.cut.points.first().zip(self.cut.points.last())?;
-        let carried = self.cut.forward / self.cut.moment.index;
-        (0..self.minutes.len()).find(|at| {
-            let minute = &self.minutes[*at];
-            let stretch = self.bend.map_or(minute.stretch, |_| 1.0);
-            let spots = self
-                .paths
-                .spot(*at)
-                .iter()
-                .zip(&self.means[at * self.paths.count..]);
-            let is_beyond = |(spot, mean): &(&f32, &f32)| {
-                let rest = match minute.settling {
-                    None => strike,
-                    Some((left, _)) => {
-                        let mean = f64::from(**mean);
-                        Settling::Part { left, mean }.strike(strike)
-                    }
-                };
-                let away = (rest / (f64::from(**spot) * carried)).ln();
-                let place = stretch * away / minute.left.sqrt();
-                place < first.x || place > last.x
-            };
-            2 * spots.filter(is_beyond).count() >= self.paths.count
-        })
-    }
-
     pub fn contract(&self, contract: Contract) -> Priced {
-        let count = self.paths.count;
-        let mut values = vec![f32::NAN; count * self.minutes.len()];
-        for (at, column) in values.chunks_mut(count).enumerate() {
-            for (part, some) in column.chunks_mut(WIDE).enumerate() {
-                let path = |lane: usize| part * WIDE + lane.min(some.len() - 1);
-                let stands = std::array::from_fn(|lane| self.path_at(path(lane), at));
-                let found = self.eight(contract.in_every_lane(), at, &stands);
-                for (value, found) in some.iter_mut().zip(found) {
-                    *value = found as f32;
-                }
-            }
-        }
+        self.sum_of([contract.side], contract.strike)
+    }
+
+    pub fn straddle(&self, strike: f64) -> Priced {
+        self.sum_of([Side::Call, Side::Put], strike)
+    }
+
+    fn sum_of<const SIDES: usize>(&self, sides: [Side; SIDES], strike: f64) -> Priced {
+        let values = self.each_sum(sides, |_| strike);
         Priced {
-            count,
+            count: self.paths.count,
             unpriced: self.paths.without(&values),
             values,
-            beyond: self.is_beyond(contract.strike),
-            beyond_from: self.beyond_from(contract.strike),
+            beyond: self.is_beyond(strike),
         }
     }
 
-    pub fn path_at(&self, path: usize, minute: usize) -> PathAt {
-        let read = |of: &[f32]| f64::from(of[path]);
-        PathAt {
-            spot: read(self.paths.spot(minute)),
-            height: read(self.paths.height(minute)),
-            grown: read(self.paths.grown(minute)),
-            times: 1.0,
-            mean: read(&self.means[minute * self.paths.count..]),
-            small: self.paths.small(path, minute),
-        }
+    fn each_sum<const SIDES: usize>(
+        &self,
+        sides: [Side; SIDES],
+        strike: impl Fn(&PathAt) -> f64,
+    ) -> Vec<f32> {
+        let count = self.paths.count;
+        let mut values = vec![f32::NAN; count * self.minutes.len()];
+        self.each_eight(|(at, paths), stands| {
+            let strikes = each(|lane| strike(&stands[lane]));
+            let found = self.eight((sides, &strikes), at, stands);
+            for (lane, value) in values[at * count..][paths].iter_mut().enumerate() {
+                *value = found.iter().map(|found| found[lane] as f32).sum();
+            }
+        });
+        values
     }
 
     pub fn each(&self, contract: Contract, minute: usize, stands: &[PathAt]) -> Vec<f64> {
         let eight = |some: &[PathAt]| {
             let stands = std::array::from_fn(|lane| some[lane.min(some.len() - 1)]);
-            let found = self.eight(contract.in_every_lane(), minute, &stands);
+            let [found] = self.eight(([contract.side], &[contract.strike; WIDE]), minute, &stands);
             found.into_iter().take(some.len()).collect::<Vec<f64>>()
         };
         stands.chunks(WIDE).flat_map(eight).collect()
@@ -279,15 +247,11 @@ impl<'a> Pricer<'a> {
     }
 
     pub fn carried(&self, path: usize, minute: usize) -> f64 {
-        self.at_the_start() * self.path_at(path, minute).widened()
-    }
-
-    fn at_the_start(&self) -> f64 {
-        self.cut.forward / self.cut.moment.index
+        self.carried * self.path_at(path, minute).widened()
     }
 
     fn forward(&self, stand: &PathAt) -> f64 {
-        stand.spot * self.at_the_start() * stand.widened()
+        stand.spot * self.carried * stand.widened()
     }
 
     fn volatility(&self, minute: &Minute, x: f64, stand: &PathAt) -> f64 {
@@ -342,39 +306,46 @@ impl<'a> Pricer<'a> {
         Some(cut.level_beyond())
     }
 
-    fn eight(&self, (side, strikes): (Side, Lanes), at: usize, stands: &[PathAt; WIDE]) -> Lanes {
+    fn eight<const SIDES: usize>(
+        &self,
+        (sides, strikes): ([Side; SIDES], &Lanes),
+        at: usize,
+        stands: &[PathAt; WIDE],
+    ) -> [Lanes; SIDES] {
         let minute = &self.minutes[at];
-        let sign = match side {
+        let Minute { discount, root, .. } = *minute;
+        let signs = sides.map(|side| match side {
             Side::Call => 1.0,
             Side::Put => -1.0,
-        };
+        });
         let forward = each(|lane| self.forward(&stands[lane]));
         let settling = |lane: usize| minute.settling(&stands[lane]);
-        let discount = (-self.cut.moment.rate * minute.years).exp();
-        let worth = |by: f64| (sign * by).max(0.0) * discount;
         let rest = each(|lane| settling(lane).strike(strikes[lane]));
         let away = each(|lane| (forward[lane] / rest[lane]).ln());
-        let root = minute.left.sqrt();
         let sigma = each(|lane| self.volatility(minute, -away[lane] / root, &stands[lane]));
         let is_open =
             |lane: usize| minute.left > 0.0 && rest[lane] > 0.0 && settling(lane).share() > 0.0;
         let asked = |lane: usize| is_open(lane) && sigma[lane] > 0.0;
         let safe = |of: &Lanes| each(|lane| if asked(lane) { of[lane] } else { 1.0 });
-        let found = prices(&Asked {
-            sign,
+        let asked_of = Asked {
             discount,
             forward: &forward,
             strike: &rest,
             away: &safe(&away),
             spread: &safe(&each(|lane| sigma[lane] * root)),
-        });
-        each(|lane| match settling(lane) {
-            _ if stands[lane].spot.is_nan() || strikes[lane].is_nan() => f64::NAN,
-            Settling::Part { left, mean } if left <= 0.0 => worth(mean - strikes[lane]),
-            part if !is_open(lane) => part.share() * worth(forward[lane] - rest[lane]),
-            part if asked(lane) => part.share() * found[lane],
-            _ => f64::NAN,
-        })
+        };
+        let mut found = prices(signs, &asked_of);
+        for (found, sign) in found.iter_mut().zip(signs) {
+            let worth = |by: f64| (sign * by).max(0.0) * discount;
+            *found = each(|lane| match settling(lane) {
+                _ if stands[lane].spot.is_nan() || strikes[lane].is_nan() => f64::NAN,
+                Settling::Part { left, mean } if left <= 0.0 => worth(mean - strikes[lane]),
+                part if !is_open(lane) => part.share() * worth(forward[lane] - rest[lane]),
+                part if asked(lane) => part.share() * found[lane],
+                _ => f64::NAN,
+            });
+        }
+        found
     }
 }
 

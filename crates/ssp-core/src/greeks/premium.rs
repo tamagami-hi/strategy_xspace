@@ -38,14 +38,17 @@ impl Premium {
     }
 
     pub fn at_each(&self, sigmas: &Lanes) -> Lanes {
-        prices(&Asked {
-            sign: self.sign,
-            discount: self.discount,
-            forward: &[self.forward; WIDE],
-            strike: &[self.strike; WIDE],
-            away: &[self.away; WIDE],
-            spread: &each(|lane| sigmas[lane] * self.root),
-        })
+        let [found] = prices(
+            [self.sign],
+            &Asked {
+                discount: self.discount,
+                forward: &[self.forward; WIDE],
+                strike: &[self.strike; WIDE],
+                away: &[self.away; WIDE],
+                spread: &each(|lane| sigmas[lane] * self.root),
+            },
+        );
+        found
     }
 }
 

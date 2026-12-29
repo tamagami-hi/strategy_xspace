@@ -58,3 +58,23 @@ fn on_every_path_and_minute_it_is_the_call_and_the_put_at_that_path_s_own_strike
         assert!(strikes.len() > 3, "{strikes:?}");
     }
 }
+
+#[test]
+fn a_straddle_is_its_call_and_its_put_of_the_same_strike_to_the_last_bit() {
+    for days_left in [0, 1] {
+        let Play { world, today } = play(days_left);
+        let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+        let drawn = paths(&known, &behind, &RULE, DICE).unwrap();
+        let pricer = Pricer::new(&known, &behind, &drawn, &RULE).unwrap();
+        for strike in [24_950.0, 25_000.0, 30_000.0] {
+            let of = |side| pricer.contract(Contract { side, strike });
+            let [call, put] = [Side::Call, Side::Put].map(of);
+            let sums = call.values.iter().zip(&put.values);
+            let sums: Vec<u32> = sums.map(|(call, put)| (call + put).to_bits()).collect();
+            let both = pricer.straddle(strike);
+            let found: Vec<u32> = both.values.iter().map(|value| value.to_bits()).collect();
+            assert_eq!(found, sums);
+            assert_eq!((both.beyond, both.unpriced), (call.beyond, call.unpriced));
+        }
+    }
+}

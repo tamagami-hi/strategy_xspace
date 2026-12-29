@@ -10,7 +10,7 @@ use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
 use ssp_core::whatif::paths::{Paths, paths};
 use ssp_core::whatif::picture::near_the_index;
-use ssp_core::whatif::price::{Contract, Pricer};
+use ssp_core::whatif::price::{Contract, Priced, Pricer};
 use ssp_core::whatif::priced::{Expected, NotPriced, expected};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
@@ -239,24 +239,16 @@ impl<'a> On<'a> {
         }))
     }
 
-    fn premiums(&self, legs: &[Contract]) -> Result<Values, &'static str> {
+    fn premium(&self, of: impl Fn(&Pricer<'_>) -> Priced) -> Result<Values, &'static str> {
         let pricer = self.pricer.as_ref().map_err(|why| why.name())?;
-        let mut priced = legs.iter().map(|leg| pricer.contract(*leg));
-        let mut both = priced.next().ok_or(NO_STRIKE)?;
-        for other in priced {
-            both.beyond |= other.beyond;
-            for (sum, other) in both.values.iter_mut().zip(&other.values) {
-                *sum += other;
-            }
-        }
+        let priced = of(pricer);
         Ok(Values {
-            each: both.values,
-            beyond: both.beyond,
+            each: priced.values,
+            beyond: priced.beyond,
         })
     }
 
     fn values(&self, of: Of) -> Result<Values, &'static str> {
-        let both = |strike: f64| [Side::Call, Side::Put].map(|side| Contract { side, strike });
         let listed = |strike: i64| {
             let strike = strike as f64 / PAISE;
             let is_listed = self.known.prices().lists(strike);
@@ -264,7 +256,7 @@ impl<'a> On<'a> {
         };
         let one = |side, strike| {
             let strike = listed(strike)?;
-            self.premiums(&[Contract { side, strike }])
+            self.premium(|pricer| pricer.contract(Contract { side, strike }))
         };
         match of {
             Of::Spot => Ok(self.along(|minute, path| f64::from(self.paths.spot(minute)[path]))),
@@ -272,10 +264,13 @@ impl<'a> On<'a> {
             Of::FuturesGap => self.gap(),
             Of::Call(strike) => one(Side::Call, strike),
             Of::Put(strike) => one(Side::Put, strike),
-            Of::Straddle(strike) => self.premiums(&both(listed(strike)?)),
+            Of::Straddle(strike) => {
+                let strike = listed(strike)?;
+                self.premium(|pricer| pricer.straddle(strike))
+            }
             Of::HeldStraddle => {
                 let strike = near_the_index(self.known).ok_or(NO_STRIKE)?;
-                self.premiums(&both(strike))
+                self.premium(|pricer| pricer.straddle(strike))
             }
             Of::AtmStraddle => {
                 let pricer = self.pricer.as_ref().map_err(|why| why.name())?;

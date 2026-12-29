@@ -365,7 +365,7 @@ The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-p
 
 **The same dice:** path 17 is path 17 however many are drawn. A picture with 100 paths fewer is the one before without its last hundred, and every path that stays keeps its days. A kept picture keeps its own number, and "of so many paths" on the page is always the picture's own.
 
-**What the tests judge** are 2,000 paths at every start; more of the same paths change what luck does and nothing else. **Gate C is timed with the number the page draws,** which is what `check whatif redraw` takes when it is given no `--paths`; its answer tells the number. If 4,600 do not fit the 0.4 s at 09:45, the 5,000 gives way, not the time.
+**What the tests judge** are 2,000 paths at every start; more of the same paths change what luck does and nothing else. **Gate C is timed with the number the page draws,** which is what `check whatif redraw` takes when it is given no `--paths`; its answer tells the number. If 4,600 do not fit the 0.4 s at 09:45, the 5,000 gives way, not the time. What belongs to a minute and not to a path, the usual smile's change since the start, the root of the time left and the interest, is worked out once a minute; the paths go in blocks of 64, each block through all its minutes, since a path's small moves come from one past day; and a call and a put at one strike share their volatility and the tails of the curve. None of it changes a digit.
 
 ## The tasks
 

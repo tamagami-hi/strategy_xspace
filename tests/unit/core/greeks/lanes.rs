@@ -74,18 +74,49 @@ fn eight_options_of_their_own_are_priced_each_by_its_own_forward_and_strike() {
     let forward = each(|lane| 24_700.0 + 90.0 * lane as f64);
     let strike = each(|lane| 25_300.0 - 70.0 * lane as f64);
     let (years, rate, sigma) = (0.004_f64, 0.065, 0.13);
-    let found = prices(&Asked {
-        sign: 1.0,
-        discount: (-rate * years).exp(),
-        forward: &forward,
-        strike: &strike,
-        away: &each(|lane| (forward[lane] / strike[lane]).ln()),
-        spread: &[sigma * years.sqrt(); WIDE],
-    });
+    let [found] = prices(
+        [1.0],
+        &Asked {
+            discount: (-rate * years).exp(),
+            forward: &forward,
+            strike: &strike,
+            away: &each(|lane| (forward[lane] / strike[lane]).ln()),
+            spread: &[sigma * years.sqrt(); WIDE],
+        },
+    );
     for lane in 0..WIDE {
         let of = [forward[lane], strike[lane], years, rate];
         let off = (found[lane] - one(Side::Call, of, sigma)).abs();
         assert!(off < TO_A_TEN_BILLIONTH, "{lane}: {off:e}");
+    }
+}
+
+#[test]
+fn a_call_and_a_put_made_in_one_go_are_those_made_each_by_itself_to_the_last_bit() {
+    let (forward, strike) = (
+        [25_013.35; WIDE],
+        each(|lane| 24_300.0 + 210.0 * lane as f64),
+    );
+    for spread in [1e-9, 0.002, 0.02, 0.3] {
+        let asked = Asked {
+            discount: 0.998,
+            forward: &forward,
+            strike: &strike,
+            away: &each(|lane| (forward[lane] / strike[lane]).ln()),
+            spread: &[spread; WIDE],
+        };
+        let [call, put] = prices([1.0, -1.0], &asked);
+        assert_eq!(
+            [[call], [put]],
+            [prices([1.0], &asked), prices([-1.0], &asked)]
+        );
+        for lane in 0..WIDE {
+            let parity = 0.998 * (forward[lane] - strike[lane]);
+            assert!(
+                (call[lane] - put[lane] - parity).abs() < 1e-8,
+                "{spread} {lane}"
+            );
+        }
     }
 }
 
@@ -108,19 +139,16 @@ fn with_next_to_no_spread_left_no_price_falls_under_nothing() {
         for far in -40..=40 {
             let away = each(|lane| (f64::from(far) + lane as f64 / 8.0) * spread);
             let strike = each(|lane| 25_013.35 * (-away[lane]).exp());
-            for sign in [1.0, -1.0] {
-                let asked = Asked {
-                    sign,
-                    discount: 1.0,
-                    forward: &[25_013.35; WIDE],
-                    strike: &strike,
-                    away: &away,
-                    spread: &[spread; WIDE],
-                };
-                for found in prices(&asked) {
-                    assert!(found >= 0.0, "{spread} {far}: {found:e}");
-                    worthless += usize::from(found == 0.0);
-                }
+            let asked = Asked {
+                discount: 1.0,
+                forward: &[25_013.35; WIDE],
+                strike: &strike,
+                away: &away,
+                spread: &[spread; WIDE],
+            };
+            for found in prices([1.0, -1.0], &asked).as_flattened() {
+                assert!(*found >= 0.0, "{spread} {far}: {found:e}");
+                worthless += usize::from(*found == 0.0);
             }
         }
     }

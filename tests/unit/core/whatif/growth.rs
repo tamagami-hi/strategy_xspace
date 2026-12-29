@@ -18,7 +18,7 @@ fn near(found: f64, expected: f64) {
 fn a_usual_smile_becomes_the_usual_smile_of_the_later_time() {
     let grown = growth(1.5);
     let (then, later) = (gone(0.64), gone(0.16));
-    let one_move = |gone: f64| 1.0 + (grown.at(4, gone) + grown.at(7, gone)) / 2.0;
+    let one_move = |gone: f64| 1.0 + (grown.standing(gone)[4] + grown.standing(gone)[7]) / 2.0;
     let lower = HEIGHT * one_move(then) / one_move(later);
     assert!(lower < HEIGHT);
     near(HEIGHT + grown.gained(HEIGHT, (then, later), 0.0), lower);
@@ -26,7 +26,7 @@ fn a_usual_smile_becomes_the_usual_smile_of_the_later_time() {
         let x = heights * lower;
         let now = HEIGHT * (1.0 + grown.above(x / HEIGHT, then));
         let gained = grown.gained(HEIGHT, (then, later), x);
-        near(now + gained, lower * (1.0 + grown.at(place, later)));
+        near(now + gained, lower * (1.0 + grown.standing(later)[place]));
     }
 }
 
@@ -41,7 +41,7 @@ fn one_usual_move_away_the_mean_of_both_sides_hardly_moves() {
 #[test]
 fn between_two_places_it_is_a_line_through_nothing_at_the_money_and_beyond_the_last_it_stays() {
     let grown = growth(1.0);
-    let at = |place: usize| grown.at(place, 0.7);
+    let at = |place: usize| grown.standing(0.7)[place];
     near(grown.above(0.0, 0.7), 0.0);
     near(grown.above(0.25, 0.7), at(6) / 2.0);
     near(grown.above(-0.25, 0.7), at(5) / 2.0);

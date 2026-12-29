@@ -20,6 +20,7 @@ pub struct Drawn {
     pub priced: Priced,
     pub edges: Edges,
     pub means: Vec<f32>,
+    pub beyond_from: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -112,6 +113,7 @@ pub fn picture(
             last: known.prices().price(contract.side, contract.strike),
             edges: edges_beside(&priced.columns(), &spots),
             means: means(&priced.columns()),
+            beyond_from: pricer.beyond_from(contract.strike),
             priced,
         }
     });
