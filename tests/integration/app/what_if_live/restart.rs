@@ -42,14 +42,13 @@ async fn after_a_restart_the_last_picture_is_drawn_again_and_the_archive_s_day_i
         let anew = morning.on(Method::PUT, on, "/what-if", json!({})).await;
         assert_eq!(refused(&anew), is(409, "live_not_open", "closed"));
     }
-    let began = Instant::now();
+    let mut looks = Looks::begun();
     let archive = loop {
         let snapshots = morning.status().await["snapshots"].take();
         if !snapshots[0]["archive"].is_null() {
             break snapshots[0]["archive"].clone();
         }
-        assert!(began.elapsed() < LONG, "{snapshots}");
-        tokio::time::sleep(BETWEEN_LOOKS).await;
+        looks.wait(snapshots).await;
     };
     let same = &archive["prices"]["same"];
     assert!(same.as_u64().unwrap() > 2 * LATE as u64, "{archive}");

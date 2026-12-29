@@ -114,6 +114,7 @@ impl Held {
                 return state;
             }
             assert!(began.elapsed() < LONG, "{} {}", read.status, read.text);
+            self.app.clock.advance(BETWEEN_LOOKS.try_into().unwrap());
             tokio::time::sleep(BETWEEN_LOOKS).await;
         }
     }

@@ -5,19 +5,18 @@ use crate::whatif_world::{World, ends_on};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 use time::{Date, OffsetDateTime};
 
 use disk::Disk;
+use looks::Looks;
 
 mod disk;
+mod looks;
 mod no_weighting;
 mod restart;
 mod running_day;
 
 const LATE: usize = 340;
-const LONG: Duration = Duration::from_secs(180);
-const BETWEEN_LOOKS: Duration = Duration::from_millis(100);
 const STATUS: &str = "/api/v1/live/status";
 const ENTERED: &str = "insert into users
      (id, username, role, password_hash, must_change_password, active)
@@ -104,14 +103,13 @@ impl Morning {
     }
 
     async fn once_held(&self, minutes: usize) -> Value {
-        let began = Instant::now();
+        let mut looks = Looks::begun();
         loop {
             let day = self.status().await["underlyings"][0].clone();
             if day["minutes"] == json!(minutes) {
                 return day;
             }
-            assert!(began.elapsed() < LONG, "{day}");
-            tokio::time::sleep(BETWEEN_LOOKS).await;
+            looks.wait(day).await;
         }
     }
 
@@ -132,15 +130,14 @@ impl Morning {
     }
 
     async fn drawn_at(&self, on: (&Auth, &str), minute: usize) -> Value {
-        let began = Instant::now();
+        let mut looks = Looks::begun();
         loop {
             let read = self.on(Method::GET, on, "", Value::Null).await;
             let wanted = json!(ends(minute as u64) * 1_000);
             if read.body["what_if"]["minute_ts"] == wanted {
                 return read.body;
             }
-            assert!(began.elapsed() < LONG, "{} {}", read.status, read.text);
-            tokio::time::sleep(BETWEEN_LOOKS).await;
+            looks.wait(format!("{} {}", read.status, read.text)).await;
         }
     }
 }
@@ -315,10 +312,9 @@ async fn what_cannot_be_opened_says_its_state_and_after_the_close_the_last_pictu
     morning.go_on(LATE, between).await;
     let set = morning.drawn_at(on, between).await["what_if"].clone();
     morning.go_on(between, last).await;
-    let began = Instant::now();
+    let mut looks = Looks::begun();
     while morning.on(Method::GET, on, "", Value::Null).await.body["playing"] == json!(true) {
-        assert!(began.elapsed() < LONG);
-        tokio::time::sleep(BETWEEN_LOOKS).await;
+        looks.wait("it plays on after the close").await;
     }
     let closed = is(409, "live_not_open", "closed");
     let anew = morning.on(Method::PUT, on, "/what-if", json!({})).await;
@@ -344,10 +340,9 @@ async fn what_cannot_be_opened_says_its_state_and_after_the_close_the_last_pictu
 async fn a_start_that_cannot_be_made_is_named_in_the_status_and_in_the_refusal() {
     let morning = Morning::with(LATE, ENTERED).await;
     let ann = &morning.ann;
-    let began = Instant::now();
+    let mut looks = Looks::begun();
     while morning.once_held(LATE).await["refused"] != json!("unread") {
-        assert!(began.elapsed() < LONG, "the status never named it");
-        tokio::time::sleep(BETWEEN_LOOKS).await;
+        looks.wait("the status never named it").await;
     }
     let id = morning.open(ann).await["replay_id"]
         .as_str()
