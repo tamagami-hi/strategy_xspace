@@ -363,6 +363,37 @@ One that fails is enough.
 
 **Two tables beside it, which decide nothing,** `expiry_day_further_out`: options 1 to 3% away on expiry days, nothing that is settled, by when the interval starts: up to 11:20, up to 13:25, up to 14:50. Each row holds the days, the options, the mean real price, and for both rules what is left over on the mean (`left_over`) and how far off single prices are (`off_by`). The second table splits each row by how far the index moved from the start to the end, down and up apart: under 0.25%, 0.25 to 0.5%, over 0.5%. The measuring had no cells for the size of a move; these are its first.
 
+## The search for a better form
+
+(ENG-49, the operator, 27 December 2026: "We will test it on nifty first and actively look for better and options that actually can be good or better that my formula that we use now." T75.) The rule with the usual smile is the one in use, for NIFTY. This is how a better one is looked for. It was written before anything was computed for it.
+
+**At most three, each with a reason from the market,** each alone on the rule in use and no two joined. The open days have been asked often, and the best of several tries looks good by luck more often than one try does. So the bar is higher here: where one candidate had to show something in 95 of 100 redraws, each of these has to show it in 98.
+
+**1. The night weighs more the further out.** A gap over the night cannot be hedged, and a gap is what makes a far option pay. So a far option holds on the day before the expiry mostly the night's risk, which that day does not use up. The clock gives the night one weight for every strike.
+
+- D is the weight of trading time left, N that of the nights to come, both by the clock; z is the distance from the forward in usual moves, at most 4.
+- What is left for a strike: D + N · (1 + n·|z|). The volatility the rule gives for later is multiplied by the root of
+  [(D′ + N·(1 + n·|z|)) ÷ (D + N·(1 + n·|z|))] ÷ [(D′ + N) ÷ (D + N)],
+  D′ being D at the later minute, z the strike's distance at the later minute on both sides of the division. With n = 0, at the money, and with no night left it is 1, and the price is today's to the byte.
+- One number n, from −0.5 to 2 in steps of 0.05, for each year from the years before it: the one with which nothing is missed in the mean, further out, with 1 day left, in [time's part](#t40-what-time-alone-takes). It has a range from 2,000 redraws of whole weeks, and a search that stops at an end says so.
+- *Its trace, on 2020 to 2023:* n lies above 0 in 98 of 100 redraws, and what it wins before a weekend or a holiday is more than before a week night. Without both, it is dropped.
+
+**2. A part of the far premium is paid for a sudden jump.** A steady market hardly reaches a far strike in the time left, a jump does. The chance of a jump falls evenly with the time left, not faster and faster as the bell curve has it. No number is made.
+
+- At the start each side's smile is held level beyond one usual move. What a premium is above the price that this smile gives is its rest, R, never below nothing; how often it would be is counted. R is kept by the logarithm of strike over forward, since a jump has a size of its own and does not shrink with the time left; between two strikes a straight line, beyond the last one level.
+- Later: the price the rule gives with the level smile, and R at the strike's new distance times the time left then over the time left at the start, by the clock.
+- At the start it gives the chain's own prices back. While a settlement is averaged R counts for the share still open.
+- *Its trace, on 2020 to 2023:* it misses less on expiry day and on the day before, each in 98 of 100 redraws, and wins more in the last part of the day than in the first. Puts and calls are shown apart. Without the first it is dropped.
+
+**3. The seller's margin sets a lowest price.** Whoever sells an option ties up money until it expires, and nobody sells below what it would earn elsewhere: margin of that day × index × the repo rate × calendar time left in years, the greater of it and the rule's price. No number is made. It needs the margin as it was published for each day; with a gap in that table it falls away, and nothing is filled in. **Before anything is read** it is worked out for how many of the judged options the lowest price lies above half of the real price at all. Fewer than 1 in 100: it can explain nothing, and it is dropped without a run.
+
+**How each is judged:** by [what a pass is](#real-premiums-decide), the three conditions as they stand, against the rule in use in place of the rule without the usual smile, each at 98 of 100 where 95 stand there; the first asks that no trusted part is lost and that at least one part not trusted now becomes so. The same options in both, whole weeks drawn again.
+
+- **First the trace, on 2020 to 2023 alone.** If it speaks against the reason, the candidate is dropped and no price of 2025 and 2026 is read for it.
+- **If more than one passes,** the one that misses less over all options by day.
+- **If none passes,** the rule in use goes to 2024 as it is, and nothing more is tried on these days.
+- **2024 judges the rule in use** and a winner beside it, if there is one, only as far as its reason was the same before 20 November 2024, when the exchange's margin for short options on expiry days and the size of a contract changed. A reason that begins with that day is judged on 1 September to 24 December 2026 alone, once. That is about 16 expiries, so it can only be told, with its range, and does not enter the rule by it.
+
 ## The outputs
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:

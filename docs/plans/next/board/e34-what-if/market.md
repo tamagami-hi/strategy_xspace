@@ -64,7 +64,7 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 
 **Tested on the 80 days, once.** Nothing is made from them but the spreads (September and October). They test the volatility rule against real bid and ask at gate A (`rule_quotes`) and the paths after gate B (`paths_since_sep_2026`, T25), each in one opening whose result stands. Looking more often and mending what they show would turn them from a test into lessons.
 
-**The lock stays.** The per-second days up to 24 December 2026 all lie after 1 September 2026, so none of them is offered before that lock has been opened for the paths, once, after gate B (`paths_since_sep_2026`, T25). Until then `offer` names the reason, `locked`. The same holds for the minute candles of those days and of 2024 (`paths_2024`). **The unseen days end on 24 December 2026** (the operator, 27 December 2026, ENG-48 and ENG-50). No lock stands after it: a later day may be started and looked at like any free one, and it adds to the past that later days draw from. For the evening and the week before it, the locked days from 18 December on lend it the index's minutes and India VIX, and no option price (ENG-46); this is NIFTY's only. No measuring and no mark reads it (`never_judged` in the report), since it has been looked at while it ran. Before a rule is made with days after it, this end is moved by the operator's word.
+**The lock stays.** The per-second days up to 24 December 2026 all lie after 1 September 2026, so none of them is offered before that lock has been opened for the paths, once, after gate B (`paths_since_sep_2026`, T25). Until then `offer` names the reason, `locked`. The same holds for the minute candles of those days and of 2024 (`paths_2024`). **The unseen days end on 24 December 2026** (the operator, 27 December 2026, ENG-48 and ENG-50). No lock stands after it: a later day may be started and looked at like any free one, and it adds to the past that later days draw from. For the evening and the week before it, the locked days from 18 December on lend it the index's minutes and India VIX, and no option price (ENG-46); this is NIFTY's only. No measuring and no mark reads it (`never_judged` in the report), since it has been looked at while it ran. Its index minutes stand in the clock of the days after it, never in that of a day before it, so no judged day meets them. Before a rule is made with days after it, this end is moved by the operator's word.
 
 ## The picture
 
@@ -192,6 +192,16 @@ On a path c is read in the same way. The rule is in both, so what is compared is
 **A start just after the shock.** For the later starts the same c is shown for a hard leg that ended in the hour before the start, and for this table alone the leg may begin at the opening price, since some shocks come in the first minute. It judges nothing: [the cooling](measure.md) after fast moves has a check of its own (T44).
 
 **2024** is judged by the same marks, with bands of its own size, once, with the rest of gate B. 22 December 2026 is judged by nothing, as every day opened for study.
+
+### Three things to look for on real days
+
+The operator, 27 December 2026: "Instead of just luck, let's include, bad luck, anticipation, trap, or any other factors that you seem viable in market scenarios." Bad luck has its mark: misses that come in a row (B7). Three are looked for on the open days of 2020 to 2023, 2025 and January to August 2026, index and India VIX alone, and defined here before one is counted. **What real days do not show more often than the paths is left out,** however good the story is. Each is a count of real days against the paths' own share, by the common limit, falls and rises each by themselves; none of them belongs to gate B.
+
+- **Anticipation.** On a day with an hour known beforehand (every kind of event with a planned hour together, since one kind alone has too few): the size of the index's moves in the 60 minutes before it, and in the 60 minutes from it on, each against what the clock and India VIX expect; and India VIX from 60 minutes before to 5 minutes before, and from there to 60 minutes after. The same minutes of the ten nearest days without an event stand beside it.
+- **The trap.** After 10:15 the index leaves the range of the day so far by at least 0.05 U ([U](#days-that-turn)), and within 60 minutes stands beyond the middle of that range. The first such break of a day on each side counts, breaks after 14:15 do not. Counted: how many breaks fail in this way, and how far the index stands from the middle 60 minutes later.
+- **Forced closing.** The size of the last 60 minutes, and its direction against that of the day, on days that stood at least 1 U from their opening price at 14:30, against the days that did not. Expiry days apart, monthly ones apart from both, since their last half hour has a size of its own already.
+
+A strike that pulls is asked by B9, and a market that thins out in a fast move stands in the table of spreads, which is measured by speed. So neither is asked twice.
 
 ### A path that remembers
 
