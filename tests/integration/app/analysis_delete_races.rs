@@ -86,6 +86,18 @@ impl Worker {
         Claim::Taken
     }
 
+    async fn claims_in_its_turn(&self) -> Claim {
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            match self.claims().await {
+                Claim::Held if Instant::now() < deadline => {
+                    tokio::time::sleep(Wait::from_millis(5)).await;
+                }
+                claim => return claim,
+            }
+        }
+    }
+
     fn starts(&self) {
         for name in names_in(&self.folder) {
             let path = self.folder.join(&name);
@@ -164,7 +176,7 @@ async fn an_analysis_that_starts_as_an_earlier_one_s_files_move_keeps_its_own() 
     let (worker, started) = judging.join().unwrap();
     if !started {
         assert_eq!(names_in(&folder), [VIEW]);
-        assert!(matches!(worker.claims().await, Claim::Taken));
+        assert!(matches!(worker.claims_in_its_turn().await, Claim::Taken));
         worker.starts();
     }
     assert_eq!(names_in(&folder), ["job.json", VIEW]);
