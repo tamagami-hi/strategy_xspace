@@ -22,7 +22,7 @@ pub(crate) fn made(at: usize) -> Read {
     made_on(date!(2023 - 03 - 06), at)
 }
 
-fn made_on(from: Date, at: usize) -> Read {
+pub(crate) fn made_on(from: Date, at: usize) -> Read {
     let held = Held::of(Market::of(TRUTH, weekdays(from, 4)));
     let day = held.market.days()[at];
     let frames = held.market.frames(&day);

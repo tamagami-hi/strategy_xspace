@@ -275,7 +275,7 @@ async fn the_scan_s_job_adds_the_past_s_minutes_from_the_candle_root_and_the_adm
         (&json!(1), &json!(1)),
         "{first}"
     );
-    assert!(data.path().join("whatif/minutes/NIFTY.parquet").exists());
+    assert!(data.path().join("whatif/minutes/NIFTY").is_dir());
     let second = past_minutes::add(&pool, &root, &inputs, &stop).await;
     assert_eq!(
         (&second["days"], &second["added"]),

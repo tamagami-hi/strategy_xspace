@@ -246,7 +246,7 @@ impl World {
     }
 
     pub fn table(&self) -> PathBuf {
-        self.folder().join("minutes/NIFTY.parquet")
+        self.folder().join("minutes/NIFTY")
     }
 
     pub fn spreads(&self) -> PathBuf {

@@ -92,7 +92,7 @@ impl Ready {
         let days: Vec<(Date, usize)> = dates.into_iter().zip(0..).collect();
         let named: Vec<(Date, (Date, usize))> = days.into_iter().map(|day| (day.0, day)).collect();
         let read = |day: &(Date, usize)| Ok((rows(day.0, day.1), Default::default()));
-        let path = place.path("past.parquet");
+        let path = place.path("past_minutes");
         add_days(&path, &named, |_| false, 1, read).unwrap();
         Self { place }
     }
@@ -103,7 +103,7 @@ impl Ready {
                 candles: self.place.path("candles"),
                 ..self.place.folders(out, threads)
             },
-            past: self.place.path("past.parquet"),
+            past: self.place.path("past_minutes"),
             rule: self.place.path("chosen/rule.json"),
             day,
             minutes: vec![time!(10:15), time!(09:14), time!(14:00)],
@@ -133,7 +133,7 @@ fn a_day_is_drawn_at_each_minute_asked_for_and_a_minute_outside_it_is_named() {
     assert_eq!(report["underlying"], json!("NIFTY"));
     assert!(report["past_days_alike"].as_u64().unwrap() > 20);
     assert_eq!(report["options"].as_array().unwrap().len(), 6);
-    let past = ssp_core::whatif::lock::sha256_hex(&fs::read(&asked.past).unwrap());
+    let past = past_sha256(&asked.past).unwrap();
     assert_eq!(report["past_sha256"], json!(past));
     let text = fs::read_to_string(ready.place.path("one/14-00.txt")).unwrap();
     assert!(

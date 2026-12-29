@@ -14,7 +14,7 @@ fn asks(ready: &Ready, out: &str, threads: usize) -> PathsArgs {
             candles: ready.place.path("candles"),
             ..ready.place.folders(out, threads)
         },
-        past: ready.place.path("past.parquet"),
+        past: ready.place.path("past_minutes"),
         rule: ready.place.path("chosen/rule.json"),
         days: DAYS.to_vec(),
         parts: Part::ALL.to_vec(),

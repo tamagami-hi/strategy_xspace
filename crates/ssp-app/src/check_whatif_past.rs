@@ -23,17 +23,17 @@ pub(crate) fn past(folders: &Folders) -> Result<(u8, Value), String> {
         holidays: &rows.holidays,
         admin_sha256: &rows.sha256,
     };
-    let file = folder.path().join(format!("{}.parquet", index.name()));
+    let years = folder.path().join(index.name());
     let place = (folders.candles.as_path(), index);
     let going_on = || false;
     let work: (usize, &(dyn Fn() -> bool + Sync)) = (folders.threads, &going_on);
-    let found = add_free_days(&file, place, tables, |_| false, work);
+    let found = add_free_days(&years, place, tables, |_| false, work);
     let found = found.map_err(|error| error.to_string())?;
     if found.added.is_empty() {
         let why = json!(reasons(&found.left_out));
         return Err(format!("no free day could be read: {why}"));
     }
-    let held = read_past(&file).map_err(unwritten)?;
+    let held = read_past(&years).map_err(unwritten)?;
     let mut said = told(&found);
     said.insert("rows".to_string(), json!(held.len()));
     said.insert("known".to_string(), known(&held));

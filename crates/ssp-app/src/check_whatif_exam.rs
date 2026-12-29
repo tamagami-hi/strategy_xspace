@@ -14,6 +14,7 @@ use ssp_core::whatif::lock::{Question, RULE_FILE, sha256_hex};
 use ssp_core::whatif::marks::Scope;
 use ssp_core::whatif::measure::{Setting, examine};
 use ssp_core::whatif::openings::{Asked, may_open, open};
+use ssp_core::whatif::past_file::past_files;
 use ssp_core::whatif::quotes::JUDGED_SPREAD;
 use ssp_core::whatif::report::{days_csv, examined_json, gaps_csv, reasons};
 use ssp_core::whatif::rule::ChosenRule;
@@ -159,8 +160,21 @@ pub(crate) fn refusal(ready: &Ready) -> Option<String> {
 }
 
 pub(crate) fn past_sha256(past: &Path) -> Result<String, String> {
-    let bytes = std::fs::read(past).map_err(|error| format!("{}: {error}", past.display()))?;
-    Ok(sha256_hex(&bytes))
+    let of = |file: &Path| {
+        let bytes = std::fs::read(file);
+        bytes
+            .map(|bytes| sha256_hex(&bytes))
+            .map_err(|error| format!("{}: {error}", file.display()))
+    };
+    if !past.is_dir() {
+        return of(past);
+    }
+    let files = past_files(past).map_err(|error| format!("{}: {error}", past.display()))?;
+    let each: Vec<String> = files
+        .iter()
+        .map(|file| of(file))
+        .collect::<Result<_, _>>()?;
+    Ok(sha256_hex(each.concat().as_bytes()))
 }
 
 pub(crate) fn judged_rule(chosen: &Chosen) -> Value {

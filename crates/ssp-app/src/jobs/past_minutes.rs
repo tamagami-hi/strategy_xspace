@@ -7,7 +7,7 @@ use ssp_core::tables::HolidayRow;
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::past_days::add_free_days;
-use ssp_core::whatif::past_file::past_file;
+use ssp_core::whatif::past_file::past_folder;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,11 +48,11 @@ pub fn write(
         holidays,
         admin_sha256: NO_ADMIN_FILE,
     };
-    let file = past_file(&inputs.data, Index::Nifty);
+    let folder = past_folder(&inputs.data, Index::Nifty);
     let again = |date| inputs.again.is_some_and(|span| span.holds(date));
     let stopped = || stop.load(Ordering::Relaxed);
     let place = (root, Index::Nifty);
-    match add_free_days(&file, place, tables, again, (ONE_THREAD, &stopped)) {
+    match add_free_days(&folder, place, tables, again, (ONE_THREAD, &stopped)) {
         Err(error) => failed(error.to_string()),
         Ok(found) => {
             tracing::info!(

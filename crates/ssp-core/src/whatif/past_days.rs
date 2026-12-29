@@ -7,7 +7,7 @@ use crate::whatif::held::{NotRead, Tables, days_of};
 use crate::whatif::judge::{Life, Missed, NoDay, add_missed, refused};
 use crate::whatif::lock::{ChainPermit, Permit, chain_of, vix_of};
 use crate::whatif::past::DayHeld;
-use crate::whatif::past_file::{Added, ReadDay, add_days};
+use crate::whatif::past_file::{Added, ReadDay, STOPPED, add_days};
 use crate::whatif::spot::{MINUTE, Minutes};
 use std::path::Path;
 use time::Date;
@@ -39,7 +39,7 @@ pub fn add_free_days(
         .map(|day| (day.date(), day))
         .collect();
     let mut found = add_days(path, &days, again, threads, |day| match stopped() {
-        true => Err("stopped".to_string()),
+        true => Err(STOPPED.to_string()),
         false => read_day(root, day, tables),
     })?;
     let unlisted = listing.left_out.into_iter();

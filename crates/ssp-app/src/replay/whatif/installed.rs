@@ -106,8 +106,7 @@ impl Installed {
         let index = index.ok_or_else(|| format!("the rule was made on {made_on}"))?;
         let method = Method::of(&chosen.rule, FORM);
         let answered = Answered::read(&folders.whatif, method, &chosen.sha256)?;
-        let table = folders.whatif.join(MINUTES);
-        let table = table.join(format!("{}.parquet", index.name()));
+        let table = folders.whatif.join(MINUTES).join(index.name());
         let past = read_past(&table).map_err(|error| format!("{}: {error}", table.display()))?;
         let tables = rows.tables(&chosen.rule.inputs.admin_sha256);
         let least = LeastDays::PLAN;

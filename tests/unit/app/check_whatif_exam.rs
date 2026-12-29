@@ -314,3 +314,21 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     assert!(report["missed"]["quote_wide"].as_u64() > Some(0));
     assert_eq!(openings_of(&place)[0]["question"], "rule_quotes");
 }
+
+#[test]
+fn the_past_is_named_by_its_file_or_by_every_year_of_its_folder() {
+    let root = tempfile::TempDir::new().unwrap();
+    let of = |name: &str| past_sha256(&root.path().join(name)).unwrap();
+    let write = |name: &str, held: &str| fs::write(root.path().join(name), held).unwrap();
+    fs::create_dir(root.path().join("NIFTY")).unwrap();
+    write("one.parquet", "all");
+    write("NIFTY/2023.parquet", "later");
+    write("NIFTY/2022.parquet", "first");
+    write("NIFTY/2024.parquet.partial", "half written");
+    write("NIFTY/years.json", "[2022,2023]");
+    assert_eq!(of("one.parquet"), sha256_hex(b"all"));
+    let both = ["first", "later"].map(|held| sha256_hex(held.as_bytes()));
+    assert_eq!(of("NIFTY"), sha256_hex(both.concat().as_bytes()));
+    let why = past_sha256(&root.path().join("none")).unwrap_err();
+    assert!(why.contains("none"), "{why}");
+}

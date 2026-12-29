@@ -14,7 +14,7 @@ fn ready(passed: bool, change: impl Fn(&mut Value)) -> Ready {
         "passed": passed,
         "variant": "like_120",
         "rule_sha256": sha256("chosen/rule.json"),
-        "past_sha256": sha256("past.parquet"),
+        "past_sha256": past_sha256(&ready.place.path("past_minutes")).unwrap(),
         "code_version": VERSION,
         "expiry_day_closes_by": EXPIRY_DAY_CLOSES_BY,
     });
@@ -29,7 +29,7 @@ fn asks(ready: &Ready, out: &str, open: bool) -> PathsArgs {
             candles: ready.place.path("candles"),
             ..ready.place.folders(out, 2)
         },
-        past: ready.place.path("past.parquet"),
+        past: ready.place.path("past_minutes"),
         rule: ready.place.path("chosen/rule.json"),
         days: vec![],
         parts: Part::ALL.to_vec(),

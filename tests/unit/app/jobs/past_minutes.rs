@@ -35,7 +35,7 @@ fn the_nightly_scan_adds_the_days_it_lacks_and_reads_a_named_span_again() {
     let third = run(Some(span));
     assert_eq!((&third["days"], &third["added"]), (&json!(7), &json!(2)));
     assert_eq!(third["first_added"], json!("2021-01-06"));
-    let rows = read_past(&place.path("data/whatif/minutes/NIFTY.parquet")).unwrap();
+    let rows = read_past(&place.path("data/whatif/minutes/NIFTY")).unwrap();
     assert_eq!(rows.len(), 7 * 376);
 }
 

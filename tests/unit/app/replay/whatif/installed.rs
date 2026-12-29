@@ -199,7 +199,7 @@ fn a_part_that_is_not_there_is_named_and_nothing_is_installed() {
     assert!(at(empty.path().to_path_buf()).contains("rule.json"));
     std::fs::copy(ready.world.rule(), empty.path().join("rule.json")).unwrap();
     let why = at(empty.path().to_path_buf());
-    assert!(why.contains("NIFTY.parquet"), "{why}");
+    assert!(why.contains("minutes/NIFTY"), "{why}");
 }
 
 #[test]
@@ -214,7 +214,10 @@ fn a_table_of_spreads_may_be_missing_and_one_that_cannot_be_read_is_said() {
         std::fs::copy(ready.world.folder().join(name), to).unwrap();
     };
     copied("rule.json");
-    copied("minutes/NIFTY.parquet");
+    for year in std::fs::read_dir(ready.world.table()).unwrap() {
+        let year = year.unwrap().file_name().into_string().unwrap();
+        copied(&format!("minutes/NIFTY/{year}"));
+    }
     let read = || {
         let folders = Folders {
             whatif: folder.path().to_path_buf(),

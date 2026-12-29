@@ -410,7 +410,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               withdrawn list, kept on disk until the local session removes it
   market/daily/<UNDERLYING>.parquet           the per-day market table, written by market_scan (below)
   market/minutes/<UNDERLYING>.parquet         the per-minute market table, written beside it (below)
-  whatif/minutes/<UNDERLYING>.parquet         the what-if's past minutes, written by market_scan (E34, market.md T14)
+  whatif/minutes/<UNDERLYING>/<year>.parquet  the what-if's past minutes, one file a year, written by market_scan (E34, market.md T14)
   whatif/watch/<UNDERLYING>.parquet           each new day held against the what-if's paths and prices, written by market_scan (E34, market.md T25)
   live/<UNDERLYING>.json                      where the last live picture stood (E34 T72): day, expiry, its minute and
                                               the first one's, a checksum per minute of the prices used and what the

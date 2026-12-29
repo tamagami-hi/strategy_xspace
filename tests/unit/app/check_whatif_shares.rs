@@ -68,7 +68,7 @@ fn a_small_file_a_mover_is_written_with_what_it_was_made_from_and_read_back() {
             candles: ready.place.path("candles"),
             ..ready.place.folders("paths", 1)
         },
-        past: ready.place.path("past.parquet"),
+        past: ready.place.path("past_minutes"),
         rule: ready.place.path("chosen/rule.json"),
         days: vec![date!(2021 - 01 - 06), date!(2021 - 01 - 07)],
         parts: vec![Part::Given],

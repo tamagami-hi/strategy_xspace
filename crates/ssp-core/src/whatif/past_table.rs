@@ -36,6 +36,12 @@ fn known(value: Option<f64>) -> f32 {
 impl PastTable {
     pub fn of(rows: &[PastMinute]) -> Self {
         let mut table = Self::default();
+        table.add(rows);
+        table
+    }
+
+    pub(super) fn add(&mut self, rows: &[PastMinute]) {
+        let table = self;
         let paise = |value: Option<i64>| known(value.map(|value| value as f64));
         for day in rows.chunk_by(|a, b| a.date == b.date && a.minute + 1 == b.minute) {
             let from = table.spot.len();
@@ -59,7 +65,6 @@ impl PastTable {
                 table.gap.push(known(row.gap));
             }
         }
-        table
     }
 
     pub fn day(&self, date: Date) -> Option<DayThen<'_>> {
