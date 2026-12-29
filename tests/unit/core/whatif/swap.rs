@@ -113,7 +113,9 @@ fn a_dearer_market_stands_above_whichever_part_is_taken_from_the_real_day() {
         let [an_hour_later, _] = reading.stands[0].map(Option::unwrap);
         assert_eq!((an_hour_later.alike, an_hour_later.of), (0, PATHS));
         assert!(an_hour_later.under > 150);
+        assert!(reading.ticks[0][0].unwrap().rupees_over() > 0.0);
     }
+    assert!(dearer.went.iter().all(Option::is_some));
     let told = swap_json(&[dearer]);
     let hour = &told["groups"]["1_day_left"]["straddle"]["60_minutes"];
     let both = &hour["both"];
@@ -135,10 +137,12 @@ fn last_trades_are_counted_on_expiry_days_whose_paths_say_the_smallest_price() {
             date: Date::MIN,
             days_left,
             stands: Default::default(),
+            ticks: Default::default(),
         };
         SwapSeen {
             date: Date::MIN,
             days_left,
+            went: [None; ENDS.len()],
             readings: std::array::from_fn(|_| priced.clone()),
             last: [ticks; PRICED.len()],
         }
@@ -154,4 +158,52 @@ fn last_trades_are_counted_on_expiry_days_whose_paths_say_the_smallest_price() {
     let counts = json!({"5": 1, "10": 0, "15": 1, "more": 1});
     assert_eq!(told["put_2_below"], counts);
     assert_eq!(told.get("straddle"), None);
+}
+
+fn told_day(days_left: usize, went: f64, [real, middle]: [f64; 2]) -> SwapSeen {
+    let stands = Some(Stands {
+        under: 1_000,
+        alike: 0,
+        of: 2_000,
+    });
+    let priced = PricedSeen {
+        date: Date::MIN,
+        days_left,
+        stands: [[stands; ENDS.len()]; PRICED.len()],
+        ticks: [[Some(Ticks { real, middle }), None]; PRICED.len()],
+    };
+    SwapSeen {
+        date: Date::MIN,
+        days_left,
+        went: [Some(went), None],
+        readings: std::array::from_fn(|_| priced.clone()),
+        last: [None; PRICED.len()],
+    }
+}
+
+#[test]
+fn the_miss_is_told_in_rupees_with_its_ties_and_falls_and_rises_apart() {
+    let days = [
+        told_day(0, -30.0, [120.0, 100.0]),
+        told_day(0, -10.0, [100.0, 100.0]),
+        told_day(1, 20.0, [70.0, 100.0]),
+        told_day(1, 0.0, [f64::NEG_INFINITY, 100.0]),
+    ];
+    let told = swap_json(&days);
+    let of = |group: &Value, end: &str| {
+        let both = &group["0_or_1_day_left"]["call_2_above"][end]["both"];
+        [
+            "days",
+            "same_tick_as_the_middle",
+            "real_less_the_middle_in_rupees",
+        ]
+        .map(|name| both[name].clone())
+    };
+    let counts = |days: usize, ties: usize, over: Value| [json!(days), json!(ties), over];
+    assert_eq!(of(&told["groups"], ENDS[0].0), counts(4, 1, json!(0.0)));
+    assert_eq!(of(&told["groups"], ENDS[1].0), counts(4, 0, json!(null)));
+    let by = &told["groups_by_where_the_index_stood_then"];
+    assert_eq!(of(&by[WENT[0]], ENDS[0].0), counts(2, 1, json!(0.5)));
+    assert_eq!(of(&by[WENT[1]], ENDS[0].0), counts(1, 0, json!(-1.5)));
+    assert_eq!(of(&by[WENT[1]], ENDS[1].0), counts(0, 0, json!(null)));
 }

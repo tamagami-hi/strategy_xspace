@@ -619,11 +619,13 @@ Tests: payoffs by hand on made-up paths, with the settlement's average; on made-
 
 For each: on how many days the real price stood within the middle 90 and the middle 50 of 100, beyond either edge, and above the middle. In the last reading every path has one price, so only the count above the middle says something: whether the rule leans to one side.
 
+Beside the counts, how far it lies: the real price less the middle one of the paths, the median over the days in rupees, and on how many days the two are the same tick, for there the lot decides what is above and what below. All of it is told once more for the days whose index then stood below its start and for those where it stood above, since a far put and a far call err on different sides.
+
 The real price is that of mark C, so [the settlement](#the-close-of-an-expiry-day) at the close of an expiry day.
 
 Beside it, on expiry days: where the paths' middle price of a far option at the close is the smallest one there is, how often the last trade was 5, 10 or 15 paise or more. The settlement pays nothing for such an option, and still nobody sells it for nothing.
 
-Tests: with nothing swapped the paths come back to the last bit; with one path's own index given, every path takes it and that path keeps its volatility; by the rule alone one index has one volatility; a day that halts ends the paths. Control: leave the own part in the last reading.
+Tests: with nothing swapped the paths come back to the last bit; with one path's own index given, every path takes it and that path keeps its volatility; by the rule alone one index has one volatility; a day that halts ends the paths; the median in rupees, the ties and the two directions by hand. Control: leave the own part in the last reading.
 
 **The own part, looked at directly.** `own_part.rs`, the part `own_part` of `check whatif paths`. It judges nothing. A path's volatility is the rule's answer to its index, times the own part of a past day: that day's real volatility over the rule's. From 09:45, with 0 or 1 day left, after 60 minutes and at the close, on an expiry day at the last minute with a smile (15:00):
 

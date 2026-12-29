@@ -6,7 +6,7 @@ use crate::whatif::known::NotKnown;
 use crate::whatif::paths::{Swap, swapped};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::price::{PathAt, Pricer};
-use crate::whatif::priced_seen::{BOTH, LEFT, MOST_DAYS_LEFT};
+use crate::whatif::priced_seen::{BOTH, LEFT, MOST_DAYS_LEFT, WENT};
 use crate::whatif::smiles::cut_at;
 use crate::whatif::spot::MINUTE;
 use crate::whatif::then::Then;
@@ -29,7 +29,6 @@ pub const LENT: [&str; 5] = [
     "lent_by_the_rule_of_its_own_year",
     "lent_by_both_of_its_own_time",
 ];
-pub const WENT: [&str; 2] = ["the_index_fell", "the_index_rose"];
 const TODAY: usize = 0;
 const OWN_CLOCK: usize = 1;
 const OWN_RULE: usize = 2;

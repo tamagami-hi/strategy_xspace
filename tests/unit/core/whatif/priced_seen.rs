@@ -56,6 +56,7 @@ fn both_groups_judge_together_and_each_closes_itself_alone() {
             alike: 0,
             of: 2_000,
         }); ENDS.len()]; PRICED.len()],
+        ticks: Default::default(),
     };
     let even = |days_left: usize| (0..500).map(move |at| day(days_left, (at as f64 + 0.5) / 500.0));
     let right: Vec<PricedSeen> = even(0).chain(even(1)).collect();

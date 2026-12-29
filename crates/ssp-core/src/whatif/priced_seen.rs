@@ -32,12 +32,14 @@ const TICKS_IN_A_RUPEE: f64 = 20.0;
 pub const EXPIRY_DAY_CLOSES_BY: &str = "the_settlement";
 pub const BOTH: &str = "0_or_1_day_left";
 pub const LEFT: [&str; 2] = ["expiry_day", "1_day_left"];
+pub const WENT: [&str; 2] = ["the_index_fell", "the_index_rose"];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PricedSeen {
     pub date: Date,
     pub days_left: usize,
     pub stands: [[Option<Stands>; ENDS.len()]; PRICED.len()],
+    pub ticks: [[Option<Ticks>; ENDS.len()]; PRICED.len()],
 }
 
 fn ticks(rupees: f64) -> f64 {
@@ -164,25 +166,44 @@ pub fn priced_on<D: PlayedDay>(
     let mut dice = SplitMix64::new(known.second());
     let legs = legs(start);
     let real = real(start, &legs, ClosesBy::Settlement);
-    let stands = std::array::from_fn(|of| {
-        let sum = on_the_paths(&pricer, &legs[of]);
-        std::array::from_fn(|end| {
-            let (minute, real) = real.minutes[end].zip(real.ticks[of][end])?;
-            let drawn = drawn(&sum, (&spots, minute));
-            Some(Stands::among(drawn.into_iter(), real).untied(&mut dice))
-        })
-    });
-    Ok(PricedSeen {
+    let mut seen = PricedSeen {
         date: known.date(),
         days_left: known.day().days_left,
-        stands,
-    })
+        stands: Default::default(),
+        ticks: Default::default(),
+    };
+    for (of, legs) in legs.iter().enumerate() {
+        let sum = on_the_paths(&pricer, legs);
+        for end in 0..ENDS.len() {
+            let Some((minute, real)) = real.minutes[end].zip(real.ticks[of][end]) else {
+                continue;
+            };
+            let drawn = drawn(&sum, (&spots, minute));
+            let stands = Stands::among(drawn.iter().copied(), real);
+            seen.stands[of][end] = Some(stands.untied(&mut dice));
+            seen.ticks[of][end] = Ticks::beside(drawn, real);
+        }
+    }
+    Ok(seen)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Ticks {
     pub real: f64,
     pub middle: f64,
+}
+
+impl Ticks {
+    fn beside(mut drawn: Vec<f64>, real: f64) -> Option<Self> {
+        drawn.retain(|price| !price.is_nan());
+        drawn.sort_by(f64::total_cmp);
+        let middle = *drawn.get(drawn.len() / 2)?;
+        Some(Self { real, middle })
+    }
+
+    pub fn rupees_over(self) -> f64 {
+        (self.real - self.middle) / TICKS_IN_A_RUPEE
+    }
 }
 
 pub fn ticks_seen<D: PlayedDay>(
@@ -194,11 +215,7 @@ pub fn ticks_seen<D: PlayedDay>(
     let of = |of: usize| {
         let (minute, real) = real.minutes[CLOSE].zip(real.ticks[of][CLOSE])?;
         let sum = on_the_paths(&pricer, &legs[of]);
-        let mut drawn = drawn(&sum, (&start.paths.spots(), minute));
-        drawn.retain(|price| !price.is_nan());
-        drawn.sort_by(f64::total_cmp);
-        let middle = *drawn.get(drawn.len() / 2)?;
-        Some(Ticks { real, middle })
+        Ticks::beside(drawn(&sum, (&start.paths.spots(), minute)), real)
     };
     Ok(std::array::from_fn(of))
 }
