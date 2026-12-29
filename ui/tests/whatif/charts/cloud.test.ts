@@ -283,6 +283,20 @@ describe('a cloud on a chart', () => {
     expect(cloud.pathAt(40, 63)).toBeNull()
   })
 
+  it("draws a share's move over all others: the middle whole, its two sides thin and broken, and keeps them in view", () => {
+    const { cloud, over, range } = cloudOn()
+    const line = (isMiddle: boolean, level: number) => ({ words: 'With the move', isMiddle, minutes: [closeOf(2), closeOf(3)], levels: [100, level] })
+    cloud.draw({ ...drawn(answer()), moved: [line(false, 80), line(true, 99), line(false, 101)] })
+    const three = strokes(over()).slice(-3)
+    expect(three.map(({ colour }) => colour)).toEqual(Array(3).fill(THEME.series[4]))
+    expect(three.map(({ wide, dash }) => [wide, dash.length > 0])).toEqual([
+      [1, true],
+      [2, false],
+      [1, true],
+    ])
+    expect(range(0, 10)?.priceRange.minValue).toBe(80)
+  })
+
   it('draws nothing while the chart has no place for the day', () => {
     const { cloud, placed, under, over } = cloudOn()
     cloud.draw(drawn(answer()))

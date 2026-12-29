@@ -129,7 +129,7 @@ export function createWhatIfPane(
 
   function beside(): NamedLine[] {
     const line = shown.closest.find(({ path }) => path === above)
-    return line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }]
+    return [...(shown.moved ?? []), ...(line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }])]
   }
 
   function inView(): Seen | null {

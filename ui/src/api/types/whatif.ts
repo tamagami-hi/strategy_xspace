@@ -59,6 +59,7 @@ export interface WhatIfOffer {
   watch: { since: string; days: number; closed_outside: number; reason?: WhatIfReason }
   spreads: { days: { fast_fall: number; fast_rise: number } } | null
   lot_sizes: readonly { from: string; units: number }[]
+  shares: boolean
   missing?: Missing
 }
 

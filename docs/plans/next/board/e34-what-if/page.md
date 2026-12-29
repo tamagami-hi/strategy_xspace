@@ -251,11 +251,11 @@ Tests: the lines and both ends of the central range by hand from one session, a 
 
 ### T53: what if one share, or the banks, move, on the page
 
-`ShareMoves.tsx`, in the tab Lines below the added line, only where the offer has `shares`. A choice of the five heaviest shares and "The banks", each with its weight; a field for the percent with a step of 0.1, held to the largest move that was tested, which stands beside it; one button, "Show it", and "Take it off". The answer stands below in words and on the spot's chart as lines of a look of their own: the middle one, and 90 of 100 on either side, over the next hour alone.
+`ShareMoves.tsx`, in the tab Lines below the added line, only where the offer has `shares`. A choice of the five heaviest shares and "The banks", each with its weight; a field for the percent with a step of 0.1, held to the largest move that was tested, which stands beside it; one button, "Show it", and "Take it off". The answer stands below in words and on the spot's chart as lines of a look of their own: the middle one, and 90 of 100 on either side, over the next hour alone. The question is kept while the replay is on the page, so the lines stay when another tab is opened. Where a share's prices end before the day, the block says on which day and how many trading days are missing since.
 
 > If HDFCBANK falls 1% by 11:15, NIFTY stands between 19,940 and 20,010 in 90 of 100 paths, with 19,975 in the middle. Without it, between 19,952 and 20,057. Its own weight alone moves NIFTY by 0.13%.
 >
-> In past hours in which HDFCBANK fell like this, most of the market fell with it. This tells what came along then. It does not foretell that HDFCBANK will fall. It rests on 1,874 of 2,000 paths.
+> This tells what came along in past hours in which HDFCBANK fell like this. It does not foretell that HDFCBANK will fall. It rests on 1,874 of 2,000 paths.
 
 A new picture asks again by itself and the answer goes on from its minute; until it is there the old lines are taken off, not left beside a new cloud. After 14:15, and where the test has not passed, the reason stands in place of the button. Option prices are not told, and the block says so: "What options would cost then has not been tested, so it is not shown."
 

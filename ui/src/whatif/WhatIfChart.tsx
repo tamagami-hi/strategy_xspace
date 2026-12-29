@@ -12,6 +12,7 @@ import styles from '../styles/whatIfCloud.module.css'
 import { closestLines } from './charts/closest'
 import { dayClock } from './charts/dayClock'
 import { type NamedLevel, drawnLevels } from './charts/levels'
+import { type MovedLine, NO_MOVED } from './charts/moved'
 import { drawingOf, notesOf, switched, whyNotDrawn } from './charts/picture'
 import { useDragged } from './charts/useDragged'
 import { useReadout } from './charts/useReadout'
@@ -36,6 +37,7 @@ export interface WhatIfChartProps {
   switches: Switches
   trusted?: Trusted
   levels?: readonly NamedLevel[]
+  moved?: readonly MovedLine[]
   seen?: SeenHolder
   said?: ReactNode
   onPointer: Listener
@@ -46,7 +48,7 @@ type DrawnProps = WhatIfChartProps & { seen: SeenHolder; style: Style }
 
 const NO_LEVELS: readonly NamedLevel[] = []
 
-function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps) {
+function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOVED }: DrawnProps) {
   const { session, source, look } = chart
   const { first_ts, last_ts, step_seconds: step = 1 } = session.grid
   const { cloud, outline, trace, closest: hasClosest } = switches
@@ -59,7 +61,7 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps) 
   }, [picture, key, cloud, outline, trace])
   const named = useMemo(() => drawnLevels(levels, picture?.minute_ts ?? null, clock), [levels, picture, clock])
   const closest = useMemo(() => (picture === null || !hasClosest ? [] : closestLines(picture, source)), [picture, key, hasClosest])
-  const shown = useMemo(() => ({ drawing, levels: named, closest }), [drawing, named, closest])
+  const shown = useMemo(() => ({ drawing, levels: named, closest, moved }), [drawing, named, closest, moved])
   return { key, step, clock, shown }
 }
 

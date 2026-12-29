@@ -44,6 +44,10 @@ export function closestLook(slot: number, { closest }: Pick<ChartTheme, 'closest
   return { colour: closest[slot], rem: lift === 'this' ? REAL_REM : CLOSEST_REM, dash: SOLID, alpha: lift === 'another' ? ASIDE : 1 }
 }
 
+export function movedLook(isMiddle: boolean, { series }: Pick<ChartTheme, 'series'>): Look {
+  return { colour: series[4], rem: isMiddle ? LINE_REM : HAIR_REM, dash: isMiddle ? SOLID : [0.25, 0.125] }
+}
+
 export function levelLook(look: LevelLook, { text, soft }: ChartTheme): Look {
   const looks: Record<LevelLook, Look> = {
     peak: { colour: text, rem: HAIR_REM, dash: SOLID },

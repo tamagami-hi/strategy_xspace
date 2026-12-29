@@ -10,6 +10,7 @@ import { ClosestPaths } from './ClosestPaths'
 import { ChartSwitches, type SwitchNotes } from './ChartSwitches'
 import { LineTable, lineColumns } from './LineTable'
 import { LineWords } from './LineWords'
+import { ShareMoves } from './ShareMoves'
 import { realSpan, realWords, useRealDay } from './useRealDay'
 
 const NO_TRACE_YET = 'None yet: it begins 60 minutes after the start.'
@@ -85,6 +86,7 @@ export function LinesPart(props: WhatIfPartProps) {
           onLine={askFor}
         />
       )}
+      <ShareMoves {...props} />
       <div className={styles.seed}>
         {session.live === undefined ? (
           <button

@@ -16,7 +16,8 @@ import { type ClosestLine, pathNear } from './closest'
 import { cloudImage, cloudPixels } from './cloudImage'
 import { type DayClock, NO_CLOCK, placeIn } from './dayClock'
 import type { DrawnLevel, TimedLevels } from './levels'
-import { HAIR_REM, type Look, type Place, SOLID, type Scope, closestLook, levelLook, lineLook, rightOf, stroke, strokeLevels } from './paint'
+import { HAIR_REM, type Look, type Place, SOLID, type Scope, closestLook, levelLook, lineLook, movedLook, rightOf, stroke, strokeLevels } from './paint'
+import type { MovedLine } from './moved'
 import type { Counts, Drawing, Level, TimedEdges } from './picture'
 
 const UNSEEN = { color: 'transparent', lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }
@@ -30,6 +31,7 @@ export interface Shown {
   drawing: Drawing | null
   levels: readonly DrawnLevel[]
   closest: readonly ClosestLine[]
+  moved?: readonly MovedLine[]
 }
 
 export interface Cloud {
@@ -49,9 +51,9 @@ interface Image {
 
 const NOTHING: Shown = { drawing: null, levels: [], closest: [] }
 
-function reachOf({ drawing, closest }: Shown): readonly TimedLevels[] {
+function reachOf({ drawing, closest, moved = [] }: Shown): readonly TimedLevels[] {
   if (drawing === null) {
-    return closest
+    return [...closest, ...moved]
   }
   const { minutes, edges, lines, outline, trace } = drawing
   const bands = [{ minutes, ...edges }, outline, trace].filter((band) => band !== null)
@@ -59,6 +61,7 @@ function reachOf({ drawing, closest }: Shown): readonly TimedLevels[] {
     ...bands.flatMap((band) => [band.lower, band.upper].map((levels) => ({ minutes: band.minutes, levels }))),
     ...lines.map(({ levels }) => ({ minutes, levels })),
     ...closest,
+    ...moved,
   ]
 }
 
@@ -144,7 +147,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   }
 
   function over(scope: Scope, place: Place) {
-    const { drawing, levels, closest } = shown
+    const { drawing, levels, closest, moved = [] } = shown
     const liftOf = (path: number) => (above === null || !closest.some((line) => line.path === above) ? 'none' : path === above ? 'this' : 'another')
     levels.forEach((level) => strokeLevels(scope, level, place, levelLook(level.look, colours)))
     closest.forEach((line) => strokeLevels(scope, line, place, closestLook(line.slot, colours, liftOf(line.path))))
@@ -153,6 +156,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
         drawing.lines.forEach((line) => strokeLevels(scope, { minutes: drawing.minutes, levels: line.levels }, place, lineLook(line.name, colours))),
       )
     }
+    moved.forEach((line) => strokeLevels(scope, line, place, movedLook(line.isMiddle, colours)))
   }
 
   function view(order: PrimitivePaneViewZOrder, paint: (scope: Scope, place: Place) => void): IPrimitivePaneView {
