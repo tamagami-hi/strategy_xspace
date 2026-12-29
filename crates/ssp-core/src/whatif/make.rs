@@ -324,3 +324,7 @@ pub(crate) mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/make_remembering.rs"]
 mod remembering_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/make_from_few_days.rs"]
+mod from_few_days_tests;
