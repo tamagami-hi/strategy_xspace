@@ -1,7 +1,8 @@
+use super::named_tests::a_clock_that_changes;
 use super::*;
 use crate::archive::chain::columns::Side;
 use crate::whatif::along::tests::OneRule;
-use crate::whatif::clock::{LeastDays, Past};
+use crate::whatif::clock::Past;
 use crate::whatif::cut::Prices;
 use crate::whatif::cut::tests::{exact, value};
 use crate::whatif::days::{Index, TradingDays};
@@ -9,7 +10,6 @@ use crate::whatif::form::Shape;
 use crate::whatif::known::{Before, Evening, Known};
 use crate::whatif::made::{Market, Truth, weekdays};
 use crate::whatif::past::{PastMinute, Smile};
-use crate::whatif::past_day::{NightKind, PastDay};
 use crate::whatif::played::{Closes, PlayedDay};
 use crate::whatif::spot::{Minutes, tests::sessions};
 use crate::whatif::walk::tests::{A_MINUTE, Bell, OPENS, trading};
@@ -34,6 +34,7 @@ pub(crate) struct MadeDay {
     pub heights: Vec<f64>,
     pub vix: f64,
     pub climbs: f64,
+    pub leans: f64,
     pub ahead: f64,
     pub unread: Vec<usize>,
     pub untold: Vec<usize>,
@@ -69,6 +70,7 @@ pub(crate) fn made_day(
         heights: (0..=375).map(|at| height_at(at, swing)).collect(),
         vix: VIX,
         climbs: 0.0,
+        leans: 0.0,
         ahead: 1.0,
         unread: Vec::new(),
         untold: Vec::new(),
@@ -126,7 +128,7 @@ impl World {
             let left = timed.clock.left(timed.hours.open + at as u64 * MINUTE);
             let smile = Smile {
                 height_left: made.heights[at] * left.sqrt(),
-                tilt: TILT,
+                tilt: TILT + made.leans * at as f64 / 375.0,
                 bend: None,
             };
             let read = at > 0 && at.is_multiple_of(5) && left > 0.0 && !made.unread.contains(&at);
@@ -284,33 +286,6 @@ fn lent(behind: &Behind, from: usize, to: usize) -> Option<Lent> {
         panic!("{} days are alike", behind.alike().len());
     };
     behind.lent(then, Run { from, to }, from, &RULE)
-}
-
-pub(crate) fn a_clock_that_changes(on: Date) -> Past {
-    let days = weekdays(date!(2021 - 12 - 01), 160).into_iter();
-    let made = days.map(|date| {
-        let morning = if date < on { 0.001 } else { 0.002 };
-        let slots = (0..75).map(|slot| Some(if slot < 25 { morning } else { 0.001 }));
-        let kind = match date.weekday() {
-            time::Weekday::Monday => NightKind::Weekend,
-            _ => NightKind::Ordinary,
-        };
-        PastDay {
-            date,
-            vix: 12.0,
-            night: Some((kind, 0.004)),
-            slots: slots.collect(),
-            averaging_opens: Vec::new(),
-            auction: None,
-        }
-    });
-    let least = LeastDays {
-        usual: 3,
-        scored: 250,
-        auctions: 1,
-        nights: 1,
-    };
-    Past::new(made.collect(), least)
 }
 
 #[test]

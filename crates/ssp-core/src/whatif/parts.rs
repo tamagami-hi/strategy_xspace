@@ -17,6 +17,7 @@ use crate::whatif::planned::{HourSeen, hours_seen};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::priced_seen::{MOST_DAYS_LEFT, PricedSeen, priced_seen};
 use crate::whatif::reached::{ReachedSeen, reached_seen};
+use crate::whatif::rule::ChosenRule;
 use crate::whatif::seen::{Seen, day_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
 use crate::whatif::smiles::Smiles;
@@ -151,7 +152,11 @@ struct Day {
 }
 
 impl Day {
-    fn parts<D: PlayedDay>(&mut self, start: &Start<'_, D>, asked: &[Part]) -> Parts {
+    fn parts<D: PlayedDay>(
+        &mut self,
+        start: &Start<'_, D>,
+        (asked, rule): (&[Part], &ChosenRule),
+    ) -> Parts {
         let from = start.paths.from;
         let asks = |part: Part| asked.contains(&part) && part.starts().contains(&from);
         let mut parts = Parts::default();
@@ -182,7 +187,7 @@ impl Day {
             parts.swap = swap_seen(start);
         }
         if asks(Part::OwnPart) {
-            parts.own_part = own_part_seen(start);
+            parts.own_part = own_part_seen(start, |date| rule.for_day(date));
         }
         if asks(Part::Blind) {
             parts.blind = blind_seen(start);
@@ -218,7 +223,7 @@ pub fn parts_of(
         (true, true) => 2,
     };
     let mut found = judging.on(day, (&[form], &starts), |start| {
-        let mut parts = held.parts(start, asked);
+        let mut parts = held.parts(start, (asked, judging.rule));
         if asked.contains(&Part::RealDays) && start.paths.from == DECIDES {
             parts.real_days = WholeDays::of(start).map(|days| RealDaysSeen {
                 breaks: breaks_seen(start.known.date(), &days),

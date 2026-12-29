@@ -77,18 +77,22 @@ fn a_day_is_asked_at_twelve_half_hours_and_by_five_named_forms() {
 }
 
 #[test]
-fn two_forms_with_a_like_smile_are_found_by_name_and_are_never_among_the_five() {
+fn the_forms_with_a_mark_of_their_own_are_found_by_name_and_are_never_among_the_five() {
     let names = WITH_A_LIKE_SMILE.map(form_name);
     let expected = ["whole_day_with_a_like_smile", "like_60_with_a_like_smile"];
     assert_eq!(names, expected);
-    for form in VARIANTS.into_iter().chain(WITH_A_LIKE_SMILE) {
+    let expected = [
+        "whole_day_by_its_own_clock",
+        "like_60_by_its_own_clock",
+        "whole_day_with_a_like_smile_by_its_own_clock",
+        "like_60_with_a_like_smile_by_its_own_clock",
+    ];
+    assert_eq!(BY_ITS_OWN_CLOCK.map(form_name), expected);
+    let named = || WITH_A_LIKE_SMILE.into_iter().chain(BY_ITS_OWN_CLOCK);
+    for form in VARIANTS.into_iter().chain(named()) {
         assert_eq!(form_named(&form_name(form)), Some(form));
     }
-    assert!(
-        WITH_A_LIKE_SMILE
-            .iter()
-            .all(|form| !VARIANTS.contains(form))
-    );
+    assert!(named().all(|form| !VARIANTS.contains(&form)));
     assert_eq!(form_named("whole_day_120"), None);
 }
 

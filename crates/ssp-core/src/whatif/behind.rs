@@ -25,6 +25,7 @@ mod beside;
 const PERCENT: f64 = 100.0;
 const STOOD_STILL: &str = "index_stood_still";
 const NO_CLOCK: &str = "no_clock";
+const NO_CLOCK_OF_ITS_OWN: &str = "no_clock_of_its_own";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Run {
@@ -52,6 +53,7 @@ pub struct Form {
     pub like: bool,
     pub whole: bool,
     pub like_smile: bool,
+    pub own_clock: bool,
 }
 
 impl Form {
@@ -64,6 +66,7 @@ impl Form {
             like: false,
             whole: false,
             like_smile: false,
+            own_clock: false,
         }
     }
 }
@@ -76,6 +79,7 @@ pub struct Behind {
     timed: Timed,
     walks: Walks,
     alike: Vec<Then>,
+    by_their_clocks: Option<Vec<Option<Then>>>,
     pub(super) every: Vec<Then>,
     formula: SizeFormula,
     lately: Option<Lately>,
@@ -149,6 +153,7 @@ impl Behind {
             day,
             timed: timed.clone(),
             alike,
+            by_their_clocks: None,
             every,
             formula,
             lately,
@@ -158,6 +163,15 @@ impl Behind {
         };
         let known = (around.index, table);
         behind.last_half = LastHalf::of(&behind, timed.hours.open, known);
+        if form.own_clock {
+            let own = behind.by_their_own_clocks(table, around);
+            let without = behind.alike.iter().zip(&own);
+            let without = without.filter(|(_, own)| own.is_none());
+            let dates = without.map(|(then, _)| behind.walk(then).date);
+            let named: Vec<_> = dates.map(|date| (date, NO_CLOCK_OF_ITS_OWN)).collect();
+            behind.left_out.extend(named);
+            behind.by_their_clocks = Some(own);
+        }
         Ok(behind)
     }
 
@@ -290,8 +304,19 @@ impl Behind {
             size,
             moved: self.moved(walk, (run.from, run.to)),
             vix: ended / began,
-            own: then.own(walk.logs(), run, told)?,
+            own: self.by_its_clock(then)?.own(walk.logs(), run, told)?,
         })
+    }
+
+    fn by_its_clock<'a>(&'a self, then: &'a Then) -> Option<&'a Then> {
+        let own = self.by_their_clocks.as_ref();
+        let Some(own) = own.filter(|_| then.is_read()) else {
+            return Some(then);
+        };
+        let at = self
+            .alike
+            .binary_search_by_key(&then.walk, |held| held.walk);
+        own[at.ok()?].as_ref()
     }
 
     pub fn stood(&self, then: &Then, growth: Option<&Growth>) -> Stood {

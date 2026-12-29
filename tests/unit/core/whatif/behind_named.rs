@@ -1,13 +1,48 @@
-use super::tests::{
-    MadeDay, REMEMBERS, VIX, World, a_clock_that_changes, height_at, left, made_day, with_one,
-};
+use super::tests::{MadeDay, REMEMBERS, RULE, VIX, World, height_at, left, made_day, with_one};
 use super::*;
+use crate::whatif::clock::{LeastDays, Past};
+use crate::whatif::judging::{BY_ITS_OWN_CLOCK, LIKE_AN_HOUR, WHOLE};
+use crate::whatif::like::tests::a_market_that_wakes;
 use crate::whatif::made::weekdays;
+use crate::whatif::past_day::{NightKind, PastDay};
+use crate::whatif::paths::paths;
+use crate::whatif::paths::tests::DICE;
 use crate::whatif::walk::tests::Bell;
 use time::macros::date;
 
 const SLOTS: f64 = 75.0;
 const SLOTS_TO_A_QUARTER_PAST_THREE: f64 = 72.0;
+
+pub(crate) fn a_clock_that_changes(on: Date) -> Past {
+    a_clock_from(date!(2021 - 12 - 01), on)
+}
+
+pub(crate) fn a_clock_from(first: Date, on: Date) -> Past {
+    let days = weekdays(first, 160).into_iter();
+    let made = days.map(|date| {
+        let morning = if date < on { 0.001 } else { 0.002 };
+        let slots = (0..75).map(|slot| Some(if slot < 25 { morning } else { 0.001 }));
+        let kind = match date.weekday() {
+            time::Weekday::Monday => NightKind::Weekend,
+            _ => NightKind::Ordinary,
+        };
+        PastDay {
+            date,
+            vix: 12.0,
+            night: Some((kind, 0.004)),
+            slots: slots.collect(),
+            averaging_opens: Vec::new(),
+            auction: None,
+        }
+    });
+    let least = LeastDays {
+        usual: 3,
+        scored: 250,
+        auctions: 1,
+        nights: 1,
+    };
+    Past::new(made.collect(), least)
+}
 
 fn moves_in(slots: f64, day: f64) -> f64 {
     let (slot, night) = (0.0008_f64.powi(2), 0.0035_f64.powi(2));
@@ -129,4 +164,87 @@ fn a_past_day_is_told_again_by_the_clock_of_its_own_day() {
     let height = |then: &Then| then.height(100).unwrap();
     let same = height(own) * own.left[100].sqrt() / (height(then) * then.left[100].sqrt());
     assert!((same - 1.0).abs() < 1e-12);
+}
+
+fn behind_by(world: &World, (table, today): (&PastTable, Day), form: Form) -> Behind {
+    let timed = world.timed(today);
+    Behind::of((today, &timed), table, &world.around(), &[], form).unwrap()
+}
+
+#[test]
+fn by_its_own_clock_a_day_lends_what_the_rule_missed_in_its_own_time() {
+    let (mut world, _) = with_one(1, |day| day.logs[120] = day.logs[60]);
+    let dates = weekdays(date!(2022 - 01 - 03), 150);
+    let today = left(dates[140], dates[141], 1);
+    let forms = [false, true].map(|own_clock| Form {
+        own_clock,
+        ..REMEMBERS
+    });
+    let run = Run { from: 60, to: 120 };
+    let lent = |behind: &Behind, then: &Then| behind.lent(then, run, run.from, &RULE);
+
+    world.past = a_clock_that_changes(date!(2022 - 05 - 16));
+    let [plain, own] = forms.map(|form| world.behind(today, form));
+    let told = plain.by_their_own_clocks(&world.table(), &world.around());
+    let ([Some(told)], [then]) = (&told[..], own.alike()) else {
+        panic!("one day is alike and its own clock is known");
+    };
+    let (before, after) = (lent(&plain, then).unwrap(), lent(&own, then).unwrap());
+    assert_eq!(after, lent(&plain, told).unwrap());
+    let index = |lent: &Lent| [lent.size, lent.moved, lent.vix];
+    assert_eq!(index(&before), index(&after));
+    let shrinks = |then: &Then| (then.left[run.to] / then.left[run.from]).ln() / 2.0;
+    let part = |lent: &Lent| f64::from(*lent.own.last().unwrap()).ln();
+    let clocks = shrinks(told) - shrinks(then);
+    assert!(clocks.abs() > 0.005, "{clocks}");
+    let moved = part(&before) - part(&after);
+    assert!(
+        (0.8..1.2).contains(&(moved / clocks)),
+        "{moved} for {clocks}"
+    );
+
+    let table = world.table();
+    world.past = a_clock_from(date!(2022 - 05 - 02), date!(2022 - 05 - 16));
+    let [plain, own] = forms.map(|form| behind_by(&world, (&table, today), form));
+    assert!(lent(&plain, then).is_some());
+    assert_eq!(lent(&own, then), None, "that day has no clock of its own");
+    assert_eq!(plain.left_out, []);
+    assert_eq!(own.left_out, [(dates[70], "no_clock_of_its_own")]);
+}
+
+#[test]
+fn the_index_keeps_its_days_where_the_smile_is_told_by_each_day_s_own_clock() {
+    let mut world = a_market_that_wakes(60);
+    let changes = date!(2022 - 05 - 16);
+    let dates = weekdays(date!(2022 - 01 - 03), 150);
+    let today = made_day(
+        left(dates[140], dates[141], 1),
+        &mut Bell::new(5),
+        (1.0, 0.0, 0.0),
+    );
+    let since = |first: Date| a_clock_from(first, changes);
+    let every_day_has_one = [
+        (since(date!(2021 - 12 - 01)), true),
+        (since(date!(2022 - 03 - 01)), false),
+    ];
+    let table = world.table();
+    for (clocks, every_day_has_one) in every_day_has_one {
+        world.past = clocks;
+        let known = world.known(&today, 60);
+        let drawn = |form: Form| {
+            let behind = behind_by(&world, (&table, today.day), form);
+            paths(&known, &behind, &RULE, DICE).unwrap()
+        };
+        for (form, own) in [WHOLE, LIKE_AN_HOUR].into_iter().zip(BY_ITS_OWN_CLOCK) {
+            let (before, after) = (drawn(form), drawn(own));
+            let last = before.minutes() - 1;
+            assert!((0..=last).all(|at| before.spot(at) == after.spot(at)));
+            assert_ne!(before.height(last), after.height(last), "{own:?}");
+            for (before, after) in before.runs.iter().zip(&after.runs) {
+                assert_eq!(before.taken, after.taken);
+                assert_eq!(before.smiles == after.smiles, every_day_has_one);
+                assert_eq!(before.smile_days == after.smile_days, every_day_has_one);
+            }
+        }
+    }
 }

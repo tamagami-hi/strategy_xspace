@@ -82,6 +82,10 @@ impl Then {
         }
     }
 
+    pub(super) fn is_read(&self) -> bool {
+        !self.heights.is_empty()
+    }
+
     pub(super) fn priced(&self, at: usize) -> Option<f64> {
         let (height, _) = self.read(at).filter(|_| at <= self.until)?;
         let weight = self.left[at] - self.left[self.until] + self.after;

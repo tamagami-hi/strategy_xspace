@@ -302,9 +302,8 @@ impl<'a> Pricer<'a> {
         Some(self.volatility(&self.minutes[minute], place, &stand))
     }
 
-    pub fn at_place(&self, x: f64, path: usize, minute: usize) -> f64 {
-        let stand = self.path_at(path, minute);
-        self.volatility(&self.minutes[minute], x, &stand)
+    pub fn at_place(&self, x: f64, stand: &PathAt, minute: usize) -> f64 {
+        self.volatility(&self.minutes[minute], x, stand)
     }
 
     pub fn takes(

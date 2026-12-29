@@ -38,7 +38,14 @@ pub const LIKE_AN_HOUR: Form = every_day(60, true);
 pub const VARIANTS: [Form; 5] = [PLAIN, EVERY_DAY, WHOLE, LIKE, LIKE_AN_HOUR];
 pub const WITH_A_LIKE_SMILE: [Form; 2] =
     [with_a_like_smile(WHOLE), with_a_like_smile(LIKE_AN_HOUR)];
+pub const BY_ITS_OWN_CLOCK: [Form; 4] = [
+    by_its_own_clock(WHOLE),
+    by_its_own_clock(LIKE_AN_HOUR),
+    by_its_own_clock(WITH_A_LIKE_SMILE[0]),
+    by_its_own_clock(WITH_A_LIKE_SMILE[1]),
+];
 const A_LIKE_SMILE: &str = "_with_a_like_smile";
+const OWN_CLOCK: &str = "_by_its_own_clock";
 
 const fn with_a_like_smile(form: Form) -> Form {
     Form {
@@ -47,16 +54,26 @@ const fn with_a_like_smile(form: Form) -> Form {
     }
 }
 
+const fn by_its_own_clock(form: Form) -> Form {
+    Form {
+        own_clock: true,
+        ..form
+    }
+}
+
 pub fn form_named(name: &str) -> Option<Form> {
     let every = VARIANTS.into_iter().chain(WITH_A_LIKE_SMILE);
+    let every = every.chain(BY_ITS_OWN_CLOCK);
     every.into_iter().find(|form| form_name(*form) == name)
 }
 
 pub fn form_name(form: Form) -> String {
-    let smile = if form.like_smile { A_LIKE_SMILE } else { "" };
+    let named = |is: bool, name| if is { name } else { "" };
+    let smile = named(form.like_smile, A_LIKE_SMILE);
+    let clock = named(form.own_clock, OWN_CLOCK);
     let how = match form {
         Form { like: true, .. } => "like",
-        Form { whole: true, .. } => return format!("whole_day{smile}"),
+        Form { whole: true, .. } => return format!("whole_day{smile}{clock}"),
         Form {
             every_day: true, ..
         } => "every_day",
@@ -66,7 +83,7 @@ pub fn form_name(form: Form) -> String {
         Form { one_size: true, .. } => "keeps_one_size",
         _ => "plain",
     };
-    format!("{how}_{}{smile}", form.run)
+    format!("{how}_{}{smile}{clock}", form.run)
 }
 
 pub fn every_start() -> Vec<usize> {

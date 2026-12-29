@@ -11,7 +11,7 @@ use crate::whatif::walk::tests::Bell;
 use time::Date;
 use time::macros::{date, time};
 
-pub(super) const DICE: Dice = Dice {
+pub(crate) const DICE: Dice = Dice {
     seed: 34,
     paths: 200,
     least_past_days: 1,

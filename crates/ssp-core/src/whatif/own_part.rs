@@ -1,9 +1,11 @@
 use crate::whatif::alike::weight;
+use crate::whatif::errors::Dialled;
+use crate::whatif::fades::Small;
 use crate::whatif::judging::Start;
 use crate::whatif::known::NotKnown;
 use crate::whatif::paths::{Swap, swapped};
 use crate::whatif::played::PlayedDay;
-use crate::whatif::price::Pricer;
+use crate::whatif::price::{PathAt, Pricer};
 use crate::whatif::priced_seen::{BOTH, LEFT, MOST_DAYS_LEFT};
 use crate::whatif::smiles::cut_at;
 use crate::whatif::spot::MINUTE;
@@ -19,11 +21,19 @@ pub const PLACES: [(&str, f64); 3] = [
     ("at_the_money", 0.0),
     ("two_places_above", 2.0),
 ];
-pub const LENT: [&str; 3] = [
+pub const HEIGHT_ALONE: [(&str, f64); 2] = [PLACES[0], PLACES[2]];
+pub const LENT: [&str; 5] = [
     "lent_as_a_ratio",
     "lent_as_a_difference",
     "lent_by_the_clock_of_its_own_day",
+    "lent_by_the_rule_of_its_own_year",
+    "lent_by_both_of_its_own_time",
 ];
+pub const WENT: [&str; 2] = ["the_index_fell", "the_index_rose"];
+const TODAY: usize = 0;
+const OWN_CLOCK: usize = 1;
+const OWN_RULE: usize = 2;
+const OWN_BOTH: usize = 3;
 const HOUR: usize = 60;
 const PERCENT: f64 = 100.0;
 const SHARES: [f64; 5] = [0.05, 0.25, 0.5, 0.75, 0.95];
@@ -66,11 +76,16 @@ pub struct OfAYear {
     pub weight: f64,
     pub ratio: f64,
     pub by_its_own_clock: f64,
+    pub ruled: f64,
+    pub by_its_own_rule: f64,
+    pub by_both: f64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AtAnEnd {
+    pub went: f64,
     pub on_the_paths: [Option<Among>; PLACES.len()],
+    pub by_the_height_alone: [Option<Among>; HEIGHT_ALONE.len()],
     pub lent: [Option<Among>; LENT.len()],
     pub years: BTreeMap<i32, OfAYear>,
 }
@@ -90,13 +105,14 @@ struct Lender {
     difference: f64,
 }
 
-struct Asked<'a, D> {
+struct Asked<'a, D, F> {
     start: &'a Start<'a, D>,
     own_clocks: Vec<Option<Then>>,
+    rule_of: F,
 }
 
-impl<D: PlayedDay> Asked<'_, D> {
-    fn lender(&self, then: &Then, until: usize) -> Option<Lender> {
+impl<D: PlayedDay, R: Dialled, F: Fn(Date) -> Option<R>> Asked<'_, D, F> {
+    fn lender(&self, then: &Then, until: usize, dialled: &dyn Dialled) -> Option<Lender> {
         let (behind, from) = (self.start.behind, self.start.paths.from);
         let walk = behind.walk(then);
         let now = self.start.known.india_vix()? / PERCENT;
@@ -108,7 +124,7 @@ impl<D: PlayedDay> Asked<'_, D> {
             } else {
                 from
             };
-            let lent = behind.lent(then, run, sized_at, self.start.dialled)?;
+            let lent = behind.lent(then, run, sized_at, dialled)?;
             ratio += f64::from(lent.own[until.min(run.to) - run.from - 1]).ln();
         }
         let grew = then.height(until)? / then.height(from)?;
@@ -148,33 +164,42 @@ impl<D: PlayedDay> Asked<'_, D> {
         let price = |paths| Pricer::new(known, behind, paths, dialled);
         let (drawn, alone, there) = (price(paths)?, price(&alone)?, price(&there)?);
         let height = known.cut().height;
-        let on_the_paths = PLACES.map(|(_, place)| {
+        let own_at = |place: f64, as_told: fn(PathAt) -> PathAt| {
             let x = place * height;
-            let came = (real.at(x)? / there.at_place(x, 0, minute)).ln();
-            let of = |path: usize| {
-                let own = drawn.at_place(x, path, minute) / alone.at_place(x, path, minute);
-                (own.ln(), 1.0)
+            let at = |of: &Pricer<'_>, path: usize| {
+                of.at_place(x, &as_told(of.path_at(path, minute)), minute)
             };
-            Among::of((0..paths.count).map(of), came)
-        });
-        let ruled = there.at_place(0.0, 0, minute);
+            let came = (real.at(x)? / at(&there, 0)).ln();
+            let own = |path: usize| ((at(&drawn, path) / at(&alone, path)).ln(), 1.0);
+            Among::of((0..paths.count).map(own), came)
+        };
+        let ruled = there.at_place(0.0, &there.path_at(0, minute), minute);
         let ratio = (real.height / ruled).ln();
         let until = paths.from + minute;
-        let lenders: Vec<Option<Lender>> = {
-            let days = behind.alike().iter();
-            days.map(|then| self.lender(then, until)).collect()
-        };
-        let own_clocks: Vec<Option<Lender>> = {
-            let days = self.own_clocks.iter();
-            days.map(|then| self.lender(then.as_ref()?, until))
-                .collect()
-        };
-        let among = |lenders: &[Option<Lender>], of: fn(&Lender) -> f64, real: f64| {
-            let values = lenders.iter().flatten();
+        let told = behind
+            .alike()
+            .iter()
+            .zip(&self.own_clocks)
+            .map(|(then, own)| {
+                let rule = (self.rule_of)(behind.walk(then).date);
+                let rule = rule.as_ref().map(|rule| rule as &dyn Dialled);
+                let by = |then: Option<&Then>, dialled: Option<&dyn Dialled>| {
+                    self.lender(then?, until, dialled?)
+                };
+                [
+                    by(Some(then), Some(dialled)),
+                    by(own.as_ref(), Some(dialled)),
+                    by(Some(then), rule),
+                    by(own.as_ref(), rule),
+                ]
+            });
+        let told: Vec<[Option<Lender>; 4]> = told.collect();
+        let among = |told_by: usize, of: fn(&Lender) -> f64, real: f64| {
+            let values = told.iter().filter_map(|lender| lender[told_by].as_ref());
             Among::of(values.map(|lender| (of(lender), lender.weight)), real)
         };
         let mut years: BTreeMap<i32, OfAYear> = BTreeMap::new();
-        for (lender, own) in lenders.iter().zip(&own_clocks) {
+        for [lender, own, by_rule, by_both] in &told {
             let Some((lender, own)) = lender.as_ref().zip(own.as_ref()) else {
                 continue;
             };
@@ -182,24 +207,43 @@ impl<D: PlayedDay> Asked<'_, D> {
             year.weight += lender.weight;
             year.ratio += lender.weight * lender.ratio;
             year.by_its_own_clock += lender.weight * own.ratio;
+            if let Some((by_rule, by_both)) = by_rule.as_ref().zip(by_both.as_ref()) {
+                year.ruled += lender.weight;
+                year.by_its_own_rule += lender.weight * by_rule.ratio;
+                year.by_both += lender.weight * by_both.ratio;
+            }
         }
         Ok(Some(AtAnEnd {
-            on_the_paths,
+            went: f64::from(way[minute]) - f64::from(way[0]),
+            on_the_paths: PLACES.map(|(_, place)| own_at(place, |stand| stand)),
+            by_the_height_alone: HEIGHT_ALONE.map(|(_, place)| own_at(place, without_small_moves)),
             lent: [
-                among(&lenders, |lender| lender.ratio, ratio),
+                among(TODAY, |lender| lender.ratio, ratio),
                 among(
-                    &lenders,
+                    TODAY,
                     |lender| lender.difference,
                     (real.height - ruled) / height,
                 ),
-                among(&own_clocks, |lender| lender.ratio, ratio),
+                among(OWN_CLOCK, |lender| lender.ratio, ratio),
+                among(OWN_RULE, |lender| lender.ratio, ratio),
+                among(OWN_BOTH, |lender| lender.ratio, ratio),
             ],
             years,
         }))
     }
 }
 
-pub fn own_part_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<OwnPartSeen> {
+fn without_small_moves(stand: PathAt) -> PathAt {
+    PathAt {
+        small: Small::default(),
+        ..stand
+    }
+}
+
+pub fn own_part_seen<D: PlayedDay, R: Dialled>(
+    start: &Start<'_, D>,
+    rule_of: impl Fn(Date) -> Option<R>,
+) -> Option<OwnPartSeen> {
     let day = start.known.day();
     if day.days_left > MOST_DAYS_LEFT {
         return None;
@@ -210,6 +254,7 @@ pub fn own_part_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<OwnPartSeen> 
         own_clocks: start
             .behind
             .by_their_own_clocks(read.table(), &read.around()),
+        rule_of,
     };
     let open = start.known.hours().open;
     let last = unread_from(day.expiry, day.days_left, open).min(start.behind.close());
@@ -245,6 +290,11 @@ fn told(among: &[Among]) -> Value {
     })
 }
 
+fn share_with_a_rule(years: &BTreeMap<i32, OfAYear>) -> f64 {
+    let sum = |of: fn(&OfAYear) -> f64| years.values().map(of).sum::<f64>();
+    sum(|held| held.ruled) / sum(|held| held.weight)
+}
+
 fn lenders_told(ends: &[&AtAnEnd]) -> Value {
     let years: BTreeSet<i32> = ends
         .iter()
@@ -258,31 +308,46 @@ fn lenders_told(ends: &[&AtAnEnd]) -> Value {
             let whole: f64 = end.years.values().map(|held| held.weight).sum();
             end.years.get(&year).map_or(0.0, |held| held.weight) / whole
         });
+        let ruled = |sum: fn(&OfAYear) -> f64| {
+            let held = held.iter().filter(|held| held.ruled > 0.0);
+            mean(held.map(|held| sum(held) / held.ruled))
+        };
         let told = json!({
             "share_of_the_weight": mean(share.filter(|share| share.is_finite())),
             "ratio": of(|held| held.ratio),
             "by_the_clock_of_its_own_day": of(|held| held.by_its_own_clock),
+            "by_the_rule_of_its_own_year": ruled(|held| held.by_its_own_rule),
+            "by_both_of_its_own_time": ruled(|held| held.by_both),
         });
         (year.to_string(), told)
     });
     Value::Object(each.collect())
 }
 
-fn group_told(days: &[&OwnPartSeen]) -> Value {
+fn group_told(days: &[&OwnPartSeen], went: impl Fn(f64) -> bool) -> Value {
     let ends = ENDS.iter().enumerate().map(|(end, name)| {
         let ends: Vec<&AtAnEnd> = days
             .iter()
             .filter_map(|day| day.ends[end].as_ref())
+            .filter(|end| went(end.went))
             .collect();
         let mut of = Map::new();
         for (place, (name, _)) in PLACES.iter().enumerate() {
             let held = ends.iter().filter_map(|end| end.on_the_paths[place]);
             of.insert(format!("paths_{name}"), told(&held.collect::<Vec<Among>>()));
         }
+        for (place, (name, _)) in HEIGHT_ALONE.iter().enumerate() {
+            let held = ends.iter().filter_map(|end| end.by_the_height_alone[place]);
+            let name = format!("paths_{name}_by_the_height_alone");
+            of.insert(name, told(&held.collect::<Vec<Among>>()));
+        }
         for (lent, name) in LENT.iter().enumerate() {
             let held = ends.iter().filter_map(|end| end.lent[lent]);
             of.insert((*name).to_string(), told(&held.collect::<Vec<Among>>()));
         }
+        let share = ends.iter().map(|end| share_with_a_rule(&end.years));
+        let share = json!(mean(share.filter(|share| share.is_finite())));
+        of.insert("share_with_a_rule_of_its_own_year".to_string(), share);
         of.insert("lenders_by_their_year".to_string(), lenders_told(&ends));
         ((*name).to_string(), Value::Object(of))
     });
@@ -296,11 +361,15 @@ pub fn own_part_json(seen: &[OwnPartSeen]) -> Value {
         let days: Vec<&OwnPartSeen> = seen.iter().filter(is_in).collect();
         let years: BTreeSet<i32> = days.iter().map(|day| day.date.year()).collect();
         let mut of = Map::new();
-        of.insert("all_years".to_string(), group_told(&days));
+        of.insert("all_years".to_string(), group_told(&days, |_| true));
+        for (went, name) in WENT.iter().enumerate() {
+            let is_it = |moved: f64| [moved < 0.0, moved > 0.0][went];
+            of.insert((*name).to_string(), group_told(&days, is_it));
+        }
         for year in years {
             let in_it = days.iter().filter(|day| day.date.year() == year);
             let in_it: Vec<&OwnPartSeen> = in_it.copied().collect();
-            of.insert(year.to_string(), group_told(&in_it));
+            of.insert(year.to_string(), group_told(&in_it, |_| true));
         }
         (group.to_string(), Value::Object(of))
     });

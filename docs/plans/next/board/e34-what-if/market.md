@@ -281,6 +281,23 @@ The index keeps its days to the last bit. Two forms are named by it, `whole_day_
 
 Tests, on a made-up market whose volatility rises with the index, against the rule: on the paths volatility's own part goes with the path's moves, and without the form it does not; the index is unchanged; a minute later most paths keep both days. Control: compare with the smile day's run an hour later.
 
+### The own part, by the lender's own clock
+
+E34:92. A past day lends a path what the rule missed on it: its real volatility over the rule's answer to that day's index. How much time was left at each of its minutes is told by the clock, and the clock learns. Read by today's clock, a day of long ago brings along what the years changed in the clock itself, as if the rule had missed it. So in this form **a lender's volatility is read by the clock of its own day:** the one made from the days before it, as a judged day's is. A day from before the first clock lends no volatility; how many there are is counted.
+
+Nothing else changes: the dials are those of today's rule, the index and its days, the sizes, the small moves and the dice stay to the last bit, and a path's prices are told by today's clock as before. Four forms are named by it: `whole_day_by_its_own_clock`, `like_60_by_its_own_clock` and both with [a like smile](#the-smiles-day-chosen-by-the-indexs-run). The choice among the four forms never asks them; `--variant` with `--days` does.
+
+**Mark, written before it is run,** for the two forms without a like smile:
+
+- the straddle after 60 minutes stands within the middle half (C2) in the group of 0 or 1 day left;
+- no mark of C that holds without the form fails with it;
+- no count of B11 that holds without it fails with it;
+- every mark of B but B11 is the same to the last count, or the program is wrong.
+
+The first seed judges, the four others are shown beside it. The mark asks for the middle; the width is not what this mends. The two forms with a like smile are run only after a mark of their own is written here.
+
+Tests, on a made-up market whose clock changes half way: a day lends exactly what it lends when it is told by its own clock, and its index is unchanged; a day without a clock of its own lends no volatility and still lends its index; on whole paths the index and its days stay the same to the last bit and the height does not. Control: today's clock in the form.
+
 ### Small moves that fade
 
 The forward's gap to the index, the tilt and the bend of the smile wander, but not without end: what they stand away they partly come back. Added run after run they would grow too wide. **Only the height is added run by run.** For the other three:
@@ -613,10 +630,11 @@ Tests: with nothing swapped the paths come back to the last bit; with one path's
 - *the real day's own part* on the index as it went, at the money and two places below and above, a place being the height at the start;
 - *beside it the paths' own parts* as they are put on, each path on its own index: their middle, middle half and middle 90, and on how many days the real one lies above the middle and within each;
 - *at the money also straight from the past days,* weighed as the dice weigh them: as the ratio that is put on, and as the difference of the two volatilities in the height at the start;
-- *the same past days told by the clock of their own day* in place of today's. A clock learns, so a day of long ago may differ from today's clock only because the years do;
-- by days left, by the judged year, and by the past days' own years.
+- *two places below and above also by the height alone:* the gap, the tilt and the bend of the smile stay as they were at the start, so the table tells apart whether far options stray with the height or with [the small moves](#small-moves-that-fade);
+- *the same past days told by old and new, crossed:* the clock of their own day or today's, with the rule of their own year or today's. Clock and rule both learn, so a day of long ago may differ only because the years do, and the four together say which of the two it is. A past day from before the first rule is left out where its own rule is asked, and the share of the weight that stays is told;
+- by days left, by the judged year, by whether the index then stood below or above the start, and by the past days' own years.
 
-Tests: past days that grow dearer of themselves by a third and a real day by a tenth are told so at each place and in each telling; a past day told again has its own day's clock and the same prices; a real value among weighed ones by hand; the counts by group and year. Controls: today's clock in the second telling; the rule's volatility of the path's index left out.
+Tests: past days that grow dearer of themselves by a third and a real day by a tenth are told so at each place and in each telling; a past day told again has its own day's clock and the same prices; the four tellings differ from each other, and under [the form by the lender's own clock](#the-own-part-by-the-lenders-own-clock) those by the clock fall together; a day without a rule of its own is left out and its weight told; a tilt that wanders widens the far places and hardly the height alone; a real value among weighed ones by hand; the counts by group, direction and year. Controls: today's clock in the second telling; the rule's volatility of the path's index left out; the small moves left in.
 
 ### T53: what if one share, or the banks, move
 
