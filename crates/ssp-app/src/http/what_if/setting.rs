@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use ssp_core::whatif::events::{FEW_PAST_DAYS, is_told_by};
 use ssp_core::whatif::form::{After, Key, Way};
 use ssp_core::whatif::known::Known;
-use ssp_core::whatif::picture::at_the_money;
+use ssp_core::whatif::picture::near_the_index;
 use ssp_core::whatif::rule::KeyDial;
 use ssp_core::whatif::spot::MINUTE;
 use time::Date;
@@ -36,7 +36,7 @@ fn strikes(known: &Known) -> Value {
     let listed = prices.strikes.windows(2);
     let step = listed.map(|two| paise(two[1] - two[0])).min();
     json!({
-        "at_the_money_paise": at_the_money(known).map(paise),
+        "at_the_money_paise": near_the_index(known).map(paise),
         "step_paise": step,
         "lowest_traded_paise": traded.first(),
         "highest_traded_paise": traded.last(),

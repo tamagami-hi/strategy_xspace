@@ -11,7 +11,7 @@ use ssp_core::whatif::known::Known;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::sync::watch;
 
-const IN_VIEW_AT_FIRST: [Of; 2] = [Of::Spot, Of::AtmStraddle];
+const IN_VIEW_AT_FIRST: [Of; 3] = [Of::Spot, Of::AtmStraddle, Of::HeldStraddle];
 
 pub struct Shelf {
     kept: Mutex<Kept>,

@@ -7,8 +7,8 @@ use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, edges_beside, grid};
 use ssp_core::whatif::events::{Explained, explained};
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
-use ssp_core::whatif::paths::{Dice, Paths, onward, paths};
-use ssp_core::whatif::picture::at_the_money;
+use ssp_core::whatif::paths::{Dice, Paths, paths};
+use ssp_core::whatif::picture::near_the_index;
 use ssp_core::whatif::price::{Contract, Pricer};
 use ssp_core::whatif::priced::{Expected, NotPriced, expected};
 use ssp_core::whatif::rule::InYear;
@@ -36,6 +36,7 @@ const SETTLING: &str = "part_of_the_settlement_is_known";
 pub enum Of {
     Spot,
     AtmStraddle,
+    HeldStraddle,
     AtmIv,
     FuturesGap,
     Call(i64),
@@ -106,17 +107,6 @@ fn drawn_paths(
     };
     let rule = rule_of(installed, known)?;
     paths(known, &start.behind, &rule, dice)
-}
-
-pub fn onward_from(
-    installed: &Installed,
-    setting: &Setting,
-    known: &Known,
-    (kept, wanted): (&Paths, &[usize]),
-) -> Option<Paths> {
-    let rule = rule_of(installed, known).ok()?;
-    let which = (kept, wanted, LEAST_PAST_DAYS);
-    (!wanted.is_empty()).then(|| onward(known, &setting.start.behind, &rule, which).ok())?
 }
 
 fn added(
@@ -288,9 +278,17 @@ impl<'a> On<'a> {
             Of::Call(strike) => one(Side::Call, strike),
             Of::Put(strike) => one(Side::Put, strike),
             Of::Straddle(strike) => self.premiums(&both(listed(strike)?)),
-            Of::AtmStraddle => {
-                let strike = at_the_money(self.known).ok_or(NO_STRIKE)?;
+            Of::HeldStraddle => {
+                let strike = near_the_index(self.known).ok_or(NO_STRIKE)?;
                 self.premiums(&both(strike))
+            }
+            Of::AtmStraddle => {
+                let pricer = self.pricer.as_ref().map_err(|why| why.name())?;
+                let listed = &self.known.prices().strikes;
+                Ok(Values {
+                    each: pricer.rolling_straddle(listed),
+                    beyond: false,
+                })
             }
         }
     }
@@ -392,4 +390,4 @@ pub fn near(picture: &Picture, second: u64, spot: f64) -> Option<(usize, usize)>
 
 #[cfg(test)]
 #[path = "../../../../../tests/unit/app/replay/whatif/engine.rs"]
-mod tests;
+pub(crate) mod tests;

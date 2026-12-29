@@ -37,11 +37,12 @@ function notesFor({ picture, offer: { marks }, session: { live } }: WhatIfPartPr
 
 function Figures({ session, setting, picture, position, switches }: WhatIfPartProps) {
   const { closes_ts: closes, start_ts: start, strikes } = setting
-  const strike = strikes.at_the_money_paise
+  const spotChart = picture?.charts.find(({ of }) => of === 'spot')
+  const strike = spotChart?.held_strike_paise ?? strikes.at_the_money_paise
   const minute = picture?.minute_ts ?? setting.minute_ts
   const span = realSpan({ isWhole: switches.realDay, start, minute, position, closes })
   const { spot, straddle, figures } = useRealDay(session, strike, span)
-  const tables = picture?.charts.find(({ of }) => of === 'spot')?.tables
+  const tables = spotChart?.tables
   if (tables === undefined) {
     return <p className={styles.note}>The figures of the lines come with the picture.</p>
   }

@@ -28,7 +28,11 @@ pub(crate) fn setting(ready: &Ready, number: u64) -> Arc<Setting> {
     })
 }
 
-fn draw(installed: &Installed, setting: &Setting, known: Arc<Known>) -> Result<Picture, NotKnown> {
+pub(crate) fn draw(
+    installed: &Installed,
+    setting: &Setting,
+    known: Arc<Known>,
+) -> Result<Picture, NotKnown> {
     let base = base(installed, (&setting.start, setting.seed), known)?;
     Ok(with_its_line(installed, setting, Arc::new(base)))
 }
@@ -49,9 +53,9 @@ fn a_picture_holds_two_thousand_paths_and_its_charts_are_read_along_the_same_thr
     let strike = strikes()[24];
     assert_eq!(strike, OPENS_AT);
     let near = [Of::Call(strike), Of::Put(strike)];
-    let money = (at_the_money(&picture.known).unwrap() * 100.0) as i64;
+    let money = (near_the_index(&picture.known).unwrap() * 100.0) as i64;
     let money = [Of::Call(money), Of::Put(money)];
-    let asked = [&[Of::Spot, Of::AtmStraddle], &near[..], &money[..]].concat();
+    let asked = [&[Of::Spot, Of::HeldStraddle], &near[..], &money[..]].concat();
     let found = charts(&ready.installed, &setting, &picture, &asked);
     let order: Vec<Of> = found.iter().map(|(of, _)| *of).collect();
     assert_eq!(order, asked);
@@ -67,7 +71,7 @@ fn a_picture_holds_two_thousand_paths_and_its_charts_are_read_along_the_same_thr
     let spot = of(Of::Spot);
     let along = picture.lines.map(|path| picture.paths.spots().path(path));
     assert_eq!((&spot.lines, &spot.edges), (&along, &picture.edges));
-    let (straddle, call, put) = (of(Of::AtmStraddle), of(money[0]), of(money[1]));
+    let (straddle, call, put) = (of(Of::HeldStraddle), of(money[0]), of(money[1]));
     for line in 0..LINES {
         let two = call.lines[line].iter().zip(&put.lines[line]);
         let sum: Vec<f32> = two.map(|(call, put)| call + put).collect();
@@ -87,10 +91,10 @@ fn a_straddle_s_extremes_are_sums_of_a_call_and_a_put_on_one_path() {
     let known = Arc::new(known_at(&ready, 200));
     let picture = draw(&ready.installed, &setting, known).unwrap();
     let on = (&*picture.known, &picture.paths);
-    let money = (at_the_money(&picture.known).unwrap() * 100.0) as i64;
+    let money = (near_the_index(&picture.known).unwrap() * 100.0) as i64;
     let each = |of: Of| each_of(&ready.installed, &setting, on, of).unwrap();
     let (calls, puts) = (each(Of::Call(money)), each(Of::Put(money)));
-    let asked = [Of::AtmStraddle, Of::Call(money), Of::Put(money)];
+    let asked = [Of::HeldStraddle, Of::Call(money), Of::Put(money)];
     let found = charts(&ready.installed, &setting, &picture, &asked);
     let edges = found
         .into_iter()
@@ -109,6 +113,39 @@ fn a_straddle_s_extremes_are_sums_of_a_call_and_a_put_on_one_path() {
         let apart = call.upper[minute] + put.upper[minute];
         assert!(minute == 0 || found.1 < apart, "{minute}");
     }
+}
+
+#[test]
+fn the_straddle_at_the_money_begins_as_the_held_one_and_changes_its_strike_with_each_path() {
+    let ready = Ready::shared();
+    let setting = setting(&ready, 1);
+    let known = Arc::new(known_at(&ready, 200));
+    let picture = draw(&ready.installed, &setting, known).unwrap();
+    let on = (&*picture.known, &picture.paths);
+    let each = |of: Of| each_of(&ready.installed, &setting, on, of).unwrap();
+    let (rolling, held) = (each(Of::AtmStraddle), each(Of::HeldStraddle));
+    let last = picture.paths.minutes() - 1;
+    let step = strikes()[1] - strikes()[0];
+    let far = |path: &usize| {
+        let moved = picture.paths.spot(100)[*path] - picture.paths.spot(0)[*path];
+        i64::from(moved.abs() as i32) * 100 > 2 * step
+    };
+    let far: Vec<usize> = (0..picture.paths.count).filter(far).collect();
+    assert!(far.len() > 20, "{}", far.len());
+    assert!(
+        rolling
+            .iter()
+            .zip(&held)
+            .all(|(one, other)| one[0] == other[0])
+    );
+    assert!(
+        far.iter()
+            .all(|path| rolling[*path][100] < held[*path][100])
+    );
+    let whole = |path: &&Vec<f32>| path.iter().all(|value| value.is_finite());
+    let whole: Vec<&Vec<f32>> = rolling.iter().filter(whole).collect();
+    let fell = whole.iter().filter(|path| path[last] < path[0]).count();
+    assert!(whole.len() > 1_900 && fell > whole.len() * 9 / 10, "{fell}");
 }
 
 #[test]
@@ -210,36 +247,4 @@ fn a_real_price_stands_among_the_paths_on_the_straight_line_between_two_minutes(
     assert_eq!(at(120, 107.0), Some((1, 1)));
     assert_eq!(at(121, 107.0), None, "after the last minute");
     assert_eq!(near(&picture, ends(LATE) - 1, 100.0), None);
-}
-
-#[test]
-fn a_kept_path_set_on_the_present_starts_in_every_chart_where_the_picture_does() {
-    let ready = Ready::shared();
-    let setting = setting(&ready, 1);
-    let at = |minute: u64| Arc::new(known_at(&ready, minute));
-    let kept = draw(&ready.installed, &setting, at(LATE - 25)).unwrap();
-    let wanted = [7, 1_999, 640];
-    let strike = strikes()[24];
-    let asked = [
-        Of::Spot,
-        Of::AtmIv,
-        Of::FuturesGap,
-        Of::AtmStraddle,
-        Of::Straddle(strike),
-        Of::Call(strike),
-        Of::Put(strikes()[20]),
-    ];
-    for minute in LATE - 10..=LATE {
-        let now = draw(&ready.installed, &setting, at(minute)).unwrap();
-        let which = (&kept.paths, &wanted[..]);
-        let paths = onward_from(&ready.installed, &setting, &now.known, which).unwrap();
-        for (of, chart) in charts(&ready.installed, &setting, &now, &asked) {
-            let start = chart.unwrap().edges.middle[0];
-            let found = each_of(&ready.installed, &setting, (&now.known, &paths), of);
-            let found = found.unwrap();
-            assert!(found.iter().all(|path| path.len() == now.paths.minutes()));
-            let starts: Vec<f32> = found.iter().map(|path| path[0]).collect();
-            assert_eq!(starts, [start; 3], "{minute} {of:?}");
-        }
-    }
 }

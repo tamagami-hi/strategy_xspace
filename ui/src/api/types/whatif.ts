@@ -168,6 +168,7 @@ export interface PictureChart {
   without_a_price: number
   pivots: PivotLevels | null
   tables?: readonly LineTable[]
+  held_strike_paise?: WhatIfPaise
   ranked?: readonly (readonly WhatIfPaise[])[] | null
   missing: Missing
 }
@@ -349,6 +350,7 @@ export interface ReadingAnswer {
   line: WhatIfLineName
   ts: number
   contract: string
+  strike_paise: WhatIfPaise
   lot_units: number | null
   why: WhyMoved | null
   time: TimeAlone | null

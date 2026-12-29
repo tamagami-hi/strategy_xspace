@@ -432,6 +432,7 @@ As the server has it (T72), beyond what stands above:
         "missing": {"reached_by": "paths_not_judged_yet"}
       },
       "missing": {},
+      "held_strike_paise": 2000000,
       "tables": [
         {
           "line": "lower",
@@ -625,7 +626,8 @@ As the server has it (T72), beyond what stands above:
 - `grid`: `counts` has one row for each minute, from the lowest step up; **160 steps, shortened to 8 here.** The step's lower end is `from + step × its number`. `beyond` counts the paths under and over the grid. Each row with its two adds up to `paths` less those without a price.
 - `lines` keeps its order; the fourth entry is `null` without an added line. A `null` inside `values` is a minute after a halt.
 - `edges.lower` and `edges.upper` are the 20th path from below and from above **at that minute**, `middle` the middle one. They are no path.
-- `tables` and `pivots` stand with `spot` alone. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
+- **`atm_straddle` changes its strike:** at every minute each path has the call and the put at the listed strike nearest to its own index then, of two as near the lower, as the market's own at-the-money straddle has. A path that has left the listed strikes by more than half a step has no price from there on. `straddle:2000000` keeps its strike.
+- `tables` and `pivots` stand with `spot` alone. The straddle in `tables` is one pair, held to the close: that at the picture's own minute, whose strike is `held_strike_paise` beside them. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
 - `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.
 - `expected` is what the options price to the close beside what half of the paths keep within. `further_apart_than_95_of_100_days` holds the options' move against the one the size formula expects of the rest of the day, and that ratio against the same one on the past days with the same time left. It is `null` with `under_30_minutes_left` in the last half hour, for which no size was made.
 - **A path on which trading halted** counts from there on beyond all others on its side. An edge that would fall on one is `null` and the chart's `missing` says `halted`. `halted.from_ts` is the first halt of all.
@@ -749,6 +751,7 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
   "line": "normal",
   "ts": 1678873800000,
   "contract": "pe:2000000",
+  "strike_paise": 2000000,
   "lot_units": 50,
   "why": {
     "from_paise": 6460,
@@ -908,7 +911,7 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
 - `table` moves the index and the volatility each by itself, from what the line holds at `ts`: the rule's own answer to the move is not added, the row says what volatility is. `beyond_traded_strikes`, in the shape of `paise`, marks a cell as a chain's price is marked, where the move has taken the strike beyond the last one that traded at the start.
 - `priced_in` stands for the whole line, from the picture's minute to its end, and on `line=real` for the minutes gone by: what was priced for them beside what moved in them. It hangs neither on the contract nor, on a drawn line, on `ts`.
 - `range.by_the_rule_s_range_paise` is the price at both ends of the range of the rule's numbers. One number at a time goes to either end, the others stay, the line's volatility is followed anew, and the lowest and the highest price stand here; `null` with `no_range` where a number has none.
-- `contract=atm_straddle` answers the same fields for the two together, `smile` among them, since it is the chain's and not the contract's.
+- `contract=atm_straddle` answers the same fields for the two together, `smile` among them, since it is the chain's and not the contract's. It is **one pair, held**: the strike nearest to the index at the picture's minute, which stands in `strike_paise`, and it stays that strike at every `ts`.
 - In the last half hour of an expiry day `smile` is `null`, with `part_of_the_settlement_is_known`.
 
 After a fast move `peak` is not `null`. It stands at the picture's minute, whatever `ts` a reading asks for; here the premium went from ₹93.20 to the ₹64.60 of `greeks.picture`:

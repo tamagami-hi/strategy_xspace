@@ -58,7 +58,7 @@ describe('the tab Time', () => {
   })
 
   it('offers the straddle, the two at the money and each option with a chart, and nothing else', async () => {
-    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE) }, { shown: ['spot', 'vix', 'atm_iv', PUT, 'pe:1990000', 'straddle:2000000', 'iv:pe:2000000', 'futures_gap'] })
+    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE), [`GET ${readingPath(PUT, THREE)}`]: answer(PUT) }, { shown: ['spot', 'vix', 'atm_iv', PUT, 'pe:1990000', 'straddle:2000000', 'iv:pe:2000000', 'futures_gap'] })
     const choice = screen.getByRole('combobox', { name: 'For' })
     expect([...choice.querySelectorAll('option')].map((each) => each.textContent)).toEqual([
       'NIFTY ATM straddle',
@@ -66,6 +66,9 @@ describe('the tab Time', () => {
       'NIFTY 20,000 PE',
       'NIFTY 19,900 PE',
     ])
+    expect(screen.getByText('held at 20,000')).toBeVisible()
+    await userEvent.selectOptions(choice, PUT)
+    expect(screen.queryByText('held at 20,000')).toBeNull()
   })
 
   it('reads the contract chosen, and one request for a minute pointed at', async () => {

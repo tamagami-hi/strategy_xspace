@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::whatif::along_spreads::{Spread, Spreads};
-use ssp_core::whatif::price::{Contract, shown_paise};
+use ssp_core::whatif::price::{Contract, in_paise, nearest_listed, shown_paise};
 use uuid::Uuid;
 
 const HALTED: &str = "halted";
@@ -114,18 +114,8 @@ fn answer(read: &Read<'_>, times: u8) -> Value {
     };
     let strikes = listed.map(|(strike, _)| *strike);
     let strikes: Vec<f64> = strikes.filter(|_| reached.is_some()).collect();
-    let forward = reached.and_then(|on| on.forward(read.minute));
-    let nearest = forward.and_then(|forward| {
-        let both = |strike: &f64| {
-            let sides = [Side::Call, Side::Put].iter();
-            sides
-                .clone()
-                .all(|side| prices.price(*side, *strike).is_some())
-        };
-        let away = |strike: &f64| (strike - forward).abs();
-        let priced = strikes.iter().copied().filter(both);
-        priced.min_by(|a, b| away(a).total_cmp(&away(b)))
-    });
+    let spot = reached.and_then(|on| on.spot(read.minute));
+    let nearest = spot.and_then(|spot| nearest_listed(&in_paise(&prices.strikes), spot));
     let rows = reached.into_iter().flat_map(|on| {
         strikes.iter().map(move |strike| {
             let of = |side| Contract {
@@ -144,7 +134,7 @@ fn answer(read: &Read<'_>, times: u8) -> Value {
         "version": read.shown.version,
         "line": read.line_name(),
         "ts": read.ts(),
-        "spot_paise": reached.and_then(|on| on.spot(read.minute)).map(in_steps),
+        "spot_paise": spot.map(in_steps),
         "at_the_money_paise": nearest.map(to_paise),
         "strikes": rows.collect::<Vec<Value>>(),
         "missing": missing.into_iter().collect::<Map<String, Value>>(),

@@ -135,6 +135,8 @@ The page's sentences, so that they are the same everywhere:
 | no path is close | "None of the 2,000 paths has stayed close to the market (within 14 points on average)." |
 | events not entered | "Nobody has entered the events of 2021, so this day may be one." |
 | a bent line | "Hardly any drawn path gets there. This one is pushed." |
+| under the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth." |
+| beside the choice of the at-the-money straddle in Time and Why | "held at 25,000" |
 | a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
 | the chain with the spread left out | "Without the spread: whoever buys pays more, whoever sells gets less." |
 | the chain with it, 3 times as wide | "In small type below each price: what a buyer pays, what a seller gets, on how many past days that spread rests, and the price at the start." and "The spread is 3 times the one measured on those days." |

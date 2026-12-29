@@ -64,11 +64,16 @@ async fn why_a_premium_moved_adds_up_at_every_minute_and_ends_at_the_chart_s_pri
     let (held, id) = started(&world).await;
     let ts = at_the(LATER);
     for contract in [format!("pe:{OPENS_AT}"), "atm_straddle".to_string()] {
-        let charts = held.picture(&id, &contract).await;
-        let line = whole(&charts.body["charts"][0]["lines"][1]["values"]);
         let asked = format!("reading?line=normal&ts={ts}&contract={contract}&version=1");
         let read = held.read(&id, &asked).await;
         assert_eq!(read.status, 200, "{}", read.text);
+        let strike = read.body["strike_paise"].as_i64().unwrap();
+        let chart = match contract.as_str() {
+            "atm_straddle" => format!("straddle:{strike}"),
+            _ => contract.clone(),
+        };
+        let charts = held.picture(&id, &chart).await;
+        let line = whole(&charts.body["charts"][0]["lines"][1]["values"]);
         let (body, why) = (&read.body, &read.body["why"]);
         assert_eq!(
             (&body["contract"], &body["lot_units"]),

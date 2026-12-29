@@ -5,6 +5,7 @@ export const READING: ReadingAnswer = {
   line: 'normal',
   ts: 1678873800000,
   contract: 'pe:2000000',
+  strike_paise: 2_500_000,
   lot_units: 50,
   why: {
     from_paise: 6460,

@@ -14,7 +14,7 @@ use serde::Deserialize;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::paths::Paths;
-use ssp_core::whatif::picture::{LINES, at_the_money};
+use ssp_core::whatif::picture::{LINES, near_the_index};
 use ssp_core::whatif::price::{Contract, Pricer, shown_paise};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
@@ -196,13 +196,6 @@ impl On<'_> {
             Self::Real(there) => Some(there.known.moment().index),
         }
     }
-
-    pub fn forward(&self, minute: usize) -> Option<f64> {
-        match self {
-            Self::Line(line) => Some(self.spot(minute)? * line.pricer.carried(line.path, minute)),
-            Self::Real(there) => Some(there.known.cut().forward),
-        }
-    }
 }
 
 pub(super) fn traded(known: &Known, legs: &[Contract]) -> Option<i64> {
@@ -240,7 +233,7 @@ impl<'a> Read<'a> {
 pub(super) fn legs_of(known: &Known, name: &str) -> Result<Vec<Contract>, ApiError> {
     let not_one = || refused("contract", ONE_OF_CONTRACTS);
     if name == STRADDLE {
-        let strike = at_the_money(known).ok_or_else(not_one)?;
+        let strike = near_the_index(known).ok_or_else(not_one)?;
         let of = |side| Contract { side, strike };
         return Ok([Side::Call, Side::Put].map(of).to_vec());
     }

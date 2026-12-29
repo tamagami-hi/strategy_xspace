@@ -68,7 +68,7 @@ export function WhyPart({ session, offer, setting, picture, shown }: WhatIfPartP
   const [mark = null] = trustNote(trustOf(offer.marks, { kind: 'ce' }))
   return (
     <div ref={watch} className={styles.part}>
-      <ContractChoice contract={contract} offered={contracts} underlying={session.underlying} onContract={chooseContract} />
+      <ContractChoice contract={contract} offered={contracts} underlying={session.underlying} atm={setting.strikes.at_the_money_paise} onContract={chooseContract} />
       <LineChoice line={line} offered={offered} onLine={choose} />
       {picture === null && <p className={styles.held}>Why a price moved is read with the first picture.</p>}
       {picture && minute && <ReadAt line={line} minute={minute} picture={picture} trust={pricesTrustText(offer)} />}

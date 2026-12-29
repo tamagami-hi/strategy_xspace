@@ -9,7 +9,7 @@ import { lineLook } from '../../../src/whatif/charts/paint'
 import { FIRST_SWITCHES } from '../../../src/whatif/switches'
 import { PICTURE } from '../answers'
 import { json } from '../../pages/admin/serve'
-import { MINUTE, NO_LINE, SPOT, STRADDLE, THREE, columns, linesTab, row } from './page'
+import { MINUTE, NO_LINE, REAL_STRADDLE, SPOT, STRADDLE, THREE, columns, linesTab, reply, row } from './page'
 
 const TWENTY_PAST = THREE + 20 * MINUTE
 const WHOLE = { ...FIRST_SWITCHES, realDay: true }
@@ -34,6 +34,14 @@ describe('the table of the lines, on its side', () => {
     expect(row('Highest', 1)).toEqual(['146.0015:30', '133.7515:00', '150.6015:30', '136.6015:20'])
     expect(row('Lowest', 1)).toEqual(['133.7515:00', '129.1015:30', '133.7515:00', '131.2015:30'])
     expect(row('Close', 1)).toEqual(['146.00', '129.10', '150.60', '131.20'])
+  })
+
+  it("names the strike of the pair the picture itself holds, and reads the real day at the same one", async () => {
+    const held = 'GET /api/v1/replays/r1/series?of=straddle&strike_paise=2005000'
+    const picture = { ...PICTURE, charts: PICTURE.charts.map((chart) => (chart.of === 'spot' ? { ...chart, held_strike_paise: 2_005_000 } : chart)) }
+    const { sent } = linesTab({ picture, position: TWENTY_PAST }, { [held]: json(reply(REAL_STRADDLE)) })
+    expect(screen.getByText('Straddle at 20,050, at the money at the start, ₹')).toBeInTheDocument()
+    await waitFor(() => expect(sent.map(({ method, path }) => `${method} ${path}`)).toContain(held))
   })
 
   it('shows over each column the line as the charts draw it', async () => {

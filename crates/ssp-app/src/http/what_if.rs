@@ -298,8 +298,8 @@ pub async fn picture(
     handle.touch(state.clock.now());
     let asked = charts_of(&asked.of).ok_or_else(|| refused("of", ONE_OF))?;
     let mut wanted = asked.clone();
-    if asked.contains(&Of::Spot) && !asked.contains(&Of::AtmStraddle) {
-        wanted.push(Of::AtmStraddle);
+    if asked.contains(&Of::Spot) {
+        wanted.push(Of::HeldStraddle);
     }
     let desk = desk_of(&state, &handle.watched).await?;
     let shelf = handle.shelf();

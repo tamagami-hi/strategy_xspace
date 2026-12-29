@@ -355,6 +355,7 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
         "line": read.line_name(),
         "ts": read.ts(),
         "contract": named.contract,
+        "strike_paise": legs.first().map(|leg| to_paise(leg.strike)),
         "lot_units": lot.map(|lot| lot.lot_size),
         "why": why,
         "time": time_alone(read, &steps, legs),

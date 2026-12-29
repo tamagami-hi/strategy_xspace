@@ -5,7 +5,7 @@ use crate::whatif::errors::Dialled;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::lines::{Row, nearest, row};
 use crate::whatif::paths::{Dice, Paths, paths};
-use crate::whatif::price::{Contract, Priced, Pricer};
+use crate::whatif::price::{Contract, Priced, Pricer, in_paise, nearest_listed};
 use crate::whatif::threads::spread;
 use crate::whatif::turns::{DaysThatTurn, NotCounted, days_that_turn};
 use std::time::{Duration, Instant};
@@ -47,6 +47,11 @@ pub fn at_the_money(known: &Known) -> Option<f64> {
     let priced = prices.strikes.iter().copied();
     let priced = priced.filter(|strike| both(*strike).iter().all(Option::is_some));
     priced.min_by(|a, b| (a - forward).abs().total_cmp(&(b - forward).abs()))
+}
+
+pub fn near_the_index(known: &Known) -> Option<f64> {
+    let listed = in_paise(&known.prices().strikes);
+    nearest_listed(&listed, known.moment().index)
 }
 
 pub fn further_out(known: &Known, side: Side, out: f64) -> Option<Contract> {

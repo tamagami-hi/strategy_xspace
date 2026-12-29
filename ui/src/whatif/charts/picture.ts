@@ -47,6 +47,7 @@ const LINE_WORDS: Record<PathLineName, string> = {
 const HALTS = ', trading halts'
 const NOT_PASSED = 'Test not passed'
 const BEYOND_STRIKES = 'Beyond the last strike that traded at the start.'
+const ROLLS = 'Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth.'
 const NO_PATHS_OF_VOLATILITY = "No path is drawn for a volatility: the options' prices on the paths hold it already."
 const NOT_PRICED = 'No path is drawn here: the paths price the index and its options, and nothing else.'
 const REASONS: Readonly<Record<string, string>> = {
@@ -168,5 +169,6 @@ export function notesOf(answer: PictureAnswer, source: ChartSource, trusted: Tru
     return []
   }
   const unpriced = `${COUNT.format(part.without_a_price)} of ${COUNT.format(answer.paths)} paths have no price here.`
-  return [...trustNote(trusted), ...openEdges(part.missing), ...(part.beyond_traded_strikes ? [BEYOND_STRIKES] : []), ...(part.without_a_price > 0 ? [unpriced] : [])]
+  const rolls = source.kind === 'atm_straddle' ? [ROLLS] : []
+  return [...trustNote(trusted), ...rolls, ...openEdges(part.missing), ...(part.beyond_traded_strikes ? [BEYOND_STRIKES] : []), ...(part.without_a_price > 0 ? [unpriced] : [])]
 }

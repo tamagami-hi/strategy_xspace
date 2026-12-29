@@ -1,4 +1,5 @@
 use super::added_line;
+use super::line::to_paise;
 use super::ranked::Closest;
 use crate::http::error::ApiError;
 use crate::http::replays::refused;
@@ -9,7 +10,7 @@ use crate::replay::whatif::shelf::View;
 use serde_json::{Map, Value, json};
 use ssp_core::whatif::cloud::Edges;
 use ssp_core::whatif::lines::{Reached, Row, row};
-use ssp_core::whatif::picture::LINES;
+use ssp_core::whatif::picture::{LINES, near_the_index};
 use ssp_core::whatif::pivots::{Pivots, to_the_step};
 use ssp_core::whatif::price::shown_paise;
 use ssp_core::whatif::spot::MINUTE;
@@ -38,6 +39,7 @@ fn name_of(of: Of) -> (String, Unit) {
         Of::FuturesGap => ("futures_gap".to_string(), Unit::Level),
         Of::AtmIv => ("atm_iv".to_string(), Unit::Volatility),
         Of::AtmStraddle => ("atm_straddle".to_string(), Unit::Premium),
+        Of::HeldStraddle => ("held_straddle".to_string(), Unit::Premium),
         Of::Call(strike) => (format!("ce:{strike}"), Unit::Premium),
         Of::Put(strike) => (format!("pe:{strike}"), Unit::Premium),
         Of::Straddle(strike) => (format!("straddle:{strike}"), Unit::Premium),
@@ -215,8 +217,9 @@ fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
         missing.insert("lines.added".to_string(), json!(reason));
     }
     if of == Of::Spot {
-        let straddle = found(Of::AtmStraddle).and_then(|chart| chart.as_deref().ok());
+        let straddle = found(Of::HeldStraddle).and_then(|chart| chart.as_deref().ok());
         held["tables"] = json!(tables(picture.known.second(), chart, straddle));
+        held["held_strike_paise"] = json!(near_the_index(&picture.known).map(to_paise));
         match &setting.start.pivots {
             Some(levels) => held["pivots"] = pivots(picture, levels),
             None => {
