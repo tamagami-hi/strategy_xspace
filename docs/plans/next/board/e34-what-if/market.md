@@ -544,6 +544,23 @@ E34:86. On an expiry day the paths' premium of the straddle at the money shall b
 
 Tests: payoffs by hand on made-up paths, with the settlement's average; on made-up expiry days drawn as the paths are the word is right, on days 25 in 100 livelier a fault. Control: pay out at the last minute's level in place of the average.
 
+### Where the width of the prices comes from
+
+`swap.rs`, the part `swap` of `check whatif paths`. It judges nothing. When the prices of mark C stand too narrow or too wide among those of the paths, it says which half is to blame. The start of 09:45, with 0 or 1 day left, the same options, ends and paths; each path keeps its past days.
+
+| Reading | The index | Volatility |
+| --- | --- | --- |
+| `as_judged` | as the path drew it | the rule's answer and the path's own part |
+| `the_index_as_it_went` | as the day really went | the rule's answer to that, and the path's own part |
+| `volatility_as_the_rule_says` | as the path drew it | the rule's answer alone |
+| `both` | as the day really went | the rule's answer alone |
+
+For each: on how many days the real price stood within the middle 90 and the middle 50 of 100, beyond either edge, and above the middle. In the last reading every path has one price, so only the count above the middle says something: whether the rule leans to one side.
+
+Beside it, on expiry days: where the paths' middle price of a far option at the close is the smallest one there is, how often the last trade was 5, 10 or 15 paise or more. The settlement pays nothing for such an option, and still nobody sells it for nothing.
+
+Tests: with nothing swapped the paths come back to the last bit; with one path's own index given, every path takes it and that path keeps its volatility; by the rule alone one index has one volatility; a day that halts ends the paths. Control: leave the own part in the last reading.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.

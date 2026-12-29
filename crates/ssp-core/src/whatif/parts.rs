@@ -17,6 +17,7 @@ use crate::whatif::smiles::Smiles;
 use crate::whatif::spot::Hours;
 use crate::whatif::stacks::{StacksSeen, stacks_seen};
 use crate::whatif::stays::{STAYS_FROM, StaysSeen, stays_seen};
+use crate::whatif::swap::{SwapSeen, swap_seen};
 use crate::whatif::ten::{KeptPicture, TenSeen, ten_seen};
 
 pub const READINGS: [usize; 4] = [90, 150, 210, 270];
@@ -36,10 +37,11 @@ pub enum Part {
     Stays,
     Stacks,
     Pays,
+    Swap,
 }
 
 impl Part {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -53,6 +55,7 @@ impl Part {
         Self::Stays,
         Self::Stacks,
         Self::Pays,
+        Self::Swap,
     ];
 
     pub fn name(self) -> &'static str {
@@ -70,6 +73,7 @@ impl Part {
             Self::Stays => "stays",
             Self::Stacks => "stacks",
             Self::Pays => "pays",
+            Self::Swap => "swap",
         }
     }
 
@@ -81,7 +85,9 @@ impl Part {
         match self {
             Self::Marks | Self::Prices | Self::Cooling => every_start(),
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
-            Self::Small | Self::Reached | Self::Blind | Self::Stacks => vec![DECIDES],
+            Self::Small | Self::Reached | Self::Blind | Self::Stacks | Self::Swap => {
+                vec![DECIDES]
+            }
             Self::Stays => STAYS_FROM.to_vec(),
             Self::Pin | Self::Peaks | Self::LastHalf | Self::Pays => vec![],
         }
@@ -103,6 +109,7 @@ pub struct Parts {
     pub stays: Option<StaysSeen>,
     pub stacks: Option<StacksSeen>,
     pub pays: Option<PaysSeen>,
+    pub swap: Option<SwapSeen>,
 }
 
 #[derive(Default)]
@@ -138,6 +145,9 @@ impl Day {
         }
         if asks(Part::Stacks) {
             parts.stacks = stacks_seen(start);
+        }
+        if asks(Part::Swap) {
+            parts.swap = swap_seen(start);
         }
         if asks(Part::Blind) {
             parts.blind = blind_seen(start);

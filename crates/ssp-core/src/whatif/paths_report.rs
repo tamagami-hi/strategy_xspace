@@ -16,6 +16,7 @@ use crate::whatif::seen::Seen;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
 use crate::whatif::stacks::{StacksSeen, stacks_json};
 use crate::whatif::stays::{StaysSeen, stays_json};
+use crate::whatif::swap::{SwapSeen, swap_json};
 use crate::whatif::ten::TenSeen;
 use crate::whatif::ten_marks::ten_json;
 use serde_json::{Map, Value, json};
@@ -239,6 +240,13 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     if asked.contains(&Part::Stacks) {
         let stacks: Vec<StacksSeen> = all.every(|parts| parts.stacks.as_ref());
         json.insert("the_majority".to_string(), stacks_json(&stacks));
+    }
+    if asked.contains(&Part::Swap) {
+        let swap: Vec<SwapSeen> = all.every(|parts| parts.swap.as_ref());
+        json.insert(
+            "where_the_width_of_the_prices_comes_from".to_string(),
+            swap_json(&swap),
+        );
     }
     if asked.contains(&Part::Pays) {
         let pays: Vec<PaysSeen> = all.every(|parts| parts.pays.as_ref());

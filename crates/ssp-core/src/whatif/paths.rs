@@ -195,8 +195,24 @@ pub fn paths(
     along(
         (known, behind, dialled),
         (dice.paths, dice.least_past_days),
+        Swap::default(),
         day,
     )
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Swap<'a> {
+    pub index: Option<&'a [f32]>,
+    pub by_the_rule: bool,
+}
+
+pub fn swapped(
+    around: (&Known, &Behind, &dyn Dialled),
+    drawn: &Paths,
+    swap: Swap<'_>,
+) -> Result<Paths, NotKnown> {
+    let every: Vec<usize> = (0..drawn.count).collect();
+    along(around, (drawn.count, 1), swap, as_drawn(drawn, &every))
 }
 
 pub fn onward(
@@ -205,18 +221,23 @@ pub fn onward(
     dialled: &dyn Dialled,
     (drawn, wanted, least): (&Paths, &[usize], usize),
 ) -> Result<Paths, NotKnown> {
-    let day = |ready: &Ready, along: &Along<'_>| {
+    let (around, day) = ((known, behind, dialled), as_drawn(drawn, wanted));
+    along(around, (wanted.len(), least), Swap::default(), day)
+}
+
+fn as_drawn(drawn: &Paths, wanted: &[usize]) -> impl Fn(&Ready, &Along<'_>) -> Option<[usize; 2]> {
+    move |ready, along| {
         let mut runs = drawn.runs.iter();
         let same = runs.find(|drawn| drawn.run.to == ready.run.to)?;
         let path = wanted[along.path as usize];
         Some([same.taken[path], same.smiles[path]].map(|day| day as usize))
-    };
-    along((known, behind, dialled), (wanted.len(), least), day)
+    }
 }
 
 fn along(
     (known, behind, dialled): (&Known, &Behind, &dyn Dialled),
     (count, least): (usize, usize),
+    swap: Swap<'_>,
     days: impl Fn(&Ready, &Along<'_>) -> Option<[usize; 2]>,
 ) -> Result<Paths, NotKnown> {
     if known.day() != behind.day() {
@@ -285,13 +306,24 @@ fn along(
             let times = kept.map_or(size / lent.size, |kept| kept / lent.moved);
             let times = times * behind.livelier(run);
             let (stood, began, by) = (logs[run.from], height, grown);
-            let tilt = cut.tilt + drawn.fades.begin((at, path), smile)[TILT];
+            let off = drawn.fades.begin((at, path), smile)[TILT];
+            let tilt = cut.tilt + if swap.by_the_rule { 0.0 } else { off };
             for minute in run.from + 1..=run.to {
                 let step = then.logs()[minute] - then.logs()[minute - 1];
                 logs[minute] = logs[minute - 1] + times * step;
+                if let Some(index) = swap.index {
+                    let level = f64::from(index[minute - from]);
+                    if level.is_nan() {
+                        continue 'paths;
+                    }
+                    logs[minute] = logs[from] + (level / start).ln();
+                }
                 let place = minute - run.from - 1;
                 let moved = (tilt, logs[minute] - stood);
-                let own = f64::from(own.own[place]);
+                let own = match swap.by_the_rule {
+                    true => 1.0,
+                    false => f64::from(own.own[place]),
+                };
                 (height, grown) = Told::stands(&ready.told[place], (began, by), moved, own);
                 let level = start * (logs[minute] - logs[from]).exp();
                 drawn.put((path, minute - from), (level, height, grown));
@@ -302,6 +334,9 @@ fn along(
             }
             vix *= lent.vix;
         }
+    }
+    if swap.by_the_rule {
+        drawn.fades = Fades::default();
     }
     Ok(drawn)
 }
