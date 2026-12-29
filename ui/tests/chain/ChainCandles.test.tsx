@@ -66,9 +66,10 @@ describe('a candle chain on any date (SRC-16)', () => {
     expect(screen.getByText('unknown: under intrinsic value')).toHaveAttribute('title', why)
   })
 
-  it('says that no rate is entered where none is, as on a day of the archive', () => {
-    const unpriced = side({ iv: null, delta: null, greeks_unknown: 'no_risk_free_rate' })
-    render(<ChainTable chain={chain([{ strike_paise: 2_420_000, ce: unpriced, pe: unpriced }], null)} />)
-    expect(screen.getAllByText('unknown: no rate entered')).toHaveLength(2)
+  it('says of an option that did not trade in the minute that it did not, and names no bid or ask', () => {
+    const quiet = side({ ltp_paise: null, oi: null, volume: null, iv: null, delta: null, greeks_unknown: 'no_quote' })
+    render(<ChainTable chain={chain([{ strike_paise: 2_420_000, ce: quiet, pe: side({}) }])} />)
+    const why = 'IV and delta unknown: the option did not trade in this minute, so it has no close'
+    expect(screen.getByText('unknown: not traded')).toHaveAttribute('title', why)
   })
 })

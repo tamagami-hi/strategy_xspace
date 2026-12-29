@@ -310,7 +310,7 @@ An archive day's answer carries none of these fields, and a page reads a missing
   - `oi` null when its flag is off, unlike an archive chain's;
   - `iv`, a fraction as an archive chain's `iv` is, and `delta`: our own on every day, Black-76 on the frame's closes at the repo rate in force, with the forward above (`ssp-core::candles::close_greeks::own_greeks`). The IV and the delta that FYERS saved in the candle are never read here;
   - `iv_other_side`, true where the option's own close holds no volatility (at or under what it is worth exercised, at or over its upper bound, or none that fits) and `iv` is therefore the other side's at the same strike, `delta` worked from it. The page marks such an IV "pe" on a call and "ce" on a put, with a title that says so;
-  - `greeks_unknown`: why both are null on a candle that exists (`no_risk_free_rate`, `no_session`, `expired`, `no_forward`, or `under_intrinsic`, `over_upper_bound` and `solver` where the other side has no IV either); else null. The page's header reads "IV, our own", and a cause on a candle chain is worded by the close, not by a bid and ask.
+  - `greeks_unknown`: why both are null (`no_quote` where the option did not trade in the minute, `no_risk_free_rate`, `no_session`, `expired`, `no_forward`, or `under_intrinsic`, `over_upper_bound` and `solver` where the other side has no IV either); else null. The page's header reads "IV, our own", and a cause on a candle chain is worded by the close, not by a bid and ask.
 
   A strike with no candle in that minute has every value null.
 - On a spot-only day it answers `400` "no chain file for this day"; a stock's day answers `400` as today.

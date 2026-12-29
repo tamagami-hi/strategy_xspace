@@ -24,7 +24,7 @@ const NOR_THE_OTHER = 'and the other side of the strike has no IV either'
 
 const FROM_CLOSES: Partial<Record<GreeksUnknown, Words>> = {
   no_forward: { short: 'no forward', full: 'no strike has a close on both sides, so the forward is unknown' },
-  no_quote: { short: 'no close', full: 'the candle has no close' },
+  no_quote: { short: 'not traded', full: 'the option did not trade in this minute, so it has no close' },
   under_intrinsic: { short: 'under intrinsic value', full: `the candle's close is at or under the intrinsic value, ${NOR_THE_OTHER}` },
   over_upper_bound: { short: 'over its upper bound', full: `the candle's close is at or over the upper bound, ${NOR_THE_OTHER}` },
   solver: { short: 'no volatility fits', full: `no volatility gives the candle's close, ${NOR_THE_OTHER}` },

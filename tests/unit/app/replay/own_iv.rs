@@ -99,14 +99,27 @@ fn line(day: &CandleReplayDay, of: IvOf, pricing: Pricing<'_>) -> Value {
     candle_iv_view(day, of, pricing)["value"][expiry_afternoon::MINUTE].clone()
 }
 
-#[test]
-fn chain_line_payoff_stop_and_alert_tell_one_iv_and_one_delta_and_not_fyers() {
+fn afternoon() -> Arc<CandleReplayDay> {
     let candles = tempfile::tempdir().unwrap();
     expiry_afternoon::write(candles.path());
     let ltp = [Column::Price(PriceField::Ltp)];
     let date = expiry_afternoon::DAY;
-    let day = CandleReplayDay::open_index(candles.path(), nifty(), date, &ltp).unwrap();
-    let day = Arc::new(day);
+    Arc::new(CandleReplayDay::open_index(candles.path(), nifty(), date, &ltp).unwrap())
+}
+
+fn one_lot_sold(instrument: Instrument) -> BookAsked {
+    BookAsked::Place(Order {
+        instrument,
+        side: Side::Sell,
+        lots: 1,
+        second: None,
+        key: None,
+    })
+}
+
+#[test]
+fn chain_line_payoff_stop_and_alert_tell_one_iv_and_one_delta_and_not_fyers() {
+    let day = afternoon();
     let second = day.second(expiry_afternoon::MINUTE);
     let rows = rows(&day);
     let (rates, sessions) = (rows.rates.clone(), rows.sessions.clone());
@@ -119,14 +132,7 @@ fn chain_line_payoff_stop_and_alert_tell_one_iv_and_one_delta_and_not_fyers() {
     view.advance(second);
     let frames = day.seconds();
     for instrument in straddle() {
-        let sale = Order {
-            instrument,
-            side: Side::Sell,
-            lots: 1,
-            second: None,
-            key: None,
-        };
-        let asked = BookAsked::Place(sale);
+        let asked = one_lot_sold(instrument);
         manual.serve((&view, None), &frames, second, asked).unwrap();
     }
     let chain = candle_chain(&day, nifty(), second, pricing).unwrap();
@@ -182,4 +188,52 @@ fn chain_line_payoff_stop_and_alert_tell_one_iv_and_one_delta_and_not_fyers() {
     );
     let alert = book_delta(&manual, None, second).unwrap();
     assert!((alert - sold).abs() < 1e-9, "{alert} {sold}");
+}
+
+#[test]
+fn a_stop_and_an_alert_on_an_iv_of_the_other_side_read_the_delta_the_chain_shows() {
+    let day = afternoon();
+    let second = day.second(expiry_afternoon::MINUTE);
+    let rows = rows(&day);
+    let (rates, sessions) = (rows.rates.clone(), rows.sessions.clone());
+    let pricing = Pricing {
+        rates: &rates,
+        sessions: &sessions,
+    };
+    let chain = candle_chain(&day, nifty(), second, pricing).unwrap();
+    let shown = |strike| {
+        let at = day.strikes().binary_search(&strike).unwrap();
+        chain["strikes"][at]["ce"].clone()
+    };
+    let deep = shown(expiry_afternoon::DEEP);
+    assert_eq!(deep["iv_other_side"], true);
+    let delta = deep["delta"].as_f64().unwrap();
+    let instrument = Instrument {
+        expiry: expiry_afternoon::DAY,
+        contract: Contract::Option {
+            side: ChainSide::Call,
+            strike_paise: expiry_afternoon::DEEP,
+        },
+    };
+    let mut manual = Manual::new(rows);
+    let mut view = View::new(day.days());
+    view.advance(second);
+    let asked = one_lot_sold(instrument);
+    let frames = day.seconds();
+    manual.serve((&view, None), &frames, second, asked).unwrap();
+    let market = DayMarket {
+        rows: manual.rows(),
+        view: &view,
+        quotes: None,
+    };
+    let stop = stop_delta(&market, &instrument, second);
+    assert!((stop - delta).abs() < 1e-12, "{stop} {delta}");
+    let alert = book_delta(&manual, None, second).unwrap();
+    assert!((alert + delta * f64::from(LOT)).abs() < 1e-9, "{alert}");
+    let quiet = shown(expiry_afternoon::QUIET);
+    assert_eq!(
+        (&quiet["iv"], &quiet["ltp_paise"]),
+        (&Value::Null, &Value::Null)
+    );
+    assert_eq!(quiet["greeks_unknown"], "no_quote");
 }

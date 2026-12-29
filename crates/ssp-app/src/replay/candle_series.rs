@@ -138,12 +138,8 @@ pub fn candle_series(
     }
 }
 
-fn side_view(
-    cell: Cell,
-    key: Option<InstrumentKey>,
-    own: Option<Result<OwnGreeks, Unknown>>,
-) -> Value {
-    let known = own.and_then(Result::ok);
+fn side_view(cell: Cell, key: Option<InstrumentKey>, own: Result<OwnGreeks, Unknown>) -> Value {
+    let known = own.ok();
     json!({
         "key": key.map(|key| key.to_string()),
         "ltp_paise": cell.close(),
@@ -157,7 +153,7 @@ fn side_view(
         "iv": known.map(|own| own.greeks.iv),
         "delta": known.map(|own| own.greeks.delta),
         "iv_other_side": known.is_some_and(|own| own.other_side),
-        "greeks_unknown": own.and_then(Result::err).map(Unknown::code),
+        "greeks_unknown": own.err().map(Unknown::code),
     })
 }
 
@@ -185,8 +181,8 @@ pub fn candle_chain(
     let rate = rate_in_force(pricing.rates, day.days().date());
     let side = |side, position, strike| {
         let cell = day.leg(frame, side, position).unwrap_or_default();
-        let own = cell.exists().then(|| closes.own(side, position));
-        side_view(cell, side_key(underlying, day.expiry(), strike, side), own)
+        let key = side_key(underlying, day.expiry(), strike, side);
+        side_view(cell, key, closes.own(side, position))
     };
     let strikes: Vec<Value> = day
         .strikes()

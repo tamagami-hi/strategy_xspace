@@ -252,9 +252,10 @@ fn the_chain_is_the_frame_closed_by_the_second_with_its_candles() {
     }
     let missing = candle_chain(&day, nifty(), day.second(2), pricing).unwrap();
     let empty = &missing["strikes"][0]["ce"];
-    for field in ["ltp_paise", "volume", "oi", "iv", "delta", "greeks_unknown"] {
+    for field in ["ltp_paise", "volume", "oi", "iv", "delta"] {
         assert_eq!(empty[field], Value::Null, "{field}");
     }
+    assert_eq!(empty["greeks_unknown"], "no_quote");
     assert!(candle_chain(&day, nifty(), day.second(0) - 1, pricing).is_none());
 }
 
