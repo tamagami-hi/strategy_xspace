@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::sweep::seeded::SplitMix64;
 use crate::whatif::cloud::Columns;
 use crate::whatif::judging::Start;
-use crate::whatif::known::NotKnown;
+use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::luck::Stands;
 use crate::whatif::mark::{Mark, Named, edges, ranges};
 use crate::whatif::paths::Paths;
@@ -40,6 +40,19 @@ pub struct PricedSeen {
     pub days_left: usize,
     pub stands: [[Option<Stands>; ENDS.len()]; PRICED.len()],
     pub ticks: [[Option<Ticks>; ENDS.len()]; PRICED.len()],
+}
+
+impl PricedSeen {
+    pub fn where_read(mut self, real: &Self) -> Self {
+        for of in 0..PRICED.len() {
+            for end in 0..ENDS.len() {
+                if real.stands[of][end].is_none() {
+                    (self.stands[of][end], self.ticks[of][end]) = (None, None);
+                }
+            }
+        }
+        self
+    }
 }
 
 fn ticks(rupees: f64) -> f64 {
@@ -103,6 +116,14 @@ fn settled<D>(
     Some(std::array::from_fn(of))
 }
 
+fn minutes_asked(paths: &Paths) -> [Option<usize>; ENDS.len()] {
+    let last = paths.minutes() - 1;
+    ENDS.map(|(_, minutes)| match minutes {
+        None => Some(last),
+        Some(minutes) => Some(minutes).filter(|minutes| *minutes < last),
+    })
+}
+
 fn real<D: PlayedDay>(
     start: &Start<'_, D>,
     legs: &[Vec<Contract>; PRICED.len()],
@@ -110,11 +131,7 @@ fn real<D: PlayedDay>(
 ) -> Real {
     let known = start.known;
     let settles = by == ClosesBy::Settlement && known.day().days_left == 0;
-    let last = start.paths.minutes() - 1;
-    let minutes = ENDS.map(|(_, minutes)| match minutes {
-        None => Some(last),
-        Some(minutes) => Some(minutes).filter(|minutes| *minutes < last),
-    });
+    let minutes = minutes_asked(start.paths);
     let traded = |end: usize| {
         let ends = known.second() + minutes[end]? as u64 * MINUTE;
         let is_asked = end != CLOSE || !settles;
@@ -157,34 +174,84 @@ pub fn priced_seen<D: PlayedDay>(start: &Start<'_, D>) -> Option<Result<PricedSe
     (days_left <= MOST_DAYS_LEFT).then(|| priced_on(start, start.paths))
 }
 
+struct LegsDrawn<'a> {
+    spots: Columns<'a>,
+    sums: [Vec<f32>; PRICED.len()],
+}
+
+impl<'a> LegsDrawn<'a> {
+    fn of<D>(
+        start: &Start<'_, D>,
+        legs: &[Vec<Contract>; PRICED.len()],
+        paths: &'a Paths,
+    ) -> Result<Self, NotKnown> {
+        let pricer = Pricer::new(start.known, start.behind, paths, start.dialled)?;
+        Ok(Self {
+            spots: paths.spots(),
+            sums: legs.each_ref().map(|legs| on_the_paths(&pricer, legs)),
+        })
+    }
+
+    fn at(&self, of: usize, minute: usize) -> Vec<f64> {
+        drawn(&self.sums[of], (&self.spots, minute))
+    }
+
+    fn beside(&self, known: &Known, real: &Real, dice: &mut SplitMix64) -> PricedSeen {
+        let mut seen = PricedSeen {
+            date: known.date(),
+            days_left: known.day().days_left,
+            stands: Default::default(),
+            ticks: Default::default(),
+        };
+        for of in 0..PRICED.len() {
+            for end in 0..ENDS.len() {
+                let Some((minute, real)) = real.minutes[end].zip(real.ticks[of][end]) else {
+                    continue;
+                };
+                let drawn = self.at(of, minute);
+                let stands = Stands::among(drawn.iter().copied(), real);
+                seen.stands[of][end] = Some(stands.untied(dice));
+                seen.ticks[of][end] = Ticks::beside(drawn, real);
+            }
+        }
+        seen
+    }
+}
+
 pub fn priced_on<D: PlayedDay>(
     start: &Start<'_, D>,
     paths: &Paths,
 ) -> Result<PricedSeen, NotKnown> {
-    let (known, spots) = (start.known, paths.spots());
-    let pricer = Pricer::new(known, start.behind, paths, start.dialled)?;
-    let mut dice = SplitMix64::new(known.second());
     let legs = legs(start);
+    let drawn = LegsDrawn::of(start, &legs, paths)?;
     let real = real(start, &legs, ClosesBy::Settlement);
-    let mut seen = PricedSeen {
-        date: known.date(),
-        days_left: known.day().days_left,
-        stands: Default::default(),
-        ticks: Default::default(),
+    let mut dice = SplitMix64::new(start.known.second());
+    Ok(drawn.beside(start.known, &real, &mut dice))
+}
+
+pub fn priced_against<D>(
+    start: &Start<'_, D>,
+    truths: &Paths,
+) -> Result<Vec<PricedSeen>, NotKnown> {
+    let legs = legs(start);
+    let drawn = LegsDrawn::of(start, &legs, start.paths)?;
+    let came = LegsDrawn::of(start, &legs, truths)?;
+    let minutes = minutes_asked(start.paths);
+    let came: [[Vec<f64>; ENDS.len()]; PRICED.len()] = std::array::from_fn(|of| {
+        minutes.map(|minute| {
+            let minute = minute.filter(|_| !legs[of].is_empty());
+            minute.map_or(Vec::new(), |minute| came.at(of, minute))
+        })
+    });
+    let mut dice = SplitMix64::new(start.known.second());
+    let beside = |path: usize| {
+        let ticks = came.each_ref().map(|ends| {
+            let ends = ends.each_ref();
+            ends.map(|came| came.get(path).copied().filter(|ticks| ticks.is_finite()))
+        });
+        drawn.beside(start.known, &Real { minutes, ticks }, &mut dice)
     };
-    for (of, legs) in legs.iter().enumerate() {
-        let sum = on_the_paths(&pricer, legs);
-        for end in 0..ENDS.len() {
-            let Some((minute, real)) = real.minutes[end].zip(real.ticks[of][end]) else {
-                continue;
-            };
-            let drawn = drawn(&sum, (&spots, minute));
-            let stands = Stands::among(drawn.iter().copied(), real);
-            seen.stands[of][end] = Some(stands.untied(&mut dice));
-            seen.ticks[of][end] = Ticks::beside(drawn, real);
-        }
-    }
-    Ok(seen)
+    Ok((0..truths.count).map(beside).collect())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

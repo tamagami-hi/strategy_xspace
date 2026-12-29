@@ -125,6 +125,8 @@ pub mod real_way;
 pub mod recorded;
 pub mod redraw;
 pub mod report;
+pub mod right_tool;
+pub mod right_tool_report;
 pub mod rule;
 pub mod rule_ends;
 pub mod rules;

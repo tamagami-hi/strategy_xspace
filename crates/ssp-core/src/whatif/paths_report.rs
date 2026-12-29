@@ -20,6 +20,8 @@ use crate::whatif::planned::{HourSeen, hours_json};
 use crate::whatif::priced_seen::{EXPIRY_DAY_CLOSES_BY, PricedSeen, holds, priced_marks, watched};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks, past_days};
 use crate::whatif::reached::{ReachedSeen, reached_json};
+use crate::whatif::right_tool::RightToolSeen;
+use crate::whatif::right_tool_report::right_tool_json;
 use crate::whatif::seen::Seen;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
 use crate::whatif::stacks::{StacksSeen, stacks_json};
@@ -294,6 +296,17 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     }
     if asked.contains(&Part::Nights) {
         json.insert("over_the_night".to_string(), nights_told(&all));
+    }
+    if asked.contains(&Part::RightTool) {
+        let days: Vec<&RightToolSeen> = all
+            .found
+            .iter()
+            .filter_map(|day| day.found.as_ref().ok()?.right_tool.as_ref())
+            .collect();
+        json.insert(
+            "how_often_a_right_tool_holds".to_string(),
+            right_tool_json(&days),
+        );
     }
     if asked.contains(&Part::RealDays) {
         let days: Vec<RealDaysSeen> = all.every(|parts| parts.real_days.as_ref());

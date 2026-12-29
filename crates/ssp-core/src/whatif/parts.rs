@@ -19,6 +19,7 @@ use crate::whatif::planned::{HourSeen, hours_seen};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::priced_seen::{MOST_DAYS_LEFT, PricedSeen, priced_seen};
 use crate::whatif::reached::{ReachedSeen, reached_seen};
+use crate::whatif::right_tool::{RightToolSeen, right_tool_seen};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::seen::{Seen, day_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
@@ -52,6 +53,7 @@ pub enum Part {
     OwnPart,
     DaysBehind,
     Nights,
+    RightTool,
 }
 
 impl Part {
@@ -97,11 +99,12 @@ impl Part {
             Self::OwnPart => "own_part",
             Self::DaysBehind => "days_behind",
             Self::Nights => "nights",
+            Self::RightTool => "right_tool",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        let every = Self::ALL.into_iter().chain([Self::Nights]);
+        let every = Self::ALL.into_iter().chain([Self::Nights, Self::RightTool]);
         every.into_iter().find(|part| part.name() == name)
     }
 
@@ -117,6 +120,7 @@ impl Part {
             | Self::OwnPart
             | Self::DaysBehind
             | Self::Nights
+            | Self::RightTool
             | Self::RealDays => {
                 vec![DECIDES]
             }
@@ -155,6 +159,7 @@ pub struct Parts {
     pub own_part: Option<OwnPartSeen>,
     pub days_behind: Option<DaysBehindSeen>,
     pub night: Option<Result<NightSeen, &'static str>>,
+    pub right_tool: Option<RightToolSeen>,
 }
 
 #[derive(Default)]
@@ -248,6 +253,9 @@ pub fn parts_of(
         }
         if asked.contains(&Part::Nights) && start.paths.from == DECIDES {
             parts.night = night_seen(start, judging.dice);
+        }
+        if asked.contains(&Part::RightTool) && start.paths.from == DECIDES {
+            parts.right_tool = right_tool_seen(start, judging.dice);
         }
         if asked.contains(&Part::Given) && LEARNS_AT.contains(&start.paths.from) {
             parts.given = given_seen(start, judging.movers, &mut learnt);
