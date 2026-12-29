@@ -1,20 +1,22 @@
-import styles from '../styles/whatIfTime.module.css'
+import type { ReadingAnswer } from '../api/types/whatif'
 import { strikeText } from '../format/strike'
+import styles from '../styles/whatIfTime.module.css'
 import { STRADDLE, contractName } from './useContract'
 
 export function ContractChoice({
   contract,
   offered,
   underlying,
-  atm,
+  reading,
   onContract,
 }: {
   contract: string
   offered: readonly string[]
   underlying: string
-  atm: number | null
+  reading: ReadingAnswer | undefined
   onContract: (contract: string) => void
 }) {
+  const held = reading?.contract === STRADDLE ? reading.strike_paise : null
   return (
     <>
       <label className={styles.choice}>
@@ -27,7 +29,7 @@ export function ContractChoice({
           ))}
         </select>
       </label>
-      {contract === STRADDLE && atm !== null && <small>{`held at ${strikeText(atm)}`}</small>}
+      {contract === STRADDLE && held !== null && <small>{`held at ${strikeText(held)}`}</small>}
     </>
   )
 }

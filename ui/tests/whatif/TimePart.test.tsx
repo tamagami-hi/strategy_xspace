@@ -66,8 +66,15 @@ describe('the tab Time', () => {
       'NIFTY 20,000 PE',
       'NIFTY 19,900 PE',
     ])
-    expect(screen.getByText('held at 20,000')).toBeVisible()
+    expect(await screen.findByText('held at 25,000')).toBeVisible()
     await userEvent.selectOptions(choice, PUT)
+    expect(screen.queryByText(/^held at/)).toBeNull()
+  })
+
+  it('names the strike the reading was priced for, never the one the setting stood at', async () => {
+    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, { strike_paise: 2_010_000 }) })
+    expect(screen.queryByText(/^held at/)).toBeNull()
+    expect(await screen.findByText('held at 20,100')).toBeVisible()
     expect(screen.queryByText('held at 20,000')).toBeNull()
   })
 

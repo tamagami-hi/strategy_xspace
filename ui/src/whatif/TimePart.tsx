@@ -63,7 +63,7 @@ export function TimePart({ session, offer, setting, picture, shown }: WhatIfPart
   useLevels(reading, picture)
   return (
     <div className={styles.part}>
-      <ContractChoice contract={contract} offered={offered} underlying={session.underlying} atm={setting.strikes.at_the_money_paise} onContract={choose} />
+      <ContractChoice contract={contract} offered={offered} underlying={session.underlying} reading={reading} onContract={choose} />
       {picture === null && <p className={styles.held}>What time takes is read with the first picture.</p>}
       <ReadFailure what="What time takes" query={query} />
       {reading && (

@@ -28,6 +28,14 @@ describe('the tab Why', () => {
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked()
   })
 
+  it('names the strike the reading was priced for, never the one the setting stood at', async () => {
+    openWhy({ normal: { strike_paise: 2_010_000 } })
+    expect(screen.queryByText(/^held at/)).toBeNull()
+    expect(await screen.findByText('held at 20,100')).toBeVisible()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    expect(screen.queryByText(/^held at/)).toBeNull()
+  })
+
   it('asks what came once a line, and once more for a minute pointed at', async () => {
     const { asked } = openWhy()
     await waitFor(() => expect(lines(asked)).toEqual(['added', 'lower', 'normal', 'real', 'upper']))
