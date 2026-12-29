@@ -15,16 +15,22 @@ const FROM: usize = 30;
 const SEED: u64 = 9;
 const TURNS: usize = 60;
 
-pub(crate) fn dates() -> Vec<Date> {
-    weekdays(date!(2022 - 01 - 03), 160)
-}
+const FIRST: Date = date!(2022 - 01 - 03);
 
 pub(crate) fn a_market(night: impl Fn(usize, &[f64]) -> f64) -> World {
     a_market_that_turns(0.0, night)
 }
 
 fn a_market_that_turns(turns: f64, night: impl Fn(usize, &[f64]) -> f64) -> World {
-    let (dates, mut bell) = (dates(), Bell::new(31));
+    a_market_from(FIRST, turns, night)
+}
+
+pub(crate) fn a_market_from(
+    first: Date,
+    turns: f64,
+    night: impl Fn(usize, &[f64]) -> f64,
+) -> World {
+    let (dates, mut bell) = (weekdays(first, 160), Bell::new(31));
     let mut days: Vec<MadeDay> = Vec::new();
     for at in 0..=TODAY + 1 {
         let lively = (0.5 * bell.drawn()).exp();
@@ -49,12 +55,12 @@ fn a_market_that_turns(turns: f64, night: impl Fn(usize, &[f64]) -> f64) -> Worl
     World::of(&dates, days)
 }
 
-fn on(world: &World, form: Form) -> (Known, Behind, Tomorrow) {
+pub(crate) fn on(world: &World, form: Form) -> (Known, Behind, Tomorrow) {
     let today = &world.days[TODAY];
     let known = world.known(today, FROM);
     let behind = world.behind(today.day, form);
     let next = Day {
-        date: dates()[TODAY + 1],
+        date: world.days[TODAY + 1].day.date,
         expiry: today.day.expiry,
         days_left: 0,
     };

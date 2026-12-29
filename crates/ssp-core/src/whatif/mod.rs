@@ -83,6 +83,8 @@ pub mod memory;
 pub mod monthly;
 pub mod mover;
 pub mod moves;
+pub mod night_heights;
+pub mod night_heights_report;
 pub mod nights;
 pub mod nights_report;
 pub mod nights_seen;

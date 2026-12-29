@@ -93,8 +93,12 @@ impl Then {
     }
 
     pub fn height(&self, at: usize) -> Option<f64> {
-        let (height, _) = self.read(at).filter(|_| at <= self.unread_from)?;
-        Some(height.exp())
+        self.stood(at).map(|(height, _)| height)
+    }
+
+    pub(super) fn stood(&self, at: usize) -> Option<(f64, f64)> {
+        let (height, tilt) = self.read(at).filter(|_| at <= self.unread_from)?;
+        Some((height.exp(), tilt))
     }
 
     fn read(&self, at: usize) -> Option<(f64, f64)> {

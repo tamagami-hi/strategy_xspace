@@ -5,14 +5,14 @@ use crate::whatif::judging::tests::asked;
 use crate::whatif::paths::over_night::tests::{TODAY, a_market};
 use crate::whatif::price::tests::Play;
 
-const DICE: Dice = Dice {
+pub(crate) const DICE: Dice = Dice {
     seed: 1,
     paths: 200,
     least_past_days: 1,
 };
 const QUIET: f64 = 0.001;
 
-fn played(world: World) -> Option<Result<NightSeen, &'static str>> {
+pub(crate) fn played(world: World) -> Option<Result<NightSeen, &'static str>> {
     let mut found = {
         let today = &world.days[TODAY];
         let play = Play {

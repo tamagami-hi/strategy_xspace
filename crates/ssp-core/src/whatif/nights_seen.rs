@@ -3,9 +3,11 @@ use crate::whatif::errors::Dialled;
 use crate::whatif::judge::Timed;
 use crate::whatif::judging::{Start, dice_of};
 use crate::whatif::luck::{Stands, bell_miss, miss};
+use crate::whatif::night_heights::{HeightNight, HeightSeen, RealHeights};
 use crate::whatif::past_day::NightKind;
+use crate::whatif::paths::night_smiles::NightSmiles;
 use crate::whatif::paths::over_night::{
-    DayOn, NightForm, NightThen, Nights, OPENS, Tomorrow, nights_before, over_night,
+    DayOn, NightForm, NightThen, Nights, OPENS, Tomorrow, nights_before, over_night, usual_nights,
 };
 use crate::whatif::paths::{Dice, Paths, paths};
 use crate::whatif::played::PlayedDay;
@@ -22,6 +24,7 @@ const PERCENT: f64 = 100.0;
 const HUNDREDTHS: f64 = 10_000.0;
 const TRADING_DAYS: f64 = 250.0;
 const STEADY: usize = 15;
+const STEADY_AT: usize = 30;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FormSeen {
@@ -42,12 +45,14 @@ pub struct NightSeen {
     pub vix_off: Option<f64>,
     pub rivals: [[f64; RIVALS.len()]; ENDS.len()],
     pub seen: Vec<[FormSeen; FORMS]>,
+    pub heights: Result<HeightSeen, &'static str>,
 }
 
 struct Real {
     night: f64,
     evening_vix: f64,
     ends: [f64; ENDS.len()],
+    went_on: f64,
     minutes: [usize; ENDS.len()],
     vix: Option<f64>,
 }
@@ -74,6 +79,7 @@ fn real<D: PlayedDay>(start: &Start<'_, D>, next: Date) -> Result<(Real, Hours),
             evening_vix,
             night: morning.logs()[OPENS] - evening.logs()[evening.last()],
             ends: minutes.map(|at| morning.logs()[at] - began),
+            went_on: morning.logs()[STEADY_AT] - morning.logs()[OPENS],
             minutes,
             vix: morning.vix(STEADY),
         },
@@ -181,6 +187,18 @@ fn seen<D: PlayedDay>(
         let share = clock.between(known.second(), hours.open + minute as u64 * MINUTE);
         vix * (share / TRADING_DAYS).sqrt()
     });
+    let height = || {
+        let moved = [real.night, real.night + real.went_on];
+        let real = RealHeights::of(start, next, (&on, real.evening_vix, moved))?;
+        Ok(HeightNight {
+            smiles: NightSmiles::of([behind, &on.behind], &all, (vix, least), dialled)?,
+            real,
+            usual: usual_nights(&all)[kind as usize],
+            tilt: known.cut().tilt,
+        })
+    };
+    let height = height();
+    let mut heights = Vec::with_capacity(SEEDS.len());
     let mut vix_off = None;
     let mut found: Vec<[FormSeen; FORMS]> = Vec::with_capacity(SEEDS.len());
     for seed in SEEDS {
@@ -188,7 +206,11 @@ fn seen<D: PlayedDay>(
         let drawn = paths(known, behind, dialled, dice).map_err(|why| why.name())?;
         found.push(NightForm::ALL.map(|form| {
             let around = (known, behind, &drawn);
-            let on = over_night(around, (&on, &nights), (form, dice.seed));
+            let tomorrow = &on;
+            let on = over_night(around, (tomorrow, &nights), (form, dice.seed));
+            if let (NightForm::Like, Ok(height)) = (form, &height) {
+                heights.push(height.seen((&drawn, &on, tomorrow), dice.seed));
+            }
             let middle = middle_of(&on.vix).zip(real.vix);
             vix_off = vix_off.or(middle.map(|(middle, real)| (middle / real).ln()));
             form_seen(&drawn, &on, &real, usual)
@@ -205,6 +227,7 @@ fn seen<D: PlayedDay>(
         vix_off,
         rivals: rivals(start, &all, (&real, usual)),
         seen: found,
+        heights: height.map(|height| height.told(heights)),
     })
 }
 
@@ -220,4 +243,4 @@ fn middle_of(values: &[f64]) -> Option<f64> {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/nights_seen.rs"]
-mod tests;
+pub(crate) mod tests;

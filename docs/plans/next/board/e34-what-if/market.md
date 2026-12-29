@@ -518,6 +518,26 @@ Shown beside, and judging nothing: the miss of a bell at India VIX and the clock
 
 Tests: a past night by hand, with its kind; a kind with few nights by hand; every path opens where its night puts it; a kept night goes on with its own next day; where wide nights follow lively days, only the nights of like days know it; a changed rest of today and a changed tomorrow change nothing; a night wider than all before it lies outside every path. Controls: the India VIX of the start in place of the path's own; the next day read from the table.
 
+**The form that stands since 29 December 2026: `night_like`.**
+
+**Volatility over a night.** `paths/night_smiles.rs`, `night_heights.rs`, `night_heights_report.rs`, in the same part `nights`; under `height_at_the_money` in its report. Asked is how the smile's height at the money changes from the evening's last minute to 09:20 and to 09:45, the same expiry at both ends, by today's clock throughout, on the index of `night_like`, which stays to the last bit. Three forms, no fourth, and no number is chosen for them:
+
+| Form | What the rule says | What is lent on top |
+| --- | --- | --- |
+| `height_as_by_day` | its answer to the night's move and its drift, as by day over its longest time ahead, the night by its weight in the clock | what it left over on a past night with the same time left, by the weight of India VIX |
+| `height_of_the_night` | its drift alone, and an answer of the night's own: one number for falls and one for rises, all kinds of night together, the move counted in usual nights of its kind; made for each year from the years before it by least squares, from 10 nights a side | the same |
+| `height_of_a_like_night` | as `height_of_the_night` | what was left over on a past night with the same time left **whose index moved like the path's**: both moves in usual nights, held within 3, by the width 0.5 that the net move has in [a like day](#paths-that-differ-in-how-lively-their-day-is) |
+
+- **Why not the very night that lent the index:** that is any night of its kind. After an expiry it has no smile of one expiry at both ends, and most others have another time left. If only nights with a smile lent, the index would change. The like move keeps the tie between the two.
+- **From 09:20 to 09:45** all three go on as by day: the rule along the path's own index, and the own part of the past morning that lends the next day's smile.
+- **A night with fewer than 100 past nights to draw from is left out** by its name. How many there were, the middle and the least, and how many nights of 2020 to 2022 fall out for it stand in the report; if that is more than a tenth of them it is said beside the result, and the 100 stay.
+
+**Marks, written before anything is run.** A night is ranked among those of its paths **whose index stands on the same side** as the real one: where volatility rises when the index falls, a real fall stands high among all paths even under a right rule. For 09:20 and for 09:45: falls and rises together B1 and B2 by the limits they have; falls and rises each by themselves B1, B2 and the mean rank, each inside what luck allows 999 times in 1,000. That is 16 marks, and a form comes into question if it holds them all. On made-up nights (29 December 2026), some 430 of them as from 2020 to 2022, a right rule holds all 16 in 92 of 100, one 15 in 100 too narrow in 10, too wide in 3, one that leans by 0.3 of its width in 1, one that leans one way for falls and the other for rises in 1. On as many nights as there are open days a right rule holds them in 98, the wrong ones in 0 to 2. With B2 by its limit of the day on each side alone, as first planned, a right rule would have held in only 55.
+
+**The choice** is made as for the index: on 2020 to 2022, by five draws, the first of which judges; the simplest form that holds; another only if its miss at 09:20 is smaller in every draw, **with the index as it went,** so that the miss asks what a form knows of volatility and not of the index. Then once on all open days, the later years apart. Mornings of an expiry day are counted by themselves and judge nothing.
+
+Tests: the night's own numbers come back from the years before, falls and rises apart, and the year itself changes nothing; a night without a smile at either end lends none; what is left over goes with the path's own move only where a like night lends it; as by day the night's own numbers are not asked; the morning goes on as a past one did; a real change stands among the paths on its own side alone; the 16 marks, the choice and the mean rank by hand. Controls: all paths in place of those on the day's side; the year itself counted in the night's own numbers; a like night drawn without its move.
+
 **Open, and to be fixed here before the prices over a night are judged:**
 
 - **The night's rival has a time dial of its own,** as today's rule has by day; without one a form of the bend would win against a straw man. The night's number is searched from −3 to 2.

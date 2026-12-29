@@ -1,4 +1,5 @@
 use crate::whatif::alike::weight;
+use crate::whatif::along::Told;
 use crate::whatif::behind::Behind;
 use crate::whatif::dice::{Weights, day_of, like_day_of};
 use crate::whatif::errors::Dialled;
@@ -63,6 +64,14 @@ pub fn nights_before(behind: &Behind) -> Vec<NightThen> {
         })
     };
     (1..walks.days().len()).filter_map(of).collect()
+}
+
+pub fn usual_nights(all: &[NightThen]) -> [f64; KINDS] {
+    NightKind::ALL.map(|kind| {
+        let of = |kind: NightKind| all.iter().filter(move |night| night.kind == kind);
+        let few = of(kind).count() < LEAST_FOR_A_SIZE;
+        mean_square(of(if few { NightKind::Weekend } else { kind })).sqrt()
+    })
 }
 
 fn mean_square<'a>(nights: impl Iterator<Item = &'a NightThen>) -> f64 {
@@ -134,12 +143,28 @@ impl Tomorrow {
             behind,
         })
     }
+
+    pub fn morning(
+        &self,
+        smile: u32,
+        stood: (f64, f64),
+        (minute, moved): (usize, f64),
+    ) -> Option<f64> {
+        let ready = self.ready.first().filter(|ready| ready.run.to >= minute)?;
+        let place = minute.checked_sub(ready.run.from + 1)?;
+        let lent = ready.whose_smile().lent[smile as usize].as_ref()?;
+        let own = f64::from(lent.own[place]);
+        let (height, tilt) = stood;
+        let (height, _) = Told::stands(&ready.told[place], (height, 1.0), (tilt, moved), own);
+        Some(height)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DayOn {
     pub night: Vec<f64>,
     pub taken: Vec<u32>,
+    pub smiles: Vec<u32>,
     pub vix: Vec<f64>,
     pub lines: Paths,
 }
@@ -177,7 +202,7 @@ pub fn over_night(
     let (count, minutes) = (drawn.count, next.close() - OPENS + 1);
     let mut spot = vec![f32::NAN; count * minutes];
     let (mut night, mut vix) = (vec![f64::NAN; count], vec![f64::NAN; count]);
-    let mut taken = vec![0; count];
+    let (mut taken, mut smiles) = (vec![0; count], vec![0; count]);
     for path in 0..count {
         let Some(evening) = evening((known, behind, drawn), so_far.logs(), path) else {
             continue;
@@ -208,10 +233,11 @@ pub fn over_night(
             };
             let kept = (form == NightForm::Kept).then_some(then.next);
             let same = kept.and_then(|walk| ready.index.same_as(walk));
-            let day = same.unwrap_or_else(|| {
-                let [day, _] = ready.days(next, seed ^ ANOTHER_DAY_S_DICE, &along);
-                day
-            });
+            let [drawn, smile] = ready.days(next, seed ^ ANOTHER_DAY_S_DICE, &along);
+            let day = same.unwrap_or(drawn);
+            if run.from == OPENS {
+                smiles[path] = smile as u32;
+            }
             let Some(lent) = &ready.index.lent[day] else {
                 break;
             };
@@ -229,6 +255,7 @@ pub fn over_night(
     DayOn {
         night,
         taken,
+        smiles,
         vix,
         lines: Paths::of(OPENS, count, [spot, Vec::new(), Vec::new()]),
     }

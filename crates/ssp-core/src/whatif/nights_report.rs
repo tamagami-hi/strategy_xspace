@@ -1,5 +1,6 @@
 use crate::whatif::choice::CHOSEN_ON;
 use crate::whatif::mark::{Mark, Named, edges, ranges};
+use crate::whatif::night_heights_report::night_heights_json;
 use crate::whatif::nights_seen::{ENDS, FORMS, FormSeen, NightSeen, RIVALS, SEEDS};
 use crate::whatif::past_day::NightKind;
 use crate::whatif::paths::over_night::NightForm;
@@ -43,7 +44,7 @@ fn comes_into_question(marks: &[Mark]) -> bool {
     !marks.is_empty() && marks.iter().filter(asked).all(|mark| mark.passes)
 }
 
-fn mean(values: impl Iterator<Item = f64>) -> Option<f64> {
+pub(super) fn mean(values: impl Iterator<Item = f64>) -> Option<f64> {
     let (sum, count) = values.fold((0.0, 0.0), |(sum, count), one| (sum + one, count + 1.0));
     (count > 0.0).then(|| sum / count)
 }
@@ -52,18 +53,31 @@ fn missed(days: &[&NightSeen], (form, seed): (usize, usize), end: usize) -> Opti
     mean(days.iter().map(|day| day.seen[seed][form].misses[end]))
 }
 
-fn chosen(days: &[&NightSeen]) -> Option<usize> {
-    let asked = |form: &usize| comes_into_question(&marks(days, (*form, JUDGES)));
+pub(super) fn simplest(
+    forms: usize,
+    comes_into_question: impl Fn(usize) -> bool,
+    missed: impl Fn(usize, usize) -> Option<f64>,
+) -> Option<usize> {
     let smaller = |form: usize, than: usize| {
         (0..SEEDS.len()).all(|seed| {
-            let of = |form: usize| missed(days, (form, seed), CLOSE);
+            let of = |form: usize| missed(form, seed);
             of(form)
                 .zip(of(than))
                 .is_some_and(|(form, than)| form < than)
         })
     };
-    let into_question = (0..FORMS).filter(asked);
+    let into_question = (0..forms).filter(|form| comes_into_question(*form));
     into_question.reduce(|held, form| if smaller(form, held) { form } else { held })
+}
+
+pub(super) fn marks_failed(marks: &[Mark]) -> usize {
+    marks.iter().filter(|mark| !mark.passes).count()
+}
+
+fn chosen(days: &[&NightSeen]) -> Option<usize> {
+    let asked = |form: usize| comes_into_question(&marks(days, (form, JUDGES)));
+    let missed = |form: usize, seed: usize| missed(days, (form, seed), CLOSE);
+    simplest(FORMS, asked, missed)
 }
 
 fn of_years(seen: &[NightSeen], chosen_on: bool) -> Days<'_> {
@@ -73,11 +87,10 @@ fn of_years(seen: &[NightSeen], chosen_on: bool) -> Days<'_> {
 
 fn marks_told(days: &[&NightSeen], form: usize) -> Value {
     let judged = marks(days, (form, JUDGES));
-    let failed = |marks: &[Mark]| marks.iter().filter(|mark| !mark.passes).count();
-    let others = (1..SEEDS.len()).map(|seed| failed(&marks(days, (form, seed))));
+    let others = (1..SEEDS.len()).map(|seed| marks_failed(&marks(days, (form, seed))));
     json!({
         "days": days.len(),
-        "failed": failed(&judged),
+        "failed": marks_failed(&judged),
         "failed_in_the_other_draws": others.collect::<Vec<usize>>(),
         "marks": judged.iter().map(Mark::json).collect::<Vec<Value>>(),
     })
@@ -161,9 +174,10 @@ pub fn nights_json(seen: &[NightSeen]) -> Value {
         "misses_on_all_days": misses_told(&all),
         "kinds_of_night": kinds_told(&all),
         "india_vix_kept_against_the_real_one_at_09_30": vix_told(&all),
+        "height_at_the_money": night_heights_json(seen),
     })
 }
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/nights_report.rs"]
-mod tests;
+pub(crate) mod tests;

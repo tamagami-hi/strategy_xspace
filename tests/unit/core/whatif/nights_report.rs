@@ -12,7 +12,7 @@ fn stands(share: f64) -> Stands {
     }
 }
 
-fn day(at: usize, misses: [f64; FORMS], share: impl Fn(usize, f64) -> f64) -> NightSeen {
+pub(crate) fn day(at: usize, misses: [f64; FORMS], share: impl Fn(usize, f64) -> f64) -> NightSeen {
     let even = ((at * 7 % DAYS) as f64 + 0.5) / DAYS as f64;
     let of = |form: usize| FormSeen {
         night: stands(share(form, even)),
@@ -31,6 +31,7 @@ fn day(at: usize, misses: [f64; FORMS], share: impl Fn(usize, f64) -> f64) -> Ni
         vix_off: Some(if at.is_multiple_of(2) { 0.02 } else { -0.04 }),
         rivals: [[0.6, 0.7]; ENDS.len()],
         seen: vec![std::array::from_fn(of); SEEDS.len()],
+        heights: Err("not_asked"),
     }
 }
 

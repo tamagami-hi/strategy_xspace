@@ -93,6 +93,11 @@ pub(super) fn of_a_whole_day(behind: &Behind, logs: &[f64], vix: f64) -> SoFar {
     day.so_far(behind, logs, vix)
 }
 
+pub(super) fn moves_apart(now: f64, then: f64) -> f64 {
+    let [now, then] = [now, then].map(|moved| moved.clamp(-MOST_HOURS, MOST_HOURS));
+    ((now - then) / WIDTHS[READ - 1]).powi(2)
+}
+
 pub(super) fn days_apart(now: &SoFar, then: &SoFar) -> f64 {
     between(now, then, WIDTHS)
 }
