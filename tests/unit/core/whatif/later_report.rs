@@ -52,8 +52,10 @@ fn a_market_s_later_days_are_told_by_group_and_agree_with_the_rule_s_own_report(
     });
     let (every, bending): (Vec<_>, Vec<_>) = read.into_iter().flatten().unzip();
     let every = every.into_iter().flatten();
-    let (every, knowing): (Vec<LaterDay>, Vec<LaterDay>) =
+    let (every, mut knowing): (Vec<LaterDay>, Vec<LaterDay>) =
         every.map(|[told, knowing]| (told, knowing)).unzip();
+    let cells = knowing.iter_mut().flat_map(|day| day.cells.values_mut());
+    cells.for_each(|sums| sums.missed[EACH_ITS_OWN] /= 2.0);
     let every = every.into_iter();
     let (days, last_two): (Vec<LaterDay>, Vec<LaterDay>) =
         every.partition(|day| Later::of(day.errors.days_left).is_some());
@@ -146,7 +148,9 @@ fn a_market_s_later_days_are_told_by_group_and_agree_with_the_rule_s_own_report(
     assert_ne!(plain, &knowing["missed_in_one_direction"]);
     let gains = told["the_forward_beyond_the_index_s_move"].as_array();
     assert!(gains.unwrap().iter().any(|row| row["days_left"] == "3"));
-    assert!(told["the_second_line_at_the_real_forward"]["misses_less_by"].is_f64());
+    let [line, known] = ["the_second_line", "the_second_line_at_the_real_forward"]
+        .map(|of| told[of]["misses_less_by"].as_f64().unwrap());
+    assert_eq!((line, known), (0.0, 0.5));
     assert_eq!(told["judges"], false);
 }
 

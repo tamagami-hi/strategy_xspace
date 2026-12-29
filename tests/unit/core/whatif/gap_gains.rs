@@ -1,7 +1,13 @@
 use super::*;
-use crate::whatif::behind::tests::REMEMBERS;
+use crate::whatif::behind::Form;
+use crate::whatif::behind::tests::{MadeDay, REMEMBERS};
+use crate::whatif::judging::form_named;
 use crate::whatif::judging::tests::asked;
-use crate::whatif::price::tests::play;
+use crate::whatif::price::tests::{Play, play};
+
+fn fell(day: &MadeDay) -> bool {
+    day.logs[375] < day.logs[30]
+}
 
 fn seen(days_left: usize, lent: f64, real: f64) -> GapSeen {
     let mut play = play(days_left);
@@ -9,7 +15,11 @@ fn seen(days_left: usize, lent: f64, real: f64) -> GapSeen {
         day.runs_ahead = lent;
     }
     play.today.runs_ahead = real;
-    let found = asked((&play, &play.today), REMEMBERS, &[30], |start| {
+    found(&play, REMEMBERS)
+}
+
+fn found(play: &Play, form: Form) -> GapSeen {
+    let found = asked((play, &play.today), form, &[30], |start| {
         let found = gap_seen(start);
         assert_eq!(found.days_left, start.known.day().days_left);
         found
@@ -29,6 +39,25 @@ fn what_the_forward_gains_is_told_on_the_paths_and_on_the_real_day_by_the_same_m
             assert!(near(gained.on_the_paths, by_hand(0.001)), "{gained:?}");
         }
     }
+}
+
+#[test]
+fn the_paths_beside_a_day_are_those_whose_own_index_went_to_its_side() {
+    let mut play = play(2);
+    for day in &mut play.world.days {
+        day.runs_ahead = if fell(day) { 0.003 } else { 0.0 };
+    }
+    let form = form_named("whole_day_with_a_like_smile").unwrap();
+    let turned = |play: &Play| -> Vec<f64> {
+        let logs = &play.today.logs;
+        logs.iter().map(|at| 2.0 * logs[0] - at).collect()
+    };
+    let one = found(&play, form).gained[1].unwrap();
+    play.today.logs = turned(&play);
+    let other = found(&play, form).gained[1].unwrap();
+    assert_eq!((one.way, other.way), (Way::Fall, Way::Rise));
+    let more = one.on_the_paths - other.on_the_paths;
+    assert!(more > 10.0, "{more}");
 }
 
 #[test]
