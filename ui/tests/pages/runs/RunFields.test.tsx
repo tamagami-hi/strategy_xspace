@@ -114,6 +114,24 @@ describe('the data and run fields', () => {
     expect(screen.getByText('The first four are not chosen for you.')).toBeInTheDocument()
   })
 
+  it("asks beside the delta whose IV is kept at each entry, ours chosen, and warns beside FYERS' alone", async () => {
+    render(<Form offer={BOTH_HELD} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    const kept = screen.getByLabelText('IV kept at each entry')
+    expect(kept).toHaveValue('own')
+    expect(within(kept).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Ours, at the moment of the entry',
+      "FYERS' own, of the last closed minute",
+    ])
+    const warning = () => screen.queryByText(/so the volatility sold reads too low in the results of those days/)
+    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'fyers')
+    expect(warning()).toBeNull()
+    await userEvent.selectOptions(screen.getByLabelText('IV form'), 'black76')
+    await userEvent.selectOptions(kept, 'fyers')
+    expect(warning()).toBeVisible()
+    expect(screen.queryByText(/and a rule on atm_iv reads it as it is/)).toBeNull()
+  })
+
   it('says of every candle setting what it changes', async () => {
     render(<Form offer={BOTH_HELD} />)
     await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
@@ -123,6 +141,7 @@ describe('the data and run fields', () => {
     expect(changes('Candle slippage')).toContain('A sale never goes below one tick, 5 paise on an index option.')
     expect(changes('IV form')).toContain('how often an entry rule is looked at')
     expect(changes('Delta')).toContain('a stop or target by delta')
+    expect(changes('IV kept at each entry')).toContain('No trade, fill or profit changes with it.')
     const forms = within(screen.getByLabelText('IV form')).getAllByRole('option')
     expect(forms.map((option) => option.textContent)).toEqual([
       'choose one',

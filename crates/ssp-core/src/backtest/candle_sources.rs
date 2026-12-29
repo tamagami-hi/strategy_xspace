@@ -32,6 +32,7 @@ pub(super) fn path_source_on(
         .at(timeframe)
         .with_sessions(sessions.into())
         .with_iv(candles.iv)
+        .with_entry_iv(candles.entry_iv)
         .with_delta(candles.reads_fyers_delta(document))
         .with_minutes(reads_volume(document))
         .with_vix(reads_india_vix_file(document)))

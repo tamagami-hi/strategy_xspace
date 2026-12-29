@@ -11,6 +11,7 @@ import {
   coarseRefused,
   dataOffer,
   deltaShown,
+  entryIvShown,
   fillsOther,
   minutesWhyNot,
   timeframesFor,
@@ -47,6 +48,7 @@ const CHOSEN: CandleForm = {
   candleSlippage: '25',
   candleIv: 'fyers',
   candleDelta: 'black76',
+  candleEntryIv: 'own',
   otherDays: false,
 }
 const RANGE = { from: '2026-10-19', to: '2026-10-28' }
@@ -88,7 +90,7 @@ describe('the candle fields', () => {
     ])
     expect(candlesOf({ ...EMPTY_CANDLES, data: 'minutes' })).toBeNull()
     expect(candleProblems(CHOSEN, null)).toEqual([])
-    expect(candlesOf(CHOSEN)).toEqual({ path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76' })
+    expect(candlesOf(CHOSEN)).toEqual({ path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', entry_iv: 'own' })
   })
 
   it('takes a slippage of whole paise from 0 alone', () => {
@@ -105,6 +107,15 @@ describe('the candle fields', () => {
     expect(deltaShown({ delta: 'black76' })).toBe('Delta: Ours (Black-76 on each close)')
     expect(deltaShown({ delta: 'fyers' })).toBe("Delta: FYERS' own (2 decimals; ours in the gaps)")
     expect(deltaShown({})).toBe("Delta: FYERS' own (2 decimals; ours in the gaps)")
+  })
+
+  it("keeps our own IV at each entry unless FYERS' is chosen, and says what a run stored without the choice kept", () => {
+    expect(EMPTY_CANDLES.candleEntryIv).toBe('own')
+    expect(candlesOf({ ...CHOSEN, candleEntryIv: 'fyers' })).toEqual({ ...candlesOf(CHOSEN), entry_iv: 'fyers' })
+    expect(entryIvShown({ iv: 'fyers', entry_iv: 'own' })).toBe('IV kept at each entry: Ours, at the moment of the entry')
+    expect(entryIvShown({ iv: null, entry_iv: 'fyers' })).toBe("IV kept at each entry: FYERS' own, of the last closed minute")
+    expect(entryIvShown({ iv: 'black76' })).toBe('IV kept at each entry: as its IV form reads it')
+    expect(entryIvShown({ iv: null })).toBe('IV kept at each entry: none, since the run chose no IV form')
   })
 
   it('offers 1m alone to a strategy that counts minutes, and refuses a coarser one already chosen', () => {
@@ -133,7 +144,7 @@ describe('the runs sent', () => {
           bar_timeframe: '5m',
           fill_model: 'next_bar_open',
           fill_delay_seconds: null,
-          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76' },
+          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', entry_iv: 'own' },
         }),
       },
     ])
@@ -156,7 +167,7 @@ describe('the runs sent', () => {
           bar_timeframe: '5m',
           fill_model: 'next_touch',
           fill_delay_seconds: 1,
-          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', prefer: 'seconds' },
+          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', entry_iv: 'own', prefer: 'seconds' },
         }),
       },
     ])
@@ -169,7 +180,7 @@ describe('the runs sent', () => {
           bar_timeframe: '5m',
           fill_model: 'next_touch',
           fill_delay_seconds: 1,
-          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', prefer: 'minutes' },
+          candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', entry_iv: 'own', prefer: 'minutes' },
         }),
       },
     ])

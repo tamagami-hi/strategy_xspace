@@ -27,3 +27,7 @@ impl<D: Holds + Clone> DayRun<'_, D> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/entry_iv.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_entry_iv.rs"]
+mod candle_tests;

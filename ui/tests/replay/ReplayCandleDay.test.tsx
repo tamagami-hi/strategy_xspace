@@ -172,7 +172,7 @@ describe('candle days in the picker', () => {
         fill_delay_seconds: 0,
         capital_paise: null,
         bar_timeframe: '5m',
-        candles: { path: 'adverse', slippage_paise: 50, iv: 'fyers', delta: 'black76' },
+        candles: { path: 'adverse', slippage_paise: 50, iv: 'fyers', delta: 'black76', entry_iv: 'own' },
       },
     })
     expect(screen.getByText(/minute candles, with straddle, version 3, on 5m minute bars, excl\. brokerage$/)).toBeInTheDocument()
@@ -257,7 +257,7 @@ describe('candle days in the picker', () => {
       capital_paise: 50_000_000,
       include_untrusted_days: false,
       special_sessions: 'include',
-      candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers' },
+      candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers', entry_iv: 'fyers' },
       status: 'done',
       current_adjustment_id: null,
       days_done: 1,
@@ -287,7 +287,7 @@ describe('candle days in the picker', () => {
         capital_paise: 50_000_000,
         include_untrusted_days: false,
         bar_timeframe: '5m',
-        candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers', delta: 'fyers' },
+        candles: { path: 'high_first', slippage_paise: 25, iv: 'fyers', delta: 'fyers', entry_iv: 'fyers' },
       },
       run_id: 'run1',
     })

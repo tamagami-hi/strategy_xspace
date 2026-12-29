@@ -1,5 +1,5 @@
 use super::strategy::{ENTRY_AT_MAX_DELAY, Strategy};
-use crate::candles::iv::IvForm;
+use crate::candles::iv::{EntryIvForm, IvForm};
 use crate::candles::path_day::FrameGrid;
 
 impl Strategy<'_> {
@@ -10,6 +10,11 @@ impl Strategy<'_> {
 
     pub fn with_candle_iv(mut self, form: IvForm) -> Self {
         self.candle_iv = Some(form);
+        self
+    }
+
+    pub fn with_entry_iv(mut self, form: Option<EntryIvForm>) -> Self {
+        self.entry_iv = form;
         self
     }
 

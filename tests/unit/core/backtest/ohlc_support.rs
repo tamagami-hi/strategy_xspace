@@ -117,6 +117,7 @@ pub fn candles(root: &Path, path: PathOrder) -> CandleRun<'_> {
         path,
         slippage_paise: SLIPPAGE,
         iv: None,
+        entry_iv: None,
         delta: DeltaForm::Fyers,
         dhan: None,
     }

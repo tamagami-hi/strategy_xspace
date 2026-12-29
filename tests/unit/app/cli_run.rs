@@ -186,6 +186,7 @@ fn check_run_takes_a_candle_root_with_its_path_slippage_and_iv() {
             slippage_paise: 50,
             iv: None,
             delta: DeltaForm::Black76,
+            entry_iv: None,
             prefer: None,
         },
     };

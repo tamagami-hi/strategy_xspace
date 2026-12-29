@@ -21,14 +21,14 @@ fn every_path_and_iv_form_parses_by_the_cores_own_name_and_is_stored_as_given() 
     ];
     for (name, path) in paths {
         for (named, iv) in forms.clone() {
-            let given =
-                json!({ "path": name, "slippage_paise": 50, "iv": named, "delta": "black76" });
+            let given = json!({ "path": name, "slippage_paise": 50, "iv": named, "delta": "black76", "entry_iv": "own" });
             let parsed = RunCandles::parse(&given).unwrap();
             let want = RunCandles {
                 path,
                 slippage_paise: 50,
                 iv,
                 delta: DeltaForm::Black76,
+                entry_iv: Some(EntryIvForm::Own),
                 prefer: None,
             };
             assert_eq!(parsed, want, "{given}");
@@ -74,6 +74,7 @@ fn the_run_on_candles_carries_the_root_and_every_member() {
         slippage_paise: 75,
         iv: Some(IvForm::Black76),
         delta: DeltaForm::Fyers,
+        entry_iv: Some(EntryIvForm::Fyers),
         prefer: None,
     };
     let root = Path::new("/srv/candles");
@@ -82,6 +83,7 @@ fn the_run_on_candles_carries_the_root_and_every_member() {
         path: PathOrder::HighFirst,
         slippage_paise: 75,
         iv: Some(IvForm::Black76),
+        entry_iv: Some(EntryIvForm::Fyers),
         delta: DeltaForm::Fyers,
         dhan: None,
     };
@@ -96,6 +98,7 @@ fn a_hybrid_run_s_first_type_is_kept_and_a_stored_run_without_it_ran_seconds_fir
             "slippage_paise": 0,
             "iv": null,
             "delta": "black76",
+            "entry_iv": "fyers",
             "prefer": prefer.name(),
         });
         let parsed = RunCandles::parse(&given).unwrap();
@@ -181,4 +184,40 @@ fn a_delta_by_any_other_name_is_refused_naming_black76_and_fyers() {
             assert_eq!(named, [(DELTA, "black76 or fyers")], "{given}");
         }
     }
+}
+
+#[test]
+fn a_new_run_keeps_our_own_iv_at_each_entry_unless_fyers_is_named() {
+    for given in [
+        json!({ "path": "adverse", "slippage_paise": 0 }),
+        json!({ "path": "adverse", "slippage_paise": 0, "entry_iv": null }),
+        json!({ "path": "adverse", "slippage_paise": 0, "entry_iv": "own" }),
+    ] {
+        let parsed = RunCandles::parse(&given).unwrap();
+        assert_eq!(parsed.entry_iv, Some(EntryIvForm::Own), "{given}");
+        assert_eq!(parsed.stored()[ENTRY_IV], json!("own"), "{given}");
+    }
+    let named = json!({ "path": "adverse", "slippage_paise": 0, "entry_iv": "fyers" });
+    let parsed = RunCandles::parse(&named).unwrap();
+    assert_eq!(parsed.entry_iv, Some(EntryIvForm::Fyers));
+    assert_eq!(parsed.stored()[ENTRY_IV], json!("fyers"));
+    let unknown = json!({ "path": "adverse", "slippage_paise": 0, "entry_iv": "black76" });
+    let refused = RunCandles::parse(&unknown).unwrap_err();
+    assert_eq!(
+        (refused[0].member, refused[0].problem),
+        (ENTRY_IV, "own or fyers")
+    );
+}
+
+#[test]
+fn a_stored_run_without_the_entry_iv_keeps_it_as_its_iv_form_reads_it() {
+    let older =
+        json!({ "path": "adverse", "slippage_paise": 0, "iv": "fyers", "delta": "black76" });
+    let stored = RunCandles::parse_stored(&older).unwrap();
+    assert_eq!(stored.entry_iv, None);
+    assert_eq!(stored.stored(), older);
+    assert_eq!(stored.on(Path::new("/srv/candles"), None).entry_iv, None);
+    let newer = RunCandles::parse(&older).unwrap().stored();
+    let read = RunCandles::parse_stored(&newer).unwrap();
+    assert_eq!(read.entry_iv, Some(EntryIvForm::Own));
 }

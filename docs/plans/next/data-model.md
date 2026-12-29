@@ -94,7 +94,8 @@ runs        id, owner_id, strategy_id, strategy_version int, name text,
             special_sessions text default 'include' check (special_sessions in ('include','leave_out')),
                                                       -- SIM-15 (migration 0012): leave_out leaves each special-session day out
                                                       -- as a filtered day; its own column, so the previous release reads every run
-            candles jsonb null,                       -- C1 (migration 0013): an ohlc run's {"path","slippage_paise","iv","delta"} (delta since E20 T12, SRC-20: absent reads as fyers),
+            candles jsonb null,                       -- C1 (migration 0013): an ohlc run's {"path","slippage_paise","iv","delta","entry_iv"} (delta since E20 T12, SRC-20: absent reads as fyers;
+                                                  -- entry_iv since E37 T5, ENG-57: absent keeps the IV that iv reads),
                                                       -- simulator §2 "An OHLC run"; a hybrid run's too, for its candle days, with prefer (seconds|minutes, Q199; absent: seconds first)
                                                       -- (E1 task 5, migration 0016, ENG-12); null for every other run, so the
                                                       -- previous release reads every row
@@ -440,6 +441,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               rows.special_sessions only when a special session was used (SIM-15);
                                               candles and chain_expiries (each day's chain expiry) only for an ohlc or hybrid run (C1, E1),
                                               candles.delta only for black76 (SRC-20), absent for fyers as before;
+                                              candles.entry_iv (own or fyers) where the run chose one (ENG-57), absent otherwise;
                                               session_dte (each traded day's trading sessions to its expiry, null when unknown)
                                               only when the document's dte_basis is session (SPEC-27); the view's DTE filter reads it,
                                               and the days route shows it in place of dte_nearest (SPEC-31);

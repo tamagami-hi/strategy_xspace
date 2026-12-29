@@ -3,6 +3,7 @@ import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import {
   CANDLE_DELTAS,
+  CANDLE_ENTRY_IVS,
   CANDLE_IVS,
   CANDLE_PATHS,
   type CandleForm,
@@ -14,7 +15,7 @@ import {
   timeframeOf,
   timeframesFor,
 } from './dataChoice'
-import { CANDLE_SETTINGS, FYERS_IV_WARNING, NOT_CHOSEN } from './candleWords'
+import { CANDLE_SETTINGS, FYERS_ENTRY_IV_WARNING, FYERS_IV_WARNING, NOT_CHOSEN } from './candleWords'
 import { MINUTES_FILL } from './dataGroups'
 import { SetupWarning } from './SetupSection'
 
@@ -107,9 +108,16 @@ export function CandleFields({ form, onChange, choice, note = MINUTES_FILL }: Om
           options={CANDLE_DELTAS}
           onChange={(candleDelta) => onChange({ candleDelta })}
         />
+        <Choose
+          label="IV kept at each entry"
+          value={form.candleEntryIv}
+          options={CANDLE_ENTRY_IVS}
+          onChange={(candleEntryIv) => onChange({ candleEntryIv })}
+        />
       </div>
       {refused && <p className={styles.note}>{refused}</p>}
       {form.candleIv === 'fyers' && <SetupWarning>{FYERS_IV_WARNING}</SetupWarning>}
+      {form.candleEntryIv === 'fyers' && <SetupWarning>{FYERS_ENTRY_IV_WARNING}</SetupWarning>}
       <dl aria-label="What each candle setting changes" className={layout.changes}>
         {CANDLE_SETTINGS.map(([name, changes]) => (
           <div key={name}>

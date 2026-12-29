@@ -29,6 +29,7 @@ export const EMPTY_FORM: RunForm = {
   candleSlippage: '',
   candleIv: '',
   candleDelta: 'black76',
+  candleEntryIv: 'own',
   otherDays: false,
   fillModel: 'next_touch',
   fillDelay: '1',

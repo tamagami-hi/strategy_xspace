@@ -36,6 +36,27 @@ impl IvForm {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryIvForm {
+    Own,
+    Fyers,
+}
+
+impl EntryIvForm {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Own => "own",
+            Self::Fyers => "fyers",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Own, Self::Fyers]
+            .into_iter()
+            .find(|form| form.name() == name)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CandleIv(CloseValues);
 

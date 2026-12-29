@@ -7,6 +7,7 @@ export type DataChoice = 'seconds' | 'minutes' | 'both'
 export type CandlePath = '' | 'adverse' | 'low_first' | 'high_first'
 export type CandleIv = '' | 'fyers' | 'black76' | 'black76_frames'
 export type CandleDelta = 'black76' | 'fyers'
+export type CandleEntryIv = 'own' | 'fyers'
 
 export interface CandleForm {
   data: DataChoice
@@ -15,6 +16,7 @@ export interface CandleForm {
   candleSlippage: string
   candleIv: CandleIv
   candleDelta: CandleDelta
+  candleEntryIv: CandleEntryIv
   otherDays: boolean
 }
 
@@ -25,6 +27,7 @@ export const EMPTY_CANDLES: CandleForm = {
   candleSlippage: '',
   candleIv: '',
   candleDelta: 'black76',
+  candleEntryIv: 'own',
   otherDays: false,
 }
 
@@ -54,6 +57,17 @@ export function deltaShown(candles: { delta?: string }) {
   const named = storedDelta(candles.delta)
   const shown = CANDLE_DELTAS.find(([value]) => value === named)
   return `Delta: ${shown ? shown[1] : named}`
+}
+export const CANDLE_ENTRY_IVS: [CandleEntryIv, string][] = [
+  ['own', 'Ours, at the moment of the entry'],
+  ['fyers', "FYERS' own, of the last closed minute"],
+]
+export function entryIvShown({ iv, entry_iv: named }: { iv: string | null; entry_iv?: string }) {
+  const shown = CANDLE_ENTRY_IVS.find(([value]) => value === named)
+  if (shown) {
+    return `IV kept at each entry: ${shown[1]}`
+  }
+  return iv === null ? 'IV kept at each entry: none, since the run chose no IV form' : 'IV kept at each entry: as its IV form reads it'
 }
 
 export interface DataOffer {
@@ -161,5 +175,11 @@ export function candlesOf(form: CandleForm): RunCandles | null {
   if (form.candlePath === '' || form.candleIv === '' || slippage === null) {
     return null
   }
-  return { path: form.candlePath, slippage_paise: slippage, iv: form.candleIv, delta: form.candleDelta }
+  return {
+    path: form.candlePath,
+    slippage_paise: slippage,
+    iv: form.candleIv,
+    delta: form.candleDelta,
+    entry_iv: form.candleEntryIv,
+  }
 }

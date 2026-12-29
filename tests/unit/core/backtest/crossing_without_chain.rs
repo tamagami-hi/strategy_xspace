@@ -66,6 +66,7 @@ fn entered(kind: MatrixKind, underlying: Value) -> (i64, i64) {
     });
     let walked = Walked {
         iv: None,
+        entry_iv: None,
         grid: FrameGrid::MINUTE,
         path: PathOrder::LowFirst,
     };

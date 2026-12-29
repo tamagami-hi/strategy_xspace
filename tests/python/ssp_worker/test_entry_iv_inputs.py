@@ -121,13 +121,23 @@ def test_the_child_reads_what_the_run_kept(folder):
     assert view.run_kept == RunKept(trial=True, candles=True, iv=None)
     named = {"trial": False, "candles": CANDLES | {"iv": "black76"}}
     assert read_run_kept(named, view).run_kept == RunKept(False, True, "black76")
+    chosen = {"trial": False, "candles": CANDLES | {"iv": None, "entry_iv": "own"}}
+    assert read_run_kept(chosen, view).run_kept == RunKept(False, True, "own")
+    both = {"trial": False, "candles": CANDLES | {"iv": "black76", "entry_iv": "fyers"}}
+    assert read_run_kept(both, view).run_kept == RunKept(False, True, "fyers")
     per_second = read_run_kept({"trial": False, "candles": None}, view)
     assert per_second.run_kept == RunKept(trial=False, candles=False, iv=None)
     assert read_run_kept(None, view) is view
 
 
 @pytest.mark.parametrize(
-    "found", [[], {"trial": "yes", "candles": None}, {"trial": True, "candles": 1}]
+    "found",
+    [
+        [],
+        {"trial": "yes", "candles": None},
+        {"trial": True, "candles": 1},
+        {"trial": True, "candles": {"iv": None, "entry_iv": 1}},
+    ],
 )
 def test_what_the_run_kept_in_another_shape_is_refused(folder, found):
     with pytest.raises(InputRefused, match="run_kept"):

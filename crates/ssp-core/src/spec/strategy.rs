@@ -12,7 +12,7 @@ use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
 use crate::calendar::session_dte::session_day;
-use crate::candles::iv::IvForm;
+use crate::candles::iv::{EntryIvForm, IvForm};
 use crate::candles::path_day::FrameGrid;
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
@@ -155,6 +155,7 @@ pub struct Strategy<'a> {
     pub(super) side_risks: Vec<Option<OverallRisk>>,
     pub(super) candle_frames: Option<FrameGrid>,
     pub(super) candle_iv: Option<IvForm>,
+    pub(super) entry_iv: Option<EntryIvForm>,
     pub(super) decision_bars: Option<super::bar_decisions::BarDecisions>,
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
@@ -218,6 +219,7 @@ impl<'a> Strategy<'a> {
             side_risks: side_risks(rules.document),
             candle_frames: None,
             candle_iv: None,
+            entry_iv: None,
             decision_bars: None,
             rate_unknown: Cell::new(false),
             atm_spot: None,

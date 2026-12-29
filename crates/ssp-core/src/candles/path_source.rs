@@ -6,7 +6,7 @@ use crate::candles::calendar::Unclassified;
 use crate::candles::cells::CandleCells;
 use crate::candles::delta::CandleDelta;
 use crate::candles::error::CandleFileError;
-use crate::candles::iv::{CandleIv, IvForm};
+use crate::candles::iv::{CandleIv, EntryIvForm, IvForm};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
@@ -66,6 +66,7 @@ impl PathDayError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Walked {
     pub iv: Option<IvForm>,
+    pub entry_iv: Option<EntryIvForm>,
     pub grid: FrameGrid,
     pub path: PathOrder,
 }
@@ -79,6 +80,7 @@ pub struct PathSource {
     order: PathOrder,
     timeframe: Timeframe,
     iv: Option<IvForm>,
+    entry_iv: Option<EntryIvForm>,
     delta: bool,
     minutes: bool,
     vix: bool,
@@ -121,6 +123,7 @@ impl PathSource {
             order,
             timeframe: Timeframe::MINUTE,
             iv: None,
+            entry_iv: None,
             delta: false,
             minutes: false,
             vix: false,
@@ -132,6 +135,10 @@ impl PathSource {
 
     pub fn with_iv(self, iv: Option<IvForm>) -> Self {
         Self { iv, ..self }
+    }
+
+    pub fn with_entry_iv(self, entry_iv: Option<EntryIvForm>) -> Self {
+        Self { entry_iv, ..self }
     }
 
     pub fn with_delta(self, delta: bool) -> Self {
@@ -213,9 +220,11 @@ impl PathSource {
             Some(built) => walked.with_built(built.clone()),
             None => walked,
         };
-        let walked = match self.iv {
-            Some(IvForm::Fyers) => walked.with_candle_iv(CandleIv::of(day)),
-            _ => walked,
+        let reads_fyers =
+            self.iv == Some(IvForm::Fyers) || self.entry_iv == Some(EntryIvForm::Fyers);
+        let walked = match reads_fyers {
+            true => walked.with_candle_iv(CandleIv::of(day)),
+            false => walked,
         };
         let walked = match self.delta {
             true => walked.with_candle_delta(CandleDelta::of(day, grid)),
@@ -227,6 +236,7 @@ impl PathSource {
         };
         walked.with_walked(Walked {
             iv: self.iv,
+            entry_iv: self.entry_iv,
             grid,
             path: self.order,
         })

@@ -173,6 +173,7 @@ fn a_leg_entered_at_a_bar_s_first_extreme_walks_the_rest_of_that_bar_against_it(
         let grid = FrameGrid::MINUTE;
         let walk = Walked {
             iv: None,
+            entry_iv: None,
             grid,
             path,
         };

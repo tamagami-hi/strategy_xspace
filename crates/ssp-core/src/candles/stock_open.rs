@@ -75,6 +75,7 @@ impl StockSource {
             _ => {
                 let walked = Walked {
                     iv: None,
+                    entry_iv: None,
                     grid: self.grid_on(date),
                     path: self.order,
                 };

@@ -35,6 +35,12 @@ The setup's IV form, delta, candle path, slippage and bar timeframe each say in 
 
 ENG-57: a choice of its own beside the delta, ours at the moment of the entry preselected, or FYERS' own of the last closed minute. It changes the figure that is kept and no trade, fill or profit.
 
+- **`candles.entry_iv`**, `own` or `fyers`, in a run, a sweep, a walk-forward, a hold-out's spend and a replay that follows a strategy. A new request without it takes `own`; a run stored without it reads as before.
+- **It does not hang on the IV form.** That one also decides how often an entry rule is looked at, so a user would move the entries only to see another figure.
+- **`own`** is Black-76 at the entry's own frame, also for a run without an IV form. **`fyers`** is the last minute that had closed at the entry: the entry's own minute was not over, and its figure would be a look ahead.
+- **The page** asks it beside the delta, says that no trade changes with it, warns beside FYERS' as task 3 does, and a finished run names whose IV it kept.
+- **Tests:** the fills, the trades, the days and the events are the same bytes with either choice and with none, under each IV form (`tests/unit/core/backtest/ohlc_entry_iv.rs`).
+
 ## Left out
 
 Refusing FYERS' IV before 2025, and parting the IV form from how often entries are looked at: both would change what a stored run means.

@@ -5,7 +5,7 @@ use super::splits::BEFORE_SPLIT;
 use crate::archive::layout::Underlying;
 use crate::candles::calendar::{Unclassified, chain_days_at, classified, index_days_at};
 use crate::candles::delta::DeltaForm;
-use crate::candles::iv::IvForm;
+use crate::candles::iv::{EntryIvForm, IvForm};
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::{PathDayError, PathSource};
@@ -35,6 +35,7 @@ pub struct CandleRun<'a> {
     pub path: PathOrder,
     pub slippage_paise: u32,
     pub iv: Option<IvForm>,
+    pub entry_iv: Option<EntryIvForm>,
     pub delta: DeltaForm,
     pub dhan: Option<&'a Path>,
 }

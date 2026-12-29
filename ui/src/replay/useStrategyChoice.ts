@@ -59,12 +59,18 @@ function runCandles(run: RunToAttach) {
   if (!run.candles || !run.bar_timeframe) {
     return {}
   }
-  const { path, slippage_paise: slippage, iv, delta } = run.candles
+  const { path, slippage_paise: slippage, iv, delta, entry_iv: entryIv } = run.candles
   return {
     fill_model: 'next_bar_open' as const,
     fill_delay_seconds: 0,
     bar_timeframe: run.bar_timeframe,
-    candles: { path: storedPath(path), slippage_paise: slippage, iv, delta: storedDelta(delta) },
+    candles: {
+      path: storedPath(path),
+      slippage_paise: slippage,
+      iv,
+      delta: storedDelta(delta),
+      ...(entryIv ? { entry_iv: entryIv } : {}),
+    },
   }
 }
 

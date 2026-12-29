@@ -258,6 +258,7 @@ impl StockSource {
     pub fn walk(&self, date: Date, minutes: &StockMinutes) -> SourceDays {
         let walked = Walked {
             iv: None,
+            entry_iv: None,
             grid: self.grid_on(date),
             path: self.order,
         };

@@ -80,6 +80,7 @@ fn candles_of(
                 .map_err(|_| refused(slippage_flag, &slippage))?,
             iv,
             delta,
+            entry_iv: None,
             prefer: None,
         },
     }))

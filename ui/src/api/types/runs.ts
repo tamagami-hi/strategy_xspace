@@ -84,6 +84,7 @@ export interface RunCandles {
   slippage_paise: number
   iv: string
   delta?: string
+  entry_iv?: string
   prefer?: 'seconds' | 'minutes'
 }
 export interface RunFieldsBody {

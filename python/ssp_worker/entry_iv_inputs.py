@@ -30,9 +30,12 @@ def run_kept_of(found) -> RunKept | None:
     candles = found.get("candles")
     if candles is None:
         return RunKept(found["trial"], False, None)
-    if not isinstance(candles, dict) or not isinstance(candles.get("iv"), str | None):
+    if not isinstance(candles, dict):
         return None
-    return RunKept(found["trial"], True, candles.get("iv"))
+    read, kept = candles.get("iv"), candles.get("entry_iv")
+    if not isinstance(read, str | None) or not isinstance(kept, str | None):
+        return None
+    return RunKept(found["trial"], True, kept or read)
 
 
 def read_run_kept(found, view: View) -> View:

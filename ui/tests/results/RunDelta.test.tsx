@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
@@ -26,9 +26,18 @@ describe("a run's delta on candles", () => {
     expect(await screen.findByText("Delta: FYERS' own (2 decimals; ours in the gaps)")).toBeInTheDocument()
   })
 
+  it('names whose IV was kept at each entry, and what a run stored before the choice kept', async () => {
+    onCandles({ ...STORED, entry_iv: 'own' })
+    expect(await screen.findByText('IV kept at each entry: Ours, at the moment of the entry')).toBeInTheDocument()
+    cleanup()
+    onCandles(STORED)
+    expect(await screen.findByText('IV kept at each entry: none, since the run chose no IV form')).toBeInTheDocument()
+  })
+
   it('names no delta for a run on seconds', async () => {
     onCandles(null)
     await screen.findByRole('tab', { name: 'Trades' })
     expect(screen.queryByText(/^Delta: /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^IV kept at each entry/)).not.toBeInTheDocument()
   })
 })

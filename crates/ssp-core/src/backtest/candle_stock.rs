@@ -95,6 +95,7 @@ pub(super) fn stock_walker_on(
                 .at(timeframe)
                 .with_sessions(sessions)
                 .with_iv(candles.iv)
+                .with_entry_iv(candles.entry_iv)
                 .with_delta(candles.reads_fyers_delta(document))
                 .with_minutes(traded)
         }))
