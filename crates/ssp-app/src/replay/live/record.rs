@@ -80,21 +80,24 @@ impl Record {
             let archived = archived.minute(*ends).map(|minute| minute.checksum());
             archived != Some(*sum)
         };
+        let minutes_differ = used.clone().filter(differs).count();
+        let prices_of = |day: &RunningDay| {
+            let mut prices = None;
+            for (ends, sum) in used.clone() {
+                let held = day.minute(ends).filter(|minute| minute.checksum() == sum);
+                if let (Some(held), Some(archived)) = (held, archived.minute(ends)) {
+                    prices
+                        .get_or_insert_with(Apart::default)
+                        .add(held, archived);
+                }
+            }
+            prices
+        };
+        let the_same = || (minutes_differ == 0).then(|| prices_of(archived)).flatten();
         Compared {
             minutes_compared: used.clone().count(),
-            minutes_differ: used.clone().filter(differs).count(),
-            prices: used_day.and_then(|day| {
-                let mut prices = None;
-                for (ends, sum) in used {
-                    let held = day.minute(ends).filter(|minute| minute.checksum() == sum);
-                    if let (Some(held), Some(archived)) = (held, archived.minute(ends)) {
-                        prices
-                            .get_or_insert_with(Apart::default)
-                            .add(held, archived);
-                    }
-                }
-                prices
-            }),
+            minutes_differ,
+            prices: used_day.and_then(&prices_of).or_else(the_same),
         }
     }
 

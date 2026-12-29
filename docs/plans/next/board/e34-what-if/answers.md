@@ -230,7 +230,7 @@ Every field is always there. `date` is today in India, `opens_ts` and `closes_ts
 }
 ```
 
-`archive` is `null` until the archive holds the day's compressed file. Then it says how many of the minutes that live used differ from the archived ones, and `prices` by how much: how many prices are the same, lie within one tick of 5 paise, within five ticks or beyond, how many only one side has, and the largest difference with its name, its minute and both prices in hundredths. It is `null` where the prices that live used are no longer held: after a restart they are read from the recorder's folder, and a minute whose prices are not those that were used is not counted.
+`archive` is `null` until the archive holds the day's compressed file. Then it says how many of the minutes that live used differ from the archived ones, and `prices` by how much: how many prices are the same, lie within one tick of 5 paise, within five ticks or beyond, how many only one side has, and the largest difference with its name, its minute and both prices in hundredths. After a restart the prices that live used are read from the recorder's folder, and a minute whose prices are not those that were used is not counted. Where that folder is gone, `prices` is told if no minute differs, since every price is then the archive's own, and is `null` otherwise.
 
 ### The chain of the market now
 

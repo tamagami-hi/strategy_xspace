@@ -52,9 +52,10 @@ fn what_the_comparison_found_is_kept_with_the_record_that_it_was_made_for() {
         ends(41),
         "a newer picture is not the one compared"
     );
-    boards.compared(&newer, newer.compared_with(whole, None));
+    let found = newer.compared_with(whole, None);
+    boards.compared(&newer, found);
     assert!(boards.not_compared().is_empty());
-    let told = json!({"minutes_compared": 41, "minutes_differ": 0, "prices": null});
+    let told = json!({"minutes_compared": 41, "minutes_differ": 0, "prices": found.prices});
     let again = Boards::reading(Some(data.path()));
     assert_eq!(again.snapshots()[0]["archive"], told);
     assert!(again.not_compared().is_empty());

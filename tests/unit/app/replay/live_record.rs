@@ -57,15 +57,14 @@ fn a_file_that_is_not_a_record_is_passed_over() {
 fn the_minutes_used_are_compared_and_one_that_the_other_day_lacks_differs() {
     let (record, days, _ready) = made(31, 60);
     let whole = days.last().unwrap();
-    let found = |compared: usize, differ: usize| Compared {
-        minutes_compared: compared,
-        minutes_differ: differ,
-        prices: None,
+    let counts = |record: &Record, archived: &RunningDay| {
+        let found = record.compared_with(archived, None);
+        (found.minutes_compared, found.minutes_differ)
     };
-    assert_eq!(record.compared_with(whole, None), found(60, 0));
-    assert_eq!(record.compared_with(&days[49], None), found(60, 10));
+    assert_eq!(counts(&record, whole), (60, 0));
+    assert_eq!(counts(&record, &days[49]), (60, 10));
     let short = Record::of(&days[49], HOURS(), (ends(31), ends(60)));
-    assert_eq!(short.compared_with(whole, None), found(50, 0));
+    assert_eq!(counts(&short, whole), (50, 0));
     assert_eq!(whole.of().underlying, nifty());
 }
 
@@ -106,7 +105,16 @@ fn the_prices_that_live_used_are_held_against_the_archive_s_and_no_others() {
     assert_eq!(largest.minute_ts, ends(1) * 1_000);
     let not_what_live_used = record.compared_with(whole, Some(&other));
     assert_eq!(not_what_live_used.minutes_differ, 0);
-    assert_eq!(not_what_live_used.prices, None);
+    assert_eq!(not_what_live_used.prices, Some(same));
+}
+
+#[test]
+fn without_the_recorder_s_day_equal_minutes_have_the_same_prices_and_others_none() {
+    let (record, days, _ready) = made(31, 60);
+    let whole = days.last().unwrap();
+    let alone = record.compared_with(whole, None);
+    assert_eq!(alone, record.compared_with(whole, Some(whole)));
+    assert_eq!(record.compared_with(&days[49], None).prices, None);
 }
 
 #[test]
