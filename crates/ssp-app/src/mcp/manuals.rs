@@ -3,7 +3,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-pub const MANUALS: [(&str, &str); 8] = [
+pub const MANUALS: [(&str, &str); 9] = [
     (
         "getting-started",
         include_str!("../../../../docs/manual/getting-started.md"),
@@ -20,6 +20,10 @@ pub const MANUALS: [(&str, &str); 8] = [
     (
         "simulator",
         include_str!("../../../../docs/manual/simulator.md"),
+    ),
+    (
+        "what-if",
+        include_str!("../../../../docs/manual/what-if.md"),
     ),
     (
         "underlyings",

@@ -50,10 +50,10 @@ describe('the text Copy all copies', () => {
     )
   })
 
-  it('holds every word of the six manuals as served', () => {
+  it('holds every word of the seven manuals as served', () => {
     const text = allText(MANUALS.map((manual) => ({ ...manual, title: manual.id })))
     expect(text.split('\n')[0]).toBe(
-      'StrategySpace docs, six manuals in full: getting-started (getting-started.md); strategies (strategies.md); expressions (expressions.md); sweeps (sweeps.md); simulator (simulator.md); claude (claude.md).',
+      'StrategySpace docs, seven manuals in full: getting-started (getting-started.md); strategies (strategies.md); expressions (expressions.md); sweeps (sweeps.md); simulator (simulator.md); what-if (what-if.md); claude (claude.md).',
     )
     for (const manual of MANUALS) {
       expect(text).toContain(`\n\n${manual.source.trim()}\n`)

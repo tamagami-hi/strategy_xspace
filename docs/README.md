@@ -60,7 +60,7 @@ Only documents that describe this project as it is, or that it was verified agai
 
 ## manual/: operating
 
-The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md`, `sweeps.md`, `simulator.md` and `claude.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
+The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md`, `sweeps.md`, `simulator.md`, `what-if.md` and `claude.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
 
 | document | what it covers |
 | --- | --- |
@@ -73,6 +73,7 @@ The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md
 | [expressions.md](manual/expressions.md) | The expression language of condition entries and exit conditions: syntax, types and units, every variable and contract field, every indicator and function the engine accepts (the spike score among them), which arguments a parameter may set, general worked examples (a premium-jump straddle, a future EMA crossover with an ATR stop, an opening-range breakout, an RSI condition with a VWAP filter, a `first_known` ladder) and what it cannot express. |
 | [sweeps.md](manual/sweeps.md) | Parameters and sweeps: declaring them, grid and random sweeps, objectives, walk-forward and the hold-out, the trial ledger, every validation figure and how to read it, and a worked example from a sweep to a hold-out, with a random-entry null built by hand. |
 | [simulator.md](manual/simulator.md) | The option simulator page (E3) for every user: opening a day, moving through it, orders and exits at the day's prices, positions, export and import, the payoff, POP and Greeks and how each is worked out, the charts, alerts and activity. |
+| [what-if.md](manual/what-if.md) | The What if page (E34) for every user: starting on a past or the running day, what is real and what is drawn, an example, the closest paths, what time takes, each tab, the running day, how to judge a picture and what it can never say. |
 | [live-prices.md](manual/live-prices.md) | What if on the running day (PRJ-29 to PRJ-31), for the operator: where the prices come from, the six values and where they go, the two folders, what the status says. |
 | [claude.md](manual/claude.md) | Connect Claude (E28), for every user: what the MCP server at `/api/mcp` lets Claude read and what it cannot do, asking the admin for a connection, connecting Claude Code, claude.ai and the Claude apps, what each refusal means, and stopping a connection. |
 | [../release_manager/README.md](../release_manager/README.md) | The release pipeline and `status.sh`. |

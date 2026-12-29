@@ -8,8 +8,8 @@ const THEMES = { dark: 'rgb(11, 14, 17)', light: 'rgb(244, 246, 248)' } as const
 const WORKED_EXAMPLE = 'sweeps-worked-example-from-a-sweep-to-a-hold-out'
 const RUN_SETTINGS = 'strategies-run-settings'
 const PREFACE =
-  'StrategySpace docs, six manuals in full: Getting started with StrategySpace (getting-started.md); Writing a strategy: the document (strategies.md); The expression language (expressions.md); Parameters, sweeps and telling a real edge from a lucky one (sweeps.md); Trading a day by hand: the option simulator (simulator.md); Connect Claude (claude.md).'
-const COPIED = /^Copied all six manuals, ([\d,]+) characters$/
+  'StrategySpace docs, seven manuals in full: Getting started with StrategySpace (getting-started.md); Writing a strategy: the document (strategies.md); The expression language (expressions.md); Parameters, sweeps and telling a real edge from a lucky one (sweeps.md); Trading a day by hand: the option simulator (simulator.md); What if: the ways the rest of a day could go (what-if.md); Connect Claude (claude.md).'
+const COPIED = /^Copied all seven manuals, ([\d,]+) characters$/
 const ERROR_PAGE = /something went wrong|not found/i
 
 type Theme = keyof typeof THEMES
@@ -106,7 +106,7 @@ test('a signed-in user opens the docs from the menu, inside the shell, and jumps
   await jumpsAround(page)
 })
 
-test('Copy all puts the six manuals on the clipboard whole and says how much', async ({ browser }) => {
+test('Copy all puts the seven manuals on the clipboard whole and says how much', async ({ browser }) => {
   const context = await browser.newContext({ viewport: SIZE, permissions: ['clipboard-read', 'clipboard-write'] })
   const page = await context.newPage()
   await page.goto('/docs')
@@ -125,6 +125,7 @@ test('Copy all puts the six manuals on the clipboard whole and says how much', a
   expect(copied).toContain('\n\n---\n\n# The expression language\n')
   expect(copied).toContain('\n\n---\n\n# Parameters, sweeps and telling a real edge from a lucky one\n')
   expect(copied).toContain('\n\n---\n\n# Trading a day by hand: the option simulator\n')
+  expect(copied).toContain('\n\n---\n\n# What if: the ways the rest of a day could go\n')
   expect(copied).toContain('\n\n---\n\n# Connect Claude\n')
   expect(copied.split('\n---\n')).toHaveLength(6)
   await expect(button).toHaveText('Copy all')

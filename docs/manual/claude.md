@@ -16,7 +16,7 @@ What it reads, by tool:
 - **Strategies:** yours, newest first or by a part of the name, each version, a document checked against the rules, a strategy's hold-out dates, and the document's schema.
 - **Runs:** yours, newest first, by status, strategy or a part of the name, and those shared with you, with their metrics, days, trades, breakdowns, slippage and adjustments, and up to six compared.
 - **Research:** your sweeps with their trials and surfaces, analyses with their reports and tables, and your jobs.
-- **The manuals:** this one and getting started, strategies, expressions, sweeps, the simulator, the underlyings and the feed API.
+- **The manuals:** this one and getting started, strategies, expressions, sweeps, the simulator, What if, the underlyings and the feed API.
 
 **A list gives each run's headline:** net profit, trades, win rate, maximum drawdown and Sharpe of its base view, with its notes. Everything else, and why a figure is unknown, comes when Claude reads that run by itself. A question about another metric over many runs therefore takes one call a run; in a sweep, Claude can sort the trials by any metric a sweep may optimise.
 

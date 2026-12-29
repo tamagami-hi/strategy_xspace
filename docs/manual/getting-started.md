@@ -27,6 +27,7 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 | Build | New strategy | the builder, which writes a strategy step by step |
 | Explore | Replay | one day played back, with a strategy or without |
 | Explore | Simulator | a day traded by hand: options and futures placed at the day's prices, with the book's payoff, Greeks, margin and alerts |
+| Explore | What if | 2,000 ways the rest of a day could go from one of its minutes, with the options priced on each |
 | Test | New run | sets up a backtest of a strategy's version |
 | Test | Runs | every run, its status and headline numbers; tick runs to compare them |
 | Test | New sweep | sets up a sweep: one strategy run many times over its parameters |

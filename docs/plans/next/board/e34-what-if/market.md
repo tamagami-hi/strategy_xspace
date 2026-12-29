@@ -1,8 +1,8 @@
-# E34, stage 2: the market itself, 2,000 to 5,000 paths made again at every minute
+# E34, stage 2: the market itself, 2,000 paths made again at every minute
 
 T14 to T25, T34, T41, T43 and T45 of [the plan](README.md). It starts only when [the volatility rule](measure.md#the-pass-marks) has passed gate A. **[p]** marks a number the plan proposed and the operator approved with it.
 
-**What it does.** Given what is known at one minute of a past day, it makes [2,000 to 5,000](#how-many-paths) ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
+**What it does.** Given what is known at one minute of a past day, it makes [2,000](#how-many-paths) ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
 
 **Only the time that is left counts.** The paths run from the minute to the day's close and no further: from 09:45 the 345 minutes to 15:30, from 15:00 the last 30. Each path is made of the same clock minutes of past days, so from 15:00 it is made of last half hours alone, and its edges are those of a half hour, not of a whole day.
 

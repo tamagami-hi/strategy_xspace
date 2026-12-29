@@ -4,6 +4,7 @@ import gettingStarted from '@manual/getting-started.md?raw'
 import simulator from '@manual/simulator.md?raw'
 import strategies from '@manual/strategies.md?raw'
 import sweeps from '@manual/sweeps.md?raw'
+import whatIf from '@manual/what-if.md?raw'
 
 export interface Manual {
   id: string
@@ -11,7 +12,7 @@ export interface Manual {
   source: string
 }
 
-export const MANUAL_IDS = ['getting-started', 'strategies', 'expressions', 'sweeps', 'simulator', 'claude'] as const
+export const MANUAL_IDS = ['getting-started', 'strategies', 'expressions', 'sweeps', 'simulator', 'what-if', 'claude'] as const
 
 const SOURCES: Record<(typeof MANUAL_IDS)[number], string> = {
   'getting-started': gettingStarted,
@@ -19,6 +20,7 @@ const SOURCES: Record<(typeof MANUAL_IDS)[number], string> = {
   expressions,
   sweeps,
   simulator,
+  'what-if': whatIf,
   claude,
 }
 
