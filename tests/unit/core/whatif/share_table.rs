@@ -52,9 +52,12 @@ impl World {
     }
 
     fn add(&self, lists: &WeightLists, stopped: bool) -> SharesAdded {
+        self.add_by((lists, &names()), stopped)
+    }
+
+    fn add_by(&self, given: (&WeightLists, &Names), stopped: bool) -> SharesAdded {
         let held = rows();
         let place = (self.root.path(), Index::Nifty);
-        let given = (lists, &names());
         add_share_days(self.folder.path(), place, held.tables(), given, &|| stopped).unwrap()
     }
 
@@ -116,4 +119,44 @@ fn a_table_with_a_day_added_is_the_one_made_at_once_and_a_later_list_makes_its_d
     }
     let nothing = world.add(&both, false);
     assert!(nothing.added.values().all(Vec::is_empty), "{nothing:?}");
+}
+
+#[test]
+fn a_share_that_was_missing_in_a_day_s_file_is_read_again_and_counts_once_it_has_prices() {
+    let world = World {
+        root: copied(&what_if()),
+        folder: tempfile::tempdir().unwrap(),
+    };
+    let lists = lists(&FIRST);
+    world.lend(&DAYS);
+    let mut late = names();
+    late.insert("HDFCBANK".to_string(), "NOT_YET".to_string());
+    let found = world.add_by((&lists, &late), false);
+    assert!(found.movers.iter().all(|mover| found.added[mover] == DAYS));
+    let nothing = world.add_by((&lists, &late), false);
+    assert!(nothing.added.values().all(Vec::is_empty), "{nothing:?}");
+    let come = world.add(&lists, false);
+    for (mover, days) in [("HDFCBANK", &DAYS[..]), (BANKS, &DAYS), ("RELIANCE", &[])] {
+        assert_eq!(come.added[mover], days, "{mover}");
+        assert_eq!(world.file(mover), world.at_once(&lists, mover), "{mover}");
+    }
+}
+
+#[test]
+fn a_day_without_a_price_is_read_again_among_the_last_thirty_alone() {
+    let day = |at: i32| Date::from_julian_day(2_459_300 + at).unwrap();
+    assert_eq!(first_read_again((0..100).map(day)), Some(day(70)));
+    assert_eq!(first_read_again((0..7).map(day)), Some(day(0)));
+    assert_eq!(first_read_again((0..0).map(day)), None);
+    let lists = lists(&FIRST);
+    let row = |at: i32, level: Option<f64>| MoverMinute {
+        date: day(at),
+        minute: 555,
+        weight: Some(0.11),
+        level,
+    };
+    let rows = [row(69, None), row(70, None), row(71, Some(100.0))];
+    let held = Held::of("RELIANCE", &rows);
+    let lacks = |at: i32| held.lacks(day(at), &lists, Some(day(70)));
+    assert_eq!([69, 70, 71, 72].map(lacks), [false, true, false, true]);
 }

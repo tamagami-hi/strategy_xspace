@@ -10,12 +10,13 @@ use crate::whatif::past_days::NotAdded;
 use crate::whatif::past_file::replace;
 use crate::whatif::share_days::{Names, read_mover};
 use crate::whatif::shares::{BANKS, MoverMinute, WeightLists, is_a_bank};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use time::Date;
 
 const THE_SAME: f64 = 1e-12;
 const SHARES_FOLDER: &str = "whatif/shares";
+const READ_AGAIN: usize = 30;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SharesAdded {
@@ -43,12 +44,31 @@ fn its_names(mover: &str, names: &Names) -> Names {
         .collect()
 }
 
+fn first_read_again(dates: impl DoubleEndedIterator<Item = Date>) -> Option<Date> {
+    dates.rev().take(READ_AGAIN).last()
+}
+
 struct Held<'a> {
     mover: &'a str,
     weights: BTreeMap<Date, Option<f64>>,
+    priced: BTreeSet<Date>,
 }
 
-impl Held<'_> {
+impl<'a> Held<'a> {
+    fn of(mover: &'a str, rows: &[MoverMinute]) -> Self {
+        let priced = rows.iter().filter(|row| row.level.is_some());
+        Self {
+            mover,
+            weights: rows.iter().map(|row| (row.date, row.weight)).collect(),
+            priced: priced.map(|row| row.date).collect(),
+        }
+    }
+
+    fn lacks(&self, date: Date, lists: &WeightLists, again: Option<Date>) -> bool {
+        let may_come = again.is_some_and(|from| date >= from);
+        !self.is_whole(date, lists) || (may_come && !self.priced.contains(&date))
+    }
+
     fn is_whole(&self, date: Date, lists: &WeightLists) -> bool {
         let Some(written) = self.weights.get(&date) else {
             return false;
@@ -72,6 +92,7 @@ pub fn add_share_days(
     let listing = free_days(index, &calendar, &trading, |dates| {
         chain_expiries(root, UnderlyingKind::Index, index.name(), dates)
     });
+    let again = first_read_again(listing.days.iter().map(FreeDay::date));
     let mut found = SharesAdded {
         movers: lists.movers(),
         ..SharesAdded::default()
@@ -83,12 +104,8 @@ pub fn add_share_days(
                 .map_err(|error| MarketError::Table(file.clone(), error))?,
             false => Vec::new(),
         };
-        let weights = rows.iter().map(|row| (row.date, row.weight)).collect();
-        let held = Held {
-            mover: &mover,
-            weights,
-        };
-        let lacks = |day: &&FreeDay| !held.is_whole(day.date(), lists);
+        let held = Held::of(&mover, &rows);
+        let lacks = |day: &&FreeDay| held.lacks(day.date(), lists, again);
         let lacking: Vec<&FreeDay> = listing.days.iter().filter(lacks).collect();
         let its_names = its_names(&mover, names);
         let mut added = Vec::new();
@@ -98,6 +115,10 @@ pub fn add_share_days(
             }
             match read_mover(root, day, tables, (lists, &its_names), &mover) {
                 Ok(minutes) => {
+                    let of_the_day = |row: &&MoverMinute| row.date == day.date();
+                    if rows.iter().filter(of_the_day).eq(&minutes) {
+                        continue;
+                    }
                     rows.retain(|row| row.date != day.date());
                     rows.extend(minutes);
                     added.push(day.date());
