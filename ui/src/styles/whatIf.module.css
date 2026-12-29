@@ -28,7 +28,8 @@
   min-width: 0;
 }
 .clock {
-  flex: 1 1 18rem;
+  flex: 1 1 36rem;
+  flex-wrap: wrap;
 }
 .row :is(select, input[type='time'], button) {
   min-height: 1.75rem;
@@ -55,8 +56,8 @@
   min-width: 3.75rem;
 }
 .bar {
-  flex: 1 1 5rem;
-  min-width: 5rem;
+  flex: 1 1 10rem;
+  min-width: min(10rem, 100%);
 }
 
 .status {

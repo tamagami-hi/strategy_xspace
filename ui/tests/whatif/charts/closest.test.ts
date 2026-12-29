@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closestLines, slotsAfter, slotsOf } from '../../../src/whatif/charts/closest'
+import { closestLines, closestUntil, endedAt, slotsAfter, slotsOf, whyClosestEnd } from '../../../src/whatif/charts/closest'
 import { MINUTE, RANKED, answer, closeOf, rankedAnswer } from '../madePicture'
 
 const paths = (...ids: number[]) => ids.map((path, at) => ({ rank: at + 1, path, average_gap_paise: 100 + at, largest_gap_paise: 200 + at, now_paise: at }))
@@ -40,5 +40,31 @@ describe('the ten closest paths of a chart', () => {
     expect(closestLines(answer(), { kind: 'spot' })).toEqual([])
     expect(closestLines(rankedAnswer(), { kind: 'atm_iv' })).toEqual([])
     expect(closestLines(rankedAnswer(), { kind: 'vix' })).toEqual([])
+  })
+})
+
+describe('the end of the closest paths', () => {
+  const EXPIRY = { days_left: 0, closes_ts: closeOf(375) }
+
+  it('is half an hour before the close of an expiry day, in the chart of the straddle whose strike changes alone', () => {
+    expect(closestUntil({ kind: 'atm_straddle' }, EXPIRY)).toBe(closeOf(345))
+    expect((['spot', 'straddle', 'ce', 'pe'] as const).map((kind) => closestUntil({ kind }, EXPIRY))).toEqual([null, null, null, null])
+    expect(closestUntil({ kind: 'atm_straddle' }, { ...EXPIRY, days_left: 1 })).toBeNull()
+  })
+
+  it('cuts every path there with its own minute, and leaves none of a picture made there or later', () => {
+    const lines = closestLines(rankedAnswer(), { kind: 'spot' })
+    expect(endedAt(lines, null)).toBe(lines)
+    const cut = endedAt(lines, closeOf(4))
+    expect(cut).toHaveLength(lines.length)
+    expect(cut[2]).toEqual({ ...lines[2], minutes: [closeOf(3), closeOf(4)], levels: [100.1, 100.2] })
+    expect([closeOf(3), closeOf(2)].map((until) => endedAt(lines, until))).toEqual([[], []])
+  })
+
+  it('is said in words only where it is', () => {
+    expect(whyClosestEnd({ kind: 'atm_straddle' }, EXPIRY)).toEqual([
+      'After 15:00 on an expiry day this straddle jumps each time its strike changes, on real days as on the paths. So the closest paths end there in its chart.',
+    ])
+    expect(whyClosestEnd({ kind: 'spot' }, EXPIRY)).toEqual([])
   })
 })

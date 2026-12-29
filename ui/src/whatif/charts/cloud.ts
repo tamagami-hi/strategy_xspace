@@ -31,6 +31,7 @@ export interface Shown {
   drawing: Drawing | null
   levels: readonly DrawnLevel[]
   closest: readonly ClosestLine[]
+  ranked?: readonly ClosestLine[]
   moved?: readonly MovedLine[]
 }
 

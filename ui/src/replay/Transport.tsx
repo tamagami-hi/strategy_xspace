@@ -3,7 +3,7 @@ import type { ReplayFill, ReplayGrid, ReplayState } from '../api/types/replay'
 import { counted } from '../format/counts'
 import { istSeconds } from '../format/time'
 import styles from '../styles/replayTransport.module.css'
-import { SPEEDS } from './speeds'
+import { SpeedButtons } from './SpeedButtons'
 import type { ReplayMoves } from './useReplayMoves'
 
 const JUMPS = [
@@ -135,13 +135,7 @@ export function Transport({
         <StepButton candles={candles} playing={playing} onStep={moves.step} />
         {JUMPS.slice(2).map(jump)}
       </div>
-      <div role="group" aria-label="Speed" className={styles.speeds}>
-        {SPEEDS.map((each) => (
-          <button key={each} type="button" aria-pressed={each === state?.speed} onClick={() => moves.speed(each)}>
-            {each}x
-          </button>
-        ))}
-      </div>
+      <SpeedButtons speed={state?.speed} onSpeed={moves.speed} />
       <div className={styles.timeline}>
         <span className={styles.edge}>{istSeconds(grid.first_ts)}</span>
         <SeekSlider grid={grid} fills={fills} ts={ts} onSeek={moves.seek} />

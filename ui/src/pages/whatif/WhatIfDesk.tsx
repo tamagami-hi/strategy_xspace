@@ -8,6 +8,7 @@ import { Tabs } from '../../components/Tabs'
 import { Notice, useDismissal, useFading } from '../../replay/Afloat'
 import { FullScreen, RefusedNotice, useFullScreenRefusal } from '../../replay/FullScreen'
 import { LayoutPicker } from '../../replay/Strip'
+import { sourceKey } from '../../replay/charts/source'
 import { replayStore } from '../../replay/replayStore'
 import { LOST_GRACE_MS } from '../../replay/stream'
 import { useKeys } from '../../replay/useKeys'
@@ -35,7 +36,6 @@ import { standingPicture, versionToAsk } from '../../whatif/standing'
 import { useCharts } from '../../whatif/useCharts'
 import { useGoal } from '../../whatif/useGoal'
 import { useNearby } from '../../whatif/useNearby'
-import { useSeen } from '../../whatif/useSeen'
 import { olderRuleWords } from '../../whatif/words'
 import { Problems } from '../admin/Problems'
 import { useKept } from '../shell/kept'
@@ -123,7 +123,6 @@ export function WhatIfDesk({
   const refusal = useFullScreenRefusal()
   const older = useDismissal(begun.olderRule !== null)
   const list = useCharts()
-  const seenBy = useSeen()
   const goal = useGoal(root, list.charts)
   const { near, watch } = useNearby(stacked ? 'window' : 'column')
   const [pointed, setPointed] = useState<string | null>(null)
@@ -152,7 +151,7 @@ export function WhatIfDesk({
     blockGoal.ask(kind)
   }
   const draw = ({ id: place, ...chart }: ShownChart) => (
-    <PlacedChart chart={{ ...chart, session, position }} seen={seenBy(place)} {...{ picture, switches, pivots }} />
+    <PlacedChart key={`${place} ${sourceKey(chart.source)}`} chart={{ ...chart, session, position }} {...{ picture, setting, switches, pivots }} />
   )
   const addChart = (contract: string) => {
     const content = contentOfKey(contract, ladder)

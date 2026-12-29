@@ -108,6 +108,14 @@ describe('what is to be known of the charts', () => {
     expect(words('India VIX')).toEqual([expect.stringMatching(/^No path is drawn for a volatility/)])
   })
 
+  it('says on an expiry day alone where the closest paths of the at-the-money straddle end', () => {
+    const view = shown({ charts: CHARTS, ...settingWith({ days_left: 0 }) })
+    expect(words('NIFTY ATM straddle').at(-1)).toMatch(/^After 15:00 on an expiry day this straddle jumps/)
+    view.unmount()
+    shown({ charts: CHARTS })
+    expect(words('NIFTY ATM straddle')).toHaveLength(1)
+  })
+
   it('holds what this picture lacks and what was laid beside the rule, which is then not listed again', () => {
     const [spot, ...others] = PICTURE.charts
     const notes = [

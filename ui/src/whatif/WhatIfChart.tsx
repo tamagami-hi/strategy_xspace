@@ -3,20 +3,21 @@ import type { PictureAnswer } from '../api/types/whatif'
 import { useChartTheme } from '../charts/chartTheme'
 import { ReadFailure } from '../components/ReadFailure'
 import { paneWidth } from '../replay/charts/candleDay'
+import { FitButton } from '../replay/charts/PaneTools'
 import type { PaneLook, Style } from '../replay/charts/layouts'
 import { floorOf } from '../replay/charts/priceFloor'
 import { type ChartSource, sourceKey } from '../replay/charts/source'
 import { useDaySeries } from '../replay/charts/useDaySeries'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/whatIfCloud.module.css'
-import { closestLines } from './charts/closest'
+import { closestLines, endedAt } from './charts/closest'
 import { dayClock } from './charts/dayClock'
 import { type NamedLevel, drawnLevels } from './charts/levels'
 import { type MovedLine, NO_MOVED } from './charts/moved'
 import { drawingOf, pictureKey, switched, whyNotDrawn } from './charts/picture'
 import { useDragged } from './charts/useDragged'
 import { useReadout } from './charts/useReadout'
-import { type SeenHolder, type WhatIfPane, createWhatIfPane } from './charts/whatIfPane'
+import { type Seen, type SeenHolder, type WhatIfPane, createWhatIfPane } from './charts/whatIfPane'
 import { lifted } from './lifted'
 import { liveNote } from './live/liveDay'
 import type { Switches } from './switches'
@@ -37,7 +38,7 @@ export interface WhatIfChartProps {
   switches: Switches
   levels?: readonly NamedLevel[]
   moved?: readonly MovedLine[]
-  seen?: SeenHolder
+  closestUntil?: number | null
   onPointer: Listener
   watchPointer: (listener: Listener) => () => void
 }
@@ -45,8 +46,9 @@ export interface WhatIfChartProps {
 type DrawnProps = WhatIfChartProps & { seen: SeenHolder; style: Style }
 
 const NO_LEVELS: readonly NamedLevel[] = []
+const FIT_TITLE = 'Fit: the whole day with every price that is drawn, again with every picture; a drag or a pull on the price scale turns it off'
 
-function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOVED }: DrawnProps) {
+function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOVED, closestUntil = null }: DrawnProps) {
   const { session, source, look } = chart
   const { first_ts, last_ts, step_seconds: step = 1 } = session.grid
   const { cloud, outline, trace, closest: hasClosest } = switches
@@ -58,8 +60,9 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS, moved = NO_MOV
     return whole && switched(whole, switches)
   }, [picture, key, cloud, outline, trace])
   const named = useMemo(() => drawnLevels(levels, picture?.minute_ts ?? null, clock), [levels, picture, clock])
-  const closest = useMemo(() => (picture === null || !hasClosest ? [] : closestLines(picture, source)), [picture, key, hasClosest])
-  const shown = useMemo(() => ({ drawing, levels: named, closest, moved }), [drawing, named, closest, moved])
+  const ranked = useMemo(() => (picture === null || !hasClosest ? [] : closestLines(picture, source)), [picture, key, hasClosest])
+  const closest = useMemo(() => endedAt(ranked, closestUntil), [ranked, closestUntil])
+  const shown = useMemo(() => ({ drawing, levels: named, closest, ranked, moved }), [drawing, named, closest, ranked, moved])
   return { key, step, clock, shown }
 }
 
@@ -145,6 +148,10 @@ function DrawnChart(props: DrawnProps) {
     return lifted.watch(lift)
   }, [])
 
+  const fit = () => {
+    setWhole(true)
+    pane.current?.setWhole(true)
+  }
   const refused = whyNotDrawn(picture, source)
   const live = refused === null && picture !== null && pictureKey(source) !== null ? liveNote(session) : null
   return (
@@ -154,11 +161,7 @@ function DrawnChart(props: DrawnProps) {
           <span ref={readout.when} className={styles.when} /> <span ref={readout.real} />
         </p>
         {live !== null && <p className={styles.live}>{live}</p>}
-        {!isWhole && (
-          <button type="button" onClick={() => setWhole(true)}>
-            Whole day
-          </button>
-        )}
+        <FitButton fit={isWhole} title={FIT_TITLE} className={styles.fit} onPress={fit} />
       </div>
       {refused !== null && <p className={styles.refused}>{refused}</p>}
       <ReadFailure what="The chart" query={day} />
@@ -187,8 +190,8 @@ function DrawnChart(props: DrawnProps) {
 }
 
 export function WhatIfChart(props: WhatIfChartProps) {
-  const own = useRef<SeenHolder['current']>(null)
+  const seen = useRef<Seen | null>(null)
   const { look, session } = props.chart
   const style = paneWidth(look.width, session.grid.step_seconds ?? 1) === 1 ? 'line' : look.style
-  return <DrawnChart key={style} {...props} seen={props.seen ?? own} style={style} />
+  return <DrawnChart key={style} {...props} seen={seen} style={style} />
 }

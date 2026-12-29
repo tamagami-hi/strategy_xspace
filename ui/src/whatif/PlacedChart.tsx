@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import type { PictureAnswer } from '../api/types/whatif'
+import type { PictureAnswer, WhatIfSetting } from '../api/types/whatif'
 import { WhatIfChart, type ChartShown } from './WhatIfChart'
 import type { NamedLevel } from './charts/levels'
-import type { SeenHolder } from './charts/whatIfPane'
+import { closestUntil } from './charts/closest'
 import { movedLines } from './charts/moved'
 import { pictureKey } from './charts/picture'
 import { useChartLevels } from './levels'
@@ -13,15 +13,15 @@ import { useShareHour, useShareMove } from './useShareHour'
 export function PlacedChart({
   chart,
   picture,
+  setting,
   switches,
   pivots,
-  seen,
 }: {
   chart: ChartShown
   picture: PictureAnswer | null
+  setting: WhatIfSetting
   switches: Switches
   pivots: readonly NamedLevel[]
-  seen: SeenHolder
 }) {
   const { source } = chart
   const named = useChartLevels(pictureKey(source))
@@ -37,7 +37,7 @@ export function PlacedChart({
       switches={switches}
       levels={levels}
       moved={moved}
-      seen={seen}
+      closestUntil={closestUntil(source, setting)}
       onPointer={pointer.put}
       watchPointer={pointer.watch}
     />

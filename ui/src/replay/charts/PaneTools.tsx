@@ -84,6 +84,14 @@ export function StyleButtons({ style, width, onStyle }: Pick<PaneButtonsProps, '
   )
 }
 
+export function FitButton({ fit, title, className, onPress }: { fit: boolean; title: string; className?: string; onPress: () => void }) {
+  return (
+    <button type="button" aria-label="Fit" title={title} aria-pressed={fit} className={className} onClick={onPress}>
+      <Glyph path={TO_FIT} />
+    </button>
+  )
+}
+
 export function PaneButtons({ style, width, fit, measuring, onStyle, onLatest, onFit, onMeasuring }: PaneButtonsProps) {
   return (
     <>
@@ -92,9 +100,7 @@ export function PaneButtons({ style, width, fit, measuring, onStyle, onLatest, o
         <button type="button" aria-label="Latest" title="Go to the latest bar" onClick={onLatest}>
           <Glyph path={TO_LATEST} />
         </button>
-        <button type="button" aria-label="Fit" title={FIT_TITLE} aria-pressed={fit} onClick={() => onFit(!fit)}>
-          <Glyph path={TO_FIT} />
-        </button>
+        <FitButton fit={fit} title={FIT_TITLE} onPress={() => onFit(!fit)} />
         <button type="button" aria-label="Measure" title={MEASURE_TITLE} aria-pressed={measuring} onClick={() => onMeasuring(!measuring)}>
           <Glyph path={RULER} />
         </button>

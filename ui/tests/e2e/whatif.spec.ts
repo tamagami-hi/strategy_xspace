@@ -139,6 +139,10 @@ test('a question is set from the menu, and a day is played on two charts', async
   await expect.poll(filling).toBe('What if')
   await page.getByRole('button', { name: 'Full screen' }).click()
   await expect.poll(filling).toBeNull()
+  const speeds = page.getByRole('group', { name: 'Speed' })
+  await expect(speeds.getByRole('button')).toHaveText(['1x', '2x', '5x', '10x', '30x', '60x'])
+  await speeds.getByRole('button', { name: '30x' }).click()
+  await expect.poll(() => server.count(/^POST .*\/control$/)).toBeGreaterThan(1)
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   await playedTo(page, server, 3, '09:48')
@@ -188,6 +192,35 @@ test('the charts of the column are square, with the plus in the middle below the
   expect([await groundOf(drawing), await groundOf(chart(page, 'NIFTY spot')), await groundOf(small)]).toEqual([ground, panel, panel])
   await page.getByRole('tab', { name: 'Basis', exact: true }).click()
   await expect(page.getByRole('region', { name: 'NIFTY ATM straddle', exact: true }).getByText(ROLLING)).toBeVisible()
+})
+
+test('a chart fits the whole day until a hand moves it, and again after a press or another place', async ({ page }) => {
+  const server = await signedInWith(page)
+  await opened(page, server)
+  const fit = (name: string) => chart(page, name).getByRole('button', { name: 'Fit' })
+  const pull = async (name: string, along: number, down: number) => {
+    const { x, y, width, height } = await boxOf(page.getByRole('img', { name }))
+    const [left, top] = [x + width * along, y + height / 2]
+    await page.mouse.move(left, top)
+    await page.mouse.down()
+    await page.mouse.move(left - 40 * (1 - down), top + 40 * down, { steps: 5 })
+    await page.mouse.up()
+  }
+  for (const name of ['NIFTY spot', 'NIFTY ATM straddle', 'NIFTY ATM IV']) {
+    await expect(fit(name)).toHaveAttribute('aria-pressed', 'true')
+  }
+  await pull('NIFTY spot', 0.5, 0)
+  await expect(fit('NIFTY spot')).toHaveAttribute('aria-pressed', 'false')
+  await expect(fit('NIFTY ATM straddle')).toHaveAttribute('aria-pressed', 'true')
+  await fit('NIFTY spot').click()
+  await expect(fit('NIFTY spot')).toHaveAttribute('aria-pressed', 'true')
+  await pull('NIFTY spot', 0.98, 1)
+  await expect(fit('NIFTY spot')).toHaveAttribute('aria-pressed', 'false')
+  await fit('NIFTY spot').click()
+  await pull('NIFTY ATM straddle', 0.5, 0)
+  await expect(fit('NIFTY ATM straddle')).toHaveAttribute('aria-pressed', 'false')
+  await chart(page, 'NIFTY ATM IV').getByRole('button', { name: /^Swap/ }).click()
+  await expect(fit('NIFTY ATM straddle')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('live data opens and shuts by itself with the session', async ({ page }) => {

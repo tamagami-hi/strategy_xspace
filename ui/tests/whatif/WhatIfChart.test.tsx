@@ -49,10 +49,11 @@ describe('a chart of What if', () => {
     const special = { kind: 'monthly_expiry' } as never
     const { again } = shown({ source: { kind: 'atm_straddle' } }, answer({ explained: [special], charts: [{ ...SPOT_ANSWER, of: 'atm_straddle', beyond_traded_strikes: true, without_a_price: 3 }] }))
     const written = () => [...document.querySelectorAll('p')].filter((each) => each.closest('[role="img"]') === null && each.textContent !== '').length
+    const buttons = () => screen.getAllByRole('button').map((each) => each.getAttribute('aria-label'))
     expect(pathEnds()).not.toEqual([])
-    expect([written(), screen.queryByRole('button')]).toEqual([1, null])
+    expect([written(), buttons()]).toEqual([1, ['Fit']])
     again({ source: { kind: 'vix' } }, answer())
-    expect([written(), screen.queryByRole('button')]).toEqual([1, null])
+    expect([written(), buttons()]).toEqual([1, ['Fit']])
   })
 
   it('of a running day says that it is live, and of an ended one that it is a snapshot', () => {

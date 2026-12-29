@@ -4,6 +4,7 @@ import basis from '../../styles/whatIfBasis.module.css'
 import styles from '../../styles/whatIfTime.module.css'
 import { EventBlocks } from '../events/EventBlocks'
 import type { WhatIfPartProps } from '../part'
+import { whyClosestEnd } from '../charts/closest'
 import { notesOf } from '../charts/picture'
 import { notesOn, otherNotes } from '../laidNotes'
 import { trustText } from '../turnWords'
@@ -103,7 +104,7 @@ function Tested({ offer }: { offer: WhatIfOffer }) {
 
 function ChartNotes({ charts, picture, offer, setting }: Pick<WhatIfPartProps, 'charts' | 'picture' | 'offer' | 'setting'>) {
   return charts.map(({ name, source }) => {
-    const notes = [...notesOf(picture, source), ...notesOn(source, offer, setting)]
+    const notes = [...notesOf(picture, source), ...whyClosestEnd(source, setting), ...notesOn(source, offer, setting)]
     return notes.length === 0 ? null : (
       <Block key={name} title={name}>
         {notes.map((words) => (

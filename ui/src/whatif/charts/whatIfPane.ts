@@ -128,7 +128,7 @@ export function createWhatIfPane(
   const real = (): RealPrice => ({ candles: progress.candles, strikes: progress.strikes, position, bars: style === 'candles' && !isSmall })
 
   function beside(): NamedLine[] {
-    const line = shown.closest.find(({ path }) => path === above)
+    const line = (shown.ranked ?? shown.closest).find(({ path }) => path === above)
     return [...(shown.moved ?? []), ...(line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }])]
   }
 

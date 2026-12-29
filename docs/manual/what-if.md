@@ -69,11 +69,13 @@ Then let the clock run. The real candles go on through the cloud, and with every
 
 Point at any minute, and every chart, the chain and the other tabs show the same one. The values of the paths stand over the chart while the pointer is on it.
 
+**Every chart fits itself:** the whole day from left to right, with every price that is drawn, again with every new picture. Drag the chart or pull its price scale to look closer, and it stays where you put it. The button **Fit** in its head brings the whole day back.
+
 **Green and red mean upper and lower, not good and bad.** A put is dear on the red line and cheap on the green one.
 
 **An option's chart shows the same 2,000 paths.** Path 17 in the chart of a call is path 17 of the index, priced. So the lines of two charts belong together: the Normal line of a call is what the call is worth while the index takes its Normal line.
 
-**The at-the-money straddle changes its strike along each path,** as the market's own at-the-money straddle does: it is always the one whose strike is nearest the index. So its chart shows how the premium decays, and not what one straddle once bought or sold is worth. For that, add the chart of a straddle at a fixed strike. A dot under the real day marks a minute in which its own strike changed.
+**The at-the-money straddle changes its strike along each path,** as the market's own at-the-money straddle does: it is always the one whose strike is nearest the index. So its chart shows how the premium decays, and not what one straddle once bought or sold is worth. For that, add the chart of a straddle at a fixed strike. A dot under the real day marks a minute in which its own strike changed. After 15:00 on an expiry day it jumps with every such change, on real days as on the paths, so the paths closest so far end there in this chart.
 
 **A chart of a volatility has no paths.** **Volatility** is how much movement the price of an option pays for. The prices of the options on the paths hold it already.
 

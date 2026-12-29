@@ -1,5 +1,6 @@
-import type { PictureAnswer, RankedPath, RankedPaths } from '../../api/types/whatif'
+import type { PictureAnswer, RankedPath, RankedPaths, WhatIfSetting } from '../../api/types/whatif'
 import { rootFontPixels } from '../../charts/figures'
+import { istTime } from '../../format/time'
 import type { ChartSource } from '../../replay/charts/source'
 import type { TimedLevels } from './levels'
 import type { Place } from './paint'
@@ -7,6 +8,8 @@ import { levelsOf, pictureKey } from './picture'
 
 const SLOTS = 10
 const REACH_REM = 0.375
+const HALF_HOUR_MS = 30 * 60_000
+const LEAST_POINTS = 2
 
 export type Slots = ReadonlyMap<number, number>
 
@@ -52,6 +55,27 @@ export function closestLines({ ranked, charts, minute_ts: minute, step_ms: step 
     }
     return [{ path, rank, slot, minutes: values.map((_, each) => minute + each * step), levels: levelsOf(values) }]
   })
+}
+
+export function closestUntil({ kind }: Pick<ChartSource, 'kind'>, { days_left: left, closes_ts: closes }: Pick<WhatIfSetting, 'days_left' | 'closes_ts'>): number | null {
+  return kind === 'atm_straddle' && left === 0 ? closes - HALF_HOUR_MS : null
+}
+
+export function endedAt(lines: readonly ClosestLine[], until: number | null): readonly ClosestLine[] {
+  if (until === null) {
+    return lines
+  }
+  return lines.flatMap((line) => {
+    const count = line.minutes.filter((minute) => minute <= until).length
+    return count < LEAST_POINTS ? [] : [{ ...line, minutes: line.minutes.slice(0, count), levels: line.levels.slice(0, count) }]
+  })
+}
+
+export function whyClosestEnd(source: Pick<ChartSource, 'kind'>, setting: Pick<WhatIfSetting, 'days_left' | 'closes_ts'>): string[] {
+  const until = closestUntil(source, setting)
+  return until === null
+    ? []
+    : [`After ${istTime(until)} on an expiry day this straddle jumps each time its strike changes, on real days as on the paths. So the closest paths end there in its chart.`]
 }
 
 export function pathNear(lines: readonly ClosestLine[], { x, y }: Place, left: number, top: number): number | null {

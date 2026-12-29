@@ -163,6 +163,16 @@ describe('the charts of the column', () => {
     expect(card('NIFTY 14,100 PE').getByText('2 strikes below the money at the start')).toBeInTheDocument()
   })
 
+  it('draw another content anew, and go on as they are when only their bars change', async () => {
+    await start()
+    const drawn = () => screen.getByRole('img', { name: /^Drawn: NIFTY (ATM straddle|14,200 PE)$/ })
+    const first = drawn()
+    await userEvent.selectOptions(card('NIFTY ATM straddle').getByRole('combobox', { name: 'Timeframe' }), '300')
+    expect(drawn()).toBe(first)
+    await userEvent.selectOptions(card('NIFTY ATM straddle').getByRole('combobox', { name: 'Chart of' }), 'pe')
+    expect(drawn()).not.toBe(first)
+  })
+
   it('offer what a path can price and India VIX, and no candle finer than the day holds', async () => {
     keep([SPOT, STRADDLE, VIX])
     await start()

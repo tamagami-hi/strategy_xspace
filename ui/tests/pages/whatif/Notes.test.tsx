@@ -7,6 +7,15 @@ vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInCha
 
 beforeEach(() => localStorage.clear())
 
+it.each([
+  [0, String(THE_SETTING.closes_ts - 30 * 60_000)],
+  [1, 'the close'],
+])('ends the closest paths of the at-the-money straddle early on an expiry day alone: %i days left', async (left, until) => {
+  await begun(visit(LINK, { 'PUT /api/v1/replays/r1/what-if': () => Response.json({ ...THE_SETTING, days_left: left }) }))
+  const endOf = (name: string) => screen.getByRole('img', { name: `Drawn: ${name}` }).dataset.closestUntil
+  expect([endOf('NIFTY ATM straddle'), endOf('NIFTY spot')]).toEqual([until, 'the close'])
+})
+
 it('puts each note of the offer into Basis, under the names of the charts it is about, and none on a chart', async () => {
   const left = THE_SETTING.days_left
   await begun(

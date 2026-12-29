@@ -50,7 +50,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 ### The row on top
 
-**The question.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar.
+**The question.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, the speeds as the replay's own row of buttons (UI-41), and the day's bar, which takes a line of its own before it gets too short to use.
 
 **The line below it,** where it stands: the clock's time, the spot and India VIX; the minute the picture stands on, and how many minutes were left out; **"Keep this picture"** with "Paths ranked since 09:45" ([T65](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles)); on a per-second day also where the price stands among the paths at this second, counted from the lowest: "near the 80th path of 2,000". A place, not a chance. Where the page is narrower than 100 rem the line always holds two rows, so that no chart changes its size when a word comes or goes.
 
@@ -60,7 +60,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 It opens with two charts, **the spot above and the at-the-money straddle below;** the at-the-money IV follows as the first small one. Where the layout has more places than the list has charts, the empty place offers "Add a chart".
 
-**The spot.** The market as candles alone up to the picture's minute, with no line through their closes (the operator, 29 December 2026: "only keep the candles for the real market"). From there the cloud, pale, darker where more paths run; the two edges and the middle; the three lines and the added one; [the ten closest paths](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) of a picture that was kept, from the picture's minute to the close; and, once switched on, the first cloud of the day as a thin outline from the picture's minute on and the edges as drawn 60 minutes ago as a trace over the minutes that came since. The ground is plain, without a grid, and as dark as the right column's. Nothing is written inside a chart: the reading, its live word and its warnings stand in one row above it, the paths' values show over it only while the pointer is on it, and the names and prices of the levels stand in the tab Lines. A button beside the layouts fills the screen with the page. It is moved like any other chart and cannot be removed, nor turned into another, so it is always on the page, once.
+**The spot.** The market as candles alone up to the picture's minute, with no line through their closes (the operator, 29 December 2026: "only keep the candles for the real market"). From there the cloud, pale, darker where more paths run; the two edges and the middle; the three lines and the added one; [the ten closest paths](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) of a picture that was kept, from the picture's minute to the close; and, once switched on, the first cloud of the day as a thin outline from the picture's minute on and the edges as drawn 60 minutes ago as a trace over the minutes that came since. The ground is plain, without a grid, and as dark as the right column's. Nothing is written inside a chart: the reading, its live word and its warnings stand in one row above it, the paths' values show over it only while the pointer is on it, and the names and prices of the levels stand in the tab Lines. A button beside the layouts fills the screen with the page. **Every chart has Fit,** pressed from the start (UI-41, the operator, 30 December 2026): the whole day from left to right with every price that is drawn, again with every new picture. A drag, a zoom or a pull on the price scale turns it off for that chart alone, and a press turns it on. A chart that is opened, given another content or taken across the border between the two sides is fitted again. The spot is moved like any other chart and cannot be removed, nor turned into another, so it is always on the page, once.
 
 **Every other chart,** big or small, has the same parts as the spot, for its contract: the same paths, in the same colours. What it shows is chosen in the chart itself.
 
@@ -74,7 +74,7 @@ It opens with two charts, **the spot above and the at-the-money straddle below;*
 | Lower extreme | red, the palette's loss | solid |
 | Normal | white, on the light theme the darkest neutral | solid |
 | the added line | a colour of the palette | dashed |
-| the ten closest | ten colours of their own, none near the green, the red or the market's blue | the thinnest, solid; while one is pointed at it is wide and the others pale |
+| the ten closest | ten colours of their own, none near the green, the red or the market's blue | the thinnest, solid; while one is pointed at it is wide and the others pale. On an expiry day they end at 15:00 in the chart of the at-the-money straddle: from there it jumps with every change of its strike, on real days as on the paths, and ten such lines cannot be read. The cloud and the named lines go on, and the readout knows them to the close |
 | all other paths | the pale cloud | never as single lines |
 | the two edges, and where half of the paths stand | the neutral | hairlines: the edges solid, the half dashed; at the pointer also where 90 of 100 stand |
 
@@ -139,7 +139,7 @@ The page's sentences, so that they are the same everywhere:
 | no path is close | "None of the 2,000 paths has stayed close to the market (within 14 points on average)." |
 | events not entered | "Nobody has entered the events of 2021, so this day may be one." |
 | a bent line | "Hardly any drawn path gets there. This one is pushed." |
-| in Basis, under the name of the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed." The strike of a bar stands beside its price. |
+| in Basis, under the name of the at-the-money straddle | "Each path changes to the strike at its own money, so this shows the decay, not what one straddle once bought or sold is worth. A dot under the real day marks a minute in which its own strike changed." The strike of a bar stands beside its price. On an expiry day also "After 15:00 on an expiry day this straddle jumps each time its strike changes, on real days as on the paths. So the closest paths end there in its chart." |
 | beside the choice of the at-the-money straddle in Time and Why | "held at 25,000" |
 | in Basis, of a chart with a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
 | the chain with the spread left out | "Without the spread: whoever buys pays more, whoever sells gets less." |

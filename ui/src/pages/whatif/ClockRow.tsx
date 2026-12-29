@@ -1,7 +1,7 @@
 import type { Ref } from 'react'
-import type { ReplayFill, ReplayGrid, ReplaySpeed, ReplayState } from '../../api/types/replay'
+import type { ReplayFill, ReplayGrid, ReplayState } from '../../api/types/replay'
+import { SpeedButtons } from '../../replay/SpeedButtons'
 import { SeekSlider } from '../../replay/Transport'
-import { SPEEDS } from '../../replay/speeds'
 import type { ReplayMoves } from '../../replay/useReplayMoves'
 import styles from '../../styles/whatIf.module.css'
 
@@ -21,13 +21,7 @@ export function ClockRow({ grid, state, moves, playRef }: { grid: ReplayGrid; st
       <button type="button" aria-label="On one minute" title="On one minute, or the right arrow key" onClick={() => moves.by(MINUTE)}>
         +1m
       </button>
-      <select aria-label="Speed" value={state?.speed ?? SPEEDS[0]} onChange={(event) => moves.speed(Number(event.target.value) as ReplaySpeed)}>
-        {SPEEDS.map((each) => (
-          <option key={each} value={each}>
-            {each}x
-          </option>
-        ))}
-      </select>
+      <SpeedButtons speed={state?.speed} onSpeed={moves.speed} />
       <div className={styles.bar}>
         <SeekSlider grid={grid} fills={NO_FILLS} ts={state?.ts ?? grid.first_ts} onSeek={(ts) => void moves.seek(ts)} />
       </div>

@@ -3,12 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartTime } from '../../src/charts/chartTime'
 import type { DaySeries } from '../../src/replay/charts/daySeries'
-import type { Seen } from '../../src/whatif/charts/whatIfPane'
 import { FIRST_SWITCHES } from '../../src/whatif/switches'
 import { chartOf, shownCharts } from '../replay/lightweightCharts'
 import { lifted } from '../../src/whatif/lifted'
 import { MINUTE, OPEN, RANKED, answer, closeOf, rankedAnswer } from './madePicture'
-import { DAY, NAME, SESSION, SPOT, canvas, fresh, marksApart, painted, pathEnds, shown, sizes, wordsPainted } from './shownChart'
+import { DAY, NAME, SESSION, canvas, fresh, marksApart, painted, pathEnds, shown, sizes, wordsPainted } from './shownChart'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
 
@@ -20,18 +19,47 @@ describe('the size, the place and the parts of a chart of What if', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps the part of the day a hand has dragged to, until the whole day is asked for again', async () => {
+  const fit = () => screen.getByRole('button', { name: 'Fit' })
+  const isFitted = () => fit().getAttribute('aria-pressed') === 'true'
+  const drag = (to: { clientX: number; clientY: number }) => {
+    fireEvent.pointerDown(canvas(), { clientX: 10, clientY: 10, buttons: 1 })
+    fireEvent.pointerMove(canvas(), { ...to, buttons: 1 })
+  }
+
+  it('is fitted from the start, the whole day with every price, and again with every picture', () => {
+    const { again } = shown()
+    const chart = chartOf(NAME)
+    expect(isFitted()).toBe(true)
+    expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: chart.times().length - 1 })
+    chart.priceScale('right').applyOptions({ autoScale: false })
+    const framed = chart.scale.setVisibleLogicalRange.mock.calls.length
+    again({}, answer({ version: 8 }))
+    expect(chart.scale.setVisibleLogicalRange.mock.calls.length).toBeGreaterThan(framed)
+    expect(chart.autoScaled()).toBe(true)
+  })
+
+  it.each([
+    ['a drag along the day', { clientX: 90, clientY: 10 }],
+    ['a pull on the price scale', { clientX: 10, clientY: 60 }],
+  ])('is no longer after %s, and stays where the hand has put it until Fit is pressed', async (_, to) => {
     const { again } = shown()
     const range = chartOf(NAME).scale.setVisibleLogicalRange
-    expect(screen.queryByRole('button', { name: 'Whole day' })).toBeNull()
-    fireEvent.pointerDown(canvas(), { clientX: 10, clientY: 10, buttons: 1 })
-    fireEvent.pointerMove(canvas(), { clientX: 90, clientY: 10, buttons: 1 })
+    drag(to)
+    expect(isFitted()).toBe(false)
     const framed = range.mock.calls.length
     again({ position: closeOf(4) }, answer({ version: 8 }))
     expect(range.mock.calls.length).toBe(framed)
-    await userEvent.click(screen.getByRole('button', { name: 'Whole day' }))
+    await userEvent.click(fit())
+    expect(isFitted()).toBe(true)
     expect(range.mock.calls.length).toBeGreaterThan(framed)
-    expect(screen.queryByRole('button', { name: 'Whole day' })).toBeNull()
+  })
+
+  it('is fitted once more by a press while it is fitted, and never let go by one', async () => {
+    shown()
+    const range = chartOf(NAME).scale.setVisibleLogicalRange
+    const framed = range.mock.calls.length
+    await userEvent.click(fit())
+    expect([isFitted(), range.mock.calls.length > framed]).toEqual([true, true])
   })
 
   it('is made again as a line with the same price, paths and pointer, and lets go of everything when it is taken away', () => {
@@ -105,6 +133,22 @@ describe('the size, the place and the parts of a chart of What if', () => {
     expect(thin()).toBe(0)
   })
 
+  it('draws the closest paths no further than it is told, and reads them to their end', () => {
+    const { again, point } = shown({}, rankedAnswer())
+    const thin = () => painted().flatMap((each) => (each.kind === 'stroke' && each.wide === 1.25 ? [each.path.length] : []))
+    expect(thin()).toEqual(Array(10).fill(3))
+    again({}, rankedAnswer(), { closestUntil: closeOf(4) })
+    expect(thin()).toEqual(Array(10).fill(2))
+    const [, second] = RANKED.closest
+    act(() => lifted.put(second.path))
+    point(closeOf(5))
+    expect(screen.getByText(/Closest 2 102\.20$/)).toBeVisible()
+    act(() => lifted.put(null))
+    again({}, rankedAnswer(), { closestUntil: closeOf(3) })
+    expect(thin()).toEqual([])
+    expect(pathEnds()).toHaveLength(3)
+  })
+
   it('draws the named levels it is given, with no words', () => {
     const { again } = shown({}, answer())
     const strokes = () => painted().filter((each) => each.kind === 'stroke').length
@@ -162,23 +206,19 @@ describe('the size, the place and the parts of a chart of What if', () => {
     expect(chartOf(NAME).scale.setVisibleLogicalRange.mock.calls.length).toBe(asked + 1)
   })
 
-  it('keeps its place in time when it is taken away and made again elsewhere, in another width or style', () => {
-    const seen: { current: Seen | null } = { current: null }
-    const first = shown({}, answer(), SPOT, { seen })
-    expect(seen.current).toBeNull()
-    fireEvent.pointerDown(canvas(), { clientX: 10, clientY: 10, buttons: 1 })
-    fireEvent.pointerMove(canvas(), { clientX: 90, clientY: 10, buttons: 1 })
+  it('keeps its place in time in another width and style, and is fitted again when it is opened anew', () => {
+    const { again, unmount } = shown()
+    drag({ clientX: 90, clientY: 10 })
     chartOf(NAME).scale.setVisibleLogicalRange({ from: 60, to: 120 })
     act(() => chartOf(NAME).zoomTo(null))
-    expect(seen.current).toEqual({ from: closeOf(61), to: closeOf(121) })
-    first.unmount()
-    const second = shown({ look: { width: 300, style: 'line' } }, answer(), SPOT, { seen })
+    again({ look: { width: 300, style: 'line' } }, answer())
     expect(chartOf(NAME).scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 11.2, to: 23.2 })
-    expect(screen.getByRole('button', { name: 'Whole day' })).toBeVisible()
-    second.again({ look: { width: 60, style: 'line' } }, answer())
+    expect(isFitted()).toBe(false)
+    again({ look: { width: 60, style: 'line' } }, answer())
     expect(chartOf(NAME).scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 60, to: 120 })
-    fireEvent.click(screen.getByRole('button', { name: 'Whole day' }))
-    expect(seen.current).toBeNull()
+    unmount()
+    shown()
+    expect(isFitted()).toBe(true)
   })
 
   it('opens its whole legend for the keyboard too', () => {
