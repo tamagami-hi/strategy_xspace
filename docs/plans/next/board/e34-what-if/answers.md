@@ -796,6 +796,59 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
 - Where the shares are not installed, or for a stock, the whole answer is `422 what_if_refused` with `no_shares`, and the page shows no such question. The offer says so before: `shares` is `true` or `false`.
 - It draws nothing and changes no picture. It answers for the picture that stands, named by `version`, on a replay and on the running day.
 
+## What an option is worth by time and level
+
+`GET /api/v1/replays/{id}/what-if/table?contract=straddle:2000000&step=5000`
+
+```json
+{
+  "version": 1,
+  "minute_ts": 1678867200000,
+  "contract": "straddle:2000000",
+  "strike_paise": 2000000,
+  "days_left": 1,
+  "lot_units": 50,
+  "now": {"ts": 1678867200000, "index_paise": 2000455, "price_paise": 16240, "price_is": "traded", "worth_paise": 16235, "iv": 0.131402},
+  "wanted_paise": 18890,
+  "highest": {"paise": 18890, "ts": 1678853820000},
+  "higher_before_half_past_nine": {"paise": 19420, "ts": 1678852080000},
+  "levels_paise": [1980000, 1985000, 1990000, 1995000, 2000000, 2005000, 2010000, 2015000, 2020000],
+  "nearest": 4,
+  "rows": [
+    {
+      "is_settlement": false,
+      "ts": 1678869000000,
+      "minutes": 30,
+      "times": null,
+      "iv": 0.132015,
+      "paise": [23890, 20775, 18240, 16540, 15835, 16180, 17530, 19775, 22710],
+      "index_paise": [7980, 4850, 2290, 560, -160, 195, 1560, 3820, 6775],
+      "time_paise": [-265, -285, -300, -310, -310, -305, -295, -280, -265],
+      "volatility_paise": [-60, -25, 15, 55, 70, 55, 30, 0, -35],
+      "missing": [null, null, null, null, null, null, null, null, null],
+      "needs": [
+        {"way": "below", "paise": null, "missing": "level_not_judged_yet"},
+        {"way": "above", "paise": null, "missing": "level_not_judged_yet"}
+      ]
+    }
+  ],
+  "missing": null
+}
+```
+
+- **By the price rule alone:** no path, no chance. A cell is what the option, or the straddle, is worth by the rule if the index stands at that level at that time. It draws nothing and changes no picture, and it answers for the picture that stands, named by `version`, on a replay and on the running day.
+- `contract` is `ce:`, `pe:` or `straddle:` with a strike of the day's chain in paise, or `atm_straddle`. A reading takes `straddle:` as well.
+- `step` is `5000`, `10000` (left out) or `20000` paise: nine levels that far apart around the one nearest to `now.index_paise`, whose place is `nearest`.
+- **The rows** are now and 15, 30, 60, 90 and 120 minutes later, as far as they lie before 15:00 on an expiry day and before the close on others, and at the end the settlement. Its columns are the average of the index over the last 30 minutes, and its cells what the option pays; `minutes` and `iv` are `null` there. `iv` is the option's own yearly volatility in that row while the index stands.
+- **What makes a cell:** `now.worth_paise` and the three parts of a cell add up to it: the index's way, time and the option's own volatility, the smile's part within the last.
+- `now.price_is` is `traded` (both legs in this very minute), `typed`, or `by_the_rule` where neither is there. The cells count from `worth_paise`, which stands a few paise beside a traded price.
+- `highest` is the highest price after half past nine and the end of its minute; `higher_before_half_past_nine` is there only where the first quarter saw a higher one. `wanted_paise` is what was asked for with `wanted`, else `highest`.
+- **Typed figures** take the place of the market's, each by itself: `index` and `price` in paise, `at` a minute of this day, `wanted` in paise. A price moves the whole smile in proportion until the option costs it. A level or a time without a price is reached by the rule, so not further than 3% or 135 minutes.
+- **Volatility** goes as the rule tells, or with `volatility` and `within` (15, 30, 60 or 120 minutes) from today's to that yearly level along the market's clock, and then stays. With `side=volatility` the rows are 0.8 to 2 times the rule's volatility (`times`) at one minute, `later` 0, 30, 60 or 120 minutes from now.
+- **The level that a price needs** (`needs`): on the side that lifts the option, both sides for a straddle. It is told only where its question has passed: `level_not_judged_yet` and `level_not_good_enough` say why it is not. The marks stand in `levels.json` beside the rule's file and count only for that file. Other reasons: `out_of_reach` (further than 3%), `at_every_level` (a straddle worth more than that wherever the index stands), `too_late`.
+- `missing` of the whole answer, with `rows` then `null`: `out_of_reach`, `not_measured_so_far_ahead`, `less_than_it_pays_at_once` and `no_volatility_fits` for a typed price, `part_of_the_settlement_is_known` for another time in the last half hour of an expiry day, `too_late` for a `later` after its end.
+- A figure outside these bounds is `400`.
+
 ## Why a price moved, what time takes, the Greeks, the peak
 
 `GET /api/v1/replays/{id}/what-if/reading?line=normal&ts=…&contract=pe:2000000`

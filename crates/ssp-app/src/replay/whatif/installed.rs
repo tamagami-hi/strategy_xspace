@@ -17,6 +17,7 @@ use ssp_core::whatif::held::Tables;
 use ssp_core::whatif::how_many::THROWN_AS;
 use ssp_core::whatif::judging::form_name;
 use ssp_core::whatif::known::NotKnown;
+use ssp_core::whatif::level_marks::Marks;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::looking::{self, Asks, LaterDay, ToLookAt};
 use ssp_core::whatif::notes::{Note, Notes};
@@ -84,6 +85,7 @@ pub struct Installed {
     pub rule_sha256: String,
     pub answered: Answered,
     pub notes: Vec<Note>,
+    pub level_marks: Marks,
     pub table: PastTable,
     pub ground: Ground,
     pub candles: PathBuf,
@@ -133,6 +135,12 @@ fn notes(folder: &Path, (index, method): (Index, Method)) -> Vec<Note> {
     read.unwrap_or_default()
 }
 
+fn level_marks(folder: &Path, rule_sha256: &str) -> Marks {
+    let read = Marks::read(folder, rule_sha256);
+    let read = read.inspect_err(|why| tracing::warn!("what if: no needed level is told: {why}"));
+    read.unwrap_or_default()
+}
+
 impl Installed {
     pub fn read(folders: &Folders, rows: &Rows) -> Result<Self, NotInstalled> {
         let chosen = chosen(&folders.whatif.join(RULE_FILE))?;
@@ -152,6 +160,7 @@ impl Installed {
             shares: SharesHeld::read(&folders.whatif, (index, method), &past),
             table: past,
             ground: ground.map_err(|error| error.to_string())?,
+            level_marks: level_marks(&folders.whatif, &chosen.sha256),
             rule: chosen.rule,
             rule_sha256: chosen.sha256,
             answered,

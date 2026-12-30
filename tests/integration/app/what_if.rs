@@ -15,6 +15,7 @@ mod offer;
 mod reading;
 mod share;
 mod spread;
+mod table;
 mod told;
 mod unseen;
 

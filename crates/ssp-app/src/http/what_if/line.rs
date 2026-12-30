@@ -26,13 +26,14 @@ use uuid::Uuid;
 
 const ONE_OF_LINES: &str = "lower, normal, upper, real, or added when a line is";
 const ONE_OF_CONTRACTS: &str =
-    "atm_straddle, or ce: or pe: with a strike of the day's chain in paise";
+    "atm_straddle, or ce:, pe: or straddle: with a strike of the day's chain in paise";
 const A_MINUTE_OF_IT: &str = "a minute of the picture";
 pub(super) const REAL: &str = "real";
 pub(super) const MOVED: &str = "a newer picture has been drawn: read it again";
 const NOT_PRICED: &str = "the picture has no prices";
 const PAISE: f64 = 100.0;
 const STRADDLE: &str = "atm_straddle";
+const BOTH: [Side; 2] = [Side::Call, Side::Put];
 
 #[derive(Debug, Deserialize)]
 pub struct PlaceAsked {
@@ -235,15 +236,18 @@ pub(super) fn legs_of(known: &Known, name: &str) -> Result<Vec<Contract>, ApiErr
     if name == STRADDLE {
         let strike = near_the_index(known).ok_or_else(not_one)?;
         let of = |side| Contract { side, strike };
-        return Ok([Side::Call, Side::Put].map(of).to_vec());
+        return Ok(BOTH.map(of).to_vec());
     }
     let (side, strike) = name.split_once(':').ok_or_else(not_one)?;
-    let side = match side {
-        "ce" => Side::Call,
-        "pe" => Side::Put,
+    let sides: &[Side] = match side {
+        "ce" => &[Side::Call],
+        "pe" => &[Side::Put],
+        "straddle" => &BOTH,
         _ => return Err(not_one()),
     };
-    let contract = contract_of(side, strike.parse().map_err(|_| not_one())?);
-    let is_listed = known.prices().lists(contract.strike);
-    is_listed.then(|| vec![contract]).ok_or_else(not_one)
+    let strike = strike.parse().map_err(|_| not_one())?;
+    let legs = sides.iter().map(|side| contract_of(*side, strike));
+    let is_listed = |leg: &Contract| known.prices().lists(leg.strike);
+    let legs: Vec<Contract> = legs.filter(is_listed).collect();
+    (!legs.is_empty()).then_some(legs).ok_or_else(not_one)
 }

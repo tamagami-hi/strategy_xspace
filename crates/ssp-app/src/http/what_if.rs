@@ -6,6 +6,7 @@ mod ranked;
 mod reading;
 mod setting;
 mod share;
+mod table;
 mod time_alone;
 
 use crate::auth::session::SignedIn;
@@ -38,6 +39,7 @@ pub use chain::chain;
 pub use offer::offer;
 pub use reading::reading;
 pub use share::share;
+pub use table::table;
 
 use ranked::Closest;
 

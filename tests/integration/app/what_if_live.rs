@@ -229,7 +229,7 @@ async fn the_running_day_is_followed_minute_by_minute_under_one_id() {
         .on(Method::GET, on, &format!("/chain?ts={ts}"), Value::Null)
         .await;
     assert_eq!((chain.status, &chain.body["ts"]), (200, &json!(ts)));
-    for path in ["/what-if/chain", "/what-if/reading"] {
+    for path in ["/what-if/chain", "/what-if/reading", "/what-if/table"] {
         let path = format!(
             "{path}?line=normal&ts={}&contract=atm_straddle",
             ts + 300_000

@@ -14,6 +14,7 @@ use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::shelf::{Asked, Shelf, Shown};
 use crate::replay::{Command, ControlError, Handle};
 use ssp_core::archive::chain::header::IST;
+use ssp_core::whatif::highest::Seen;
 use ssp_core::whatif::judge::FIRST_START;
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::peak::Peak;
@@ -50,6 +51,7 @@ pub struct There {
 
 pub struct Real {
     pub peak: Result<Peak, &'static str>,
+    pub seen: Seen,
     pub there: Result<There, &'static str>,
 }
 

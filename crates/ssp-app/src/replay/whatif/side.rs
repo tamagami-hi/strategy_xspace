@@ -8,8 +8,9 @@ use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::live::day::RunningDay;
+use ssp_core::whatif::highest::Seen;
 use ssp_core::whatif::known::{Known, NotKnown};
-use ssp_core::whatif::peak::{NoPeak, Peak, Peaks};
+use ssp_core::whatif::peak::{NoPeak, Peaks};
 use ssp_core::whatif::played::PlayedDay;
 use ssp_core::whatif::priced::NotPriced;
 use ssp_core::whatif::spot::{Hours, MINUTE};
@@ -87,11 +88,19 @@ fn ended(hours: Hours, second: u64, stops_before: u64) -> Result<u64, NotSet> {
     }
 }
 
-fn peak(day: &impl PlayedDay, asked: &RealAsked) -> Result<Peak, &'static str> {
+fn peaks<T>(
+    day: &impl PlayedDay,
+    asked: &RealAsked,
+    read: impl FnOnce(&Peaks<'_>) -> T,
+) -> Result<T, &'static str> {
     let (setting, known) = (&asked.shown.setting, &asked.shown.picture.known);
     let dialled = rule_of(&asked.desk.installed, known).map_err(NotKnown::name)?;
-    let peaks = Peaks::read(day, known, &setting.start.behind, &dialled);
-    peaks.of(&asked.legs).map_err(NoPeak::name)
+    Ok(read(&Peaks::read(
+        day,
+        known,
+        &setting.start.behind,
+        &dialled,
+    )))
 }
 
 fn there(day: &impl PlayedDay, asked: &RealAsked, reached: u64) -> Result<There, &'static str> {
@@ -107,8 +116,12 @@ fn there(day: &impl PlayedDay, asked: &RealAsked, reached: u64) -> Result<There,
 }
 
 fn real(day: &impl PlayedDay, asked: &RealAsked, reached: u64) -> Real {
+    let legs = asked.legs.as_slice();
+    let read = peaks(day, asked, |peaks| (peaks.of(legs), peaks.seen(legs)));
+    let peak = read.and_then(|(peak, _)| peak.map_err(NoPeak::name));
     Real {
-        peak: peak(day, asked),
+        peak,
+        seen: read.map_or_else(|_| Seen::default(), |(_, seen)| seen),
         there: there(day, asked, reached),
     }
 }

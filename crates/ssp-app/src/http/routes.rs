@@ -175,6 +175,7 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/api/v1/replays/{id}/what-if/kept", put(what_if::keep))
         .route("/api/v1/replays/{id}/what-if/chain", get(what_if::chain))
         .route("/api/v1/replays/{id}/what-if/share", get(what_if::share))
+        .route("/api/v1/replays/{id}/what-if/table", get(what_if::table))
         .route(
             "/api/v1/replays/{id}/what-if/reading",
             get(what_if::reading),
