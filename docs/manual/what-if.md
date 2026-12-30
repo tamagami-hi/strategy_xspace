@@ -107,7 +107,7 @@ Look where that line lies in the cloud. If hardly any path gets there, hardly an
 
 ## The two sides
 
-On the left stand one, two or four big charts, as the buttons above say. The index is always there. On the right a column with eight tabs scrolls by itself. The two sides are equally wide; drag the line between them to give either more room, and press it twice to make them equal again. The page always opens with two equal sides.
+On the left stand one, two or four big charts, as the buttons above say. The index is always there. On the right a column with eight tabs scrolls by itself. The big charts take 70 of 100 of the width and the column 30. Drag the line between them to give either more room, and press it twice to go back to 70 to 30. The page remembers where you left it.
 
 In the tab **Charts**, the plus below the last chart adds as many small charts as you like: a call, a put, a straddle, the at-the-money straddle, a volatility or India VIX. The arrows move a chart up and down, the swap button changes places with a big one, and the page remembers the list. A strike is remembered by its distance from the index, so that the list makes sense on another day.
 

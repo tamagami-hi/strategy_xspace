@@ -19,31 +19,28 @@ beforeEach(() => localStorage.clear())
 
 describe('the view remembered in the browser', () => {
   it('opens with the spot above the at-the-money straddle, and its IV as the first small chart', () => {
-    expect(rememberedView().layout).toBe('rows')
+    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 70 })
     expect(charts().map((each) => each.kind)).toEqual(['spot', 'atm_straddle', 'atm_iv'])
   })
 
-  it('reads back the layout and the list, with looks and distances and no strike', () => {
+  it('reads back the layout, the place of the divider and the list, with looks and distances and no strike', () => {
     rememberView({
       layout: 'four',
+      share: 64.5,
       charts: [
         { id: 'a', content: { kind: 'pe', steps: -4 }, look: FIVES },
         { id: 'b', content: { kind: 'spot' }, look: CANDLES },
       ],
     })
-    expect(rememberedView()).toMatchObject({ layout: 'four' })
+    expect(rememberedView()).toMatchObject({ layout: 'four', share: 64.5 })
     expect(charts()).toEqual([{ kind: 'pe', steps: -4, look: FIVES }, SPOT])
     expect(localStorage.getItem(KEY)).not.toMatch(/strike|paise|"id"/)
-  })
-
-  it('knows no place of the line between the two sides, also not one of an earlier page', () => {
-    kept({ layout: 'four', bigShare: 65 })
-    expect(Object.keys(rememberedView()).sort()).toEqual(['charts', 'layout'])
   })
 
   it('leaves out an entry it does not know and keeps the rest', () => {
     kept({
       layout: 'nine',
+      share: 'wide',
       charts: [
         { kind: 'atm_iv', look: FIVES },
         { kind: 'smile_of_tomorrow', look: CANDLES },
@@ -54,7 +51,7 @@ describe('the view remembered in the browser', () => {
         { kind: 'ce', steps: 2, look: { width: 7, style: 'smoke' } },
       ],
     })
-    expect(rememberedView()).toMatchObject({ layout: 'rows' })
+    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 70 })
     expect(charts()).toEqual([
       { kind: 'atm_iv', look: FIVES },
       { kind: 'spot', look: FIVES },
@@ -91,7 +88,7 @@ describe('the view remembered in the browser', () => {
 
 describe('the switches and the last start', () => {
   it('are kept beside the view, and what stays off at every visit is the whole real day, the first cloud and the trace', () => {
-    rememberView({ layout: 'one', charts: [] })
+    rememberView({ layout: 'one', share: 70, charts: [] })
     rememberSwitches({ cloud: false, outline: true, trace: true, closest: false, pivots: true, realDay: true })
     rememberStart({ underlying: 'NIFTY', date: '2021-02-01', minute: '09:45', seed: 4, rule: 1 })
     expect(rememberedSwitches()).toEqual({ cloud: false, outline: false, trace: false, closest: false, pivots: true, realDay: false })

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { type LayoutName, panesOf } from '../replay/charts/layouts'
 import { type Content, nextContent, sameContent } from './contents'
 import { type ChartLook, type ListedChart, listed, rememberView, rememberedView } from './remembered'
-import { FIRST_SHARE } from './share'
 
 type Charts = readonly ListedChart[]
 
@@ -23,9 +22,8 @@ function swapped(charts: Charts, id: string, bigId: string): Charts {
 
 export function useCharts() {
   const [view, setView] = useState(rememberedView)
-  const [share, divide] = useState(FIRST_SHARE)
   useEffect(() => rememberView(view), [view])
-  const { charts, layout } = view
+  const { charts, layout, share } = view
   const edit = (change: (charts: Charts) => Charts) => setView((held) => ({ ...held, charts: change(held.charts) }))
   const change = (id: string, next: Partial<Omit<ListedChart, 'id'>>) =>
     edit((held) => held.map((each) => (each.id === id ? { ...each, ...next } : each)))
@@ -47,7 +45,7 @@ export function useCharts() {
     show: (id: string, content: Content) => change(id, { content }),
     look: (id: string, look: ChartLook) => change(id, { look }),
     lay: (next: LayoutName) => setView((held) => ({ ...held, layout: next })),
-    divide,
+    divide: (next: number) => setView((held) => ({ ...held, share: next })),
   }
 }
 

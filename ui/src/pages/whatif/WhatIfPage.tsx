@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { type ReactNode, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react'
 import { hasOptionChain, minutesOnly } from '../../api/catalogue'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useUnderlyings } from '../../api/queries/strategies'
@@ -12,7 +12,9 @@ import components from '../../styles/components.module.css'
 import styles from '../../styles/whatIf.module.css'
 import chartStyles from '../../styles/whatIfCharts.module.css'
 import { type WhatIfAddress, addressOf } from '../../whatif/address'
+import { SHARE_VARIABLE } from '../../whatif/Divider'
 import { chosenIndex } from '../../whatif/live/liveDay'
+import { rememberedView } from '../../whatif/remembered'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 import { BeforeStart, questionWords } from './BeforeStart'
@@ -35,8 +37,9 @@ function canAsk(entry: UnderlyingEntry) {
 }
 
 function Opening({ what }: { what: string }) {
+  const [{ share }] = useState(rememberedView)
   return (
-    <div className={chartStyles.split}>
+    <div className={chartStyles.split} style={{ [SHARE_VARIABLE]: `${share}%` } as CSSProperties}>
       <p role="status" className={styles.opening}>
         Opening {what}…
       </p>

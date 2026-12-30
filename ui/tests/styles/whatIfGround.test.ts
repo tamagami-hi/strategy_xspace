@@ -64,12 +64,13 @@ describe('the two sides', () => {
     return [width - Number(between) - column, column]
   }
 
-  it('are equally wide at first, at every width that has room for both', () => {
+  it('stand at 70 to 30 at first, where the column has its least width beside that', () => {
     expect(split('--big-share')).toBe(`${FIRST_SHARE}%`)
-    for (const width of [56, 61, 66.4, 106]) {
-      const [big, column] = widthsAt(width, FIRST_SHARE)
-      expect(big).toBeCloseTo(column, 9)
+    expect(FIRST_SHARE).toBe(70)
+    for (const width of [70, 85, 106]) {
+      expect(widthsAt(width, FIRST_SHARE)[1]).toBeCloseTo(width * 0.3, 9)
     }
+    expect(widthsAt(61, FIRST_SHARE)[1]).toBe(21)
   })
 
   it('keep the least that each of them needs, where the line between them would leave less', () => {
@@ -103,10 +104,8 @@ describe('the row of tabs above it', () => {
   const strip = of("whatIfCharts.module.css .column > [role='tablist']")
   const tab = of("whatIfCharts.module.css .column > [role='tablist'] > button")
 
-  it('scrolls when the tabs do not fit, with a shade at the side where more of them are', () => {
+  it('goes on in a second row when the tabs do not fit, so nothing of it hides at the side', () => {
     expect(tab('flex')).toBeUndefined()
-    const shades = strip('background')?.split(/,\s*(?=linear-gradient)/) ?? []
-    expect(shades.filter((each) => each.endsWith('local')).map((each) => /to (\w+), var\(--color-surface\)/.exec(each)?.[1])).toEqual(['right', 'left'])
-    expect(shades.filter((each) => !each.endsWith('local')).map((each) => /to (\w+), var\(--color-border-strong\)/.exec(each)?.[1])).toEqual(['right', 'left'])
+    expect([strip('flex-wrap'), strip('overflow')]).toEqual(['wrap', 'visible'])
   })
 })

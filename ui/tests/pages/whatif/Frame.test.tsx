@@ -48,7 +48,7 @@ describe('the big charts', () => {
     const { strays } = await start()
     expect(names()).toEqual(['NIFTY spot', 'NIFTY ATM straddle', 'NIFTY ATM IV'])
     expect(bigNames()).toEqual(['NIFTY spot', 'NIFTY ATM straddle'])
-    expect(remembered().layout).toBe('rows')
+    expect(remembered()).toMatchObject({ layout: 'rows', bigPart: 70 })
     expect(strays).toEqual([])
   })
 
@@ -67,15 +67,16 @@ describe('the big charts', () => {
     expect(screen.queryByRole('button', { name: /two small|three/i })).not.toBeInTheDocument()
   })
 
-  it('open in two equal halves every time, wherever the line between them was moved', async () => {
+  it('open at 70 to 30, and a line that was moved stands there again after a reload', async () => {
     const line = () => screen.getByRole('separator', { name: 'The line between the big charts and the column' })
     await start()
+    expect(line()).toHaveAttribute('aria-valuenow', '70')
     line().focus()
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
-    expect(line()).toHaveAttribute('aria-valuenow', '48')
+    expect(line()).toHaveAttribute('aria-valuenow', '68')
     cleanup()
     await start()
-    expect(line()).toHaveAttribute('aria-valuenow', '50')
+    expect(line()).toHaveAttribute('aria-valuenow', '68')
   })
 
   it('stand again after a reload in the same layout and order, each with its look', async () => {

@@ -46,8 +46,8 @@ export async function faultsOf(page: Page): Promise<string[]> {
     }
     const between = main.querySelector('[role="separator"]')
     const [big, column] = [between?.previousElementSibling, between?.nextElementSibling].map((side) => side?.getBoundingClientRect())
-    if (big !== undefined && column !== undefined && (Math.abs(big.width - column.width) > ROOM || Math.abs(big.height - column.height) > ROOM)) {
-      faults.push(`the two sides are not equal: ${big.width} by ${big.height} and ${column.width} by ${column.height}`)
+    if (big !== undefined && column !== undefined && Math.abs(big.height - column.height) > ROOM) {
+      faults.push(`the two sides are not equally high: ${big.height} and ${column.height}`)
     }
     for (const each of main.querySelectorAll('[role="tablist"], [role="tabpanel"], [role="tabpanel"] *')) {
       if (['auto', 'scroll'].includes(getComputedStyle(each).overflowX) && each.scrollWidth > each.clientWidth + ROOM) {
