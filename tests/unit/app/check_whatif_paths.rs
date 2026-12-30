@@ -34,11 +34,27 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
     assert_eq!(code, 0, "{said}");
     let first = "A try on 2 named days. It judges nothing.";
     assert_eq!(said["first_line"], json!(first));
-    let written = ["blind.json", "blind_key.json", "paths.json", "paths.txt"];
+    let written = [
+        "blind.json",
+        "blind_key.json",
+        CLOSES_FILE,
+        "paths.json",
+        "paths.txt",
+    ];
     assert_eq!(ready.place.listed("one"), written);
+    let closes = fs::read_to_string(ready.place.path("one").join(CLOSES_FILE)).unwrap();
+    assert!(
+        closes
+            .lines()
+            .nth(1)
+            .unwrap()
+            .starts_with("2021-01-06,09:45,")
+    );
     let report = ready.place.json("one/paths.json");
     let starts = report["starts"].as_object().unwrap();
     assert_eq!((starts.len(), &starts["09:45"]["days"]), (12, &json!(2)));
+    let each = starts.values().map(|start| start["days"].as_u64().unwrap());
+    assert_eq!(closes.lines().count() as u64, 1 + each.sum::<u64>());
     assert_eq!(starts["09:45"]["prices"]["days"], json!(2));
     assert_eq!(starts["09:45"]["cooling"]["days"], json!(2));
     assert_eq!(report["small_moves"]["days"], json!(2));

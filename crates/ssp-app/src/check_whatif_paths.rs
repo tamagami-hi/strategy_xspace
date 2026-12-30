@@ -13,6 +13,7 @@ use ssp_core::results::json::write_json;
 use ssp_core::whatif::answered::Method;
 use ssp_core::whatif::behind::Form;
 use ssp_core::whatif::choice::{CHOSEN_ON, Choice, choose};
+use ssp_core::whatif::closes::{CLOSES_FILE, closes_csv};
 use ssp_core::whatif::days::{FreeDay, Index};
 use ssp_core::whatif::judging::{
     Answered, DECIDES, Judging, LIKE, VARIANTS, form_name, vix_limits,
@@ -223,7 +224,9 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
         None => Some(args.variant.unwrap_or(TRIED)),
         Some(choice) => choice.chosen,
     };
-    let found = form.map(|form| judged(&work.parts(&days, form, &args.parts), &args.parts));
+    let parts = form.map(|form| work.parts(&days, form, &args.parts));
+    let closes = parts.as_deref().and_then(closes_csv);
+    let found = parts.map(|parts| judged(&parts, &args.parts));
     let first = first_line(args, choice.as_ref(), found.as_ref());
     let mut report = Map::new();
     report.insert("first_line".to_string(), json!(first));
@@ -266,6 +269,9 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     let said = said.chain(each).chain(levels);
     let said: String = said.map(|line| format!("{line}\n")).collect();
     write(&folder, "paths.txt", &said)?;
+    if let Some(closes) = &closes {
+        write(&folder, CLOSES_FILE, closes)?;
+    }
     let blind = found.as_ref().and_then(|found| found.blind.as_ref());
     for (name, held) in BLIND.into_iter().zip(blind.into_iter().flatten()) {
         write_json(&folder.path().join(name), held).map_err(unwritten)?;

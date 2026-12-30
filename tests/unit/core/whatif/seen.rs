@@ -99,6 +99,17 @@ fn a_day_beside_its_paths_is_what_a_count_by_hand_says() {
     };
     let smaller = (0..PATHS).filter(|path| size(&spots.path(*path)) < size(&way));
     assert_eq!(seen.whole[4].under, smaller.count());
+    let edges = [seen.closes.levels[0], seen.closes.levels[8]];
+    let beyond = |level: f32| (f64::from(level) / f64::from(way[0])).ln();
+    let ends: Vec<f64> = spots
+        .at(MINUTES)
+        .iter()
+        .map(|level| beyond(*level))
+        .collect();
+    let outside = ends
+        .iter()
+        .filter(|end| **end < edges[0] || **end > edges[1]);
+    assert_eq!(outside.count(), 2);
     assert_eq!(seen.half_hours.len(), 3);
     let five = |from: usize| (f64::from(way[from + 5]) / f64::from(way[from])).ln().abs() / 0.14;
     let first: f64 = (0..6).map(|five_of| five(five_of * 5)).sum();

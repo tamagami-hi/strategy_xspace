@@ -1,5 +1,6 @@
 use crate::whatif::behind::Behind;
 use crate::whatif::by_kind::Kind;
+use crate::whatif::closes::Closes;
 use crate::whatif::fast::FAST;
 use crate::whatif::hours_after::HoursAfter;
 use crate::whatif::judging::Start;
@@ -68,6 +69,7 @@ pub struct Seen {
     pub fewest_smile_days: f64,
     pub kind: Option<Kind>,
     pub waking: Option<Waking>,
+    pub closes: Closes,
     pub ends: [Option<AtTheEnd>; ENDS.len()],
     pub whole: [Stands; WHOLE.len()],
     pub half_hours: Vec<HalfHour>,
@@ -140,6 +142,7 @@ pub struct Drawn<'a> {
     joins: Vec<usize>,
     kind: Option<Kind>,
     waking: Option<(Middles, Morning, PathsWoke)>,
+    closes: Closes,
     ends: [Option<EndDrawn>; ENDS.len()],
     whole: Vec<[f64; WHOLE.len()]>,
     edges: Edges,
@@ -178,7 +181,8 @@ impl<'a> Drawn<'a> {
         });
         let path_logs: Vec<Vec<f64>> = (0..paths.count).map(|path| logs(&spots, path)).collect();
         let each: Vec<[f64; WHOLE.len()]> = path_logs.iter().map(|logs| whole(logs)).collect();
-        let closes = moves(&spots, last).ranked;
+        let Moves { ranked, moved } = moves(&spots, last);
+        let closes = ranked;
         let edges = edges_of(&closes);
         let fast = each.iter().zip(&closes);
         let fast =
@@ -215,6 +219,7 @@ impl<'a> Drawn<'a> {
             let morning = middles.morning(vix, so_far.squares(0, start).sqrt());
             (middles, morning, PathsWoke::of(&middles, &path_logs))
         });
+        let taken = paths.runs.first().map_or(&[][..], |run| &run.taken);
         let mut drawn = Self {
             known,
             behind,
@@ -223,6 +228,7 @@ impl<'a> Drawn<'a> {
             joins: joins.collect(),
             kind,
             waking,
+            closes: Closes::of(f64::from(spots.at(0)[0]), &moved, taken),
             ends,
             fast_and_outside: share(fast.count()),
             whole: each,
@@ -292,6 +298,7 @@ impl<'a> Drawn<'a> {
                 paths,
                 closed: ends[CLOSE].map(|end| end.stands),
             }),
+            closes: self.closes.clone(),
             date: self.known.date(),
             start,
             days_left: self.known.day().days_left,
