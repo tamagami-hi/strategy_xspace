@@ -9241,6 +9241,29 @@
       "paths": [
         "crates/ssp-core/src/whatif/**"
       ]
+    },
+    {
+      "id": "UI-42",
+      "group": "plans",
+      "text": "**What if: a Table tab, and the page in two equal halves** (2026-12-30, beside UI-41). (1) The right-hand column gets a tab of its own, Table, between Basis and Dictionary: what a call, a put or a straddle is worth at each NIFTY level and later time, live by itself and a calculator as soon as a number is typed; more tables can be added, folded and removed. Volatility can stand on the side in place of time, or be moved. (2) The big charts and the column are two equal halves, as wide and as high as each other; the charts stay in place and the column scrolls inside its frame, the same for every tab. No phone form is asked for. (3) The level a wanted price needs, and the colour that marks it, stay hidden until their own test is passed.",
+      "since": "2026-12-30",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-30T18:21:27.555Z",
+      "said": "\"not just picture, an interractive table of such kind such that it can be calculated as per the user chooses, and a table such like the one you showed only tied to the live market, both of them.\" \"yes it should get here between basis and dictionary.\" \"the size to the left and right is uneven and i don't need this for phone, make it symmetric and fit properly the same goes for all the other pages on that nav bar and if the larger chart portion is immovable and fixed its okay, cause when the right side will be scrollable then it will not look weird.\" \"Yes, send it\"",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "paths": [
+        "ui/src/pages/whatif/**",
+        "ui/src/whatif/**",
+        "ui/src/styles/whatIf*.css",
+        "crates/ssp-core/src/whatif/**",
+        "crates/ssp-app/src/http/what_if/**"
+      ]
     }
   ],
   "replaced": [
