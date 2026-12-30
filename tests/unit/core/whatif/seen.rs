@@ -157,3 +157,60 @@ fn a_picture_says_on_how_many_different_past_days_it_rests_index_and_smile_apart
     assert_eq!(told["different_days_drawn"], of(index));
     assert_eq!(told["different_smiles_drawn"], of(smile));
 }
+
+#[test]
+fn a_start_says_whether_the_day_and_its_paths_woke_beside_the_days_before() {
+    let mut made = Made::new();
+    let drawn = made.paths(Made::liveliness);
+    let way = made.way(1.5, 1.5);
+    let logs = |levels: Vec<f32>| -> Vec<f64> {
+        let logs = levels.into_iter().map(|level| f64::from(level).ln());
+        logs.collect()
+    };
+    let ways: Vec<Vec<f64>> = (0..PATHS)
+        .map(|path| logs(drawn.spots().path(path)))
+        .collect();
+    let real = logs(way.clone());
+    let mut mornings = Vec::new();
+    for (start, vix) in [60, 120, 180, 240, START]
+        .into_iter()
+        .flat_map(|start| [(start, 12.0), (start, 16.0)])
+    {
+        let Play { world, mut today } = play(1);
+        today.vix = vix;
+        made.known = world.known(&today, start);
+        made.behind = world.behind(today.day, REMEMBERS);
+        let mut paths = drawn.clone();
+        paths.from = start;
+        let walks: Vec<_> = made.behind.walks().iter().rev().take(60).collect();
+        let middle = |of: &dyn Fn(&crate::whatif::walk::Walk) -> f64| {
+            let mut values: Vec<f64> = walks.iter().map(|walk| of(walk)).collect();
+            values.sort_by(f64::total_cmp);
+            (values[29] + values[30]) / 2.0
+        };
+        let rest = middle(&|walk| walk.squares(start, start + MINUTES).sqrt());
+        let vix = middle(&|walk| walk.vix(start).unwrap());
+        let so_far = middle(&|walk| walk.squares(0, start).sqrt());
+        let today = crate::whatif::paths::today(&made.known);
+        let above = [
+            made.known.india_vix().unwrap() / 100.0 > vix,
+            today.squares(0, start).sqrt() > so_far,
+        ];
+        let by_hand = match above {
+            [false, false] => Morning::Calm,
+            [true, true] => Morning::Lively,
+            _ => Morning::Mixed,
+        };
+        let seen = made.seen(&paths, way.clone());
+        let waking = seen.waking.unwrap();
+        assert_eq!(waking.closed, seen.ends[2].map(|end| end.stands));
+        assert_eq!(waking.morning, by_hand);
+        mornings.push(by_hand);
+        let woke = |logs: &[f64]| (whole(logs)[4] > rest).then(|| logs[MINUTES] - logs[0]);
+        let each = ways.iter().filter_map(|way| woke(way)).count();
+        assert_eq!(waking.real, woke(&real));
+        assert_eq!(waking.paths.share, each as f64 / PATHS as f64);
+    }
+    let mixed = mornings.iter().filter(|of| **of == Morning::Mixed);
+    assert_eq!((mornings.len(), mixed.count()), (10, 5));
+}

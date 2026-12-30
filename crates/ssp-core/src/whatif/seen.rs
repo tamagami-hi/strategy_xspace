@@ -9,6 +9,7 @@ use crate::whatif::mark::EDGE;
 use crate::whatif::paths::{Paths, RunDrawn};
 use crate::whatif::real_way::{Moves, RealWay, moves};
 use crate::whatif::turns::{Turns, turns_until};
+use crate::whatif::waking::{Middles, Morning, PathsWoke, Waking};
 use crate::whatif::ways::{WHOLE, logs, whole};
 use time::Date;
 
@@ -27,6 +28,7 @@ const PERCENT: f64 = 100.0;
 const TRADING_DAYS: f64 = 250.0;
 const A_DAY: f64 = 375.0;
 const FIVE: usize = 5;
+const CLOSE: usize = 2;
 const HALF_HOUR: usize = 30;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -65,6 +67,7 @@ pub struct Seen {
     pub fewest_days: f64,
     pub fewest_smile_days: f64,
     pub kind: Option<Kind>,
+    pub waking: Option<Waking>,
     pub ends: [Option<AtTheEnd>; ENDS.len()],
     pub whole: [Stands; WHOLE.len()],
     pub half_hours: Vec<HalfHour>,
@@ -136,6 +139,7 @@ pub struct Drawn<'a> {
     vix: f64,
     joins: Vec<usize>,
     kind: Option<Kind>,
+    waking: Option<(Middles, Morning, PathsWoke)>,
     ends: [Option<EndDrawn>; ENDS.len()],
     whole: Vec<[f64; WHOLE.len()]>,
     edges: Edges,
@@ -206,6 +210,11 @@ impl<'a> Drawn<'a> {
             let sizes = (came_so_far, behind.usual(vix, (0, start)));
             Kind::of((opened, known.evening().index), vix, sizes)
         });
+        let middles = Middles::of(behind.walks(), known.date(), (start, start + last));
+        let waking = middles.map(|middles| {
+            let morning = middles.morning(vix, so_far.squares(0, start).sqrt());
+            (middles, morning, PathsWoke::of(&middles, &path_logs))
+        });
         let mut drawn = Self {
             known,
             behind,
@@ -213,6 +222,7 @@ impl<'a> Drawn<'a> {
             vix,
             joins: joins.collect(),
             kind,
+            waking,
             ends,
             fast_and_outside: share(fast.count()),
             whole: each,
@@ -276,6 +286,12 @@ impl<'a> Drawn<'a> {
         });
         Seen {
             kind: self.kind,
+            waking: self.waking.map(|(middles, morning, paths)| Waking {
+                morning,
+                real: middles.woke(&real_logs),
+                paths,
+                closed: ends[CLOSE].map(|end| end.stands),
+            }),
             date: self.known.date(),
             start,
             days_left: self.known.day().days_left,

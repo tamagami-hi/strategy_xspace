@@ -186,6 +186,7 @@ pub mod usual;
 pub mod verdicts;
 pub mod versions;
 pub mod vix_along;
+pub mod waking;
 pub mod walk;
 pub mod watch;
 pub mod watch_file;

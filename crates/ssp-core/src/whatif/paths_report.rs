@@ -33,6 +33,7 @@ use crate::whatif::stays::{StaysSeen, stays_json};
 use crate::whatif::swap::{SwapSeen, swap_json};
 use crate::whatif::ten::TenSeen;
 use crate::whatif::ten_marks::ten_json;
+use crate::whatif::waking::waking_json;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use time::Date;
@@ -135,6 +136,8 @@ impl AllDays<'_> {
             report.insert("groups_without_a_day".to_string(), json!(without));
             report.insert("past_days_to_draw_from".to_string(), past_days(&seen));
             report.insert("by_kind_of_day".to_string(), kinds_json(&seen));
+            let mornings = seen.iter().map(|day| (day.date, day.waking));
+            report.insert("mornings_that_woke".to_string(), waking_json(mornings));
             report.insert("whole_day_by_year".to_string(), years_json(&seen));
             report.insert("days_below_the_paths".to_string(), levels_json(&seen));
             let halted = seen.iter().filter(|day| day.ended.is_some());
