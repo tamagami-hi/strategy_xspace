@@ -18416,6 +18416,14 @@
     {
       "commit": "bb41185",
       "note": "feat(what-if): the paths can be asked before 9:45, by name"
+    },
+    {
+      "commit": "a8fe5b0",
+      "note": "feat(what-if): a morning like few before it is drawn as a whole day"
+    },
+    {
+      "commit": "dd0a4e7",
+      "note": "docs(what-if): the form of a like morning is not taken"
     }
   ]
 }

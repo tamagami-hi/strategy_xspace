@@ -9221,6 +9221,26 @@
       "confirmed": {
         "at": "2026-12-30T10:52:24.475Z"
       }
+    },
+    {
+      "id": "ENG-59",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if keeps the paths it draws today; the uneven form is not taken** (2026-12-30). The form whose paths come from days that began alike, whole_day_with_a_like_morning, was run on the open days in the engine and did not pass its mark. whole_day stays the form that is drawn and goes to the judgement on 2024 as it was fixed. The other form stays in the code under its own name and is drawn nowhere; nothing about it is asked of 2024, and no further uneven form is tried on these days.",
+      "since": "2026-12-30",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-30T17:14:41.840Z",
+      "said": "\"Keep today's engine\" (30 December 2026, 22:37), to: \"Do we keep today's engine, or switch to the uneven one?\"",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "paths": [
+        "crates/ssp-core/src/whatif/**"
+      ]
     }
   ],
   "replaced": [
