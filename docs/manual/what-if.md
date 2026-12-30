@@ -67,7 +67,7 @@ Then let the clock run. The real candles go on through the cloud, and with every
 | ten thin lines in ten colours | the paths [closest so far](#the-paths-closest-so-far) |
 | a thin dashed line in the chart of the contract chosen in the tab Time | what the contract would be worth if nothing moved |
 
-Point at any minute, and every chart, the chain and the other tabs show the same one. The values of the paths stand over the chart while the pointer is on it.
+Point at any minute, and the figures of every chart, the chain and the other tabs show the same one. The crosshair itself stands only on the chart under the mouse, and on none while the mouse is on no chart.
 
 **Every chart fits itself:** the whole day from left to right, with every price that is drawn, again with every new picture. Drag the chart or pull its price scale to look closer, and it stays where you put it. The button **Fit** in its head brings the whole day back.
 

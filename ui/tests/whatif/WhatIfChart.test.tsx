@@ -77,15 +77,14 @@ describe('a chart of What if', () => {
     expect(chartOf(NAME).data()).toHaveLength(3)
   })
 
-  it('reads the newest bar, and the paths at the minute the pointer of another chart stands on, with its own crosshair there', () => {
+  it('reads the newest bar, and the paths at the minute the pointer of another chart stands on, drawing no crosshair for it', () => {
     const { point } = shown()
     expect(screen.getByText('O 100.03 H 100.03 L 100.03 C 100.03')).toBeVisible()
     point(closeOf(5))
     expect(screen.getByText('09:20')).toBeVisible()
     expect(screen.getByText('Edges 97.00 to 103.00 90 of 100 paths 97.80 to 102.20 Half of the paths 99.10 to 100.80 Middle 100.20 Upper extreme 103.10 Normal 100.30 Lower extreme 97.20')).toBeVisible()
-    expect(chartOf(NAME).setCrosshairPosition).toHaveBeenLastCalledWith(100.2, chartTime(closeOf(4)), chartOf(NAME).series())
+    expect(chartOf(NAME).setCrosshairPosition).not.toHaveBeenCalled()
     point(null)
-    expect(chartOf(NAME).clearCrosshairPosition).toHaveBeenCalledOnce()
     expect(screen.getByText('09:18')).toBeVisible()
   })
 
@@ -112,7 +111,7 @@ describe('a chart of What if', () => {
     expect(onPointer.mock.calls).toEqual([[closeOf(2)], [closeOf(3)], [null]])
   })
 
-  it('never sends on a crosshair that code has put there, so the charts do not chase each other', () => {
+  it('sends on nothing while the pointer is not over it, so the charts do not chase each other', () => {
     const { onPointer, point } = shown()
     pointAt(2)
     point(closeOf(4))
@@ -123,16 +122,17 @@ describe('a chart of What if', () => {
     expect(onPointer).toHaveBeenCalledExactlyOnceWith(closeOf(4))
   })
 
-  it('leaves its crosshair to the pointer that is over it, and takes the shared one away when the pointer leaves', () => {
+  it('leaves its crosshair to the pointer that is over it, and has none once the pointer has left, whatever minute the others stand on', () => {
     const { onPointer, point } = shown()
     enter()
     pointAt(2)
     point(closeOf(2))
-    expect(chartOf(NAME).setCrosshairPosition).not.toHaveBeenCalled()
     fireEvent.pointerLeave(canvas())
     expect(onPointer).toHaveBeenLastCalledWith(null)
-    point(closeOf(2))
-    expect(chartOf(NAME).setCrosshairPosition).toHaveBeenCalledOnce()
+    point(closeOf(4))
+    expect(screen.getByText('09:19')).toBeVisible()
+    expect(chartOf(NAME).setCrosshairPosition).not.toHaveBeenCalled()
+    expect(chartOf(NAME).clearCrosshairPosition).not.toHaveBeenCalled()
   })
 
   it('writes the minute it sends beside the pointer, not the start of the bar', () => {

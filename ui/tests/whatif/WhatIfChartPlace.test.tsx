@@ -6,7 +6,7 @@ import type { DaySeries } from '../../src/replay/charts/daySeries'
 import { FIRST_SWITCHES } from '../../src/whatif/switches'
 import { chartOf, shownCharts } from '../replay/lightweightCharts'
 import { lifted } from '../../src/whatif/lifted'
-import { MINUTE, OPEN, RANKED, answer, closeOf, rankedAnswer } from './madePicture'
+import { OPEN, RANKED, answer, closeOf, rankedAnswer } from './madePicture'
 import { DAY, NAME, SESSION, canvas, fresh, marksApart, painted, pathEnds, shown, sizes, wordsPainted } from './shownChart'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
@@ -74,11 +74,11 @@ describe('the size, the place and the parts of a chart of What if', () => {
     expect([shownCharts().length, listeners.size]).toEqual([0, 0])
   })
 
-  it('merges wider bars and stands the pointer on the bar that holds the minute', () => {
+  it('merges wider bars and reads the bar that holds the minute pointed at', () => {
     const { point } = shown({ look: { width: 300, style: 'candles' }, position: closeOf(12) })
     expect(chartOf(NAME).data().map(({ close }) => close)).toEqual([100.05, 100.1, 100.12])
     point(closeOf(7))
-    expect(chartOf(NAME).setCrosshairPosition).toHaveBeenLastCalledWith(100.1, chartTime(closeOf(5)), chartOf(NAME).series())
+    expect(screen.getByText('O 100.06 H 100.10 L 100.06 C 100.10')).toBeVisible()
   })
 
   it('draws a per-second day by the second, the paths by the minute', () => {
@@ -89,7 +89,7 @@ describe('the size, the place and the parts of a chart of What if', () => {
     expect(chartOf(NAME).series().kind).toBe('line')
     expect(chartOf(NAME).data()).toHaveLength(187)
     point(closeOf(4))
-    expect(chartOf(NAME).setCrosshairPosition).toHaveBeenLastCalledWith(100.1, chartTime(closeOf(3) + MINUTE), chartOf(NAME).series())
+    expect(screen.getByText(/Middle 100\.10/)).toBeVisible()
   })
 
   it('puts away what a switch puts away, and draws the whole real day from what it holds, asking nothing', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Candle } from '../../../src/replay/charts/candles'
 import { dayClock } from '../../../src/whatif/charts/dayClock'
 import { type Drawing, drawingOf } from '../../../src/whatif/charts/picture'
-import { type RealPrice, priceAt, toldAt as toldKept } from '../../../src/whatif/charts/reading'
+import { type RealPrice, toldAt as toldKept } from '../../../src/whatif/charts/reading'
 import { NO_STRIKES } from '../../../src/whatif/charts/strikes'
 import { OPEN, SPOT_ANSWER, answer, closeOf, lineOf, spotWith } from '../madePicture'
 
@@ -77,14 +77,5 @@ describe('the reading of a chart', () => {
     const every = [null, 1, 2, 3, 4, 5].map((minute) => toldAt(minute === null ? null : closeOf(minute), CLOCK, REAL, DRAWING))
     expect(every.flatMap(Object.values).filter((text: string) => text.includes('%'))).toEqual([])
     expect(every[5].paths).toContain('Edges')
-  })
-})
-
-describe('the price a shared pointer stands at', () => {
-  it("is the bar's close, then the middle of the paths, and the newest close where neither is known", () => {
-    expect(priceAt(closeOf(1), CLOCK, REAL, DRAWING)).toBe(24_400)
-    expect(priceAt(closeOf(5), CLOCK, REAL, DRAWING)).toBe(100.2)
-    expect(priceAt(closeOf(5), CLOCK, REAL, null)).toBe(24_431.2)
-    expect(priceAt(closeOf(5), CLOCK, { ...REAL, candles: [] }, null)).toBeNull()
   })
 })

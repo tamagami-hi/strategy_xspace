@@ -132,9 +132,6 @@ function DrawnChart(props: DrawnProps) {
       watchPointer((minute) => {
         readout.minute.current = minute
         readout.write()
-        if (!isInside.current) {
-          pane.current?.pointAt(minute)
-        }
       }),
     [watchPointer],
   )

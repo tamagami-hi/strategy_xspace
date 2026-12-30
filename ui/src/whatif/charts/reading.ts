@@ -101,8 +101,3 @@ export function toldAt(
     paths: [...paths, ...besideTexts(minute, beside)].map((text) => text.replaceAll(' ', UNBROKEN)).join(APART),
   }
 }
-
-export function priceAt(minute: number, clock: DayClock, { candles }: RealPrice, drawing: Drawing | null): number | null {
-  const at = drawing?.minutes.findLastIndex((each) => each <= minute) ?? -1
-  return candleAt(minute, clock, candles)?.close ?? drawing?.middle[at] ?? candles.at(-1)?.close ?? null
-}

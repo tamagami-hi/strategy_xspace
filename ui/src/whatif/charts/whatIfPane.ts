@@ -4,14 +4,14 @@ import { chartTime, tsAt } from '../../charts/chartTime'
 import { rootFontPixels } from '../../charts/figures'
 import { istSeconds, istTime } from '../../format/time'
 import { advanceCandles } from '../../replay/charts/candleDay'
-import { type Candle, type Drawn, NOTHING_DRAWN, advance, candleStart, seconds, spaced } from '../../replay/charts/candles'
+import { type Candle, type Drawn, NOTHING_DRAWN, advance, seconds, spaced } from '../../replay/charts/candles'
 import type { DaySeries } from '../../replay/charts/daySeries'
 import type { Style } from '../../replay/charts/layouts'
 import { createPaneChart } from '../../replay/charts/paneChart'
 import { grownBy } from '../../replay/charts/paneReading'
 import { type Shown, createCloud } from './cloud'
 import { type DayClock, NO_CLOCK, minuteOf, placeIn, tsOf } from './dayClock'
-import { type NamedLine, type RealPrice, type Told, priceAt, toldAt } from './reading'
+import { type NamedLine, type RealPrice, type Told, toldAt } from './reading'
 import { NO_STRIKES, type Strikes, changesOf, strikesOn } from './strikes'
 
 const SMALL_REM = { width: 28, height: 15 }
@@ -53,7 +53,6 @@ export interface WhatIfPane {
   drawReal: (day: RealDay) => void
   drawPaths: (shown: Shown) => void
   lift: (path: number | null) => void
-  pointAt: (minute: number | null) => void
   told: (minute: number | null) => Told
   remove: () => void
 }
@@ -262,10 +261,6 @@ export function createWhatIfPane(
     lift(path) {
       above = path
       cloud.lift(path)
-    },
-    pointAt(minute) {
-      const price = minute === null ? null : priceAt(minute, clock, real(), shown.drawing)
-      pane.pointAt(minute === null || price === null ? null : { start: candleStart(minute, clock.origin, clock.width), price })
     },
     told: (minute) => toldAt(minute, clock, real(), shown.drawing, beside()),
     remove: () => pane.remove(),

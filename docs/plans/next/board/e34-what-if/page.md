@@ -33,7 +33,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 - **All charts are one list in one order.** The first 1, 2 or 4 of it, as the layout says, are the big ones; the rest are the small ones in the tab Charts. Another layout moves the border and no chart.
 - **The two sides are equally high on every tab** (UI-42), and 70 to 30 wide (UI-43, the operator, 31 December 2026: "i already said this as as decision that the split would be 70:30"). Two equal halves stood on main for one hour on 31 December 2026 and were a misreading. In the tab Charts two small charts stand side by side from 40 rem on, where the line was dragged that far, so that a square does not outgrow the window.
 - **The line between the two sides** can be dragged, by the pointer or with the arrow keys, and its place is remembered; a double press brings 70 to 30 back. The column keeps at least its 21 rem, and the big charts enough to be read.
-- **One pointer** runs through every chart, big and small, at the same minute, and the tabs follow it.
+- **One minute for the whole page:** the figures over every chart, big and small, and the tabs read the minute under the mouse. **The crosshair is drawn only on the chart the mouse is over,** and on none while it is over no chart (UI-44, as UI-10 on the replay page; the operator, 31 December 2026).
 - **Nothing that comes and goes changes the size of a big chart,** as on the replay page: the line above the charts keeps its height, and only the notice of an announcement takes a line of its own, for its 15 minutes or until it is closed.
 - **No chart holds a notice** (UI-40, the operator, 30 December 2026: "i don't need a notification inside the chart"). A chart has its name, its line of values, its switches and the names of its lines. What is special about the day stands as its short name, "Budget day" or "Few days", in the line above the charts beside the word on the test; the whole sentence is the name of that button, and a press opens the tab Basis at its block. What is to be known of one chart stands in Basis under that chart's name. Only a chart that cannot be drawn, or that has no path at this minute, says why in its place.
 - **The ground of the page's own colour, without a grid, is the drawing's alone.** All else, the charts' heads, the column, its tabs and tables, wears the panels' colour of the project's themes.
@@ -179,7 +179,7 @@ Read for this plan, under `ui/src/`:
 
 | File | Used how |
 | --- | --- |
-| `replay/charts/paneChart.ts` (`createPaneChart`) | for the market's price; the look of its candles is handed in, neutral here and unseen below 2 dots a candle, while the replay's keep the gain and loss colours; gains two methods: attach a drawing, and put the pointer at a minute (`setCrosshairPosition`). It has 349 lines, so nothing else goes in |
+| `replay/charts/paneChart.ts` (`createPaneChart`) | for the market's price; the look of its candles is handed in, neutral here and unseen below 2 dots a candle, while the replay's keep the gain and loss colours; gains one method: attach a drawing |
 | `charts/palette.css`, `charts/chartTheme.ts` | the palette; it gains ten colours for the ten closest, in both themes |
 | `replay/charts/pnlArea.ts` | the pattern for the cloud: a series primitive on the canvas with theme and scale |
 | `replay/charts/SourcePicker.tsx`, `source.ts` | the choice of a chart's content; the strategy's groups, futures and other securities are not offered here |

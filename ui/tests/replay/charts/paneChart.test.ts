@@ -350,26 +350,4 @@ describe('a pane chart', () => {
     expect(pane.attach(make)).toBe(drawing)
     expect(make).toHaveBeenCalledExactlyOnceWith(chart, chart.series())
   })
-
-  it('puts the pointer on a bar at a price, and takes it away again', () => {
-    const { pane, chart } = paneOf('candles')
-    pane.drawBars([bar(0, 100), bar(60, 104)], true)
-    pane.pointAt({ start: at(60), price: 104 })
-    expect(chart.setCrosshairPosition).toHaveBeenCalledExactlyOnceWith(104, chartTime(at(60)), chart.series())
-    expect(chart.clearCrosshairPosition).not.toHaveBeenCalled()
-    pane.pointAt(null)
-    expect(chart.clearCrosshairPosition).toHaveBeenCalledOnce()
-  })
-
-  it('takes the pointer away where the chart has no scale to put it on, as when nothing of a line is in view, but not while another line has one', () => {
-    const { pane, chart } = paneOf('candles')
-    chart.series().priceToCoordinate.mockReturnValue(null as never)
-    chart.added().forEach((each) => each.priceToCoordinate.mockReturnValue(null as never))
-    pane.pointAt({ start: at(60), price: 104 })
-    expect(chart.setCrosshairPosition).not.toHaveBeenCalled()
-    expect(chart.clearCrosshairPosition).toHaveBeenCalledOnce()
-    chart.added()[0].priceToCoordinate.mockReturnValue(50)
-    pane.pointAt({ start: at(60), price: 104 })
-    expect(chart.setCrosshairPosition).toHaveBeenCalledOnce()
-  })
 })
