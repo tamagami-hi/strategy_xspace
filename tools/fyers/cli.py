@@ -40,6 +40,7 @@ from tools.fyers.sources import MasterError, RunDateError
 from tools.fyers.topup_command import TOPUP_STAGES, do_topup
 from tools.fyers.transport import NetworkError
 from tools.fyers.unconverted_command import add_unconverted, do_unconverted
+from tools.fyers.unlisted import add_unlisted, do_unlisted
 
 FAILED = 1
 LOG_IN = 3
@@ -61,6 +62,7 @@ COMMANDS = {
     "topup": do_topup,
     "greeks-again": do_greeks_again,
     "lists-again": do_lists_again,
+    "unlisted": do_unlisted,
     "check": do_check,
 }
 ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
@@ -191,6 +193,7 @@ def parser() -> argparse.ArgumentParser:
     add_fno(commands)
     add_unconverted(commands)
     paced(add_lists_again(commands))
+    paced(add_unlisted(commands))
     ours = (masters, plan, download, daily, topup, again, state, days, check)
     for command in ours:
         command.add_argument(
