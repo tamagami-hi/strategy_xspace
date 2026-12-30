@@ -1,5 +1,5 @@
 use super::*;
-use crate::whatif::judging::VARIANTS;
+use crate::whatif::judging::{VARIANTS, WITH_A_LIKE_MORNING};
 use crate::whatif::pin::PinSeen;
 use crate::whatif::ranges::tests::days;
 use crate::whatif::seen::AShare;
@@ -147,4 +147,24 @@ fn the_starts_before_the_first_are_told_apart_by_name_alone_and_judge_nothing() 
     let unnamed = judged(&held, &[Part::Marks]);
     assert!(unnamed.json.get("starts_before_the_first").is_none());
     assert_eq!(unnamed.json["starts"]["09:45"]["days"], 0);
+}
+
+#[test]
+fn the_days_with_too_few_that_began_alike_are_named_for_the_form_that_asks_for_them() {
+    let mut held = found(|_| 1.0);
+    let told = |held: &[Answered<Parts>]| {
+        let judged = judged(held, &[Part::Marks]);
+        judged.json["starts"]["09:45"]
+            .get("days_with_too_few_that_began_alike")
+            .cloned()
+    };
+    assert_eq!(told(&held), None);
+    for day in &mut held {
+        day.form = WITH_A_LIKE_MORNING;
+    }
+    assert_eq!(told(&held), Some(json!([])));
+    let few = held[7].found.as_mut().unwrap().seen.as_mut().unwrap();
+    few.few_began_alike = true;
+    let date = few.date.to_string();
+    assert_eq!(told(&held), Some(json!([date])));
 }

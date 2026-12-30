@@ -12,7 +12,11 @@ pub struct EachDay {
     pub ends_early: Vec<bool>,
 }
 
-pub fn each_day(around: (&Known, &Behind, &dyn Dialled), from: usize) -> Result<EachDay, NotKnown> {
+pub fn each_day(
+    around: (&Known, &Behind, &dyn Dialled),
+    drawn: &Paths,
+) -> Result<EachDay, NotKnown> {
+    let from = drawn.from;
     let first = around.1.runs(from).into_iter().next();
     let first = first.ok_or(NotKnown::NoPastRun(from))?;
     let count = around.1.lenders(first).len();
@@ -37,7 +41,11 @@ pub fn each_day(around: (&Known, &Behind, &dyn Dialled), from: usize) -> Result<
         let a_smile = ready.whose_smile().lent.iter().position(Option::is_some);
         Some([same, a_smile?])
     };
-    let lines = along(around, (count, 1), Swap::default(), day)?;
+    let swap = Swap {
+        any_morning: drawn.few_began_alike,
+        ..Swap::default()
+    };
+    let lines = along(around, (count, 1), swap, day)?;
     Ok(EachDay {
         lines,
         weights: weights.into_inner(),

@@ -143,6 +143,11 @@ impl AllDays<'_> {
             let halted = seen.iter().filter(|day| day.ended.is_some());
             let halted: Vec<String> = halted.map(|day| day.date.to_string()).collect();
             report.insert("days_that_halted".to_string(), json!(halted));
+            if self.found.iter().any(|day| day.form.like_morning) {
+                let few = seen.iter().filter(|day| day.few_began_alike);
+                let few: Vec<String> = few.map(|day| day.date.to_string()).collect();
+                report.insert("days_with_too_few_that_began_alike".to_string(), json!(few));
+            }
             report.insert(
                 "marks".to_string(),
                 json!(listed(&self.marks(start, every))),

@@ -28,8 +28,8 @@ fn each_past_day_is_one_line_and_the_dice_only_choose_among_them() {
     let known = world.known(&today, FROM);
     let behind = world.behind(today.day, WHOLE);
     let around: (_, _, &dyn Dialled) = (&known, &behind, &RULE);
-    let each = each_day(around, FROM).unwrap();
     let drawn = paths(&known, &behind, &RULE, DICE).unwrap();
+    let each = each_day(around, &drawn).unwrap();
     assert_eq!(each.lines.count, world.days.len());
     assert_eq!(each.weights.len(), world.days.len());
     let less = each.weights[OF_ANOTHER_VIX] / each.weights[OF_ANOTHER_VIX + 1];
@@ -55,7 +55,8 @@ fn a_day_that_cannot_lend_a_later_run_ends_there_and_is_named() {
     let (world, today) = market();
     let known = world.known(&today, FROM);
     let behind = world.behind(today.day, WHOLE);
-    let each = each_day((&known, &behind, &RULE), FROM).unwrap();
+    let drawn = paths(&known, &behind, &RULE, DICE).unwrap();
+    let each = each_day((&known, &behind, &RULE), &drawn).unwrap();
     let early: Vec<usize> = (0..each.lines.count)
         .filter(|day| each.ends_early[*day])
         .collect();
@@ -71,7 +72,8 @@ fn where_a_line_joins_several_days_each_is_still_carried_on_by_itself() {
     let (world, today) = market();
     let known = world.known(&today, FROM);
     let behind = world.behind(today.day, LIKE_AN_HOUR);
-    let each = each_day((&known, &behind, &RULE), FROM).unwrap();
+    let drawn = paths(&known, &behind, &RULE, DICE).unwrap();
+    let each = each_day((&known, &behind, &RULE), &drawn).unwrap();
     let first = &each.lines.runs[0];
     assert!(
         first

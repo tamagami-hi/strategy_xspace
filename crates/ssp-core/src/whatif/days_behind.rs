@@ -129,7 +129,7 @@ pub fn days_behind<D>(start: &Start<'_, D>) -> Option<DaysBehindSeen> {
         return None;
     }
     let around = (start.known, start.behind, start.dialled);
-    let days = each_day(around, start.paths.from).ok()?;
+    let days = each_day(around, start.paths).ok()?;
     let last = start.paths.minutes() - 1;
     let ends = ENDS.map(|(_, minutes)| match minutes {
         None => at_an_end(start, &days, last),

@@ -1,7 +1,7 @@
 use super::tests::DICE;
 use super::*;
 use crate::whatif::behind::morning::tests::{a_market_whose_expiry_mornings_are_lively, today_of};
-use crate::whatif::behind::tests::{RULE, World};
+use crate::whatif::behind::tests::{MadeDay, RULE, World};
 use crate::whatif::behind::{Behind, Form};
 use crate::whatif::judging::{WHOLE, WITH_A_LIKE_MORNING};
 
@@ -108,4 +108,45 @@ fn a_minute_later_most_paths_keep_their_day() {
     };
     let kept = [5, 14, 20, 30, 60, 200].map(|from| keep(from, WITH_A_LIKE_MORNING));
     assert!(kept.iter().all(|kept| *kept > 0.8), "{kept:?}");
+}
+
+#[test]
+fn a_morning_like_few_before_it_is_drawn_as_a_whole_day_and_says_so() {
+    let world = a_market_whose_expiry_mornings_are_lively();
+    let least = Dice {
+        least_past_days: 30,
+        ..DICE
+    };
+    let mut wild = today_of(1);
+    let mut stood = wild.logs[0];
+    for (at, log) in wild.logs.iter_mut().enumerate() {
+        *log = stood;
+        stood += if at % 2 == 0 { 0.004 } else { -0.004 };
+    }
+    let of = |today: &MadeDay, form: Form| {
+        let (behind, known) = (world.behind(today.day, form), world.known(today, FROM));
+        let drawn = paths(&known, &behind, &RULE, least).unwrap();
+        let each = each_day((&known, &behind, &RULE), &drawn).unwrap();
+        (drawn, each.weights)
+    };
+    let ((plain, days), (asked, asked_days)) = (of(&wild, WHOLE), of(&wild, WITH_A_LIKE_MORNING));
+    assert!(asked.few_began_alike && !plain.few_began_alike);
+    assert_eq!(asked.runs, plain.runs);
+    let bits =
+        |drawn: &Paths| -> Vec<u32> { drawn.spot(200).iter().map(|spot| spot.to_bits()).collect() };
+    assert_eq!(bits(&asked), bits(&plain));
+    assert_eq!(days, asked_days);
+    let (usual, usual_days) = of(&today_of(1), WITH_A_LIKE_MORNING);
+    assert!(!usual.few_began_alike && usual.runs[0].days >= 30);
+    assert_ne!(usual_days, of(&today_of(1), WHOLE).1);
+    let refused = Dice {
+        least_past_days: 1_000,
+        ..DICE
+    };
+    let behind = world.behind(wild.day, WITH_A_LIKE_MORNING);
+    let refused = paths(&world.known(&wild, FROM), &behind, &RULE, refused);
+    assert_eq!(
+        refused.unwrap_err(),
+        NotKnown::FewPastDays(plain.runs[0].days)
+    );
 }

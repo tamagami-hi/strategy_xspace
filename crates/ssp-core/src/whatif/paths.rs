@@ -47,6 +47,7 @@ pub struct Paths {
     pub count: usize,
     pub runs: Vec<RunDrawn>,
     pub halted: usize,
+    pub few_began_alike: bool,
     spot: Vec<f32>,
     height: Vec<f32>,
     grown: Vec<f32>,
@@ -60,6 +61,7 @@ impl Paths {
             count,
             runs: Vec::new(),
             halted: 0,
+            few_began_alike: false,
             spot,
             height,
             grown,
@@ -203,6 +205,7 @@ pub fn paths(
 pub struct Swap<'a> {
     pub index: Option<&'a [f32]>,
     pub by_the_rule: bool,
+    pub any_morning: bool,
     pub bend: Option<Bend<'a>>,
 }
 
@@ -262,6 +265,7 @@ fn along(
     let (cut, close) = (known.cut(), behind.close());
     let evening = known.evening();
     let morning = behind.like_this_morning(&so_far, evening.index, vix);
+    let morning = morning.filter(|_| !swap.any_morning);
     let stands = Stands {
         from,
         sized_at: None,
@@ -269,11 +273,7 @@ fn along(
         evening: evening.vix,
         morning: morning.as_deref(),
     };
-    let ready = behind
-        .runs(from)
-        .into_iter()
-        .map(|run| Ready::of(behind, dialled, stands, (run, least)))
-        .collect::<Result<Vec<Ready>, NotKnown>>()?;
+    let (ready, few_alike) = Ready::every(behind, dialled, stands, least)?;
     let minutes = close - from + 1;
     let columns = [(); 3].map(|()| vec![f32::NAN; count * minutes]);
     let mut drawn = Paths::of(from, count, columns);
@@ -285,6 +285,7 @@ fn along(
         smiles: vec![0; count],
     };
     drawn.runs = ready.iter().map(taken).collect();
+    drawn.few_began_alike = few_alike;
     let stands = (from, count, &ready[..]);
     drawn.fades = fades(known, behind, dialled, stands).ok_or(NotKnown::NoRule)?;
     let mut logs = so_far.logs().to_vec();

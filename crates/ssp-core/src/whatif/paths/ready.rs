@@ -82,6 +82,26 @@ impl Lenders {
 }
 
 impl Ready {
+    pub fn every(
+        behind: &Behind,
+        dialled: &dyn Dialled,
+        stands: Stands<'_>,
+        least: usize,
+    ) -> Result<(Vec<Self>, bool), NotKnown> {
+        let every = |morning| {
+            let stands = Stands { morning, ..stands };
+            let runs = behind.runs(stands.from).into_iter();
+            let ready = runs.map(|run| Self::of(behind, dialled, stands, (run, least)));
+            ready.collect::<Result<Vec<Self>, NotKnown>>()
+        };
+        match every(stands.morning) {
+            Err(NotKnown::FewPastDays(_) | NotKnown::NoPastRun(_)) if stands.morning.is_some() => {
+                Ok((every(None)?, true))
+            }
+            ready => Ok((ready?, false)),
+        }
+    }
+
     pub fn of(
         behind: &Behind,
         dialled: &dyn Dialled,
