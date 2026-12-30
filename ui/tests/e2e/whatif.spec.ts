@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { type Locator, type Page, expect, test } from '@playwright/test'
 import type { LiveStatus } from '../../src/api/types/live'
 import { fromTheMenu, signedInAsAdmin } from './support'
-import { PAST_DAY, SECONDS_DAY, THE_OFFER } from './whatifDay'
-import { SIZES, THEMES, faultsOf, wears } from './whatifLook'
+import { EXPIRY_DAY, PAST_DAY, SECONDS_DAY, THE_OFFER } from './whatifDay'
+import { SIZES, THEMES, faultsOf, tooNarrowBy, wears } from './whatifLook'
 import { LIVE_OFF, MadeServer } from './whatifServer'
 
 const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/whatif/shots/', import.meta.url))
@@ -313,7 +313,10 @@ for (const theme of THEMES) {
       const server = await signedInWith(page)
       await wears(page, theme)
       await page.goto('/what-if')
-      await expect(page.getByRole('combobox', { name: 'Day' })).toBeVisible()
+      const day = page.getByRole('combobox', { name: 'Day' })
+      await day.selectOption(EXPIRY_DAY)
+      await expect(day).toHaveValue(EXPIRY_DAY)
+      expect(await tooNarrowBy(day), 'the box holds an expiry day whole').toBeLessThanOrEqual(0)
       await looksRight(page, `question-${place}`)
       await opened(page, server)
       await playedTo(page, server, 16, '10:01')

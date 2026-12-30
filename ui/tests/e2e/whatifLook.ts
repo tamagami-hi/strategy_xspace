@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test'
+import { type Locator, type Page, expect } from '@playwright/test'
 
 export const THEMES = ['dark', 'light'] as const
 export const SIZES = [
@@ -9,6 +9,21 @@ export const SIZES = [
 export async function wears(page: Page, theme: (typeof THEMES)[number]) {
   await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+}
+
+export async function tooNarrowBy(box: Locator): Promise<number> {
+  await box.page().evaluate(() => document.fonts.ready)
+  return box.evaluate((held) => {
+    const select = held as HTMLSelectElement
+    const bare = select.cloneNode(false) as HTMLSelectElement
+    bare.append(...[...select.selectedOptions].map((each) => each.cloneNode(true)))
+    bare.style.width = 'auto'
+    bare.style.position = 'absolute'
+    select.after(bare)
+    const needs = bare.getBoundingClientRect().width
+    bare.remove()
+    return needs - select.getBoundingClientRect().width
+  })
 }
 
 export async function faultsOf(page: Page): Promise<string[]> {

@@ -20,6 +20,7 @@ const EVERY_LINE = [
 ] as const
 
 export const PAST_DAY = '2023-03-15'
+export const EXPIRY_DAY = '2023-03-16'
 export const SECONDS_DAY = '2026-08-31'
 export const THE_OFFER: WhatIfOffer = { ...OFFER, spreads: null, missing: { spreads: 'not_built_yet' } }
 
