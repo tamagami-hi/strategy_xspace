@@ -100,7 +100,6 @@ pub mod measure;
 pub mod memory;
 pub mod monthly;
 pub mod mover;
-pub mod moves;
 pub mod needed;
 pub mod night_heights;
 pub mod night_heights_report;

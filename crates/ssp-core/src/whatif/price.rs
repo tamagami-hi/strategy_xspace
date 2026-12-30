@@ -258,7 +258,7 @@ impl<'a> Pricer<'a> {
 
     fn volatility(&self, minute: &Minute, x: f64, stand: &PathAt) -> f64 {
         let wings = self.wings(minute, x) * stand.grown;
-        stand.times * (stand.height + wings + self.slight(x, stand.height, stand.small))
+        stand.height + wings + self.slight(x, stand.height, stand.small)
     }
 
     pub fn sigma(&self, strike: f64, path: usize, minute: usize) -> Option<f64> {

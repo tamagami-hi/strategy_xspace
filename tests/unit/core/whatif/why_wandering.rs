@@ -10,7 +10,6 @@ use crate::whatif::fades::{BEND, GAP, SMALL, TILT};
 use crate::whatif::follow::Follows;
 use crate::whatif::form::Shape;
 use crate::whatif::last_half::tests::month;
-use crate::whatif::moves;
 use crate::whatif::paths::{Dice, Paths, paths};
 use crate::whatif::price::tests::{Play, play};
 use crate::whatif::rules::Ahead;
@@ -103,7 +102,7 @@ impl Held<'_> {
     }
 
     fn agrees(&self, of: Contract, (path, minute): (usize, usize), own: f64) {
-        let (pricer, at) = (self.pricer, (path, minute));
+        let pricer = self.pricer;
         let stands = [pricer.path_at(path, minute)];
         near(
             pricer.each(of, minute, &stands)[0],
@@ -111,8 +110,6 @@ impl Held<'_> {
             A_PAISA,
             "its stand",
         );
-        let table = moves::on_a_line(pricer, of, at).unwrap();
-        near(table[1][5].price.unwrap(), own, A_PAISA, "the table");
         let now = pricer.moment(path, minute).unwrap();
         if now.tau > 0.0 {
             let forward = now.index * pricer.carried(path, minute);

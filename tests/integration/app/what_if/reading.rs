@@ -101,9 +101,7 @@ async fn why_a_premium_moved_adds_up_at_every_minute_and_ends_at_the_chart_s_pri
         assert!(still.windows(2).all(|two| two[0] >= two[1]), "{still:?}");
         let points = body["smile"]["there"].as_array().unwrap();
         assert!(points.len() > 5, "{points:?}");
-        assert_eq!(body["table"]["volatility_times"][1], 1.0);
-        let as_it_is = body["table"]["paise"][1][5].as_i64().unwrap();
-        assert!((as_it_is - line[LATER]).abs() <= 5, "{as_it_is}");
+        assert!(body.get("table").is_none());
         assert!(body["priced_in"]["times"].as_f64().unwrap() > 0.0);
     }
 }
@@ -213,7 +211,7 @@ async fn the_real_line_is_what_traded_up_to_the_replay_s_second_and_no_further()
         .read(&id, &format!("reading?line=real&ts={later}&{of}"))
         .await;
     let body = &read.body;
-    for part in ["why", "smile", "priced_in", "table"] {
+    for part in ["why", "smile", "priced_in"] {
         assert_eq!(
             (&body[part], &body["missing"][part]),
             (&Value::Null, &json!("not_reached_yet"))

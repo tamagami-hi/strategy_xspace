@@ -15,7 +15,6 @@ use ssp_core::archive::chain::columns::Side;
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
 use ssp_core::whatif::ends::{Ends, NoEnds};
 use ssp_core::whatif::known::Known;
-use ssp_core::whatif::moves::{Cell, INDEX_PERCENT, VOLATILITY_TIMES, on_a_line, on_the_day};
 use ssp_core::whatif::peak_answer::Sides;
 use ssp_core::whatif::price::{Contract, shown_paise};
 use ssp_core::whatif::priced::priced_in;
@@ -258,38 +257,6 @@ fn smile(read: &Read<'_>) -> Result<Value, &'static str> {
     }))
 }
 
-fn table(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
-    let on = read.on()?;
-    let behind = &read.shown.setting.start.behind;
-    let tables = legs.iter().map(|leg| match &on {
-        On::Line(line) => on_a_line(line.pricer, *leg, (line.path, read.minute)),
-        On::Real(there) => on_the_day(&there.known, behind, &read.rule, *leg),
-    });
-    let tables = tables.collect::<Result<Vec<_>, _>>();
-    let tables = tables.map_err(|why| why.name())?;
-    let cells = |row: usize, column: usize| tables.iter().map(move |table| table[row][column]);
-    let shown = |row, column| {
-        let prices = cells(row, column).map(|cell: Cell| cell.price);
-        prices.sum::<Option<f64>>().map(in_steps)
-    };
-    let beyond = |row, column| cells(row, column).any(|cell| cell.beyond);
-    let (rows, columns) = (0..VOLATILITY_TIMES.len(), 0..INDEX_PERCENT.len());
-    let paise = rows.clone().map(|row| {
-        let row = columns.clone().map(|column| shown(row, column));
-        row.collect::<Vec<Option<i64>>>()
-    });
-    let beyond = rows.map(|row| {
-        let row = columns.clone().map(|column| beyond(row, column));
-        row.collect::<Vec<bool>>()
-    });
-    Ok(json!({
-        "index_percent": INDEX_PERCENT,
-        "volatility_times": VOLATILITY_TIMES,
-        "paise": paise.collect::<Vec<_>>(),
-        "beyond_traded_strikes": beyond.collect::<Vec<_>>(),
-    }))
-}
-
 fn range(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
     let On::Line(line) = read.on()? else {
         return Err(IT_TRADED);
@@ -348,7 +315,6 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
     let peak = read.real.peak.map(|peak| peak.answer(NO_SIDE_JUDGED));
     let peak = told("peak", peak);
     let priced = told("priced_in", moved_against_priced(read));
-    let table = told("table", table(read, legs));
     let range = told("range", range(read, legs));
     json!({
         "version": read.shown.version,
@@ -363,7 +329,6 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
         "peak": peak,
         "smile": smile,
         "priced_in": priced,
-        "table": table,
         "range": range,
         "missing": missing,
     })

@@ -10,7 +10,6 @@ pub struct PathAt {
     pub spot: f64,
     pub height: f64,
     pub grown: f64,
-    pub times: f64,
     pub mean: f64,
     pub small: Small,
 }
@@ -52,7 +51,6 @@ impl Pricer<'_> {
             spot: read(self.paths.spot(minute)),
             height: read(self.paths.height(minute)),
             grown: read(self.paths.grown(minute)),
-            times: 1.0,
             mean: read(&self.means[minute * self.paths.count..]),
             small,
         }

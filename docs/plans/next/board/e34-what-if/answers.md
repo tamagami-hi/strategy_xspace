@@ -990,24 +990,6 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
     ]
   },
   "priced_in": {"priced_percent": 0.52, "moved_percent": 0.61, "times": 1.17},
-  "table": {
-    "index_percent": [-8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8],
-    "volatility_times": [0.8, 1, 1.25, 1.5, 2],
-    "paise": [
-      [158965, 98930, 58910, 38900, 19310, 4675, 300, 5, 0, 0, 0],
-      [158965, 98930, 58910, 38940, 19875, 5975, 770, 35, 0, 0, 0],
-      [158965, 98930, 58920, 39110, 20820, 7600, 1615, 180, 10, 0, 0],
-      [158965, 98930, 58965, 39460, 21955, 9230, 2670, 495, 55, 0, 0],
-      [158965, 98940, 59335, 40705, 24545, 12485, 5160, 1685, 425, 10, 0]
-    ],
-    "beyond_traded_strikes": [
-      [true, true, true, false, false, false, false, false, false, true, true],
-      [true, true, true, false, false, false, false, false, false, true, true],
-      [true, true, true, false, false, false, false, false, false, true, true],
-      [true, true, true, false, false, false, false, false, false, true, true],
-      [true, true, true, false, false, false, false, false, false, true, true]
-    ]
-  },
   "range": {"by_the_rule_s_range_paise": [5795, 6155]},
   "missing": {"peak": "no_fast_move"}
 }
@@ -1016,7 +998,6 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
 - `why`: the parts add up to `to_paise − from_paise`, and `by_the_minute` holds the same five from the picture's minute to `ts`, so they add up at every minute. On a line `left_over_paise` is 0, on `line=real` it is what the rule does not explain. `index_beyond_delta_paise` is gamma's part of `index_paise`, what the index did beyond delta times its move, and is never added to the sum. What rounding to 5 paise leaves stands with the volatility. On `line=real` after 15:00 of an expiry day volatility cannot be read: `time_paise` holds time, volatility and smile together, the other two are `null` with `one_with_time`, and `left_over_paise` stays what it was. A minute in which the contract did not trade has its parts and no `left_over_paise`; one whose smile cannot be read is `null`, and the next is a longer step. `time.part_so_far` is `time_paise` of the same minute with its sign turned round.
 - `time.takes` holds the horizons the day has, each with its `by`: `minutes` (the next 15 and 60), `three` (15:00), `close`, `next_morning` (09:20, with a day left) and `expiry`; on an expiry day the close is the `expiry` and stands once. One past the expiry is left out. `makes_good` has the same horizons, up and down, `null` with `no_such_move` where no move of the index up to 5% can do it; for `atm_straddle` it is the move that makes both together worth today's sum. The rule is measured up to 135 minutes ahead, so a horizon further off is `null` with `not_measured_so_far_ahead` under `makes_good.<by>`. `if_nothing_moves` is the dashed line of the contract's chart, `part_so_far` what time has taken up to `ts`, for every line.
 - `greeks.picture` stands at the picture's minute, `greeks.lines` on every line at `ts`, so one request serves a minute of the pointer. A line that isn't there is `null` with `no_added_line`, the real day after the replay's second with `not_reached_yet`. `theta_next_hour_paise` is over the next 60 minutes of trading.
-- `table` moves the index and the volatility each by itself, from what the line holds at `ts`: the rule's own answer to the move is not added, the row says what volatility is. `beyond_traded_strikes`, in the shape of `paise`, marks a cell as a chain's price is marked, where the move has taken the strike beyond the last one that traded at the start.
 - `priced_in` stands for the whole line, from the picture's minute to its end, and on `line=real` for the minutes gone by: what was priced for them beside what moved in them. It hangs neither on the contract nor, on a drawn line, on `ts`.
 - `range.by_the_rule_s_range_paise` is the price at both ends of the range of the rule's numbers. One number at a time goes to either end, the others stay, the line's volatility is followed anew, and the lowest and the highest price stand here; `null` with `no_range` where a number has none.
 - `contract=atm_straddle` answers the same fields for the two together, `smile` among them, since it is the chain's and not the contract's. It is **one pair, held**: the strike nearest to the index at the picture's minute, which stands in `strike_paise`, and it stays that strike at every `ts`.
