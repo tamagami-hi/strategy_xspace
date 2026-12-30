@@ -13815,6 +13815,20 @@
           "also": [],
           "checked": "tip",
           "landedAt": "2026-12-29T23:18:20.423Z"
+        },
+        {
+          "id": "10 a month kept under a date that is no expiry gets its true one",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "b39f6e4",
+          "also": [
+            "6c3d653",
+            "73f358d",
+            "a200af2",
+            "c6e5f99"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-30T10:26:23.829Z"
         }
       ]
     },
