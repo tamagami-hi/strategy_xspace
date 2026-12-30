@@ -343,6 +343,8 @@ Everything else stays: the sizes, volatility's own days and their weights, the d
 
 `behind/morning.rs`. Tests, on a made-up market whose expiry mornings are livelier: the weights as reckoned by hand, on an expiry day and on others; no minute after the start is read, on the past day either; the first minute; a day without its evening; every run's index days by the new weight and the smiles' days by the old one; a minute later most paths keep their day; a morning like none before it is drawn as `whole_day` draws it, to the last bit, and is named. Control: read one minute more.
 
+**Run on the open days on 30 December 2026: not passed.** `whole_day` stays the form that is drawn, and nothing is asked of 2024 about this one. Falls and rises stay as uneven on the paths as they were on the past days themselves, since each path is one of them; what was tried here is whether the morning of the day under way tells more, and it isn't shown that it does.
+
 ### Small moves that fade
 
 The forward's gap to the index, the tilt and the bend of the smile wander, but not without end: what they stand away they partly come back. Added run after run they would grow too wide. **Only the height is added run by run.** For the other three:
