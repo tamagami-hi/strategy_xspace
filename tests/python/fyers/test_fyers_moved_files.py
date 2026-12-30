@@ -205,12 +205,16 @@ def test_a_wide_record_without_a_moved_contract_stays_current(tmp_path):
 
 CHAIN = "1MIN CHAIN BSE SENSEX"
 TOTAL = (
-    "{} day files of {} of 2 chains would take another expiry; {} contracts are kept "
-    "under more than one. Nothing was written."
+    "{} day files of {} of 2 chains would take another expiry; {} months or weekly "
+    "contracts are kept under more than one. Nothing was written."
+)
+WEEKLY = (
+    f"{CHAIN}: BSE:SENSEX26D2480000CE is kept under {WEEK} (1) and {HOLIDAY} (1), and "
+    "no symbol master names it"
 )
 TWICE = (
-    f"{CHAIN}: 4 contracts are kept under more than one expiry and no symbol master "
-    f"names them, the first {december(OLD[0])} under {HOLIDAY} and {THURSDAY}"
+    f"{CHAIN}: BSE:SENSEX26DEC is kept under {HOLIDAY} (2) and {TUESDAY} (2) and "
+    f"{THURSDAY} ({2 * len(LIVE)}), and no symbol master names it"
 )
 
 
@@ -230,14 +234,16 @@ def test_a_dry_run_of_frames_counts_the_chains_days_that_change(run):
     assert run.lines[-1].startswith("0 day files of 0 of 2 chains")
 
 
-def test_a_dry_run_names_the_contracts_no_master_settles(tmp_path):
+def test_a_dry_run_names_a_month_under_two_dates_that_no_master_settles(tmp_path):
     run = Run(tmp_path)
-    as_before(run)
+    raw = as_before(run)
+    keep_option(raw, "BSE:SENSEX26D2480000CE", HOLIDAY, (FRIDAY,))
     run.lines.clear()
     assert run(*FRAMES, "--dry-run") == 0, run.text
     assert run.lines == [
+        WEEKLY,
         TWICE,
-        TOTAL.format(0, 0, 4),
+        TOTAL.format(0, 0, 2),
     ]
     day = f"{THURSDAY}"
     assert run("frames", "--stage", "1", "--from", day, "--to", day, "--dry-run") == 0
