@@ -318,6 +318,29 @@ Tests, on a made-up market whose clock changes half way: a day lends exactly wha
 
 **Run on the open days on 29 December 2026: not passed for `whole_day`,** which goes on by today's clock. The two forms with a like smile get no mark and are not run, and no further form of the paths is tried on these days.
 
+### A day that began alike
+
+The operator asked on 30 December 2026 whether the paths should be uneven, falls and rises apart, by the day that is under way. Three ways were written down with their marks before any of them drew a judged day, each of them `whole_day` with one change, and no fourth and no mixture:
+
+- **a day that began alike:** past days whose morning was like today's weigh more;
+- **two sizes:** a past day that fell from the start on is brought to today's size by a slope of its own, and one that rose by another;
+- **signs in the size:** the opening gap and yesterday's move enter the formula of the size, each one number for down and one for up.
+
+They were tried on the closes of the open days, every past day with its exact weight, by two programs written apart. A form holds if its distance from the real closes is smaller than that of `whole_day` in usual moves and in percent, neither side worse by over half of one in 100; if it stays so in 80 of 100 redraws of whole weeks and in more than half of the years; if it beats 98 of 100 of the same form with the days' mornings, ways or signs shuffled; if the share of paths below the start stays within one in 100, on calm, mixed and lively mornings apart; and if 100 different days still stand behind the paths. The first way passed. The two others did not and are not built.
+
+**The form `whole_day_with_a_like_morning`.** A past day's weight is that of India VIX times exp(−½·Σ(difference ÷ width)²) over two things, read today and on the past day at the minute the picture is made at:
+
+- the logarithm of the size of the moves since 9:16, beside the size India VIX and the clock of its kind of day lead to expect by then. There are two such clocks, one made from the expiry days before the day that is drawn and one from the others, with the memory of [the size formula](#a-path-that-remembers);
+- the way since the evening before, the gap with it, in usual moves of a whole day, held within 3.
+
+The width of each is one and a half times its spread **[p]** over the past days that hold every minute from there to the close. So nothing is fitted, and where the first minutes say little about a day they say as little about every other one. At 9:16 nothing has moved yet, and the way alone is asked. A past day whose evening before is not held has no weight.
+
+Everything else stays: the sizes, volatility's own days and their weights, the dice, the night. A path whose day breaks off goes on with another that began alike. `whole_day` stays the form that is drawn, to the last bit; the choice among the four forms never asks this one, `--variant` with `--days` does.
+
+**Mark, written before it is run in the engine:** of the deciding marks of B and C that hold for `whole_day` on the open days, none fails with this form, in any of the five draws. Starts before 9:45 are shown beside it and judge nothing. If the mark holds, the operator says whether this form is drawn from then on.
+
+`behind/morning.rs`. Tests, on a made-up market whose expiry mornings are livelier: the weights as reckoned by hand, on an expiry day and on others; no minute after the start is read, on the past day either; the first minute; a day without its evening; every run's index days by the new weight and the smiles' days by the old one; a minute later most paths keep their day. Control: read one minute more.
+
 ### Small moves that fade
 
 The forward's gap to the index, the tilt and the bend of the smile wander, but not without end: what they stand away they partly come back. Added run after run they would grow too wide. **Only the height is added run by run.** For the other three:

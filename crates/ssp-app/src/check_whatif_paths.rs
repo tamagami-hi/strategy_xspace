@@ -169,6 +169,7 @@ fn answered(
             "whole": form.whole,
             "like_smile": form.like_smile,
             "own_clock": form.own_clock,
+            "like_morning": form.like_morning,
         },
         "monthly_half_hour_passed": found.last_half == Some(true),
         "vix_groups": groups.collect::<Vec<Value>>(),

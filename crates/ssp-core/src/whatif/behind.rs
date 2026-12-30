@@ -18,9 +18,11 @@ use crate::whatif::spot::{Hours, MINUTE};
 use crate::whatif::then::{Then, minutes_left};
 use crate::whatif::unread::{less_usual, unread_from};
 use crate::whatif::walk::{Walk, Walks};
+use morning::Mornings;
 use time::Date;
 
 mod beside;
+pub(super) mod morning;
 mod tomorrow;
 
 const PERCENT: f64 = 100.0;
@@ -55,6 +57,7 @@ pub struct Form {
     pub whole: bool,
     pub like_smile: bool,
     pub own_clock: bool,
+    pub like_morning: bool,
 }
 
 impl Form {
@@ -68,6 +71,7 @@ impl Form {
             whole: false,
             like_smile: false,
             own_clock: false,
+            like_morning: false,
         }
     }
 }
@@ -88,6 +92,7 @@ pub struct Behind {
     week: Vec<f64>,
     left: Vec<f64>,
     pub(super) last_half: Option<LastHalf>,
+    mornings: Option<Mornings>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -173,6 +178,7 @@ impl Behind {
             lately: Lately::of(&week),
             week,
             left: minutes_left(&timed.clock, timed.hours.open, close),
+            mornings: (form.like_morning).then(|| Mornings::of(&walks, table.days_before(as_of))),
             walks,
             last_half: None,
         };

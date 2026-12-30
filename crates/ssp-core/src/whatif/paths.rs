@@ -260,11 +260,14 @@ fn along(
     let from = so_far.last();
     let vix = known.india_vix().ok_or(NotKnown::NoVix)? / PERCENT;
     let (cut, close) = (known.cut(), behind.close());
+    let evening = known.evening();
+    let morning = behind.like_this_morning(&so_far, evening.index, vix);
     let stands = Stands {
         from,
         sized_at: None,
         vix,
-        evening: known.evening().vix,
+        evening: evening.vix,
+        morning: morning.as_deref(),
     };
     let ready = behind
         .runs(from)
@@ -388,3 +391,7 @@ mod every_day_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/paths_like_smile.rs"]
 mod like_smile_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths_like_morning.rs"]
+mod like_morning_tests;

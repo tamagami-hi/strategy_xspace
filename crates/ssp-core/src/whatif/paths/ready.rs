@@ -27,11 +27,12 @@ pub(super) struct Ready {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Stands {
+pub(super) struct Stands<'a> {
     pub from: usize,
     pub sized_at: Option<usize>,
     pub vix: f64,
     pub evening: f64,
+    pub morning: Option<&'a [f64]>,
 }
 
 pub(super) struct Along<'a> {
@@ -47,12 +48,14 @@ impl Lenders {
         lenders: &[Then],
         (from, vix, run): (usize, f64, Run),
         (least, lent): (usize, impl Fn(&Then) -> Option<Lent>),
+        morning: Option<&[f64]>,
     ) -> Result<Self, NotKnown> {
         let lent: Vec<Option<Lent>> = lenders.iter().map(lent).collect();
         let then = lenders.iter().zip(&lent);
         let weights = then.map(|(then, lent)| {
+            let like = morning.map_or(1.0, |like| like[then.walk]);
             let then = behind.walk(then).vix(from).filter(|_| lent.is_some());
-            then.map_or(0.0, |then| weight(vix, then))
+            then.map_or(0.0, |then| like * weight(vix, then))
         });
         let weights: Vec<f64> = weights.collect();
         let count = |weight: &&f64| **weight >= COUNTS_FROM;
@@ -87,7 +90,8 @@ impl Ready {
             sized_at,
             vix,
             evening,
-        }: Stands,
+            morning,
+        }: Stands<'_>,
         (run, least): (Run, usize),
     ) -> Result<Self, NotKnown> {
         let sized_at = sized_at.unwrap_or(match behind.form.remembers {
@@ -100,11 +104,13 @@ impl Ready {
             let rest = lends_its_size.then(|| behind.of_the_rest(then, from));
             rest.is_none_or(|rest| rest.is_some()).then_some(lent)
         };
-        let of = |lenders: &[Then]| Lenders::of(behind, lenders, (from, vix, run), (least, lent));
+        let of = |lenders: &[Then], morning| {
+            Lenders::of(behind, lenders, (from, vix, run), (least, lent), morning)
+        };
         let lenders = behind.lenders(run);
-        let index = of(lenders)?;
+        let index = of(lenders, morning)?;
         let tellers = behind.tellers(run);
-        let smiles = tellers.map(of).transpose()?;
+        let smiles = tellers.map(|tellers| of(tellers, None)).transpose()?;
         let like_smile = tellers.zip(smiles.as_ref());
         let like_smile = like_smile.filter(|_| behind.form.like_smile);
         let like_smile = like_smile.map(|(tellers, smiles)| {

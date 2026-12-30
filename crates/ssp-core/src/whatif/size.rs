@@ -51,9 +51,13 @@ pub struct Usual(Vec<f64>);
 
 impl Usual {
     fn of(days: &[Walk]) -> Self {
+        Self::of_those(days, |_| true)
+    }
+
+    pub(super) fn of_those(days: &[Walk], counts: impl Fn(usize) -> bool) -> Self {
         let longest = days.iter().map(Walk::last).max().unwrap_or_default();
         let (mut sums, mut weights) = (vec![0.0; longest + 1], vec![0.0; longest + 1]);
-        for (_, weight, day) in remembered(days) {
+        for (_, weight, day) in remembered(days).filter(|(place, _, _)| counts(*place)) {
             let Some(vix) = day.vix(STARTS[0]) else {
                 continue;
             };
@@ -93,7 +97,7 @@ fn remembered(days: &[Walk]) -> impl Iterator<Item = (usize, f64, &Walk)> {
     days.filter(|(_, _, day)| !day.stood_still())
 }
 
-fn half_log(ratio: f64) -> f64 {
+pub(super) fn half_log(ratio: f64) -> f64 {
     (ratio + STANDS_STILL).ln() / 2.0
 }
 

@@ -135,6 +135,7 @@ impl Tomorrow {
             sized_at: Some(FIRST_MOVE - 1),
             vix,
             evening: known.india_vix().ok_or(NotKnown::NoVix)?,
+            morning: None,
         };
         let runs = behind.runs(OPENS).into_iter();
         let ready = runs.map(|run| Ready::of(&behind, dialled, stands, (run, least)));

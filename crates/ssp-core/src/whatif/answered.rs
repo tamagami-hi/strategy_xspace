@@ -30,6 +30,8 @@ pub struct Method {
     pub like_smile: bool,
     #[serde(default)]
     pub own_clock: bool,
+    #[serde(default)]
+    pub like_morning: bool,
 }
 
 impl Method {
@@ -46,6 +48,7 @@ impl Method {
             whole: paths.whole,
             like_smile: paths.like_smile,
             own_clock: paths.own_clock,
+            like_morning: paths.like_morning,
         }
     }
 }

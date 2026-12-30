@@ -88,7 +88,12 @@ fn the_forms_with_a_mark_of_their_own_are_found_by_name_and_are_never_among_the_
         "like_60_with_a_like_smile_by_its_own_clock",
     ];
     assert_eq!(BY_ITS_OWN_CLOCK.map(form_name), expected);
+    assert_eq!(
+        form_name(WITH_A_LIKE_MORNING),
+        "whole_day_with_a_like_morning"
+    );
     let named = || WITH_A_LIKE_SMILE.into_iter().chain(BY_ITS_OWN_CLOCK);
+    let named = || named().chain([WITH_A_LIKE_MORNING]);
     for form in VARIANTS.into_iter().chain(named()) {
         assert_eq!(form_named(&form_name(form)), Some(form));
     }
