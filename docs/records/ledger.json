@@ -18487,6 +18487,10 @@
     {
       "commit": "70e8e9e",
       "note": "feat(what-if): the page split 70 to 30 again"
+    },
+    {
+      "commit": "932b772",
+      "note": "fix(what-if): the crosshair stands only on the chart under the mouse"
     }
   ]
 }

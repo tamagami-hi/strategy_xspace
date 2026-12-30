@@ -9286,6 +9286,37 @@
         "agent": "Opus 5.6",
         "at": "2026-12-30T20:20:51.793Z"
       }
+    },
+    {
+      "id": "UI-44",
+      "group": "plans",
+      "section": "What if",
+      "text": "**On What if the crosshair is drawn only on the chart the mouse is over, and on none while it is over no chart** (as UI-10 on the replay page). The figures over the other charts, the chain and the other tabs still read the minute pointed at.",
+      "since": "2026-12-30",
+      "status": "built 2026-12-31",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-30T20:42:28.984Z",
+      "said": "\"another problem that i found in the old test stack that, crosshair gets drawn on every chart regardless of mouse is on any chart.\"",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "Pointing at one chart draws the crosshair on that chart only",
+        "Every other chart, big or small, draws no crosshair line at the same time",
+        "No chart keeps a crosshair once the mouse has left it"
+      ],
+      "paths": [
+        "ui/src/whatif/**"
+      ],
+      "statusVia": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-30T20:42:28.984Z"
+      }
     }
   ],
   "replaced": [
