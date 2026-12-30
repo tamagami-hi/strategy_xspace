@@ -7,7 +7,7 @@ use crate::live::lists::Read;
 use crate::live::reopening::Reopening;
 use crate::live::settings::LiveSettings;
 use crate::live::standing::{For, LINE_LATE, LINE_LOST, LINE_REFUSED, Line, NO_LIST};
-use crate::live::token::{self, Asking, Next, SLOWLY};
+use crate::live::token::{self, Asking, EACH_MINUTE, Next, SLOWLY};
 use crate::live::wire::{Lost, Said, Wire};
 use reqwest::Client;
 use ssp_core::archive::layout::Underlying;
@@ -85,10 +85,9 @@ impl Morning {
 
     async fn token(&self, client: &Client, refused: Option<&Secret>) -> Option<Secret> {
         let slowly = || (self.clock.now() + SLOWLY, Some(LINE_REFUSED));
-        let mut asking = Asking::default();
-        let (mut at, mut reason) = match refused {
-            Some(_) => slowly(),
-            None => (self.hours.token_from(), None),
+        let (mut asking, (mut at, mut reason)) = match refused {
+            Some(_) => (Asking::each(SLOWLY), slowly()),
+            None => (Asking::each(EACH_MINUTE), (self.hours.token_from(), None)),
         };
         loop {
             self.waits(For::Token, at, reason);
@@ -100,14 +99,13 @@ impl Morning {
             let refusal = match token::ask(client, &self.settings, now).await {
                 Ok(token) if refused == Some(&token) => {
                     (at, reason) = slowly();
-                    asking = Asking::default();
                     continue;
                 }
                 Ok(token) => return Some(token),
                 Err(refusal) => refusal,
             };
             tracing::warn!("live: no access token: {refusal}");
-            match asking.after(refusal, self.clock.now(), &self.hours) {
+            match asking.after(refusal, self.clock.now()) {
                 Next::At(next) => (at, reason) = (next, Some(refusal.name())),
                 Next::Never => {
                     self.stops(refusal.name());

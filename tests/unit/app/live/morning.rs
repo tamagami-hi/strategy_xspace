@@ -150,6 +150,7 @@ async fn the_token_is_asked_for_at_its_second_and_refusals_wait_as_they_should()
         refusal(503, "no_token_yet"),
         refusal(409, "code_already_used"),
         refusal(423, "locked"),
+        refusal(401, "unauthorized"),
     ];
     let made = Made::at(from - Duration::seconds(1), answers).await;
     made.begins();
@@ -168,9 +169,49 @@ async fn the_token_is_asked_for_at_its_second_and_refusals_wait_as_they_should()
     let next = crate::live::code::next_step(again);
     made.says(waits(next, Some("code_already_used"))).await;
     made.clock.set(next);
-    made.says(Line::Stopped { reason: "locked" }).await;
-    assert_eq!(made.tokens.asked().len(), 3);
+    let slowly = next + SLOWLY;
+    made.says(waits(slowly, Some("locked"))).await;
+    made.clock.set(slowly);
+    let reason = "unauthorized";
+    made.says(Line::Stopped { reason }).await;
+    assert_eq!(made.tokens.asked().len(), 4);
     assert!(made.ticker.heads().is_empty());
+}
+
+#[tokio::test]
+async fn codes_used_by_another_all_morning_and_a_late_login_still_bring_a_token() {
+    let used = || refusal(409, "code_already_used");
+    let not_yet = || refusal(503, "no_token_yet");
+    let morning = [used(), not_yet(), used(), not_yet(), used(), not_yet()];
+    let made = Made::at(after(60), [morning.to_vec(), granted()].concat()).await;
+    made.begins();
+    let expected = |made: &Made| match made.live.line() {
+        Line::Waiting {
+            what: For::Token,
+            expected,
+            ..
+        } => expected,
+        _ => None,
+    };
+    for asked in 1..=6 {
+        made.until("asked", |made| made.tokens.asked().len() == asked)
+            .await;
+        let now = made.clock.now();
+        made.until("waits", |made| expected(made) > Some(now)).await;
+        made.clock.set(expected(&made).unwrap());
+    }
+    let is_for_the_line = |made: &Made| {
+        let line = made.live.line();
+        matches!(
+            line,
+            Line::Waiting {
+                what: For::Line,
+                ..
+            }
+        )
+    };
+    made.until("a token", is_for_the_line).await;
+    assert_eq!(made.tokens.asked().len(), 7);
 }
 
 #[tokio::test]

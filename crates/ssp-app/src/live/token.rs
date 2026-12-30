@@ -1,6 +1,5 @@
 use crate::config::Secret;
 use crate::live::code::next_step;
-use crate::live::hours::Hours;
 use crate::live::settings::LiveSettings;
 use reqwest::header::{ACCEPT, ACCEPT_ENCODING, CONTENT_TYPE, HeaderValue};
 use reqwest::redirect::Policy;
@@ -27,12 +26,13 @@ const KNOWN_ERRORS: [&str; 7] = [
     NO_TOKEN_YET,
     "not_configured",
 ];
-const BEFORE_THE_OPEN: Duration = Duration::minutes(1);
+const BEYOND_WAITING: [&str; 3] = ["bad_request", "unauthorized", "not_configured"];
+pub const EACH_MINUTE: Duration = Duration::minutes(1);
 pub const SLOWLY: Duration = Duration::minutes(5);
 const BEHIND_THE_EDGE: [u16; 2] = [502, 504];
 const OF_THE_EDGE: std::ops::RangeInclusive<u16> = 520..=530;
-const MOST_SPENT_CODES: u8 = 3;
-const MOST_UNANSWERED: u8 = 2;
+const LOST_TOGETHER: Duration = Duration::minutes(10);
+const MOST_LOST_IN_HASTE: usize = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
@@ -71,36 +71,36 @@ pub enum Next {
     Never,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Asking {
-    spent: u8,
-    unanswered: u8,
-}
-
-fn with_the_next_code(is_allowed: bool, now: OffsetDateTime) -> Next {
-    match is_allowed {
-        true => Next::At(next_step(now)),
-        false => Next::Never,
-    }
+    pace: Duration,
+    lost: Vec<OffsetDateTime>,
 }
 
 impl Asking {
-    pub fn after(&mut self, refusal: Refusal, now: OffsetDateTime, hours: &Hours) -> Next {
-        let again = match now + BEFORE_THE_OPEN <= hours.open {
-            true => now + BEFORE_THE_OPEN,
+    pub fn each(pace: Duration) -> Self {
+        Self {
+            pace,
+            lost: Vec::new(),
+        }
+    }
+
+    fn after_a_lost_code(&mut self, now: OffsetDateTime) -> OffsetDateTime {
+        self.lost.retain(|lost| now - *lost <= LOST_TOGETHER);
+        self.lost.push(now);
+        match self.lost.len() <= MOST_LOST_IN_HASTE {
+            true => next_step(now),
             false => now + SLOWLY,
-        };
+        }
+    }
+
+    pub fn after(&mut self, refusal: Refusal, now: OffsetDateTime) -> Next {
         match refusal {
-            Refusal::NotYet | Refusal::Unreached if again < hours.close => Next::At(again),
-            Refusal::CodeSpent => {
-                self.spent += 1;
-                with_the_next_code(self.spent < MOST_SPENT_CODES, now)
-            }
-            Refusal::Unanswered => {
-                self.unanswered += 1;
-                with_the_next_code(self.unanswered < MOST_UNANSWERED, now)
-            }
-            _ => Next::Never,
+            Refusal::NotYet | Refusal::Unreached => Next::At(now + self.pace),
+            Refusal::CodeSpent | Refusal::Unanswered => Next::At(self.after_a_lost_code(now)),
+            Refusal::Refused { error, .. } if BEYOND_WAITING.contains(&error) => Next::Never,
+            Refusal::AnotherAccount => Next::Never,
+            Refusal::Refused { .. } | Refusal::Unreadable => Next::At(now + SLOWLY),
         }
     }
 }

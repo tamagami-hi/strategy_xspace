@@ -107,18 +107,14 @@ async fn a_service_that_is_not_there_is_named_so() {
 }
 
 #[test]
-fn no_token_yet_and_a_service_out_of_reach_are_asked_again_until_the_close() {
-    let hours = monday();
-    for refusal in [Refusal::NotYet, Refusal::Unreached] {
-        let after = |now| Asking::default().after(refusal, now, &hours);
-        let minute = Duration::minutes(1);
-        assert_eq!(after(NOW), Next::At(NOW + minute));
-        assert_eq!(after(hours.open - minute), Next::At(hours.open));
-        let late = hours.open - minute + Duration::seconds(1);
-        assert_eq!(after(late), Next::At(late + SLOWLY));
-        let last = hours.close - SLOWLY - Duration::seconds(1);
-        assert_eq!(after(last), Next::At(last + SLOWLY));
-        assert_eq!(after(hours.close - SLOWLY), Next::Never);
+fn no_token_yet_and_a_service_out_of_reach_are_asked_again_at_the_pace_all_day() {
+    for pace in [EACH_MINUTE, SLOWLY] {
+        for refusal in [Refusal::NotYet, Refusal::Unreached] {
+            let mut asking = Asking::each(pace);
+            for now in [NOW, monday().open, monday().close - pace] {
+                assert_eq!(asking.after(refusal, now), Next::At(now + pace));
+            }
+        }
     }
 }
 
@@ -146,47 +142,86 @@ async fn a_service_that_is_down_behind_its_edge_counts_as_not_reached() {
 }
 
 #[test]
-fn a_spent_code_waits_for_the_next_step_and_the_third_one_ends_it() {
-    let mut asking = Asking::default();
-    for _ in 0..2 {
-        let next = asking.after(Refusal::CodeSpent, NOW, &monday());
-        assert_eq!(next, Next::At(next_step(NOW)));
+fn a_lost_code_waits_for_the_next_step_and_the_third_within_ten_minutes_for_five_minutes() {
+    for lost in [Refusal::CodeSpent, Refusal::Unanswered] {
+        let mut asking = Asking::each(EACH_MINUTE);
+        let mut now = NOW;
+        for _ in 0..2 {
+            assert_eq!(asking.after(lost, now), Next::At(next_step(now)), "{lost}");
+            now = next_step(now);
+        }
+        for _ in 0..3 {
+            assert_eq!(asking.after(lost, now), Next::At(now + SLOWLY), "{lost}");
+            now += SLOWLY;
+        }
     }
-    assert_eq!(
-        asking.after(Refusal::CodeSpent, NOW, &monday()),
-        Next::Never
-    );
 }
 
 #[test]
-fn every_other_refusal_is_final() {
-    let named = |error| Refusal::Refused { status: 401, error };
-    let others = [
-        named("unauthorized"),
-        named("locked"),
-        named("rate_limited"),
-        named("unknown"),
-        Refusal::Unreadable,
-        Refusal::AnotherAccount,
-    ];
-    for refusal in others {
+fn lost_codes_far_apart_never_slow_the_asking_and_never_end_it() {
+    let mut asking = Asking::each(EACH_MINUTE);
+    let mut now = NOW;
+    for _ in 0..20 {
         assert_eq!(
-            Asking::default().after(refusal, NOW, &monday()),
-            Next::Never,
-            "{refusal}"
+            asking.after(Refusal::CodeSpent, now),
+            Next::At(next_step(now))
         );
+        for _ in 0..9 {
+            now += EACH_MINUTE;
+            assert_eq!(
+                asking.after(Refusal::NotYet, now),
+                Next::At(now + EACH_MINUTE)
+            );
+        }
+        now += EACH_MINUTE;
     }
 }
 
 #[test]
-fn a_code_that_was_sent_and_not_answered_has_one_more_try_with_the_next_one() {
-    let mut asking = Asking::default();
-    let next = asking.after(Refusal::Unanswered, NOW, &monday());
-    assert_eq!(next, Next::At(next_step(NOW)));
+fn whatever_the_service_answers_five_lost_codes_never_fall_within_ten_minutes() {
+    for order in 0..1_u32 << 14 {
+        let mut asking = Asking::each(EACH_MINUTE);
+        let mut now = NOW;
+        let mut lost = Vec::new();
+        for turn in 0..14 {
+            let refusal = match order >> turn & 1 {
+                1 => Refusal::CodeSpent,
+                _ => Refusal::NotYet,
+            };
+            if refusal == Refusal::CodeSpent {
+                lost.push(now);
+            }
+            let Next::At(next) = asking.after(refusal, now) else {
+                panic!("{order:b} ended the day");
+            };
+            now = next;
+        }
+        for five in lost.windows(5) {
+            assert!(five[4] - five[0] > Duration::minutes(10), "{order:b}");
+        }
+    }
+}
+
+#[test]
+fn a_refusal_that_no_waiting_heals_ends_the_day_and_every_other_is_asked_again_slowly() {
+    let named = |error| Refusal::Refused { status: 401, error };
     assert_eq!(
-        asking.after(Refusal::Unanswered, NOW, &monday()),
-        Next::Never
+        BEYOND_WAITING,
+        ["bad_request", "unauthorized", "not_configured"]
     );
+    let ends = BEYOND_WAITING
+        .map(named)
+        .into_iter()
+        .chain([Refusal::AnotherAccount]);
+    for refusal in ends {
+        let next = Asking::each(EACH_MINUTE).after(refusal, NOW);
+        assert_eq!(next, Next::Never, "{refusal}");
+    }
+    let waits = ["locked", "rate_limited", "unknown"].map(named);
+    for refusal in waits.into_iter().chain([Refusal::Unreadable]) {
+        let next = Asking::each(EACH_MINUTE).after(refusal, NOW);
+        assert_eq!(next, Next::At(NOW + SLOWLY), "{refusal}");
+    }
 }
 
 #[tokio::test]
