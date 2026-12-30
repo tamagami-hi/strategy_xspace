@@ -1,4 +1,3 @@
-use crate::archive::chain::columns::Side;
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::behind::Behind;
 use crate::whatif::between::rule_after;
@@ -9,6 +8,7 @@ use crate::whatif::forces::{Shares, Stand, shares};
 use crate::whatif::form::Way;
 use crate::whatif::judge::JUDGED_WITHIN;
 use crate::whatif::known::Known;
+use crate::whatif::needed::{first_reaching, lifts};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::price::{Contract, LONGEST, shown_paise};
 use crate::whatif::rules::{Ahead, Rule, predict};
@@ -17,8 +17,6 @@ use crate::whatif::steps::{MEASURED_AHEAD, Steps};
 use crate::whatif::still::Still;
 
 const AT_ONCE: f64 = 1.0;
-const TRIES: u32 = 60;
-const HALVINGS: usize = 50;
 const PAISE: f64 = 100.0;
 const BACK_IN: [u64; 2] = [60, 120];
 
@@ -49,6 +47,9 @@ pub enum Untold {
     NoIndex,
     TooLate,
     NotMeasuredSoFar,
+    AtEveryLevel,
+    LessThanItPays,
+    NoVolatilityFits,
 }
 
 impl Untold {
@@ -62,6 +63,9 @@ impl Untold {
             Self::NoIndex => "no_index",
             Self::TooLate => "too_late",
             Self::NotMeasuredSoFar => "not_measured_so_far_ahead",
+            Self::AtEveryLevel => "at_every_level",
+            Self::LessThanItPays => "less_than_it_pays_at_once",
+            Self::NoVolatilityFits => "no_volatility_fits",
         }
     }
 }
@@ -113,7 +117,7 @@ pub struct Peak {
 }
 
 pub struct Peaks<'a> {
-    known: &'a Known,
+    pub(super) known: &'a Known,
     behind: &'a Behind,
     dialled: &'a dyn Dialled,
     cut: Cut,
@@ -124,11 +128,18 @@ fn paise(rupees: f64) -> i64 {
     (rupees * PAISE).round() as i64
 }
 
-fn lifts(side: Side) -> Way {
-    match side {
-        Side::Put => Way::Fall,
-        Side::Call => Way::Rise,
-    }
+fn highest(chains: &[(u64, Prices)], legs: &[Contract]) -> Option<Reached> {
+    let traded = chains.iter().filter_map(|(second, prices)| {
+        let prices = legs.iter().map(|leg| prices.price(leg.side, leg.strike));
+        Some(Reached {
+            paise: prices.map(|price| price.map(paise)).sum::<Option<i64>>()?,
+            second: *second,
+        })
+    });
+    traded.reduce(|best, one| match one.paise > best.paise {
+        true => one,
+        false => best,
+    })
 }
 
 pub(super) fn stand(cut: &Cut, strike: f64) -> Option<Stand> {
@@ -200,18 +211,13 @@ impl<'a> Peaks<'a> {
         &self.chains[from..]
     }
 
-    fn highest(&self, legs: &[Contract], since: u64) -> Option<Reached> {
-        let traded = self.since(since).iter().filter_map(|(second, prices)| {
-            let prices = legs.iter().map(|leg| prices.price(leg.side, leg.strike));
-            Some(Reached {
-                paise: prices.map(|price| price.map(paise)).sum::<Option<i64>>()?,
-                second: *second,
-            })
-        });
-        traded.reduce(|best, one| match one.paise > best.paise {
-            true => one,
-            false => best,
-        })
+    pub(super) fn highest(&self, legs: &[Contract], since: u64) -> Option<Reached> {
+        highest(self.since(since), legs)
+    }
+
+    pub(super) fn highest_until(&self, legs: &[Contract], second: u64) -> Option<Reached> {
+        let until = self.chains.partition_point(|(ends, _)| *ends <= second);
+        highest(&self.chains[..until], legs)
     }
 
     fn rule(&self, (way, since): (Way, u64), usual_days: f64) -> Option<Rule> {
@@ -246,33 +252,20 @@ impl<'a> Peaks<'a> {
         rule: impl Fn(f64) -> Option<Rule>,
     ) -> Result<Again, Untold> {
         let now = self.cut.moment;
-        let sign = if way == Way::Fall { -1.0 } else { 1.0 };
-        let reaches = |share: f64| {
+        let furthest = match way {
+            Way::Fall => -JUDGED_WITHIN,
+            Way::Rise => JUDGED_WITHIN,
+        };
+        let found = first_reaching((0.0, furthest), |share| {
             let to = Moment {
-                index: now.index * (1.0 + sign * share),
+                index: now.index * (1.0 + share),
                 ..now
             };
             let usual_days = Ahead::new(&self.cut, to).usual_days();
             let rule = rule(usual_days).ok_or(Untold::NoRule)?;
             Ok(self.price(legs, rule, to)? >= highest.paise as f64 / PAISE)
-        };
-        let mut short = 0.0;
-        for at in 0..=TRIES {
-            let mut enough = JUDGED_WITHIN * f64::from(at) / f64::from(TRIES);
-            if !reaches(enough)? {
-                short = enough;
-                continue;
-            }
-            for _ in 0..HALVINGS {
-                let half = (short + enough) / 2.0;
-                match reaches(half)? {
-                    true => enough = half,
-                    false => short = half,
-                }
-            }
-            return Ok(self.level(sign * enough));
-        }
-        Err(Untold::OutOfReach)
+        })?;
+        Ok(self.level(found.share))
     }
 
     fn cut_then(&self, second: u64) -> Option<Cut> {

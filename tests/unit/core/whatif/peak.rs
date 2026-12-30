@@ -1,4 +1,5 @@
 use super::*;
+use crate::archive::chain::columns::Side;
 use crate::archive::support::Cell as Quote;
 use crate::whatif::behind::tests::{REMEMBERS, RULE, TILT, VIX};
 use crate::whatif::handed::{BEGAN, BOTTOM, CALL, Handed, LATER, PUT, fall, heat, known};

@@ -3,7 +3,7 @@ use crate::whatif::form::{Dial, Shape};
 use crate::whatif::growth::tests::growth;
 use crate::whatif::rules::Dials;
 
-struct ByMinutes;
+pub(crate) struct ByMinutes;
 
 const HOLDS_NO_LONG_FALL: Way = Way::Fall;
 

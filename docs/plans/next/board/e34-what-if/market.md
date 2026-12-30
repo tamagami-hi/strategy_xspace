@@ -623,6 +623,30 @@ It needs no path and no chance. The answers of T24 carry it for each contract as
 
 Tests: an example by hand, 25,000 to 24,700, with its three parts; the level found, priced again, gives back the peak; with volatility held a put after a fall needs more and a call after a rise less; prices and index after the minute replaced by nonsense change nothing; a day without a fast move has no peak; a second fast move starts a new one; a price inside a minute above the peak changes nothing. Control: the peak since the open.
 
+### What an option is worth by time and level
+
+Asked for by the operator on 30 December 2026 (UI-42): a table that anybody can set as he likes, tied to the market, of what an option or a straddle is worth if the index stands at a level at a time. It is the price rule and nothing else: no path, no chance, no advice.
+
+- **A cell** (`here.rs`, `grid.rs`) is the price rule asked for one place: the index there, the minutes until then, the way it went. To the last bit it is what `steps.rs` says of the same step. Its three parts, the index's way, time and volatility, are [the forces](#the-forces-in-rupees) between now and then and add up to what changed.
+- **The row of now** asks the rule for as many minutes as have gone by since the price that is looked for was seen, at least one, and for 15 where it was typed: an index that is suddenly 1% away has not got there within a minute, and nobody measured one that had.
+- **The settlement** needs no rule: the columns mean the average of the last 30 minutes, the cells are what the option pays.
+- **The level a price needs** (`needed.rs`) is the search of [T43](#t43-the-peak-and-what-it-takes-now), moved out of it so that there is one and not two. A single option is searched from 3% on one side to 3% on the other, since a price below today's lies on the far side of the index; a straddle outward from its strike, each way by itself, and one that is worth more than the price at its strike says "at every level".
+- **Typed figures** (`typed.rs`). A price: the factor on the whole smile at which the option costs it, so both legs of a straddle and every other strike keep their proportion. A level and a time: the smile is carried there by the rule, point by point, so that every option begins at the price that the cell of that place tells; with a price typed beside them the rule isn't asked and they may lie anywhere on the day. A volatility: from today's to the typed one along the market's clock, then level, the smile keeping its shape and riding with the index.
+- **The price to look for** (`highest.rs`) is the highest at the end of a minute after 9:30, for the straddle the sum of the two within one minute. A higher one of the first quarter is named beside it and never taken by itself.
+
+**The mark for the needed level,** written before any figure was counted. It is asked nine questions: the put after a fall, the call after a rise and the straddle at the money, each with 0, 1 and 2 to 5 days left; each at 60 and at 120 minutes, for the straddle below and above by themselves. No case has a wanted price from before 9:30, none is asked before 9:45. For each question the level that the rule names is held against the one at which the option really had its price again:
+
+1. it comes nearer than the level "at once" does, in 95 of 100 redraws of whole days;
+2. it leans to no side: as often too far as too near, within the band that the number of days allows;
+3. its middle miss is at most 15 of 100 of the points that were needed, or 10 points;
+4. the second also where the index came within 50 points of the level;
+5. it is better in every year but one;
+6. the same by the weight of the days; where that disagrees, the level stays shut until the operator has seen both.
+
+A question with fewer than 30 days stays shut. One that fails shows words in place of the number, and no range is shown. `check whatif levels --cases <file>` answers a file of cases: a day, a minute, an option, a wanted price, the minute it was seen, and where wished the levels that came after 30, 60 and 120 minutes. It writes the levels that the rule names at once and after those minutes, and what the rule says the option is worth at the levels that came. It opens no locked day and reads nothing after the minute of the case. **It counts nothing itself:** whoever made the cases holds the answers against the real prices and writes what passed into `levels.json` beside the rule's file (`level_marks.rs`), with the hash of that file and no figure. Until then every level is "not judged yet".
+
+Tests: a cell is the rule's price to the last bit, a straddle's the sum of its two; the parts add up; a call's cells rise from left to right and a put's fall; near the strike a later row is worth less; the needed level, priced again, gives the wanted price, at this minute it is T43's; today's price typed changes nothing; a level and a time typed begin at the cell of that place; prices after the minute are never read; a shut day of the cases is not opened; a mark for another file of the rule tells nothing. Control: the minutes since the price left out, the smile not carried, one limit after the other taken away.
+
 ### T45: how often the peak comes back
 
 For each contract with a peak, the share of the 2,000 paths on which the price at the end of a minute reaches it again before the close, and the minute by which half of those have. Every path carries its prices already (T19), so it is one comparison more.

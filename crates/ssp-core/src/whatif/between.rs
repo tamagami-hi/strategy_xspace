@@ -52,4 +52,4 @@ pub fn rule_after(
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/between.rs"]
-mod tests;
+pub(crate) mod tests;

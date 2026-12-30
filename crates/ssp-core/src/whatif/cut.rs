@@ -118,16 +118,7 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
             (strike > 0.0).then(|| point(side, forward, strike, moment, price))?
         })
         .collect();
-    let (height, tilt) = height_and_tilt(&points).ok_or(NoCut::FewStrikes)?;
-    Ok(Cut {
-        moment,
-        forward,
-        forward_gap,
-        height,
-        tilt,
-        curve: curve(&points, height),
-        points,
-    })
+    Cut::through(points, moment, (forward, forward_gap)).ok_or(NoCut::FewStrikes)
 }
 
 fn curve(points: &[Point], height: f64) -> Option<f64> {
@@ -237,6 +228,28 @@ fn slope_beside_a_bend(points: &[Point], height: f64) -> f64 {
 }
 
 impl Cut {
+    pub(super) fn through(
+        points: Vec<Point>,
+        moment: Moment,
+        (forward, forward_gap): (f64, Option<f64>),
+    ) -> Option<Self> {
+        let (height, tilt) = height_and_tilt(&points)?;
+        Some(Self {
+            moment,
+            forward,
+            forward_gap,
+            height,
+            tilt,
+            curve: curve(&points, height),
+            points,
+        })
+    }
+
+    pub(super) fn read(&self) -> impl Iterator<Item = &Point> {
+        let points = self.points.iter();
+        points.filter(|point| point.x.abs() < FAR_OUT)
+    }
+
     pub fn at(&self, x: f64) -> Option<f64> {
         line(&self.points, x)
     }

@@ -19,6 +19,7 @@ const FAR: f64 = 1e9;
 const HALVINGS: usize = 50;
 pub const MEASURED_AHEAD: u64 = 135;
 
+#[derive(Clone, Copy)]
 pub struct Steps<'a> {
     pub known: &'a Known,
     pub behind: &'a Behind,
