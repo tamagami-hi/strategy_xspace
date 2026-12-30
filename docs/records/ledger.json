@@ -18396,6 +18396,10 @@
     {
       "commit": "cee2755",
       "note": "feat(admin): the repo rate page says whether the rate is right"
+    },
+    {
+      "commit": "f5846ac",
+      "note": "fix(what-if): the box of the day holds an expiry day whole"
     }
   ]
 }
