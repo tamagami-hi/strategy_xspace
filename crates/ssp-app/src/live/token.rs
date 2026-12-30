@@ -17,11 +17,12 @@ const BROKER: &str = "kite";
 const AGENT: &str = concat!("ssp-app/", env!("CARGO_PKG_VERSION"));
 const NO_TOKEN_YET: &str = "no_token_yet";
 const CODE_USED: &str = "code_already_used";
+const LOCKED: &str = "locked";
 const KNOWN_ERRORS: [&str; 7] = [
     "bad_request",
     "unauthorized",
     CODE_USED,
-    "locked",
+    LOCKED,
     "rate_limited",
     NO_TOKEN_YET,
     "not_configured",
@@ -29,6 +30,7 @@ const KNOWN_ERRORS: [&str; 7] = [
 const BEYOND_WAITING: [&str; 3] = ["bad_request", "unauthorized", "not_configured"];
 pub const EACH_MINUTE: Duration = Duration::minutes(1);
 pub const SLOWLY: Duration = Duration::minutes(5);
+pub const PAST_A_LOCK: Duration = Duration::minutes(11);
 const BEHIND_THE_EDGE: [u16; 2] = [502, 504];
 const OF_THE_EDGE: std::ops::RangeInclusive<u16> = 520..=530;
 const LOST_TOGETHER: Duration = Duration::minutes(10);
@@ -100,6 +102,7 @@ impl Asking {
             Refusal::CodeSpent | Refusal::Unanswered => Next::At(self.after_a_lost_code(now)),
             Refusal::Refused { error, .. } if BEYOND_WAITING.contains(&error) => Next::Never,
             Refusal::AnotherAccount => Next::Never,
+            Refusal::Refused { error: LOCKED, .. } => Next::At(now + PAST_A_LOCK),
             Refusal::Refused { .. } | Refusal::Unreadable => Next::At(now + SLOWLY),
         }
     }

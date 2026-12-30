@@ -169,9 +169,9 @@ async fn the_token_is_asked_for_at_its_second_and_refusals_wait_as_they_should()
     let next = crate::live::code::next_step(again);
     made.says(waits(next, Some("code_already_used"))).await;
     made.clock.set(next);
-    let slowly = next + SLOWLY;
-    made.says(waits(slowly, Some("locked"))).await;
-    made.clock.set(slowly);
+    let unlocked = next + token::PAST_A_LOCK;
+    made.says(waits(unlocked, Some("locked"))).await;
+    made.clock.set(unlocked);
     let reason = "unauthorized";
     made.says(Line::Stopped { reason }).await;
     assert_eq!(made.tokens.asked().len(), 4);

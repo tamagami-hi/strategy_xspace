@@ -217,10 +217,24 @@ fn a_refusal_that_no_waiting_heals_ends_the_day_and_every_other_is_asked_again_s
         let next = Asking::each(EACH_MINUTE).after(refusal, NOW);
         assert_eq!(next, Next::Never, "{refusal}");
     }
-    let waits = ["locked", "rate_limited", "unknown"].map(named);
+    let waits = ["rate_limited", "unknown"].map(named);
     for refusal in waits.into_iter().chain([Refusal::Unreadable]) {
         let next = Asking::each(EACH_MINUTE).after(refusal, NOW);
         assert_eq!(next, Next::At(NOW + SLOWLY), "{refusal}");
+    }
+}
+
+#[test]
+fn a_locked_service_is_left_alone_for_longer_than_its_lock_of_ten_minutes() {
+    let locked = Refusal::Refused {
+        status: 423,
+        error: "locked",
+    };
+    for pace in [EACH_MINUTE, SLOWLY] {
+        let Next::At(next) = Asking::each(pace).after(locked, NOW) else {
+            panic!("a lock ended the day");
+        };
+        assert_eq!(next - NOW, Duration::minutes(11));
     }
 }
 
