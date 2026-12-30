@@ -104,14 +104,17 @@ def left_out_of(items: list[Kept], since: dict[str, date]) -> tuple[LeftOut, ...
     )
 
 
-def book_of(places: KeptPlaces, place: Place, say: Callable[[str], None]) -> Book:
+def book_of(
+    places: KeptPlaces, place: Place, window: Range, say: Callable[[str], None]
+) -> Book:
     done = places.raw.done
+    years = date(window.first.year, 1, 1), date(window.last.year, 12, 31)
     found = [
         Answer(item, done.place_of(item.key), entry["file"], entry.get("candles", 0))
         for _, entry in done.at(places.places[place.underlying])
         if (item := kept_of(entry, places.step)) is not None and item.expiry is not None
     ]
-    named = named_for(places.raw, place.underlying, [a.item for a in found])
+    named = named_for(places.raw, place.underlying, [a.item for a in found], years)
     every = [replace(a, item=named.placed(a.item)) for a in found]
     answers = [a for a in every if a.candles > 0]
     listed: dict[str, set[date]] = {}

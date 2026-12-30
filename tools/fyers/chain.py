@@ -138,7 +138,7 @@ def read_kept(
 ) -> Read:
     owner = group.underlying
     chosen = [k for k in index if group.selects(k)]
-    named = named_for(raw, owner, chosen)
+    named = named_for(raw, owner, chosen, window)
     mine = [named.placed(item) for item in chosen]
     options, futures = listed_expiries(raw, owner, say)
     contracts = contracts_of(mine, group.name, say)

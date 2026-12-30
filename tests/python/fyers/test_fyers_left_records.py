@@ -2,7 +2,14 @@ import json
 from datetime import date
 
 import pytest
-from fyers_chains import VIX, Plain, keep_contract, keep_index, option_row
+from fyers_chains import (
+    VIX,
+    Plain,
+    keep_contract,
+    keep_expiries,
+    keep_index,
+    option_row,
+)
 from fyers_later import (
     AFTER,
     FIRST,
@@ -116,3 +123,20 @@ def test_so_does_one_that_moves_a_single_contract(out):
     assert eight(out) == 4
     assert (out / CHAIN).read_bytes() != held
     assert eight(out) == 0
+
+
+def test_a_narrower_range_is_current_beside_a_date_that_is_no_expiry(out):
+    gone = date(2018, 10, 26)
+    raw = Raw(out, Plain())
+    keep_expiries(raw, ACC, [OCTOBER, gone, NOVEMBER], (OCTOBER, NOVEMBER))
+    window = (date(2018, 9, 1), NOVEMBER)
+    for symbol, expiry, day in (
+        ("NSE:ACC18O26700CE", gone, FIRST),
+        ("NSE:ACC18NOV700CE", NOVEMBER, gone),
+    ):
+        rows = [option_row(at(day, 9, 15), 5.0)]
+        keep_contract(raw, ACC, expiry, symbol, (window[0], expiry), rows)
+    assert eight(out) > 0
+    record = json.loads((out / "_state/left/NSE/ACC.json").read_text())
+    assert f"{gone}" not in record["answers"]["expiries"]
+    assert eight(out, (FIRST, SECOND)) == 0

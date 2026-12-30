@@ -319,7 +319,7 @@ def write_fno(
     work = Work(raw, out, into, files or OwnFiles(codec), say, hold_bytes)
     written = kept = 0
     for place in chosen:
-        book = book_of(places, place, say)
+        book = book_of(places, place, window, say)
         for year in book.years(window):
             if not mine(place.underlying, year):
                 continue

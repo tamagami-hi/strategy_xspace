@@ -6,6 +6,7 @@ from fyers_fno import CRUDE, Counted, fno, read_day
 from fyers_moved import keep_masters, keep_option, keep_spots, master_row
 from fyers_wide import MASTERS
 
+from tools.fyers.fnorecords import Range
 from tools.fyers.frames import write_frames
 from tools.fyers.ist import day_start
 from tools.fyers.kept import kept_index
@@ -56,8 +57,12 @@ def chain(out, day):
     return header.expiry_date, [strike // 100 for strike in held[0].strikes]
 
 
-def settled(raw, underlying=SENSEX):
-    return named_for(raw, underlying, kept_index(raw, STEPS[0])).traded
+def named(raw, underlying=SENSEX, window=(MONDAY, OCTOBER)):
+    return named_for(raw, underlying, kept_index(raw, STEPS[0]), window)
+
+
+def settled(raw, *more):
+    return named(raw, *more).traded
 
 
 def test_a_months_contracts_under_several_dates_are_those_of_the_day_they_last_traded(
@@ -131,9 +136,8 @@ def test_otherwise_each_stays_under_its_own(tmp_path, world_of):
 def test_a_symbol_masters_word_comes_first(tmp_path):
     raw = world(tmp_path)
     keep_masters(raw, [master_row(month(74_000), FRIDAY)])
-    named = named_for(raw, SENSEX, kept_index(raw, STEPS[0]))
-    assert named.traded == {}
-    assert named.expiry(month(75_000)) == FRIDAY
+    assert settled(raw) == {}
+    assert named(raw).expiry(month(75_000)) == FRIDAY
 
 
 def test_a_commodity_keeps_its_own_rule(tmp_path):
@@ -156,3 +160,26 @@ def test_only_the_newest_answers_are_read(tmp_path):
     assert settled(counted) == {"BSE:SENSEX26SEP": THURSDAY}
     answers = [name for name in counted.read if name.startswith("1MIN/")]
     assert answers and not [name for name in answers if f"{day_start(old[0])}" in name]
+
+
+def test_a_range_none_of_its_answers_meets_reads_nothing_of_the_month(tmp_path):
+    world(tmp_path)
+    counted = Counted(tmp_path)
+    assert settled(counted, SENSEX, (date(2026, 9, 30), OCTOBER)) == {}
+    assert not [name for name in counted.read if "26SEP" in name]
+
+
+def test_a_wide_record_is_current_whichever_days_of_the_year_are_asked(tmp_path):
+    world(tmp_path)
+    assert fno(tmp_path, SENSEX)[0].written == 4
+    later = Range(OCTOBER, date(2026, 10, 2))
+    outcome, said, _ = fno(tmp_path, SENSEX, window=later)
+    assert outcome.written == 0
+    assert any("day files were up to date" in line for line in said)
+
+
+def test_a_month_the_range_meets_is_settled_by_its_answers_after_the_range(tmp_path):
+    raw = world(tmp_path, trading=(MONDAY,))
+    after = (WEDNESDAY, THURSDAY)
+    keep_option(raw, month(76_500), THURSDAY, (THURSDAY,), window=after)
+    assert settled(raw, SENSEX, (MONDAY, MONDAY)) == {"BSE:SENSEX26SEP": THURSDAY}

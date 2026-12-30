@@ -2,7 +2,7 @@ from collections.abc import Callable, Iterable
 from datetime import date
 
 from tools.fyers.ist import day_end, ist_day
-from tools.fyers.kept import Kept, is_option, readable_rows
+from tools.fyers.kept import Kept, inside, is_option, readable_rows
 from tools.fyers.names import month_of
 from tools.fyers.rawstore import Raw
 
@@ -40,11 +40,19 @@ def last_day(raw: Raw, items: list[Kept], latest: date) -> date | None:
     return ist_day(last) if last else None
 
 
+def in_reach(kept: list[Kept], window: tuple[date, date]) -> list[Kept]:
+    names = {name_of(k.symbol) for k in filter(is_option, inside(kept, *window))}
+    return [k for k in filter(is_option, kept) if name_of(k.symbol) in names]
+
+
 def last_traded(
-    raw: Raw, kept: Iterable[Kept], known: Callable[[str], bool]
+    raw: Raw,
+    kept: list[Kept],
+    window: tuple[date, date],
+    known: Callable[[str], bool],
 ) -> dict[str, date]:
     found = {}
-    for name, dates in under_two_dates(raw, kept).items():
+    for name, dates in under_two_dates(raw, in_reach(kept, window)).items():
         items = [item for under in dates.values() for item in under]
         latest = max(dates)
         asked = max(item.end for item in items) >= day_end(latest)

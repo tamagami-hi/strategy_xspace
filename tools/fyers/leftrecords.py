@@ -80,7 +80,7 @@ def record_for(
         return None
     window = (max(asked[0], span[0]), min(asked[1], span[1]))
     options, _ = listed_expiries(raw, group.underlying, say)
-    read = read_kept(raw, group, index, window, lambda line: None)
+    read = read_kept(raw, group, index, span, lambda line: None)
     known = sorted(options - read.expiries.gone.keys())
     answers = {
         "digest": digest_of(raw, span[1], inside(read.mine, *span)),

@@ -58,12 +58,15 @@ def named_in(raw: Raw) -> Named:
     return Named(symbols, months)
 
 
-def named_for(raw: Raw, underlying: str, kept: list[Kept]) -> Named:
+def named_for(raw: Raw, underlying: str, kept: list[Kept], window: Window) -> Named:
     named = named_in(raw)
     if exchange_of(underlying) not in EXPIRED_FROM:
         return named
-    traded = last_traded(raw, kept, lambda symbol: named.by_masters(symbol) is not None)
-    return replace(named, traded=traded)
+
+    def known(symbol: str) -> bool:
+        return named.by_masters(symbol) is not None
+
+    return replace(named, traded=last_traded(raw, kept, window, known))
 
 
 def listed_under(item: Kept) -> date:

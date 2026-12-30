@@ -132,7 +132,7 @@ def test_a_monthly_contracts_name_holds_its_month_and_no_day(symbol, month):
 def test_an_answer_keeps_its_key_and_only_its_expiry_changes(raw):
     keep_masters(raw, ONE)
     index = kept_index(raw, STEPS[0])
-    named = named_for(raw, SENSEX, index)
+    named = named_for(raw, SENSEX, index, (MONDAY, TUESDAY))
     for was, item in zip(index, map(named.placed, index), strict=True):
         assert (was.key, was.symbol, was.start) == (item.key, item.symbol, item.start)
         assert item.expiry == (THURSDAY if "26DEC" in item.symbol else was.expiry)
