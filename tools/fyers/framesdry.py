@@ -7,11 +7,11 @@ from tools.fyers.chain import Read, read_kept
 from tools.fyers.chainfile import chain_header
 from tools.fyers.expiries import days_text
 from tools.fyers.groups import CHAIN, Group
-from tools.fyers.kept import Kept, KeptPlaces, inside, is_option
+from tools.fyers.kept import Kept, KeptPlaces, inside
 from tools.fyers.ladder import Step
-from tools.fyers.names import month_of
 from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Raw
+from tools.fyers.settled import under_two_dates
 
 Window = tuple[date, date]
 
@@ -26,16 +26,10 @@ class Look:
     say: Callable[[str], None]
 
 
-def kept_twice(kept: list[Kept]) -> dict[str, dict[date, int]]:
-    under: dict[str, dict[date, set[str]]] = {}
-    for item in filter(is_option, kept):
-        name = month_of(item.symbol) or item.symbol
-        dates = under.setdefault(name, {})
-        dates.setdefault(item.expiry, set()).add(item.symbol)
+def kept_twice(raw: Raw, kept: list[Kept]) -> dict[str, dict[date, int]]:
     return {
-        name: {day: len(dates[day]) for day in sorted(dates)}
-        for name, dates in sorted(under.items())
-        if len(dates) > 1
+        name: {day: len({k.symbol for k in dates[day]}) for day in sorted(dates)}
+        for name, dates in sorted(under_two_dates(raw, kept).items())
     }
 
 
@@ -59,12 +53,10 @@ def group_changes(look: Look, group: Group, index: list[Kept]) -> tuple[int, int
         look.say(f"{named}: expiry {held} becomes {own}{days_text(changed)}")
     for line in read.expiries.lines(look.window) if moves else ():
         look.say(f"{named}: {line}")
-    twice = kept_twice(inside(read.mine, *look.window))
+    twice = kept_twice(look.raw, inside(read.mine, *look.window))
     for name, dates in twice.items():
         under = " and ".join(f"{day} ({count})" for day, count in dates.items())
-        look.say(
-            f"{named}: {name} is kept under {under}, and no symbol master names it"
-        )
+        look.say(f"{named}: {name} is kept under {under}, and nothing settles it")
     return sum(map(len, moves.values())), len(twice)
 
 

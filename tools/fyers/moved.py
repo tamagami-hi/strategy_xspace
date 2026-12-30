@@ -1,7 +1,7 @@
 from bisect import bisect_left
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from functools import lru_cache
 from itertools import pairwise
@@ -13,7 +13,9 @@ from tools.fyers.listed import kept_contracts
 from tools.fyers.masters import Listing
 from tools.fyers.names import month_of
 from tools.fyers.rawstore import Raw
+from tools.fyers.settled import last_traded, name_of
 from tools.fyers.sources import masters_kept
+from tools.fyers.universe import EXPIRED_FROM, exchange_of
 
 FNO_MASTERS = ("NSE_FO", "BSE_FO")
 Say = Callable[[str], None]
@@ -24,9 +26,13 @@ Window = tuple[date, date]
 class Named:
     symbols: dict[str, date]
     months: dict[str, date]
+    traded: dict[str, date] = field(default_factory=dict)
+
+    def by_masters(self, symbol: str) -> date | None:
+        return self.months.get(month_of(symbol)) or self.symbols.get(symbol)
 
     def expiry(self, symbol: str) -> date | None:
-        return self.months.get(month_of(symbol)) or self.symbols.get(symbol)
+        return self.by_masters(symbol) or self.traded.get(name_of(symbol))
 
     def placed(self, item: Kept) -> Kept:
         own = None if item.expiry is None else self.expiry(item.symbol)
@@ -52,9 +58,12 @@ def named_in(raw: Raw) -> Named:
     return Named(symbols, months)
 
 
-def placed(raw: Raw, kept: Iterable[Kept]) -> list[Kept]:
+def named_for(raw: Raw, underlying: str, kept: list[Kept]) -> Named:
     named = named_in(raw)
-    return [named.placed(item) for item in kept]
+    if exchange_of(underlying) not in EXPIRED_FROM:
+        return named
+    traded = last_traded(raw, kept, lambda symbol: named.by_masters(symbol) is not None)
+    return replace(named, traded=traded)
 
 
 def listed_under(item: Kept) -> date:
@@ -77,21 +86,27 @@ def names_listed(raw: Raw, underlying: str, expiry: date) -> set[str]:
     return {*options, *futures}
 
 
+def reason(named: Named, names: set[str], own: set[date]) -> str:
+    others = " and ".join(f"{e}" for e in sorted(own))
+    if all(named.by_masters(symbol) for symbol in names):
+        return f"the symbol masters name its contracts under {others}"
+    return f"its contracts are those of {others} by the days they traded"
+
+
 def emptied(
-    raw: Raw, underlying: str, listed: Iterable[date], kept: list[Kept]
+    raw: Raw, named: Named, underlying: str, listed: Iterable[date], kept: list[Kept]
 ) -> dict[date, str]:
     left: dict[date, set[str]] = {day: set() for day in listed}
     for item in filter(is_moved, kept):
         left.setdefault(listed_under(item), set()).add(item.symbol)
     for own in {k.expiry for k in kept}:
         left.pop(own, None)
-    named, found = named_in(raw), {}
+    found = {}
     for day, symbols in left.items():
         names = symbols | names_listed(raw, underlying, day)
         own = {named.expiry(symbol) for symbol in names}
         if own and not own & {None, day}:
-            others = " and ".join(f"{e}" for e in sorted(own))
-            found[day] = f"the symbol masters name its contracts under {others}"
+            found[day] = reason(named, names, own)
     return found
 
 
@@ -159,13 +174,14 @@ class Expiries:
 
 def expiries_of(
     raw: Raw,
+    named: Named,
     underlying: str,
     kept: list[Kept],
     listed: set[date],
     window: Window,
     say: Say,
 ) -> Expiries:
-    gone = emptied(raw, underlying, listed, kept)
+    gone = emptied(raw, named, underlying, listed, kept)
     known = sorted(listed - gone.keys())
     gone |= replaced(raw, known, kept, window, say)
     return Expiries(tuple(day for day in known if day not in gone), gone)

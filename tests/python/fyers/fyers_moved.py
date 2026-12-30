@@ -79,6 +79,7 @@ def sensex(raw):
         keep_list(raw, SENSEX, expiry, both)
         for symbol in both:
             keep_option(raw, symbol, expiry, days)
+    keep_option(raw, "BSE:SENSEX26D2499000CE", WEEK, ())
     for side in ("CE", "PE"):
         keep_option(raw, f"BSE:SENSEX26D2480000{side}", WEEK, trading[:1])
         for strike in LIVE:

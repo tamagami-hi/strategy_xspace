@@ -31,7 +31,7 @@ from tools.fyers.kept import (
     spill,
 )
 from tools.fyers.ladder import Step
-from tools.fyers.moved import Expiries, emptied, expiries_of, placed
+from tools.fyers.moved import Expiries, emptied, expiries_of, named_for
 from tools.fyers.names import option_parts
 from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Raw
@@ -137,12 +137,14 @@ def read_kept(
     say: Callable[[str], None],
 ) -> Read:
     owner = group.underlying
-    mine = placed(raw, [k for k in index if group.selects(k)])
+    chosen = [k for k in index if group.selects(k)]
+    named = named_for(raw, owner, chosen)
+    mine = [named.placed(item) for item in chosen]
     options, futures = listed_expiries(raw, owner, say)
     contracts = contracts_of(mine, group.name, say)
     known = set(contracts) | options
-    expiries = expiries_of(raw, owner, mine, known, window, say)
-    futures -= emptied(raw, owner, futures, mine).keys()
+    expiries = expiries_of(raw, named, owner, mine, known, window, say)
+    futures -= emptied(raw, named, owner, futures, mine).keys()
     return Read(mine, contracts, futures, expiries)
 
 

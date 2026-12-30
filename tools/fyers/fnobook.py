@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from tools.fyers.candles import CandleError, Instrument
@@ -7,7 +7,7 @@ from tools.fyers.chain import listed_expiries
 from tools.fyers.fnorecords import Answer, Range
 from tools.fyers.ist import ist_day
 from tools.fyers.kept import Kept, KeptPlaces, is_future, is_live_future, kept_of
-from tools.fyers.moved import emptied, named_in
+from tools.fyers.moved import emptied, named_for
 from tools.fyers.names import folder_name, option_parts, underlying_name
 from tools.fyers.rolls import ONE_DAY, Listed, listed_once, own_since
 from tools.fyers.universe import exchange_of
@@ -106,20 +106,20 @@ def left_out_of(items: list[Kept], since: dict[str, date]) -> tuple[LeftOut, ...
 
 def book_of(places: KeptPlaces, place: Place, say: Callable[[str], None]) -> Book:
     done = places.raw.done
-    named = named_in(places.raw)
-    answers, listed, kept = [], {}, []
-    for _, entry in done.at(places.places[place.underlying]):
-        found = kept_of(entry, places.step)
-        if found is None or found.expiry is None:
-            continue
-        item = named.placed(found)
-        kept.append(item)
-        if entry.get("candles", 0) > 0:
-            at = done.place_of(item.key)
-            answers.append(Answer(item, at, entry["file"], entry["candles"]))
-            listed.setdefault(item.symbol, set()).add(item.expiry)
+    found = [
+        Answer(item, done.place_of(item.key), entry["file"], entry.get("candles", 0))
+        for _, entry in done.at(places.places[place.underlying])
+        if (item := kept_of(entry, places.step)) is not None and item.expiry is not None
+    ]
+    named = named_for(places.raw, place.underlying, [a.item for a in found])
+    every = [replace(a, item=named.placed(a.item)) for a in found]
+    answers = [a for a in every if a.candles > 0]
+    listed: dict[str, set[date]] = {}
+    for answer in answers:
+        listed.setdefault(answer.item.symbol, set()).add(answer.item.expiry)
+    kept = [a.item for a in every]
     _, rolls = listed_expiries(places.raw, place.underlying, say)
-    gone = emptied(places.raw, place.underlying, rolls, kept)
+    gone = emptied(places.raw, named, place.underlying, rolls, kept)
     rolls = (rolls - gone.keys()) | {k.expiry for k in filter(is_future, kept)}
     items = [a.item for a in answers]
     since = own_since(items, rolls)

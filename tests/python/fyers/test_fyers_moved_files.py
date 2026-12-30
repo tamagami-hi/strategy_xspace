@@ -199,6 +199,7 @@ def test_a_wide_record_without_a_moved_contract_stays_current(tmp_path):
         f"{key} {raw.done.place_of(key)} "
         for key in raw.done
         if key.startswith("1MIN/") and SENSEX in key and "/history/" not in key
+        if raw.candles(key) > 0
     )
     assert part["answers"] == sha256("\n".join(["1", *lines]).encode()).hexdigest()
 
@@ -210,11 +211,11 @@ TOTAL = (
 )
 WEEKLY = (
     f"{CHAIN}: BSE:SENSEX26D2480000CE is kept under {WEEK} (1) and {HOLIDAY} (1), and "
-    "no symbol master names it"
+    "nothing settles it"
 )
 TWICE = (
     f"{CHAIN}: BSE:SENSEX26DEC is kept under {HOLIDAY} (2) and {TUESDAY} (2) and "
-    f"{THURSDAY} ({2 * len(LIVE)}), and no symbol master names it"
+    f"{THURSDAY} ({2 * len(LIVE)}), and nothing settles it"
 )
 
 
