@@ -11,8 +11,10 @@ use std::str::FromStr;
 
 mod early;
 mod laid;
+mod levels;
 pub use early::EarlyArgs;
 pub use laid::LaidArgs;
+pub use levels::LevelsArgs;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WhatIfArgs {
@@ -29,6 +31,7 @@ pub enum WhatIfArgs {
     Redraw(RedrawArgs),
     Paths(PathsArgs),
     Laid(LaidArgs),
+    Levels(LevelsArgs),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,7 +107,8 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 25] = [
+const VALUES: [&str; 26] = [
+    levels::CASES,
     ANSWERED,
     "--candles",
     "--admin",
@@ -338,6 +342,7 @@ pub(crate) fn parse_whatif(
         }
         Some("paths") => Ok(WhatIfArgs::Paths(Given::read(args, &PATHS)?.paths()?)),
         Some("laid") => laid::parsed(args).map(WhatIfArgs::Laid),
+        Some("levels") => levels::parsed(args).map(WhatIfArgs::Levels),
         Some("past") => Ok(WhatIfArgs::Past(Given::read(args, &[])?.folders()?)),
         Some("spreads") => {
             let mut given = Given::read(args, &SPREADS)?;

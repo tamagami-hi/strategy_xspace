@@ -42,9 +42,11 @@ use time::Date;
 mod ceiling;
 mod early;
 mod later;
+mod levels;
 use ceiling::ceiling;
 use early::early;
 use later::later;
+use levels::levels;
 
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) const MARKS: &str = "marks_sha256";
@@ -93,6 +95,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
         WhatIfArgs::Redraw(args) => redrawn(args, least),
         WhatIfArgs::Paths(args) => judged_paths(args, least),
         WhatIfArgs::Laid(args) => laid(args, least),
+        WhatIfArgs::Levels(args) => levels(args, least),
         WhatIfArgs::Spreads(args) => counted(args, least),
     };
     let said = done.and_then(|(code, said)| {

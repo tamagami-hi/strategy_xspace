@@ -45,8 +45,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --out <dir> --commit <hash> [--threads <n>] [--finer] \
                          | check whatif bend --candles <dir> --admin <file> --underlying NIFTY \
                          --out <dir> --commit <hash> [--threads <n>] [--finer] \
-                         | check whatif peak --rule <file> --candles <dir> --admin <file> \
-                         --out <dir> --commit <hash> [--threads <n>] \
+                         | check whatif peak --rule <file> --candles <dir> --admin <file> --out <dir> --commit <hash> [--threads <n>] \
+                         | check whatif levels --cases <file> --past <file> --rule <file> --candles <dir> --admin <file> --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif later --rule <file> --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] [--finer] [--ceiling] \
                          | check whatif past --candles <dir> --admin <file> --out <dir> --commit <hash> \
