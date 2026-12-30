@@ -47,6 +47,9 @@ class OwnFiles:
         if path.name not in names:
             names.append(path.name)
 
+    def is_own(self, path: Path) -> bool:
+        return path.exists() and self.why_left(path) is None
+
     def write(self, path: Path, data: bytes) -> bool:
         if self.why_left(path) is not None:
             return False
@@ -54,7 +57,7 @@ class OwnFiles:
         return True
 
     def remove(self, path: Path) -> bool:
-        if not path.exists() or self.why_left(path) is not None:
+        if not self.is_own(path):
             return False
         path.unlink()
         return True

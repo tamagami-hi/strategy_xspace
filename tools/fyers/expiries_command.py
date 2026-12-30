@@ -28,6 +28,12 @@ def add_expiries(commands) -> None:
     command.add_argument(
         "--into", help="write the files under this folder in place of FYERS_OUT"
     )
+    command.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="count the day files of expiries that are none, which a run removes; "
+        "write and remove nothing",
+    )
     command.add_argument("--out", help="FYERS_OUT: where _raw and _state live")
 
 
@@ -45,13 +51,18 @@ def do_expiries(options, world: World) -> int:
         raise Usage("--from must not be after --to")
     raw = Raw(out, world.codec())
     places = KeptPlaces(raw, MINUTE)
-    files, written = OwnFiles(world.candles()), 0
+    files, written, removed = OwnFiles(world.candles()), 0, 0
     for group in groups(masters_for(raw, out), (FIRST_STAGE,)):
         if group.segment != CHAIN or group.name not in chosen:
             continue
         index = [item for _, item in group.selected(places)]
         window = (options.start, options.end)
         args = (raw, into, group, index, MINUTE, window, files.codec, world.write)
-        written += write_expiries(*args, files=files).written
+        outcome = write_expiries(*args, files=files, dry_run=options.dry_run)
+        written, removed = written + outcome.written, removed + outcome.removed
+    if options.dry_run:
+        done = f"{removed} day files would be removed. Nothing was written or removed"
+        return files.told(world.write, done)
     done = f"{written} day files written under {into / MINUTE.name / EXPIRY}"
-    return files.told(world.write, done)
+    gone = f", {removed} removed" if removed else ""
+    return files.told(world.write, done + gone)

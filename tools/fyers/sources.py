@@ -1,11 +1,18 @@
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from pathlib import Path
 
 from tools.fyers.files import write_json
 from tools.fyers.ist import ist_day
-from tools.fyers.masters import NAMES, Master, latest_folder, parse, url_of
+from tools.fyers.masters import (
+    NAMES,
+    Master,
+    dated_folders,
+    latest_folder,
+    parse,
+    url_of,
+)
 from tools.fyers.rawstore import Raw
 from tools.fyers.transport import Reply
 
@@ -61,6 +68,19 @@ def pinned(path: Path) -> date | None:
         return None
 
 
+def master_in(raw: Raw, folder: Path, name: str) -> Master | None:
+    path = folder / f"{name}.csv{raw.codec.suffix}"
+    return parse(raw.read_file(path).decode("utf-8")) if path.is_file() else None
+
+
+def masters_kept(raw: Raw, names: tuple[str, ...]) -> Iterator[Master]:
+    for folder in dated_folders(raw.root):
+        for name in names:
+            master = master_in(raw, folder, name)
+            if master is not None:
+                yield master
+
+
 def load_masters(
     raw: Raw, day: date | None = None
 ) -> tuple[date | None, dict[str, Master]]:
@@ -69,11 +89,8 @@ def load_masters(
         if day is None
         else raw.root / "masters" / day.isoformat()
     )
-    if folder is None or not Path(folder).is_dir():
+    if folder is None or not folder.is_dir():
         return None, {}
-    found = {}
-    for name in NAMES:
-        path = Path(folder) / f"{name}.csv{raw.codec.suffix}"
-        if path.is_file():
-            found[name] = parse(raw.read_file(path).decode("utf-8"))
-    return date.fromisoformat(Path(folder).name), found
+    held = {name: master_in(raw, folder, name) for name in NAMES}
+    found = {name: master for name, master in held.items() if master is not None}
+    return date.fromisoformat(folder.name), found

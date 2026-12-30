@@ -31,6 +31,7 @@ from tools.fyers.kept import (
     spill,
 )
 from tools.fyers.ladder import Step
+from tools.fyers.moved import Expiries, emptied, expiries_of, placed
 from tools.fyers.names import option_parts
 from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Raw
@@ -55,6 +56,14 @@ class Book:
     contracts: dict[date, dict[str, tuple[int, str]]]
     nearest: dict[date, date | None]
     earlier: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Read:
+    mine: list[Kept]
+    contracts: dict[date, dict[str, tuple[int, str]]]
+    futures: set[date]
+    expiries: Expiries
 
 
 @dataclass(frozen=True)
@@ -118,6 +127,23 @@ def contracts_of(mine: list[Kept], root: str, say: Callable[[str], None]) -> dic
     for symbol in sorted({k.symbol for k in mine if is_option(k)} - placed):
         say(f"refused {symbol}: its strike and side are not in its symbol; no chain")
     return found
+
+
+def read_kept(
+    raw: Raw,
+    group: Group,
+    index: list[Kept],
+    window: tuple[date, date],
+    say: Callable[[str], None],
+) -> Read:
+    owner = group.underlying
+    mine = placed(raw, [k for k in index if group.selects(k)])
+    options, futures = listed_expiries(raw, owner, say)
+    contracts = contracts_of(mine, group.name, say)
+    known = set(contracts) | options
+    expiries = expiries_of(raw, owner, mine, known, window, say)
+    futures -= emptied(raw, owner, futures, mine).keys()
+    return Read(mine, contracts, futures, expiries)
 
 
 def window(strikes: list[int], spot: int) -> tuple[int, tuple[int, ...]]:
@@ -257,27 +283,15 @@ def remove_unwritten(
     return sum([files.remove(path) for path in paths])
 
 
-def book_of(
-    raw: Raw,
-    group: Group,
-    mine: list[Kept],
-    window: tuple,
-    options: set[date],
-    say: Callable,
-) -> Book:
+def book_of(raw: Raw, read: Read, window: tuple[date, date]) -> Book:
     first, last = window
-    contracts = contracts_of(mine, group.name, say)
-    known = set(contracts) | options
-    nearest = {
-        day: min((e for e in known if e >= day), default=None)
-        for day in days(first, last)
-    }
+    nearest = {day: read.expiries.nearest(day) for day in days(first, last)}
     earlier = frozenset(
         k.symbol
-        for k in filter(is_option, mine)
+        for k in filter(is_option, read.mine)
         if k.end < day_start(first) and raw.candles(k.key) > 0
     )
-    return Book(contracts, nearest, earlier)
+    return Book(read.contracts, nearest, earlier)
 
 
 def write_chains(
@@ -291,14 +305,16 @@ def write_chains(
     say: Callable[[str], None],
     futures_only: bool = False,
 ) -> int:
-    mine = [k for k in index if group.selects(k)]
-    options, listed = listed_expiries(raw, group.underlying, say)
-    book = book_of(raw, group, mine, window, options, say)
-    futures = futures_of(raw, mine, listed)
+    named = f"{step.name} {group.segment} {group.exchange} {group.name}"
+    read = read_kept(raw, group, index, window, say)
+    for line in read.expiries.lines(window):
+        say(f"{named}: {line}")
+    book = book_of(raw, read, window)
+    futures = futures_of(raw, read.mine, read.futures)
     chosen = set(book.nearest.values())
     reading = [
         k
-        for k in preferred(inside(mine, *window), greeks_held(raw, say))
+        for k in preferred(inside(read.mine, *window), greeks_held(raw, say))
         if (is_future(k) if futures_only else not is_option(k) or k.expiry in chosen)
     ]
 
@@ -325,7 +341,6 @@ def write_chains(
             missed.setdefault(chain, []).append(held.day)
         spilled.unlink()
     shutil.rmtree(folder, ignore_errors=True)
-    named = f"{step.name} {group.segment} {group.exchange} {group.name}"
     for symbol in unlisted(futures, reading):
         say(
             f"{named}: {symbol} is not its month's last futures expiry; its rows "

@@ -6,6 +6,7 @@ from pathlib import Path
 from tools.fyers.files import read_json, write_json
 from tools.fyers.ist import day_end, day_start
 from tools.fyers.kept import Kept
+from tools.fyers.moved import moved_text
 from tools.fyers.rawstore import relative
 
 RECORDS = "fno"
@@ -70,7 +71,7 @@ def record_path(root: Path, exchange: str, folder: str, year: int) -> Path:
 
 def digest_of(answers: list[Answer], since: dict[str, date], span: Range) -> str:
     lines = [
-        f"{a.item.key} {a.place} {since.get(a.item.key, '')}"
+        f"{a.item.key} {a.place} {since.get(a.item.key, '')}{moved_text(a.item)}"
         for a in answers
         if span.meets(a.item)
     ]

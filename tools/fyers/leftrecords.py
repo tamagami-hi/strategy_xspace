@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
-from tools.fyers.chain import listed_expiries
+from tools.fyers.chain import listed_expiries, read_kept
 from tools.fyers.expiries import digest_of
 from tools.fyers.files import read_json, write_json
 from tools.fyers.groups import FUTURES, Group
@@ -78,10 +78,12 @@ def record_for(
     span = traded(raw, index)
     if span is None or span[0] > asked[1] or span[1] < asked[0]:
         return None
-    options, _ = listed_expiries(raw, group.underlying, say)
-    answers = {
-        "digest": digest_of(raw, span[1], inside(index, *span)),
-        "expiries": [f"{day}" for day in sorted(options) if day <= span[1]],
-    }
     window = (max(asked[0], span[0]), min(asked[1], span[1]))
+    options, _ = listed_expiries(raw, group.underlying, say)
+    read = read_kept(raw, group, index, window, lambda line: None)
+    known = sorted(options - read.expiries.gone.keys())
+    answers = {
+        "digest": digest_of(raw, span[1], inside(read.mine, *span)),
+        "expiries": [f"{day}" for day in known if day <= span[1]],
+    }
     return LeftRecord(out, group, step, suffix, window, answers)

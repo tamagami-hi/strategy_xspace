@@ -1,6 +1,6 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
 from itertools import pairwise
 from pathlib import Path
@@ -9,17 +9,17 @@ from tools.fyers.chain import (
     NO_SPOT,
     Book,
     Day,
+    Read,
     chain_at,
-    contracts_of,
     listed_by,
-    listed_expiries,
+    read_kept,
 )
 from tools.fyers.chainfile import ChainFrame, ChainHeader, encode_chain
 from tools.fyers.dayrows import HOLD_BYTES, DayRows
 from tools.fyers.files import read_json, write_json
 from tools.fyers.greeks import AGAIN
 from tools.fyers.groups import Group
-from tools.fyers.ist import day_end, day_start, ist_day
+from tools.fyers.ist import day_end, day_start, days, ist_day
 from tools.fyers.kept import (
     ANY_GREEK,
     Kept,
@@ -30,9 +30,11 @@ from tools.fyers.kept import (
     readable_rows,
 )
 from tools.fyers.ladder import Step
+from tools.fyers.moved import Expiries, moved_text
 from tools.fyers.ownfiles import OwnFiles
 from tools.fyers.rawstore import Codec, Raw, relative
 
+ONE_DAY = timedelta(days=1)
 EXPIRY = "EXPIRY"
 RECORDS = "expiries"
 UNKEPT = "no option answer of it is kept"
@@ -96,24 +98,23 @@ class Written:
 class Outcome:
     written: int
     kept: int
+    removed: int
 
 
 def digest_of(raw: Raw, before: date, items: list[Kept]) -> str:
-    placed = sorted(f"{k.key} {raw.done.place_of(k.key)}" for k in items)
-    return sha256("\n".join([before.isoformat(), *placed]).encode()).hexdigest()
+    lines = sorted(f"{k.key} {raw.done.place_of(k.key)}{moved_text(k)}" for k in items)
+    return sha256("\n".join([before.isoformat(), *lines]).encode()).hexdigest()
 
 
 def tasks_of(
-    work: Work, mine: list[Kept], span: tuple[date, date], missed: Missed
+    work: Work, read: Read, span: tuple[date, date], missed: Missed
 ) -> list[Task]:
-    contracts = contracts_of(mine, work.group.name, work.say)
-    listed, _ = listed_expiries(work.raw, work.group.underlying, work.say)
-    spots = [k for k in mine if k.expiry is None]
+    spots = [k for k in read.mine if k.expiry is None]
     answers: dict[date, list[Kept]] = {}
-    for item in filter(is_option, mine):
+    for item in filter(is_option, read.mine):
         answers.setdefault(item.expiry, []).append(item)
     found = []
-    for before, expiry in pairwise(sorted(set(contracts) | listed)):
+    for before, expiry in pairwise(read.expiries.known):
         held = answers.get(expiry, [])
         begun = ist_day(min((k.start for k in held), default=day_start(span[0])))
         first, last = max(span[0], begun), min(span[1], before)
@@ -124,7 +125,7 @@ def tasks_of(
             continue
         needed = [*held, *inside(spots, begun, before)]
         digest = digest_of(work.raw, before, needed)
-        found.append(Task(expiry, first, last, held, contracts[expiry], digest))
+        found.append(Task(expiry, first, last, held, read.contracts[expiry], digest))
     return found
 
 
@@ -269,6 +270,47 @@ def say_missed(work: Work, missed: Missed) -> None:
         work.say(f"{work.named}: not written, {reason}: {names}")
 
 
+@dataclass(frozen=True)
+class Stray:
+    expiry: date
+    why: str
+    files: dict[date, Path]
+
+
+def strays_of(work: Work, found: Expiries, span: tuple[date, date]) -> Iterator[Stray]:
+    since = {
+        expiry: before
+        for before, expiry in pairwise(found.known)
+        if expiry in map(found.nearest, found.gone)
+    }
+    beside = {
+        expiry: f"it is the nearest expiry after {before}, which is CHAIN's"
+        for expiry, before in since.items()
+    }
+    for expiry, why in sorted((found.gone | beside).items()):
+        first = since[expiry] + ONE_DAY if expiry in since else span[0]
+        asked = days(max(first, span[0]), min(expiry, span[1]))
+        files = {day: work.path(day, expiry) for day in asked}
+        there = {day: path for day, path in files.items() if path.is_file()}
+        if there:
+            yield Stray(expiry, why, there)
+
+
+def remove_strays(
+    work: Work, found: Expiries, span: tuple[date, date], dry_run: bool = False
+) -> int:
+    removed, verb = 0, "would remove" if dry_run else "removed"
+    for stray in strays_of(work, found, span):
+        remove = work.files.is_own if dry_run else work.files.remove
+        gone = [day for day, path in stray.files.items() if remove(path)]
+        removed += len(gone)
+        if gone:
+            work.say(
+                f"{work.named}: {verb} {stray.expiry}{days_text(gone)}: {stray.why}"
+            )
+    return removed
+
+
 def write_expiries(
     raw: Raw,
     out: Path,
@@ -280,14 +322,16 @@ def write_expiries(
     say: Callable[[str], None],
     hold_bytes: int = HOLD_BYTES,
     files: OwnFiles | None = None,
+    dry_run: bool = False,
 ) -> Outcome:
     work = Work(raw, out, group, step, files or OwnFiles(codec), say, hold_bytes)
-    mine = [k for k in index if group.selects(k)]
-    missed: Missed = {}
-    tasks = tasks_of(work, mine, window, missed)
+    read, missed = read_kept(raw, group, index, window, say), {}
+    if dry_run:
+        return Outcome(0, 0, remove_strays(work, read.expiries, window, dry_run))
+    tasks = tasks_of(work, read, window, missed)
     ready = {task.expiry: up_to_date(work, task) for task in tasks}
     due = [task for task in tasks if ready[task.expiry] is None]
-    spots = [k for k in mine if k.expiry is None]
+    spots = [k for k in read.mine if k.expiry is None]
     market = market_rows(work, spots, due) if due else None
     fresh: list[Written] = []
     for task in tasks:
@@ -296,8 +340,8 @@ def write_expiries(
             done = write_expiry(work, task, market)
             keep_record(work, task, done)
             fresh.append(done)
-        for reason, days in done.missed.items():
-            missed.setdefault(reason, {})[task.expiry] = days
+        for reason, gone in done.missed.items():
+            missed.setdefault(reason, {})[task.expiry] = gone
     if market is not None:
         market.close()
     say_missed(work, missed)
@@ -309,4 +353,4 @@ def write_expiries(
         f" {sum(d.answers for d in fresh)} answers;"
         f" {held} files of {sum(1 for d in kept if d.days)} expiries were up to date"
     )
-    return Outcome(written, held)
+    return Outcome(written, held, remove_strays(work, read.expiries, window))

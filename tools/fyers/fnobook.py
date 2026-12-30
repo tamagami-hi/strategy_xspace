@@ -7,6 +7,7 @@ from tools.fyers.chain import listed_expiries
 from tools.fyers.fnorecords import Answer, Range
 from tools.fyers.ist import ist_day
 from tools.fyers.kept import Kept, KeptPlaces, is_future, is_live_future, kept_of
+from tools.fyers.moved import emptied, named_in
 from tools.fyers.names import folder_name, option_parts, underlying_name
 from tools.fyers.rolls import ONE_DAY, Listed, listed_once, own_since
 from tools.fyers.universe import exchange_of
@@ -105,18 +106,21 @@ def left_out_of(items: list[Kept], since: dict[str, date]) -> tuple[LeftOut, ...
 
 def book_of(places: KeptPlaces, place: Place, say: Callable[[str], None]) -> Book:
     done = places.raw.done
-    answers, listed = [], {}
-    _, rolls = listed_expiries(places.raw, place.underlying, say)
+    named = named_in(places.raw)
+    answers, listed, kept = [], {}, []
     for _, entry in done.at(places.places[place.underlying]):
-        item = kept_of(entry, places.step)
-        if item is None or item.expiry is None:
+        found = kept_of(entry, places.step)
+        if found is None or found.expiry is None:
             continue
-        if is_future(item):
-            rolls.add(item.expiry)
+        item = named.placed(found)
+        kept.append(item)
         if entry.get("candles", 0) > 0:
             at = done.place_of(item.key)
             answers.append(Answer(item, at, entry["file"], entry["candles"]))
             listed.setdefault(item.symbol, set()).add(item.expiry)
+    _, rolls = listed_expiries(places.raw, place.underlying, say)
+    gone = emptied(places.raw, place.underlying, rolls, kept)
+    rolls = (rolls - gone.keys()) | {k.expiry for k in filter(is_future, kept)}
     items = [a.item for a in answers]
     since = own_since(items, rolls)
     names = {symbol: tuple(sorted(days)) for symbol, days in listed.items()}

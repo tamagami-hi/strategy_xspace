@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 from fyers_chains import VIX, Plain, keep_contract, keep_index, option_row
@@ -12,8 +13,11 @@ from fyers_later import (
     keep_stock,
     written,
 )
+from fyers_moved import keep_masters, master_row
 from fyers_wide import MASTERS
 from fyers_world import at
+
+from tools.fyers.chainfile import decode_chain
 from tools.fyers.later import LEFT_STAGE, Later
 from tools.fyers.rawstore import Raw
 
@@ -89,3 +93,26 @@ def test_the_records_go_with_the_files_into_another_folder(out, tmp_path_factory
         4,
     )
     assert eight(out, into=into) == 0
+
+
+def test_a_master_that_moves_its_contracts_writes_the_stock_again(out):
+    before, moved = Raw(out, Plain()), date(2018, 10, 26)
+    keep_masters(before, [master_row("NSE:ACC18OCT700CE", moved)])
+    lines = []
+    assert eight(out, say=lines.append) == 4
+    assert lines[-1] == "1MIN CHAIN NSE HCC: 4 day files were up to date"
+    header, _ = decode_chain((out / CHAIN).read_bytes(), Plain())
+    assert header.expiry_date == f"{moved}"
+    record = json.loads((out / "_state/left/NSE/ACC.json").read_text())
+    assert f"{OCTOBER}" not in record["answers"]["expiries"]
+    assert eight(out) == 0
+
+
+def test_so_does_one_that_moves_a_single_contract(out):
+    days = {"700CE": date(2018, 10, 26), "710CE": OCTOBER}
+    rows = [master_row(f"NSE:ACC18OCT{name}", day) for name, day in days.items()]
+    keep_masters(Raw(out, Plain()), rows)
+    held = (out / CHAIN).read_bytes()
+    assert eight(out) == 4
+    assert (out / CHAIN).read_bytes() != held
+    assert eight(out) == 0

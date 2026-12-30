@@ -237,15 +237,23 @@ def read_frame(payload: bytes) -> ChainFrame:
     return frame
 
 
+def chain_records(data: bytes, codec: Codec) -> list[bytes]:
+    try:
+        payloads = records(codec.decompress(data))
+    except ValueError as error:
+        raise CandleError(f"an unreadable candle-chain file: {error}") from None
+    if not payloads:
+        raise CandleError("an empty candle-chain file")
+    return payloads
+
+
+def chain_header(data: bytes, codec: Codec) -> ChainHeader:
+    return read_header(chain_records(data, codec)[0])
+
+
 def decode_chain(
     data: bytes, codec: Codec
 ) -> tuple[ChainHeader, tuple[ChainFrame, ...]]:
-    try:
-        body = codec.decompress(data)
-    except ValueError as error:
-        raise CandleError(f"an unreadable candle-chain file: {error}") from None
-    payloads = records(body)
-    if not payloads:
-        raise CandleError("an empty candle-chain file")
+    payloads = chain_records(data, codec)
     header = read_header(payloads[0])
     return header, tuple(read_frame(p) for p in payloads[1:])

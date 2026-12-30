@@ -3,6 +3,7 @@ import io
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from tools.fyers.ist import ist_day
 
@@ -87,7 +88,11 @@ def parse(text: str) -> Master:
     return Master(tuple(found), skipped)
 
 
-def latest_folder(raw_root) -> object | None:
+def dated_folders(raw_root: Path) -> list[Path]:
     folder = raw_root / "masters"
-    dated = sorted(p for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+    return sorted(p for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+
+
+def latest_folder(raw_root: Path) -> Path | None:
+    dated = dated_folders(raw_root)
     return dated[-1] if dated else None

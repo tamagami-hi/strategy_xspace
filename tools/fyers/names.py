@@ -21,6 +21,9 @@ MONTHS = (
 )
 WEEKLY_MONTHS = "123456789OND"
 STRIKE = re.compile(r"^(\d+(?:\.\d+)?)(CE|PE)$")
+MONTHLY = re.compile(
+    rf"^(.+?\d\d(?:{'|'.join(MONTHS)}))(?:FUT|\d+(?:\.\d+)?(?:CE|PE))$"
+)
 UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 
@@ -30,6 +33,11 @@ def weekly_code(day: date) -> str:
 
 def monthly_code(day: date) -> str:
     return f"{day:%y}{MONTHS[day.month - 1]}"
+
+
+def month_of(symbol: str) -> str | None:
+    found = MONTHLY.fullmatch(symbol)
+    return found and found.group(1)
 
 
 def option_parts(symbol: str, root: str, expiry: date) -> tuple[Decimal, str] | None:

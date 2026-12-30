@@ -113,6 +113,22 @@ def named(
     return kept
 
 
+def chosen_groups(
+    masters: dict[str, Master],
+    numbers: tuple[int, ...],
+    later: Later | None,
+    names: frozenset[str],
+    places: KeptPlaces,
+    say: Callable[[str], None],
+) -> list[Group]:
+    chosen = (
+        groups(masters, numbers)
+        if later is None
+        else every_group(masters, numbers, later, frozenset(places.spots), say)
+    )
+    return named(chosen, names, numbers)
+
+
 def write_frames(
     raw: Raw,
     out: Path,
@@ -131,12 +147,7 @@ def write_frames(
     files = files or OwnFiles(codec)
     places = KeptPlaces(raw, step)
     written = 0
-    chosen = (
-        groups(masters, numbers)
-        if later is None
-        else every_group(masters, numbers, later, frozenset(places.spots), say)
-    )
-    for group in named(chosen, names, numbers):
+    for group in chosen_groups(masters, numbers, later, names, places, say):
         index = [item for _, item in group.selected(places)]
         args = (raw, out, group, index, step, (first, last), files, say)
         if later is not None and group.underlying in later.left:

@@ -3,7 +3,9 @@ from pathlib import Path
 
 from tools.fyers.commands import FINEST_STAGES, Usage, World, masters_for
 from tools.fyers.files import write_json
-from tools.fyers.frames import write_frames
+from tools.fyers.frames import chosen_groups, write_frames
+from tools.fyers.framesdry import Look, count_changes
+from tools.fyers.kept import KeptPlaces
 from tools.fyers.ladder import STEPS, Step
 from tools.fyers.later import LEFT_FOUND, LEFT_STAGE, Later
 from tools.fyers.ownfiles import OwnFiles
@@ -49,6 +51,12 @@ def add_frames(commands) -> None:
     command.add_argument(
         "--into", help="write the files under this folder in place of FYERS_OUT"
     )
+    command.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="count the chains' day files that would take another expiry, "
+        "writing nothing",
+    )
     command.add_argument("--out", help="FYERS_OUT: where _raw and _state live")
 
 
@@ -82,6 +90,15 @@ def do_frames(options, world: World) -> int:
     chosen = frame_stages(step, options.stage)
     left = left_stocks(out, chosen)
     files = OwnFiles(world.candles())
+    names = frozenset(options.underlying or ())
+    later = Later(load_masters(raw)[1], left)
+    if options.dry_run:
+        places, masters = KeptPlaces(raw, step), masters_for(raw, out)
+        groups = chosen_groups(masters, chosen, later, names, places, world.write)
+        window = (options.start, options.end)
+        look = Look(raw, into, step, window, files, world.write)
+        world.write(count_changes(look, groups, places))
+        return 0
     written = write_frames(
         raw,
         into,
@@ -93,8 +110,8 @@ def do_frames(options, world: World) -> int:
         files.codec,
         world.write,
         options.futures_only,
-        Later(load_masters(raw)[1], left),
-        frozenset(options.underlying or ()),
+        later,
+        names,
         files,
     )
     if written and into == out:
