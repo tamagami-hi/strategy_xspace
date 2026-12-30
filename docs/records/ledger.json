@@ -18404,6 +18404,10 @@
     {
       "commit": "89929fd",
       "note": "feat(what-if): the report says whether a morning that wakes up goes where the paths say"
+    },
+    {
+      "commit": "53f8435",
+      "note": "feat(what-if): one line a day and start, the real close beside the paths"
     }
   ]
 }
