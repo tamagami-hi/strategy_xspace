@@ -16880,8 +16880,17 @@
         {
           "id": "100 how much a start before 09:45 may take from the day so far",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "543e9cb",
+          "also": [
+            "1ad9285",
+            "48fcc23",
+            "7a50a77",
+            "84cd03a",
+            "8df9a08",
+            "9c00071",
+            "e73d5fe"
+          ],
           "brief": "a count alone, its mark settled before: whether the size of the day so far should weigh less before 09:45, one number for all starts. No figure of the engine changes; building it is the operator's decision",
           "paths": [
             "crates/ssp-core/src/whatif/**",
@@ -16889,11 +16898,13 @@
             "tests/**",
             "docs/plans/next/board/e34-what-if/market.md"
           ],
+          "checked": "tip",
           "accept": [
             "every picture from 09:45 on is the same to the last digit",
             "the mark stands in market.md before the count runs",
             "the locked days are not read"
-          ]
+          ],
+          "landedAt": "2026-12-30T11:21:43.731Z"
         },
         {
           "id": "36 The close",

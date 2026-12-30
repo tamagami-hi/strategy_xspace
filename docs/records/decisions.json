@@ -5980,6 +5980,9 @@
         "track": "main",
         "agent": "Opus 5.6"
       },
+      "confirmed": {
+        "at": "2026-12-30T10:52:07.300Z"
+      },
       "accept": [
         "A straddle sold at this second shows nothing earned at the index's own level, on an expiry day before 2024 too",
         "The chain, the ATM IV line, the payoff, the delta stop and the delta alert tell one IV and one delta for the same option at the same minute",
@@ -7341,6 +7344,9 @@
         "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
         "track": "main",
         "agent": "Opus 5.6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:09.277Z"
       },
       "paths": [
         "tools/fyers/**"
@@ -8922,6 +8928,9 @@
         "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:10.396Z"
       }
     },
     {
@@ -8939,6 +8948,9 @@
         "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:11.806Z"
       }
     },
     {
@@ -8956,6 +8968,9 @@
         "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:13.236Z"
       }
     },
     {
@@ -8973,6 +8988,9 @@
         "session": "ccbeb3e5-e2fc-432d-9505-643e7223afb1",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:14.226Z"
       },
       "paths": [
         "docs/plans/next/board/e34-what-if/**",
@@ -9001,6 +9019,9 @@
         "track": "main",
         "agent": "Opus 5.6"
       },
+      "confirmed": {
+        "at": "2026-12-30T10:52:15.160Z"
+      },
       "paths": [
         "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
@@ -9021,6 +9042,9 @@
         "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
         "track": "main",
         "agent": "Opus 5.6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:17.598Z"
       },
       "accept": [
         "the page on the test server draws whole past days, 2,000 paths at every minute",
@@ -9051,6 +9075,9 @@
         "track": "main",
         "agent": "Opus 5.6"
       },
+      "confirmed": {
+        "at": "2026-12-30T10:52:18.621Z"
+      },
       "accept": [
         "no part of What if, its page's real lines included, reads the volatility saved in a candle file"
       ],
@@ -9076,6 +9103,9 @@
         "track": "main",
         "agent": "Opus 5.6"
       },
+      "confirmed": {
+        "at": "2026-12-30T10:52:19.563Z"
+      },
       "paths": [
         "ui/src/whatif/lines/**"
       ]
@@ -9095,6 +9125,9 @@
         "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
         "track": "main",
         "agent": "Opus 5.6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:20.868Z"
       },
       "accept": [
         "A run on minute candles has an IV at each entry with every IV form, and with none",
@@ -9121,6 +9154,9 @@
         "session": "b5d5e8a5-bc94-482c-841c-1480d3ec3f74",
         "track": "main",
         "agent": "Opus 5.6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:22.066Z"
       },
       "accept": [
         "Live data cannot be pressed before 09:15 or after the close, and opens by itself at 09:15",
@@ -9150,6 +9186,9 @@
         "track": "main",
         "agent": "Opus 5.6"
       },
+      "confirmed": {
+        "at": "2026-12-30T10:52:23.124Z"
+      },
       "accept": [
         "the speed is a row of buttons, the pressed one marked",
         "Fit is on by default on every chart, large and small, and stays on when a chart is chosen",
@@ -9162,6 +9201,26 @@
         "ui/src/replay/**",
         "ui/src/styles/whatIf*.css"
       ]
+    },
+    {
+      "id": "ENG-58",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The market data of 2024 is opened for one study of how index expiry days were traded, and What if is still judged on 2024 at the end** (2026-12-30). The study may read every index, share, future and option of 2024. What if's engine does not run on those days before its judgement: its program keeps its locks on 2024, and its price rule, its paths and its marks stay as they were fixed before the study. Nothing the study finds in 2024 changes them. So the judgement can still be made, but 2024 is no longer unseen by those who work on the engine, and the report of that judgement says so. The days from 1 September to 24 December 2026 and SENSEX stay shut for everything.",
+      "since": "2026-12-30",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-30T10:50:30.532Z",
+      "said": "\"lets do this with a study purpose and open all, cause the events overlap on 2024 and the manipulation cannot be just found by a single day, we need info and can be given by opening purpose, what if engine can still run on these all 2024 days cause we are not running the full engine on these days.\" (30 December 2026, about 16:21), to: \"Open 2024 for BANKNIFTY and the bank shares only, with NIFTY's 2024 staying shut?\", where the message had said that opening all of 2024 gives up What if's final test on it",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "confirmed": {
+        "at": "2026-12-30T10:52:24.475Z"
+      }
     }
   ],
   "replaced": [
