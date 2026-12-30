@@ -50,4 +50,9 @@ export type WhatIfReason =
   | 'no_range'
   | 'it_traded'
   | 'not_traded'
+  | 'at_every_level'
+  | 'less_than_it_pays_at_once'
+  | 'no_volatility_fits'
+  | 'level_not_judged_yet'
+  | 'level_not_good_enough'
 export type Missing = Readonly<Partial<Record<string, WhatIfReason>>>

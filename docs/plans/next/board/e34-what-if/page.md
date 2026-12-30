@@ -28,7 +28,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 | The first line | the whole width, always there | [the data](#the-data): historical or live, by the second or by the minute |
 | The row on top | the whole width, always there | the question, the clock, the layout buttons; below them the line of [where it stands](#the-row-on-top) |
 | The left side | 70 of 100 at first (UI-34, UI-43) | 1, 2 or 4 big charts. It never scrolls and keeps its size while the column does |
-| The right column | 30 of 100 at first, as high as the left side, at least 21 rem | eight tabs in one row: Charts, Lines, Chain, Why, Time, Turns, Basis, Dictionary. The last three carry their whole names, "Days that turn", "What it rests on" and "What the words mean", as the heading inside. Where the row is too narrow for them they go on in a second one. The column is a panel like any other of the project and scrolls by itself |
+| The right column | 30 of 100 at first, as high as the left side, at least 21 rem | nine tabs: Charts, Lines, Chain, Why, Time, Turns, Basis, Table, Dictionary. Turns, Basis and Dictionary carry their whole names, "Days that turn", "What it rests on" and "What the words mean", as the heading inside. Where the row is too narrow for them they go on in a second one. The column is a panel like any other of the project and scrolls by itself |
 
 - **All charts are one list in one order.** The first 1, 2 or 4 of it, as the layout says, are the big ones; the rest are the small ones in the tab Charts. Another layout moves the border and no chart.
 - **The two sides are equally high on every tab** (UI-42), and 70 to 30 wide (UI-43, the operator, 31 December 2026: "i already said this as as decision that the split would be 70:30"). Two equal halves stood on main for one hour on 31 December 2026 and were a misreading. In the tab Charts two small charts stand side by side from 40 rem on, where the line was dragged that far, so that a square does not outgrow the window.
@@ -230,7 +230,7 @@ The tab Lines: the four kinds of an added line, their words, the bend and the wa
 
 ### T30: the chain, and why a price moved
 
-`ChainPart.tsx`, `WhyMoved.tsx`, `PricedIn.tsx`, `SmileChart.tsx`, `MoveTable.tsx`: the tabs Chain and Why. They follow the pointer, asked for at most once every 334 ms and only while their tab is open and they are in the column's view. Tests: the chain shows its fewest columns at 20 rem and all of them in a wider column, by the column's own width; the forces of a line add up to its price as shown, with gamma inside the index's part and never beside it; the real day's add up with "not explained", which no line carries; a press on a price adds its chart once, at the end of the list; an unknown price shows its reason, not 0.
+`ChainPart.tsx`, `WhyMoved.tsx`, `PricedIn.tsx`, `SmileChart.tsx`: the tabs Chain and Why. (`MoveTable.tsx`, the table for moves of both, went when the tab Table came with volatility across it.) They follow the pointer, asked for at most once every 334 ms and only while their tab is open and they are in the column's view. Tests: the chain shows its fewest columns at 20 rem and all of them in a wider column, by the column's own width; the forces of a line add up to its price as shown, with gamma inside the index's part and never beside it; the real day's add up with "not explained", which no line carries; a press on a price adds its chart once, at the end of the list; an unknown price shows its reason, not 0.
 
 ### T31: trust, warnings and states
 
@@ -282,6 +282,16 @@ Tests: the words from the answer's fields, for a fall, a rise and the banks; the
 Files: `ui/src/whatif/charts/closest.ts` (the ten lines and their ranks), `whatif/lines/ClosestPaths.tsx`, `pages/whatif/KeepPicture.tsx` and `useKeeping.ts`, the look handed to `paneChart.ts`, the ten colours in `charts/palette.css`.
 
 Tests: ranks, gaps and order are the answer's, unchanged; before 15 minutes no line, no colour and no number, and the words with the minute from which the paths are ranked; the words for no close path; no "%" and none of the words likely, likelihood, chance or probability in anything of this part; a path that stays among the ten keeps its colour while its rank moves, and a newcomer takes the free one; a kept picture changed clears all ten until its own 15 minutes have passed; the whole real day switched on or off changes no rank, and asks nothing; the ten and the newest picture are never mixed up, each with its own version; every chart draws the same ten; the ten colours pass the palette's test for contrast and for colour-vision deficiency in both themes, against each other and against the green, the red and the market's blue, and every line is told apart without its colour; a rising and a falling candle differ by their body and by no colour, and the replay page's candles stay as they are. Controls: give the colour by the rank; draw the candles in green and red.
+
+### The tab Table
+
+`whatif/table/`: `TablePart.tsx` with its cards, `TableCard.tsx`, the four fields in `TableFacts.tsx`, `TableChoices.tsx`, `WorthGrid.tsx` and `CellSplit.tsx`; what is asked in `cards.ts`, what is said in `tableWords.ts`. The figures come from the route of [answers.md](answers.md) and the page works out none of them, but for the change from now and the rupees of a lot.
+
+A field that nobody typed in follows the picture; a typed one stands in the accent's colour and one press lets all follow again. The cards, what is typed and the pressed cell stay while the page is left and come back to. A new strike or option clears what was typed. The nine levels go down the side, the highest on top, and the times or volatilities across; the end is the settlement. The width of the column decides how many of those across are seen, from 41 rem on all, and never how many are asked for; rupees take one fewer. Nothing scrolls sideways at the least width of the column. The colour says less or more than now in four depths, and the number always stands in the cell. A price from before 09:30 is offered with its name and taken only by a press.
+
+The last line, "needs", and the colour "your price is back" stand only where the answer names a level or says that it failed. While it says `level_not_judged_yet` the table has neither.
+
+Tests: one ask for each table and picture, none out of view; each typed figure by itself; a figure that means nothing is named beside its field and nothing is asked; where the rule was never measured the page asks for a price; the parts of the pressed cell; both kinds of columns and which of them give way first; the words foretell nothing. Controls: show the needed level without its mark; colour a side that has not passed.
 
 ### T32: the manual, the documents, the journeys
 

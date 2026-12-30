@@ -37,6 +37,12 @@ const WORDS: Partial<Record<WhatIfReason, string>> = {
   no_range: 'a number of the rule has no range',
   not_traded: 'it did not trade in that minute',
   one_with_time: 'after 15:00 of an expiry day it stands in one with time',
+  out_of_reach: 'it lies further than 3% from the market',
+  at_every_level: 'it is worth more than that at every level',
+  less_than_it_pays_at_once: 'it pays more than that at once',
+  no_volatility_fits: 'no volatility gives that price',
+  level_not_judged_yet: 'the level has not been held against past days yet',
+  level_not_good_enough: 'on past days the level was not close enough',
   part_of_the_settlement_is_known: 'in the last half hour part of the settlement is known',
 }
 

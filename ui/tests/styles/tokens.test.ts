@@ -121,6 +121,12 @@ const ON_TINTS = [
   ['--color-call', '--color-call-tint'],
   ['--color-put', '--color-put-tint'],
   ...ON_CHAIN_TINTS,
+  ['--color-text', '--color-less-1'],
+  ['--color-text', '--color-more-1'],
+  ['--color-on-middle', '--color-less-2'],
+  ['--color-on-middle', '--color-more-2'],
+  ['--color-on-deep', '--color-less-3'],
+  ['--color-on-deep', '--color-more-3'],
 ] as const
 
 describe('UI-2 and UI-3: the two themes of navigation-overhaul.md §4', () => {

@@ -59,6 +59,14 @@
   --color-put-tint: var(--color-surface);
   --color-put-itm: #fbe2df;
   --color-expiry: #6250d6;
+  --color-less-1: #dbe4ff;
+  --color-less-2: #a9bdfb;
+  --color-less-3: #3b57d6;
+  --color-more-1: #d3eeec;
+  --color-more-2: #8fd0cb;
+  --color-more-3: #14746f;
+  --color-on-middle: #0f172a;
+  --color-on-deep: #ffffff;
   --shadow: 0 0.75rem 2rem -0.75rem rgb(15 23 42 / 0.2), 0 0.0625rem 0.25rem rgb(15 23 42 / 0.06);
 }
 
@@ -100,6 +108,13 @@
     --color-put-tint: var(--color-surface);
     --color-put-itm: #3b1820;
     --color-expiry: #9085e9;
+    --color-less-1: #20305f;
+    --color-less-2: #2b429c;
+    --color-less-3: #3b57d6;
+    --color-more-1: #123f40;
+    --color-more-2: #125f5e;
+    --color-more-3: #14746f;
+    --color-on-middle: #ffffff;
     --shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.7), 0 0.0625rem 0.25rem rgb(0 0 0 / 0.5);
   }
 }
@@ -138,6 +153,13 @@
   --color-put-tint: var(--color-surface);
   --color-put-itm: #3b1820;
   --color-expiry: #9085e9;
+  --color-less-1: #20305f;
+  --color-less-2: #2b429c;
+  --color-less-3: #3b57d6;
+  --color-more-1: #123f40;
+  --color-more-2: #125f5e;
+  --color-more-3: #14746f;
+  --color-on-middle: #ffffff;
   --shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.7), 0 0.0625rem 0.25rem rgb(0 0 0 / 0.5);
 }
 

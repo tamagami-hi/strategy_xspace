@@ -16,6 +16,7 @@ const TABS = [
   ['Time', 'Time'],
   ['Turns', 'Days that turn'],
   ['Basis', 'What it rests on'],
+  ['Table', 'Table'],
   ['Dictionary', 'What the words mean'],
 ] as const
 const TODAY = '2026-12-28'

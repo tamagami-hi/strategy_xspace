@@ -266,30 +266,3 @@
   color: var(--color-warning);
   font-size: var(--text-xs);
 }
-.moves {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: var(--text-xs);
-}
-.moves th,
-.moves td {
-  padding: var(--space-1) 0.125rem;
-  border-bottom: var(--hairline) solid var(--color-rule);
-  text-align: right;
-}
-.moves th {
-  color: var(--color-muted);
-  font-weight: 500;
-}
-.moves th:first-child {
-  text-align: left;
-}
-.moves td[data-now='true'] {
-  background: var(--color-accent-tint);
-  color: var(--color-text);
-  font-weight: 600;
-}
-.moves sup {
-  line-height: 0;
-}

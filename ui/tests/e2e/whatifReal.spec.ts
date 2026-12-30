@@ -13,10 +13,11 @@ const TABS = [
   ['Charts', 'Charts', /NIFTY ATM IV/],
   ['Lines', 'Lines', /Normal/],
   ['Chain', 'Chain', /the index stands at [\d,.]+/],
-  ['Why', 'Why', /If the index and volatility move[\s\S]*₹[\d,.]+/],
+  ['Why', 'Why', /Why the price moved[\s\S]*₹[\d,.]+/],
   ['Time', 'Time', /What goes, and by when|time value|not tested/i],
   ['Turns', 'Days that turn', /past days/],
   ['Basis', 'What it rests on', /past days had as much time left/],
+  ['Table', 'Table', /NIFTY[\s\S]*End[\s\S]*the market counts with a volatility of [\d.]+%/],
   ['Dictionary', 'What the words mean', /Closest paths/],
 ] as const
 
@@ -50,7 +51,7 @@ async function stands(page: Page, clock: string) {
   await expect(page.getByRole('group', { name: 'Where it stands' }).getByText(`The picture stands on ${clock}`)).toBeVisible({ timeout: DRAWN_WITHIN_MS })
 }
 
-test('a what-if runs through the real server: its eight tabs, an added line, a kept picture and a step on', async ({ page }) => {
+test('a what-if runs through the real server: its nine tabs, an added line, a kept picture and a step on', async ({ page }) => {
   test.setTimeout(180_000)
   mkdirSync(KEPT, { recursive: true })
   const answers = keepsTheAnswers(page)

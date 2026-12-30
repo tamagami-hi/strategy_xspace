@@ -15,14 +15,13 @@ describe('the tab Why', () => {
     expect(PARTS.slice(1, 4).map(({ title }) => title)).toEqual(['Chain', 'Why', 'Time'])
   })
 
-  it('shows its four parts one below the other, read for the straddle on the normal line', async () => {
+  it('shows its three parts one below the other, read for the straddle on the normal line', async () => {
     openWhy()
     await screen.findByRole('region', { name: 'Why the price moved' })
     expect(screen.getAllByRole('region').map((each) => each.getAttribute('aria-label'))).toEqual([
       'Why the price moved',
       'Priced in against what came',
       'The smile',
-      'If the index and volatility move',
     ])
     expect(screen.getByRole('combobox', { name: 'For' })).toHaveValue(STRADDLE)
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked()
@@ -72,9 +71,8 @@ describe('the tab Why', () => {
   })
 
   it('says why a part is not there', async () => {
-    openWhy({ normal: { why: null, table: null, smile: null, missing: { why: 'no_smile', table: 'halted', smile: 'not_built_yet' } } })
+    openWhy({ normal: { why: null, smile: null, missing: { why: 'no_smile', smile: 'not_built_yet' } } })
     expect(await screen.findByText('Why the price moved is not known: no option around the index traded at this minute.')).toBeVisible()
-    expect(screen.getByText('These prices are not known: trading is halted there.')).toBeVisible()
     expect(screen.getByText('The smile is not known: not built yet.')).toBeVisible()
   })
 

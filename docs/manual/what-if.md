@@ -107,7 +107,7 @@ Look where that line lies in the cloud. If hardly any path gets there, hardly an
 
 ## The two sides
 
-On the left stand one, two or four big charts, as the buttons above say. The index is always there. On the right a column with eight tabs scrolls by itself. The big charts take 70 of 100 of the width and the column 30. Drag the line between them to give either more room, and press it twice to go back to 70 to 30. The page remembers where you left it.
+On the left stand one, two or four big charts, as the buttons above say. The index is always there. On the right a column with nine tabs scrolls by itself. The big charts take 70 of 100 of the width and the column 30. Drag the line between them to give either more room, and press it twice to go back to 70 to 30. The page remembers where you left it.
 
 In the tab **Charts**, the plus below the last chart adds as many small charts as you like: a call, a put, a straddle, the at-the-money straddle, a volatility or India VIX. The arrows move a chart up and down, the swap button changes places with a big one, and the page remembers the list. A strike is remembered by its distance from the index, so that the list makes sense on another day.
 
@@ -151,11 +151,28 @@ The option chain at the minute you point at, on a line you choose: each price wi
 - **Why the price moved:** the move of one contract split in rupees into the index, time, volatility, the **smile** (that strikes far from the index carry another volatility than near ones) and the gap between the future and the index. On a drawn line the parts add up to the paisa. On the real day one more part, "not explained", is what the rule does not know.
 - **Priced in against what came:** the move that the options had priced for the rest of the day beside the one that came, on each line and on the real day.
 - **The smile,** at the start and at the minute you point at.
-- **If the index and volatility move:** a table of the contract's price for moves of both.
 
 ## Days that turn
 
 How many of the 2,000 paths fall hard and come back, or rise hard and fall back, beside how many past days did so from the same hour. Which of them comes is not foretold.
+
+## Table
+
+What an option is worth **if** the index stands at a level at a time. Each table is for one straddle, call or put. It goes along with the replay or, on a running day, with the market, and the plus buttons below add more of them.
+
+- **Down the side** stand nine levels of the index, with their distance from now. The one nearest to the index has the accent's colour.
+- **Across** go now, the next 15, 30, 60, 90 and 120 minutes, and the end, which is the settlement. On the day of the expiry there is none after 15:00, because the last half hour is already part of the settlement. Where there is less room, some of the times are left out.
+- **The colours** say less than now or more than now, and get deeper with the distance.
+- **Press a cell** to see how much of its change comes from the index's way, from time and from volatility, and what one lot gains or loses. Charges and spread are left out.
+- **A question mark** stands where the rule does not say what the option is worth. The reason stands below the table.
+
+**Type a figure** into one of the four fields and it takes the place of the market's, while the others go on following it: where the index stands, what the option costs, the time, and the price you want to see again. If you type only a level or a time, our price rule says what the option costs there. It was measured up to 3 percent away and 135 minutes ahead; beyond that the page asks you for a price too. **Back to live** lets all of them follow again.
+
+**The price to see** is the highest one since 9:30. A higher price of the first quarter of an hour is offered beside it, because the first minutes trade seldom.
+
+Under **Choices** you set how far the levels lie apart, whether the cells show the worth, the change or rupees for one lot, and whether volatility goes as our rule expects or to a level of your own. The switch **Volatility** puts volatility across in place of time: from 0.8 to 2 times what it is, at this minute or later.
+
+The table does not say how likely a level is. Which level a price would need at a time is not shown until that has been held against past days.
 
 ## A running day
 

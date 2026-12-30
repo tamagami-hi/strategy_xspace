@@ -1,7 +1,9 @@
 import type { LiveChain, LiveQuote } from '../../src/api/types/live'
 import type { NewReplay, ReplayState } from '../../src/api/types/replay'
+import type { TableAnswer } from '../../src/api/types/whatifTable'
 import type { ChainAnswer, PictureAnswer, PictureChart, RankedPaths, ReadingAnswer, WhatIfOffer, WhatIfSetting } from '../../src/api/types/whatif'
 import { CHAIN, OFFER, PICTURE, READING, SETTING } from '../whatif/answers'
+import { TABLE } from '../whatif/table/answeredTable'
 
 const MINUTE = 60_000
 const SECOND = 1_000
@@ -202,6 +204,12 @@ export class MadeDay {
 
   reading(ts: number, contract: string): ReadingAnswer {
     return { ...READING, version: this.minute, ts, contract }
+  }
+
+  table(about: URLSearchParams): TableAnswer {
+    const now = this.at(this.minute)
+    const rows = TABLE.rows?.map((row) => (row.is_settlement ? row : { ...row, ts: now + (row.minutes ?? 0) * MINUTE }))
+    return { ...TABLE, version: this.minute, minute_ts: now, contract: about.get('contract') ?? TABLE.contract, now: { ...TABLE.now, ts: now }, rows: rows ?? null }
   }
 
   series(of: string, isWhole: boolean) {

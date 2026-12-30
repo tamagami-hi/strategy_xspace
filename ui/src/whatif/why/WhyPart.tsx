@@ -15,7 +15,6 @@ import { useInView } from '../useInView'
 import { minuteOn, useLine } from '../useLine'
 import { usePointed } from '../usePointed'
 import { useReading } from '../useReading'
-import { MoveTable } from './MoveTable'
 import { PricedIn } from './PricedIn'
 import { SmileChart } from './SmileChart'
 import { WhyMoved } from './WhyMoved'
@@ -48,14 +47,6 @@ function AtBothEnds({ reading: { range, missing } }: { reading: ReadingAnswer })
   )
 }
 
-function Moves({ reading: { table, ts, missing } }: { reading: ReadingAnswer }) {
-  return table === null ? (
-    <p className={styles.held}>These prices are not known: {whyMissing(missing, 'table')}.</p>
-  ) : (
-    <MoveTable table={table} ts={ts} missing={missing} />
-  )
-}
-
 export function WhyPart({ session, offer, setting, picture, shown }: WhatIfPartProps) {
   const { contract, offered: contracts, choose: chooseContract } = useContract(setting, shown)
   const { line, offered, choose } = useLine(setting)
@@ -84,14 +75,9 @@ export function WhyPart({ session, offer, setting, picture, shown }: WhatIfPartP
         </Block>
       )}
       {reading && (
-        <>
-          <Block title="The smile">
-            <SmileChart reading={reading} atm={setting.strikes.at_the_money_paise} mark={mark} />
-          </Block>
-          <Block title="If the index and volatility move">
-            <Moves reading={reading} />
-          </Block>
-        </>
+        <Block title="The smile">
+          <SmileChart reading={reading} atm={setting.strikes.at_the_money_paise} mark={mark} />
+        </Block>
       )}
     </div>
   )

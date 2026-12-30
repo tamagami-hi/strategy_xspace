@@ -86,7 +86,7 @@
 }
 .column > [role='tablist'] > button {
   min-height: 2rem;
-  padding: 0 clamp(0.3125rem, calc((100cqi - 19rem) / 16), var(--space-snug));
+  padding: 0 clamp(0.3125rem, calc((100cqi - 21.5rem) / 18), var(--space-snug));
   font-size: 0.8125rem;
 }
 .column > [role='tabpanel'] {
