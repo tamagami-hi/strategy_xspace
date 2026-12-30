@@ -120,3 +120,31 @@ fn a_group_that_no_day_fell_into_is_named_on_the_first_line() {
         " NO DAY AT ALL IN THE GROUPS: middle, nervous."
     );
 }
+
+#[test]
+fn the_starts_before_the_first_are_told_apart_by_name_alone_and_judge_nothing() {
+    let mut held = found(|_| 1.0);
+    for (at, day) in held.iter_mut().enumerate() {
+        day.start = BEFORE_THE_FIRST[at % 5];
+    }
+    let early = Part::from_name("early_starts").unwrap();
+    assert!(!Part::ALL.contains(&early));
+    let named = judged(&held, &[early]);
+    let told = named.json["starts_before_the_first"].as_object().unwrap();
+    let clocks: Vec<&String> = told.keys().collect();
+    assert_eq!(clocks, ["09:20", "09:25", "09:30", "09:35", "09:40"]);
+    assert!(
+        told.values()
+            .all(|start| start["days"] == 60 && start["marks"].is_array())
+    );
+    assert!(
+        named.json.get("gate").is_none()
+            && named.json["starts"]["09:45"]
+                .as_object()
+                .unwrap()
+                .is_empty()
+    );
+    let unnamed = judged(&held, &[Part::Marks]);
+    assert!(unnamed.json.get("starts_before_the_first").is_none());
+    assert_eq!(unnamed.json["starts"]["09:45"]["days"], 0);
+}

@@ -2,11 +2,11 @@ use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
 use crate::whatif::breaks::{BreaksSeen, breaks_json};
 use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
 use crate::whatif::by_year::years_json;
-use crate::whatif::cooling::{CooledSeen, cooling_marks};
+use crate::whatif::cooling::{CooledSeen, cooling_json};
 use crate::whatif::days_behind::{DaysBehindSeen, days_behind_json};
 use crate::whatif::given::{BETWEEN, LEARNS_AT};
 use crate::whatif::given_seen::{GivenSeen, HoldsAt, given_told};
-use crate::whatif::judging::{Answered, DECIDES, every_start};
+use crate::whatif::judging::{Answered, BEFORE_THE_FIRST, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
 use crate::whatif::mark::Mark;
@@ -126,10 +126,10 @@ impl AllDays<'_> {
         marks
     }
 
-    fn start(&self, start: usize) -> Value {
+    fn start(&self, start: usize, whole: Part) -> Value {
         let mut report = Map::new();
         let every = |_: i32| true;
-        if self.asked.contains(&Part::Marks) {
+        if self.asked.contains(&whole) {
             let seen: Vec<Seen> = self.at(start, |parts| parts.seen.as_ref(), every);
             report.insert("days".to_string(), json!(seen.len()));
             let without = groups_without_a_day(&seen);
@@ -202,28 +202,6 @@ fn nights_told(all: &AllDays<'_>) -> Value {
     told
 }
 
-fn cooling_json(cooled: &[CooledSeen]) -> Value {
-    let marks = cooling_marks(cooled);
-    let spread = |joined: usize| {
-        let sums = cooled.iter().map(|day| day.joined[joined]);
-        let (sum, squares, count) = sums.fold((0.0, 0.0, 0.0), |all, one| {
-            (all.0 + one.0, all.1 + one.1, all.2 + one.2)
-        });
-        let mean = sum / count;
-        json!({"paths": count, "mean": mean, "spread": (squares / count - mean * mean).sqrt()})
-    };
-    let few = cooled.iter().flat_map(|day| day.ways).flatten();
-    let few = few.filter(|leg| leg.stands.is_none()).count();
-    json!({
-        "days": cooled.len(),
-        "too_few_paths": few,
-        "holds": marks.len() == 6 && marks.iter().all(|mark| mark.passes),
-        "marks": listed(&marks),
-        "paths_without_a_join_in_the_hour": spread(0),
-        "paths_with_a_join_in_the_hour": spread(1),
-    })
-}
-
 pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     let all = AllDays { found, asked };
     let every = all.marks(DECIDES, |_| true);
@@ -239,9 +217,20 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
             "to_watch": gate.watched,
         })
     };
-    let starts = every_start().into_iter();
-    let starts = starts.map(|start| (clock(start), all.start(start)));
-    json.insert("starts".to_string(), Value::Object(starts.collect()));
+    let told = |starts: &[usize], whole: Part| -> Map<String, Value> {
+        let starts = starts.iter();
+        starts
+            .map(|start| (clock(*start), all.start(*start, whole)))
+            .collect()
+    };
+    json.insert(
+        "starts".to_string(),
+        json!(told(&every_start(), Part::Marks)),
+    );
+    if asked.contains(&Part::EarlyStarts) {
+        let early = told(&BEFORE_THE_FIRST, Part::EarlyStarts);
+        json.insert("starts_before_the_first".to_string(), json!(early));
+    }
     let (mut prices_hold, mut to_watch) = (None, gate.watched.len());
     if asked.contains(&Part::Prices) {
         let priced: Vec<PricedSeen> = all.at(

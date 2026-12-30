@@ -337,7 +337,7 @@ The width of each is one and a half times its spread **[p]** over the past days 
 
 Everything else stays: the sizes, volatility's own days and their weights, the dice, the night. A path whose day breaks off goes on with another that began alike. `whole_day` stays the form that is drawn, to the last bit; the choice among the four forms never asks this one, `--variant` with `--days` does.
 
-**Mark, written before it is run in the engine:** of the deciding marks of B and C that hold for `whole_day` on the open days, none fails with this form, in any of the five draws. Starts before 9:45 are shown beside it and judge nothing. If the mark holds, the operator says whether this form is drawn from then on.
+**Mark, written before it is run in the engine:** of the deciding marks of B and C that hold for `whole_day` on the open days, none fails with this form, in any of the five draws. Starts before 9:45 are shown beside it and judge nothing: `early_starts`, a part of `check whatif paths` that is run only when it is named, tells the five from 9:20 to 9:40 as every half hour is told. If the mark holds, the operator says whether this form is drawn from then on.
 
 `behind/morning.rs`. Tests, on a made-up market whose expiry mornings are livelier: the weights as reckoned by hand, on an expiry day and on others; no minute after the start is read, on the past day either; the first minute; a day without its evening; every run's index days by the new weight and the smiles' days by the old one; a minute later most paths keep their day. Control: read one minute more.
 

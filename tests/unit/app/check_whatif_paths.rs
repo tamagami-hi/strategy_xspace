@@ -3,6 +3,7 @@ use crate::check::REFUSED;
 use crate::check_whatif::tests::{ran, small};
 use crate::check_whatif_redraw::tests::Ready;
 use crate::cli_whatif::{Folders, WhatIfArgs};
+use ssp_core::whatif::judging::WITH_A_LIKE_MORNING;
 use std::fs;
 use time::macros::date;
 
@@ -84,6 +85,27 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
     assert_eq!(ran(&WhatIfArgs::Paths(asks(&ready, "three", 3))).0, 0);
     let read = |folder: &str| fs::read(ready.place.path(folder).join("paths.json")).unwrap();
     assert!(read("one") == read("three"));
+}
+
+#[test]
+fn the_form_of_a_like_morning_and_the_starts_before_the_first_are_asked_by_name() {
+    let ready = Ready::new();
+    let asked = PathsArgs {
+        parts: vec![Part::EarlyStarts],
+        variant: Some(WITH_A_LIKE_MORNING),
+        ..asks(&ready, "early", 1)
+    };
+    let (code, said) = judged_paths(&asked, &small()).unwrap();
+    assert_eq!(code, 0, "{said}");
+    let report = ready.place.json("early/paths.json");
+    assert_eq!(report["variant"], "whole_day_with_a_like_morning");
+    let early = report["starts_before_the_first"].as_object().unwrap();
+    let days = early.values().map(|start| start["days"].as_u64().unwrap());
+    let days: Vec<u64> = days.collect();
+    let lines = days.iter().sum::<u64>();
+    assert!(days.len() == 5 && lines > 0, "{}", report["left_out"]);
+    let closes = fs::read_to_string(ready.place.path("early").join(CLOSES_FILE)).unwrap();
+    assert_eq!(closes.lines().count() as u64, 1 + lines);
 }
 
 #[test]

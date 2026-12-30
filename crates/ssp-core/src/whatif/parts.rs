@@ -7,7 +7,7 @@ use crate::whatif::days_behind::{DaysBehindSeen, days_behind};
 use crate::whatif::gap_gains::{GapSeen, gap_seen};
 use crate::whatif::given::{BETWEEN, LEARNS_AT};
 use crate::whatif::given_seen::{GivenSeen, LearntOf, given_seen};
-use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
+use crate::whatif::judging::{Answered, BEFORE_THE_FIRST, DECIDES, Judging, Start, every_start};
 use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_seen};
 use crate::whatif::monthly::is_monthly;
@@ -61,6 +61,7 @@ pub enum Part {
     Nights,
     RightTool,
     ShockTiming,
+    EarlyStarts,
 }
 
 impl Part {
@@ -110,6 +111,7 @@ impl Part {
             Self::Nights => "nights",
             Self::RightTool => "right_tool",
             Self::ShockTiming => "shock_timing",
+            Self::EarlyStarts => "early_starts",
         }
     }
 
@@ -120,6 +122,7 @@ impl Part {
             Self::ShockTiming,
             Self::GivenBetween,
             Self::PricesLater,
+            Self::EarlyStarts,
         ];
         let mut every = Self::ALL.into_iter().chain(by_name);
         every.find(|part| part.name() == name)
@@ -143,6 +146,7 @@ impl Part {
             | Self::RealDays => {
                 vec![DECIDES]
             }
+            Self::EarlyStarts => BEFORE_THE_FIRST.to_vec(),
             Self::Stays => STAYS_FROM.to_vec(),
             Self::Given => LEARNS_AT.to_vec(),
             Self::GivenBetween => BETWEEN.to_vec(),
@@ -201,7 +205,7 @@ impl Day {
         let from = start.paths.from;
         let asks = |part: Part| asked.contains(&part) && part.starts().contains(&from);
         let mut parts = Parts::default();
-        if asks(Part::Marks) {
+        if [Part::Marks, Part::EarlyStarts].into_iter().any(asks) {
             parts.seen = day_seen(start);
         }
         if asks(Part::Prices) {

@@ -9,6 +9,7 @@ use crate::whatif::paths::Paths;
 use crate::whatif::smiles::{Smiles, Stood};
 use crate::whatif::turns::{HARD_LEG, largest_leg, turns_until};
 use crate::whatif::ways::logs;
+use serde_json::{Value, json};
 use time::Date;
 
 pub const HOUR: usize = 60;
@@ -193,6 +194,28 @@ pub fn cooling_marks(seen: &[CooledSeen]) -> Vec<Mark> {
         ));
     }
     marks
+}
+
+pub fn cooling_json(cooled: &[CooledSeen]) -> Value {
+    let marks = cooling_marks(cooled);
+    let spread = |joined: usize| {
+        let sums = cooled.iter().map(|day| day.joined[joined]);
+        let (sum, squares, count) = sums.fold((0.0, 0.0, 0.0), |all, one| {
+            (all.0 + one.0, all.1 + one.1, all.2 + one.2)
+        });
+        let mean = sum / count;
+        json!({"paths": count, "mean": mean, "spread": (squares / count - mean * mean).sqrt()})
+    };
+    let few = cooled.iter().flat_map(|day| day.ways).flatten();
+    let few = few.filter(|leg| leg.stands.is_none()).count();
+    json!({
+        "days": cooled.len(),
+        "too_few_paths": few,
+        "holds": marks.len() == 6 && marks.iter().all(|mark| mark.passes),
+        "marks": marks.iter().map(Mark::json).collect::<Vec<Value>>(),
+        "paths_without_a_join_in_the_hour": spread(0),
+        "paths_with_a_join_in_the_hour": spread(1),
+    })
 }
 
 #[cfg(test)]

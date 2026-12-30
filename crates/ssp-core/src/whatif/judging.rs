@@ -15,6 +15,7 @@ use time::Date;
 
 pub const DECIDES: usize = 30;
 pub const DECIDES_AT: u16 = 9 * 60 + 45;
+pub const BEFORE_THE_FIRST: [usize; 5] = [5, 10, 15, 20, 25];
 const EVERY: usize = 30;
 const HALVES_A_DAY: usize = 12;
 const HUNDREDTHS: f64 = 100.0;
