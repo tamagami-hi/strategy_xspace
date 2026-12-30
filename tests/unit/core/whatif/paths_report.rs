@@ -4,6 +4,7 @@ use crate::whatif::pin::PinSeen;
 use crate::whatif::ranges::tests::days;
 use crate::whatif::seen::AShare;
 use crate::whatif::seen::tests::Made;
+use crate::whatif::sharp_ends::{After, End};
 use time::Date;
 
 fn found(wild: impl Fn(usize) -> f64) -> Vec<Answered<Parts>> {
@@ -147,6 +148,31 @@ fn the_starts_before_the_first_are_told_apart_by_name_alone_and_judge_nothing() 
     let unnamed = judged(&held, &[Part::Marks]);
     assert!(unnamed.json.get("starts_before_the_first").is_none());
     assert_eq!(unnamed.json["starts"]["09:45"]["days"], 0);
+}
+
+#[test]
+fn the_ends_after_sharp_moves_are_told_by_name_alone_and_judge_nothing() {
+    let mut held = found(|_| 1.0);
+    let sharp = Part::from_name("sharp_moves").unwrap();
+    assert!(!Part::ALL.contains(&sharp));
+    for day in held.iter_mut() {
+        if let Ok(parts) = &mut day.found {
+            parts.sharp = Some(SharpSeen {
+                date: day.date,
+                after: After::FastAndYoung,
+                ends: [Some(End::Inside); 2],
+            });
+        }
+    }
+    let told = |parts: &[Part]| judged(&held, parts).json;
+    let named = told(&[sharp]);
+    let fast = &named["after_sharp_moves"]["all_years"]["30_minutes"]["fast_and_young"];
+    assert_eq!(
+        (&fast["days"], &fast["outside"]),
+        (&json!(300), &json!(0.0))
+    );
+    assert!(named.get("gate").is_none());
+    assert!(told(&[Part::Marks]).get("after_sharp_moves").is_none());
 }
 
 #[test]

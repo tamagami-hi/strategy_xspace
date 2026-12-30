@@ -25,6 +25,7 @@ use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::right_tool::RightToolSeen;
 use crate::whatif::right_tool_report::right_tool_json;
 use crate::whatif::seen::Seen;
+use crate::whatif::sharp_ends::{SharpSeen, sharp_json};
 use crate::whatif::shock_timing::TimingSeen;
 use crate::whatif::shock_timing_report::timing_json;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
@@ -327,6 +328,10 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     if asked.contains(&Part::ShockTiming) {
         let timing: Vec<TimingSeen> = all.every(|parts| parts.timing.as_ref());
         json.insert("early_and_late_shocks".to_string(), timing_json(&timing));
+    }
+    if asked.contains(&Part::SharpMoves) {
+        let sharp: Vec<SharpSeen> = all.every(|parts| parts.sharp.as_ref());
+        json.insert("after_sharp_moves".to_string(), sharp_json(&sharp));
     }
     if asked.contains(&Part::RealDays) {
         let days: Vec<RealDaysSeen> = all.every(|parts| parts.real_days.as_ref());

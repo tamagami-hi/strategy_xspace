@@ -24,6 +24,7 @@ use crate::whatif::reached::{ReachedSeen, reached_seen};
 use crate::whatif::right_tool::{RightToolSeen, right_tool_seen};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::seen::{Seen, day_seen};
+use crate::whatif::sharp_ends::{SharpSeen, sharp_seen, sharp_starts};
 use crate::whatif::shock_timing::{TimingSeen, timing_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
 use crate::whatif::smiles::Smiles;
@@ -62,6 +63,7 @@ pub enum Part {
     RightTool,
     ShockTiming,
     EarlyStarts,
+    SharpMoves,
 }
 
 impl Part {
@@ -112,6 +114,7 @@ impl Part {
             Self::RightTool => "right_tool",
             Self::ShockTiming => "shock_timing",
             Self::EarlyStarts => "early_starts",
+            Self::SharpMoves => "sharp_moves",
         }
     }
 
@@ -123,6 +126,7 @@ impl Part {
             Self::GivenBetween,
             Self::PricesLater,
             Self::EarlyStarts,
+            Self::SharpMoves,
         ];
         let mut every = Self::ALL.into_iter().chain(by_name);
         every.find(|part| part.name() == name)
@@ -147,6 +151,7 @@ impl Part {
                 vec![DECIDES]
             }
             Self::EarlyStarts => BEFORE_THE_FIRST.to_vec(),
+            Self::SharpMoves => sharp_starts(),
             Self::Stays => STAYS_FROM.to_vec(),
             Self::Given => LEARNS_AT.to_vec(),
             Self::GivenBetween => BETWEEN.to_vec(),
@@ -188,6 +193,7 @@ pub struct Parts {
     pub night: Option<Result<NightSeen, &'static str>>,
     pub right_tool: Option<RightToolSeen>,
     pub timing: Option<TimingSeen>,
+    pub sharp: Option<SharpSeen>,
 }
 
 #[derive(Default)]
@@ -222,6 +228,9 @@ impl Day {
                 None => {}
                 Some(kept) => parts.ten = ten_seen(kept, start),
             }
+        }
+        if asks(Part::SharpMoves) {
+            parts.sharp = sharp_seen(start);
         }
         if asks(Part::Reached) {
             parts.reached = reached_seen(start);

@@ -164,6 +164,8 @@ pub mod share_asked;
 pub mod share_days;
 pub mod share_table;
 pub mod shares;
+pub mod sharp;
+pub mod sharp_ends;
 pub mod shock_timing;
 pub mod shock_timing_report;
 pub mod size;

@@ -4,6 +4,7 @@ use crate::check_whatif::tests::{ran, small};
 use crate::check_whatif_redraw::tests::Ready;
 use crate::cli_whatif::{Folders, WhatIfArgs};
 use ssp_core::whatif::judging::WITH_A_LIKE_MORNING;
+use ssp_core::whatif::sharp_ends::After;
 use std::fs;
 use time::macros::date;
 
@@ -106,6 +107,25 @@ fn the_form_of_a_like_morning_and_the_starts_before_the_first_are_asked_by_name(
     assert!(days.len() == 5 && lines > 0, "{}", report["left_out"]);
     let closes = fs::read_to_string(ready.place.path("early").join(CLOSES_FILE)).unwrap();
     assert_eq!(closes.lines().count() as u64, 1 + lines);
+}
+
+#[test]
+fn the_ends_after_sharp_moves_are_asked_every_quarter_of_an_hour_and_by_name() {
+    let ready = Ready::new();
+    let asked = PathsArgs {
+        parts: vec![Part::SharpMoves],
+        ..asks(&ready, "sharp", 1)
+    };
+    let (code, said) = judged_paths(&asked, &small()).unwrap();
+    assert_eq!(code, 0, "{said}");
+    let report = ready.place.json("sharp/paths.json");
+    let told = &report["after_sharp_moves"]["all_years"]["30_minutes"];
+    let groups = After::ALL.map(|after| told[after.name()]["starts"].as_f64().unwrap());
+    let left_out = report["left_out"].as_object().unwrap().values();
+    let left_out = left_out.flat_map(|starts| starts.as_object().unwrap().values());
+    let left_out: usize = left_out.map(|days| days.as_array().unwrap().len()).sum();
+    let asked = groups.iter().sum::<f64>() + left_out as f64;
+    assert_eq!((asked, groups.iter().sum::<f64>() > 20.0), (42.0, true));
 }
 
 #[test]

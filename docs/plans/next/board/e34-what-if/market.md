@@ -815,6 +815,18 @@ For each hard leg on a path from 09:45, found as [the cooling](#the-two-tables-t
 
 Tests: the half of the largest minute by hand; days that all jump early leave no path with the two apart, days that jump early and late in turn give both groups; every path the cooling counts is counted once; the figure that decides on days that agree, on days that disagree and on a difference too small to count; a year it may not read is left out. Control: the half counted from the open.
 
+### The ends after sharp moves
+
+`sharp.rs`, `sharp_ends.rs`; the part `sharp_moves` of `check whatif paths`, which is run only when it is named. It asks whether the paths are as wide as the market right after a sharp move, by how fast the move was. It judges nothing and changes nothing.
+
+- **A sharp move** goes 50 points or more, in the points of its day, from the lowest or highest one-minute close since the last turn; the day's first minute is left out. It begins at the last minute within 10 points of that turn. It goes on to its furthest point and is over when half of it is taken back, at the latest 50 points (so never less than 25); then its furthest point is the next turn.
+- **Asked** every 15 minutes from 09:45 to 14:45, with the closes known at that minute and nothing later: which was the last sharp move, how long did it take to its furthest point, and how old is that point? Young is at most 15 minutes, fast at most 15, slow more than 30. The starts between, after an older move and before the first one are told beside them.
+- **Told**, 30 and 60 minutes ahead: how many real ends lie outside the middle nine tenths of the paths, on the side the move went to and on the other. **Every day counts once**, however many of its starts stand in a group; the same with every start once is shown beside it, and each year by itself. Whole weeks are drawn again 2,000 times to say in how many the days after fast moves have more outside than those after slow ones.
+
+**The rule for the locked year, written before that year is read:** 12 or more of 100 ends outside after fast and young moves, 30 minutes ahead, **and** more than after slow and young ones in 90 of 100 redraws. Then one number for half an hour may be proposed; otherwise the question is closed. A year has few such days, so a weak spot of that size can be missed as well, and the answer says so.
+
+Tests: moves by hand, each with its mirror; the ends of a move at 25, at half and at 50 points; a new way of less than 50 points leaves the old move the last one; each group at its edges; an end beyond either edge after a fall and after a rise on a made-up day; a day with four starts weighs what a day with one does; the rule holds only with both of its halves. Controls: a start that sees the minute after it; the turn counted from the open alone.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.
