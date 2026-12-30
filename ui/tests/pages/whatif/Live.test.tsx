@@ -5,8 +5,9 @@ import type { LiveStatus } from '../../../src/api/types/live'
 import { replayStore } from '../../../src/replay/replayStore'
 import { LOST_GRACE_MS } from '../../../src/replay/stream'
 import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, TODAY, WAITING, at, underlying } from '../../whatif/live/statuses'
+import { CATALOGUE } from '../../replay/page'
 import { signedIn } from '../../support/routed'
-import { type Route, changes } from '../admin/serve'
+import { type Route, changes, json } from '../admin/serve'
 import { THE_OFFER, THE_SETTING, begun, names, pictureOf, settle, stateAt, visit } from './desk'
 import { LIVE_LINK, dataLine, liveOpened, startLive, visitLive } from './liveDesk'
 
@@ -115,6 +116,22 @@ describe('the switch', () => {
     await waitFor(() => expect(names()).toHaveLength(3))
     expect(visited.router.state.location.search).toMatchObject({ date: '2021-01-28', minute: '09:45', seed: 417 })
     expect(calls(visited.sent).filter(([method, path]) => method === 'POST' && path === '/api/v1/replays')).toHaveLength(1)
+  })
+})
+
+describe('the address of the running day', () => {
+  const [first] = CATALOGUE.underlyings
+  const other = { 'GET /api/v1/market/underlyings': json({ underlyings: [{ ...first, name: 'BANKEX' }, ...CATALOGUE.underlyings] }) }
+
+  it('names the index that is shown, where live data is not kept for the one that history stood at', async () => {
+    const offer = { 'GET /api/v1/what-if/offer?underlying=BANKEX': json({ ...THE_OFFER, underlying: 'BANKEX' }) }
+    const { router } = visitLive(LIVE, { path: '/what-if', ...other, ...offer })
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Underlying' })).toHaveValue('BANKEX'))
+    await waitFor(() => expect(choice('Live data')).not.toHaveAttribute('aria-disabled', 'true'))
+    await userEvent.click(choice('Live data'))
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+    expect(screen.getByRole('combobox', { name: 'Underlying' })).toHaveValue('NIFTY')
+    expect(router.state.location.search).toEqual({ data: 'live', underlying: 'NIFTY' })
   })
 })
 

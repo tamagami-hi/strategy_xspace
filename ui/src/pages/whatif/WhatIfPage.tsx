@@ -13,6 +13,7 @@ import styles from '../../styles/whatIf.module.css'
 import chartStyles from '../../styles/whatIfCharts.module.css'
 import { type WhatIfAddress, addressOf } from '../../whatif/address'
 import { SHARE_VARIABLE } from '../../whatif/Divider'
+import { chosenIndex } from '../../whatif/live/liveDay'
 import { rememberedView } from '../../whatif/remembered'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
@@ -88,7 +89,7 @@ export function WhatIfPage() {
       isLive={day.isRunning}
       source={question.source}
       onHistory={toHistory}
-      onLive={() => toLive(question.underlying)}
+      onLive={() => toLive(chosenIndex(day.status, question.underlying))}
       onSource={(source) => setQuestion({ ...question, source })}
     >
       {children}
