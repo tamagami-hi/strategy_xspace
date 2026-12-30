@@ -9264,6 +9264,28 @@
         "crates/ssp-core/src/whatif/**",
         "crates/ssp-app/src/http/what_if/**"
       ]
+    },
+    {
+      "id": "UI-43",
+      "group": "plans",
+      "text": "**What if is split 70 to 30, not in two equal halves** (2026-12-31, in place of the widths in UI-42's part 2; UI-34's split stands). The big charts take 70 of 100 and the column 30, at least the width its tabs need. The two sides stay equally high on every tab, the charts stay in place and the column scrolls inside its frame. The line between them can be dragged and its place is remembered.",
+      "since": "2026-12-30",
+      "status": "built 2026-12-31",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-30T20:20:51.793Z",
+      "said": "\"why did you reduced the size of the left pane, i already said this as as decision that the split would be 70:30.\"",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "statusVia": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-30T20:20:51.793Z"
+      }
     }
   ],
   "replaced": [
