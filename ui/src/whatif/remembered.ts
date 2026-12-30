@@ -1,7 +1,6 @@
 import { LAYOUTS, type LayoutName, type Style, WIDTHS, type Width, panesOf } from '../replay/charts/layouts'
 import { type WhatIfAddress, readAddress } from './address'
 import { type Content, FIRST_CONTENTS, readContent } from './contents'
-import { FIRST_SHARE, readShare } from './share'
 import { FIRST_SWITCHES, type Switches } from './switches'
 
 export interface ChartLook {
@@ -17,7 +16,6 @@ export interface ListedChart {
 
 export interface RememberedView {
   layout: LayoutName
-  share: number
   charts: readonly ListedChart[]
 }
 
@@ -29,7 +27,7 @@ const ONLY_THIS_VISIT: readonly string[] = ['realDay', 'outline', 'trace'] satis
 
 export const BIG_LAYOUTS = LAYOUTS.filter(([name]) => panesOf(name) !== ONE_LARGE_TWO_SMALL)
 
-type Stored = Partial<Record<'layout' | 'bigShare' | 'charts' | 'switches' | 'last', unknown>>
+type Stored = Partial<Record<'layout' | 'charts' | 'switches' | 'last', unknown>>
 
 let made = 0
 
@@ -80,16 +78,15 @@ function readCharts(value: unknown) {
 }
 
 export function rememberedView(): RememberedView {
-  const { layout, bigShare, charts } = stored()
+  const { layout, charts } = stored()
   return {
     layout: BIG_LAYOUTS.find(([name]) => name === layout)?.[0] ?? FIRST_LAYOUT,
-    share: readShare(bigShare) ?? FIRST_SHARE,
     charts: readCharts(charts),
   }
 }
 
-export function rememberView({ layout, share, charts }: RememberedView) {
-  store({ layout, bigShare: share, charts: charts.map(({ content, look }) => ({ ...content, look })) })
+export function rememberView({ layout, charts }: RememberedView) {
+  store({ layout, charts: charts.map(({ content, look }) => ({ ...content, look })) })
 }
 
 export function rememberedSwitches(): Switches {

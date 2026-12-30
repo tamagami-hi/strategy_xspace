@@ -48,7 +48,7 @@ describe('the big charts', () => {
     const { strays } = await start()
     expect(names()).toEqual(['NIFTY spot', 'NIFTY ATM straddle', 'NIFTY ATM IV'])
     expect(bigNames()).toEqual(['NIFTY spot', 'NIFTY ATM straddle'])
-    expect(remembered()).toMatchObject({ layout: 'rows', bigShare: 65 })
+    expect(remembered().layout).toBe('rows')
     expect(strays).toEqual([])
   })
 
@@ -65,6 +65,17 @@ describe('the big charts', () => {
     expect(names()).toEqual(['NIFTY spot', 'NIFTY ATM straddle', 'NIFTY ATM IV', 'NIFTY 14,200 CE'])
     expect(bigNames()).toEqual(['NIFTY spot', 'NIFTY ATM straddle'])
     expect(screen.queryByRole('button', { name: /two small|three/i })).not.toBeInTheDocument()
+  })
+
+  it('open in two equal halves every time, wherever the line between them was moved', async () => {
+    const line = () => screen.getByRole('separator', { name: 'The line between the big charts and the column' })
+    await start()
+    line().focus()
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
+    expect(line()).toHaveAttribute('aria-valuenow', '48')
+    cleanup()
+    await start()
+    expect(line()).toHaveAttribute('aria-valuenow', '50')
   })
 
   it('stand again after a reload in the same layout and order, each with its look', async () => {

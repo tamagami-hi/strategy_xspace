@@ -74,7 +74,6 @@ export function keep(contents: readonly Content[], more: object = {}) {
 
 interface Kept {
   layout: string
-  share: number
   charts: { kind: string; steps?: number; look: unknown }[]
 }
 

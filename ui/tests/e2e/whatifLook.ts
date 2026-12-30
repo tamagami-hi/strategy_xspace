@@ -3,7 +3,8 @@ import { type Locator, type Page, expect } from '@playwright/test'
 export const THEMES = ['dark', 'light'] as const
 export const SIZES = [
   { width: 1280, height: 720 },
-  { width: 1920, height: 1080 },
+  { width: 1366, height: 768 },
+  { width: 2000, height: 1125 },
 ] as const
 
 export async function wears(page: Page, theme: (typeof THEMES)[number]) {
@@ -42,6 +43,16 @@ export async function faultsOf(page: Page): Promise<string[]> {
     }
     if (document.documentElement.scrollHeight > window.innerHeight + ROOM) {
       faults.push(`the page scrolls down by ${document.documentElement.scrollHeight - window.innerHeight}`)
+    }
+    const between = main.querySelector('[role="separator"]')
+    const [big, column] = [between?.previousElementSibling, between?.nextElementSibling].map((side) => side?.getBoundingClientRect())
+    if (big !== undefined && column !== undefined && (Math.abs(big.width - column.width) > ROOM || Math.abs(big.height - column.height) > ROOM)) {
+      faults.push(`the two sides are not equal: ${big.width} by ${big.height} and ${column.width} by ${column.height}`)
+    }
+    for (const each of main.querySelectorAll('[role="tablist"], [role="tabpanel"], [role="tabpanel"] *')) {
+      if (['auto', 'scroll'].includes(getComputedStyle(each).overflowX) && each.scrollWidth > each.clientWidth + ROOM) {
+        faults.push(`scrolls sideways by ${each.scrollWidth - each.clientWidth}: ${say(each)}`)
+      }
     }
     for (const each of main.querySelectorAll<HTMLElement>('p, button, h2, h3, td, th, label, legend, dd, dt, li')) {
       const hides = getComputedStyle(each).overflow !== 'visible'

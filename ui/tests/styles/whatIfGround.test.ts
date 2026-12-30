@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { FIRST_SHARE } from '../../src/whatif/share'
 
 const STYLES = join(process.cwd(), 'src', 'styles')
 const RULE = /([^{}]+)\{([^{}]*)\}/g
@@ -47,6 +48,41 @@ describe('the ground of What if', () => {
   })
 })
 
+describe('the two sides', () => {
+  const split = of('whatIfCharts.module.css .split')
+
+  function widthsAt(width: number, share: number) {
+    const sum = (words: string) =>
+      words
+        .replace(/calc\(|\)/g, '')
+        .replace('var(--big-share', `${share}%`)
+        .split(' - ')
+        .map((each) => (each.endsWith('%') ? (parseFloat(each) / 100) * width : parseFloat(each)))
+        .reduce((left, each) => left - each)
+    const [, between, least, wanted, most] = /^minmax\(0, 1fr\) (\S+)rem clamp\((.+?), (.+), (.+)\)$/.exec(split('grid-template-columns') ?? '') ?? []
+    const column = Math.max(sum(least), Math.min(sum(wanted), sum(most)))
+    return [width - Number(between) - column, column]
+  }
+
+  it('are equally wide at first, at every width that has room for both', () => {
+    expect(split('--big-share')).toBe(`${FIRST_SHARE}%`)
+    for (const width of [56, 61, 66.4, 106]) {
+      const [big, column] = widthsAt(width, FIRST_SHARE)
+      expect(big).toBeCloseTo(column, 9)
+    }
+  })
+
+  it('keep the least that each of them needs, where the line between them would leave less', () => {
+    expect(widthsAt(100, 95)[1]).toBe(21)
+    expect(widthsAt(100, 5)[0]).toBe(27)
+  })
+
+  it('have the height that the window leaves below them, and the column scrolls by itself', () => {
+    expect(split('height')).toBe('max(20rem, calc(100dvh - var(--work-top, 12rem) - var(--space-3)))')
+    expect(of("whatIfCharts.module.css .column > [role='tabpanel']")('overflow-y')).toBe('auto')
+  })
+})
+
 describe('a chart of the column', () => {
   it('is as high as the column is wide, whatever the divider gives it', () => {
     expect([SMALL('aspect-ratio'), SMALL('justify-self'), SMALL('height')]).toEqual(['1', 'stretch', undefined])
@@ -54,6 +90,12 @@ describe('a chart of the column', () => {
 
   it('is followed by the plus in the middle of the column', () => {
     expect(of('whatIfCharts.module.css .add')('justify-self')).toBe('center')
+    expect(of('whatIfCharts.module.css .list > .add')('grid-column')).toBe('1 / -1')
+  })
+
+  it('has one beside it where the half is so wide that a square would be higher than the window', () => {
+    const css = readFileSync(join(STYLES, 'whatIfCharts.module.css'), 'utf8')
+    expect(css).toMatch(/@container column \(min-width: 40rem\) \{\s*\.list \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
   })
 })
 

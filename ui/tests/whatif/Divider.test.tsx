@@ -9,7 +9,7 @@ const LEFT = 200
 const REM = 16
 const WIDE = 100 * REM
 
-const kept = { share: 65, told: [] as number[] }
+const kept = { share: 50, told: [] as number[] }
 
 function Page() {
   const box = useRef<HTMLDivElement>(null)
@@ -48,6 +48,7 @@ function drag(line: HTMLElement, ...places: number[]) {
 }
 
 beforeEach(() => {
+  kept.share = 50
   kept.told = []
   cleanup()
 })
@@ -71,31 +72,34 @@ describe('the line between the two sides', () => {
     fireEvent.pointerUp(line, { pointerId: 1 })
     drag(line, 5)
     fireEvent.pointerUp(line, { pointerId: 1 })
-    expect(kept.told).toEqual([79, 27.75])
+    expect(kept.told).toEqual([78.63, 27.38])
   })
 
-  it('moves by the keys, to both ends, and goes back to 65 to 35', async () => {
+  it('moves by the keys, to both ends, and goes back to two halves', async () => {
     const line = show()
     line.focus()
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowRight}{End}{Home}{Enter}')
-    expect(kept.told).toEqual([64, 63, 64, 79, 27.75, 65])
+    expect(kept.told).toEqual([49, 48, 49, 78.63, 27.38, 50])
     await userEvent.keyboard('{ArrowLeft}')
     await userEvent.dblClick(line)
-    expect(kept.told.slice(-2)).toEqual([64, 65])
+    expect(kept.told.slice(-2)).toEqual([49, 50])
   })
 
-  it('starts a key from where the line really stands, when the window is too narrow for 65 to 35', async () => {
+  it('starts a key from where the line really stands, when the window is too narrow for its place', async () => {
+    kept.share = 65
     const line = show(55 * REM)
     line.focus()
     await userEvent.keyboard('{ArrowLeft}')
-    expect(kept.told[0]).toBe(60.82)
+    expect(kept.told[0]).toBe(60.14)
   })
 
   it('has a place at every width that has two sides', () => {
     for (const width of [48.75, 60, 90, 160]) {
-      const share = heldShare(65, width)
-      expect(((100 - share) / 100) * width).toBeGreaterThanOrEqual(20.99)
-      expect((share / 100) * width).toBeGreaterThanOrEqual(26.99)
+      for (const asked of [5, 50, 95]) {
+        const middle = (heldShare(asked, width) / 100) * width
+        expect(width - middle - 0.375).toBeGreaterThanOrEqual(20.99)
+        expect(middle - 0.375).toBeGreaterThanOrEqual(26.99)
+      }
     }
   })
 })
