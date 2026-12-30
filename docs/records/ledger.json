@@ -18400,6 +18400,10 @@
     {
       "commit": "f5846ac",
       "note": "fix(what-if): the box of the day holds an expiry day whole"
+    },
+    {
+      "commit": "89929fd",
+      "note": "feat(what-if): the report says whether a morning that wakes up goes where the paths say"
     }
   ]
 }
