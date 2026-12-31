@@ -9453,6 +9453,39 @@
         "agent": "Opus 5.6",
         "at": "2026-12-31T09:29:56.312Z"
       }
+    },
+    {
+      "id": "ANA-45",
+      "group": "engine",
+      "section": "5. Analytics",
+      "text": "**On NIFTY the profit split tells time decay from volatility by the market's clock** (2026-12-31). In each step from one read to the next, time is what What if's clock takes from the usual move left, and volatility is what else the option's own volatility did. Until now both went by the calendar, where a night counts like trading hours: with days left to the expiry, part of what time made stood under volatility. (1) A step that begins on the expiry day stays by the calendar: a trial on real runs, with its mark written before, passed with 1 to 4 days left and over nights and not within an expiry day. (2) Where no clock is known, on the first 200 trading days and for every other underlying, the calendar stays and the page says so. (3) Profit, fills, delta, gamma and the prices filled at do not change; over a night less stays unexplained. (4) Implied volatility and the Greeks themselves stay by calendar time (ENG-9), and each strike keeps its own volatility (ANA-13). (5) A split made before keeps what it has until it is worked out again; the page offers it.",
+      "since": "2026-12-31",
+      "status": "built 2026-12-31 (91cbf980), with a trade that never closed ending with its day (9521070c); not on live",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-31T15:23:08.184Z",
+      "said": "\"First test it how it's works then build it and test again on the test server\" (31 December 2026, 19:2x), to: \"Shall I build the market's clock into the run results' profit split tonight?\"",
+      "via": {
+        "session": "128ef7ba-5e05-4e2f-82d2-57b37e502a39",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "delta, gamma, execution and unread are those of before to the paisa on every day of a real run",
+        "a day without a clock is told byte for byte as before",
+        "the page says by what the time was told"
+      ],
+      "paths": [
+        "crates/ssp-core/src/exposure/**",
+        "python/ssp_worker/analyses/attribution.py",
+        "ui/src/results/**"
+      ],
+      "statusVia": {
+        "session": "128ef7ba-5e05-4e2f-82d2-57b37e502a39",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-31T15:23:08.184Z"
+      }
     }
   ],
   "replaced": [

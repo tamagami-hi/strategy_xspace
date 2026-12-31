@@ -17631,6 +17631,86 @@
           "landedAt": "2026-12-29T23:09:39.940Z"
         }
       ]
+    },
+    {
+      "id": "E38",
+      "stage": "E",
+      "group": "engine",
+      "name": "The profit split counts time by the market's clock",
+      "track": "main+clocksplit",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "closed",
+          "what": "a trade that never closed no longer makes every later day of a run's split unknown"
+        },
+        {
+          "id": "clock",
+          "what": "on NIFTY the split's time decay and volatility parts are told by the market's clock, where one is known"
+        },
+        {
+          "id": "told",
+          "what": "the page says by which clock the time was counted, and offers an older split to be made again"
+        },
+        {
+          "id": "real",
+          "what": "real runs on the test server, the old split beside the new one"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 a trade that never closed ends with its day or its expiry",
+          "track": "clocksplit",
+          "status": "landed",
+          "commit": "9521070",
+          "also": [],
+          "brief": "A trade without an exit (an outage, a short session) counted as held for ever, so every later day of the split read not_in_chain_file. It ends with its day in an intraday run and with its contract's expiry in every other.",
+          "paths": [
+            "crates/ssp-core/src/exposure/**",
+            "tests/unit/core/exposure/**",
+            "docs/engine/next/analytics-plan.md"
+          ],
+          "covers": [
+            "closed"
+          ],
+          "checked": "tip",
+          "accept": [
+            "a day after a trade that never closed is read as if the trade were not there",
+            "the day of that trade itself stays unknown with its own reason"
+          ],
+          "landedAt": "2026-12-31T15:22:45.233Z"
+        },
+        {
+          "id": "2 time and volatility by the market's clock on NIFTY",
+          "track": "clocksplit",
+          "status": "landed",
+          "commit": "91cbf98",
+          "also": [],
+          "brief": "In each step the usual move left is taken from one read to the next by What if's clock; what the clock takes is time, what is left over is volatility. Where no clock is known the calendar stays. The page says which, and an older split can be made again.",
+          "paths": [
+            "crates/ssp-core/src/exposure/**",
+            "crates/ssp-core/src/whatif/clock.rs",
+            "crates/ssp-app/src/jobs/market_read.rs",
+            "crates/ssp-app/src/check_attribution.rs",
+            "python/ssp_worker/**",
+            "ui/src/results/**",
+            "tests/**",
+            "ui/tests/results/**",
+            "docs/engine/next/analytics-plan.md"
+          ],
+          "covers": [
+            "clock",
+            "told"
+          ],
+          "checked": "tip",
+          "accept": [
+            "delta, gamma, execution and unread are the ones of before to the paisa",
+            "a day without a clock is told byte for byte as before",
+            "the parts and the residual still add to the gross exactly"
+          ],
+          "landedAt": "2026-12-31T15:22:45.233Z"
+        }
+      ]
     }
   ],
   "other": [

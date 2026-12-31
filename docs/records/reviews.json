@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 155,
+  "nextId": 157,
   "reviews": [
     {
       "id": "review-1",
@@ -3137,6 +3137,42 @@
         "agent": "claude-opus-5-6"
       },
       "at": "2026-12-25T19:49:11.276Z"
+    },
+    {
+      "id": "review-155",
+      "milestone": "E38",
+      "task": "2 time and volatility by the market's clock on NIFTY",
+      "track": "clocksplit",
+      "commit": "1d3e2ca",
+      "reviewer": "an independent code reviewer (Opus)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 3,
+        "low": 4
+      },
+      "summary": "Both commits of the track read whole, by reading alone. No wrong number, no locked day read, the identity and the previous release's reader kept. Seven smaller points, all followed before landing: an adjustment without a held day no longer reads as an older split; the offer to make a split again stands on NIFTY alone; an expiry day told by the calendar is named so; the page's reason for a calendar day is neutral; tests for the gate that keeps other underlyings on the calendar and for a file with both notes; no figure of the clock on the page; the clock's time and memory in the plan.",
+      "by": {
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "at": "2026-12-31T14:36:21.792Z"
+    },
+    {
+      "id": "review-156",
+      "milestone": "E38",
+      "task": "1 a trade that never closed ends with its day or its expiry",
+      "track": "clocksplit",
+      "commit": "51f0fde",
+      "reviewer": "an independent code reviewer (Opus)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read whole with the second commit. A trade without an exit is written with neither time nor price, so ending it with its day or its expiry is right; margin and the holding-on score do not change; check run --attribution takes the new rule. Nothing to mend.",
+      "by": {
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "at": "2026-12-31T14:36:22.154Z"
     }
   ]
 }

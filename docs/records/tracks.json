@@ -4927,6 +4927,17 @@
       "keptFolders": [
         ".temp/closed/whatifrunning"
       ]
+    },
+    {
+      "name": "clocksplit",
+      "branch": "track/clocksplit",
+      "worktree": ".temp/worktrees/clocksplit",
+      "purpose": "the run results' split counts time by the market's clock on NIFTY, and no trade without an exit is held past its day",
+      "openedBy": {
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "openedAt": "2026-12-31T14:14:51.161Z"
     }
   ]
 }
