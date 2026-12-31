@@ -44,6 +44,7 @@ fn sold_put(symbol: &str, strike: i64) -> StoredView {
     StoredView {
         underlying: symbol.to_string(),
         kind: UnderlyingKind::Stock,
+        within_a_day: true,
         trades: vec![sold],
         days: vec![day],
         exchange: Exchange::Nse,
@@ -56,8 +57,7 @@ fn attributed(stored: &StoredView) -> Attributed {
     let (rates, sessions) = (rates(), sessions());
     let mut part = Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,

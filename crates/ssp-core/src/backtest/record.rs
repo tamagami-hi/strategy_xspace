@@ -176,6 +176,14 @@ impl RunRecord {
             _ => None,
         }
     }
+
+    pub fn is_within_a_day(&self) -> bool {
+        let named = |document: &serde_json::Value| {
+            let kind = document.get("strategy_type")?.get("type")?;
+            Some(kind.as_str()? == "intraday")
+        };
+        named(&self.document).unwrap_or(false)
+    }
 }
 
 #[cfg(test)]

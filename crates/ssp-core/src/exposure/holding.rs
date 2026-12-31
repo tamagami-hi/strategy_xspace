@@ -41,6 +41,7 @@ pub struct Holding {
     pub entry_price: i64,
     pub entry_fill: u32,
     pub exit: Option<Exit>,
+    pub until: Option<Date>,
 }
 
 fn contract_of(trade: &Trade, run: UnderlyingKind) -> Option<Contract> {
@@ -85,27 +86,46 @@ fn exit_of(trade: &Trade) -> Option<Exit> {
     })
 }
 
+impl Contract {
+    fn expiry(&self) -> Option<Date> {
+        match self {
+            Self::Option { expiry, .. } => Some(*expiry),
+            Self::Quoted { expiry, .. } => *expiry,
+        }
+    }
+}
+
 impl Holding {
     pub fn of(trade: &Trade, run: UnderlyingKind) -> Option<Self> {
+        let contract = contract_of(trade, run)?;
+        let exit = exit_of(trade);
         Some(Self {
             trade: trade.trade_id,
             signed_quantity: (f64::from(trade.side.sign())) * trade.quantity as f64,
             kind: run,
-            contract: contract_of(trade, run)?,
+            until: exit.map(|exit| exit.date).or(contract.expiry()),
+            contract,
             entry_second: second_of(trade.entry_ts)?,
             entry_date: trade.entry_date,
             entry_price: trade.entry_price,
             entry_fill: trade.entry_fill_id,
-            exit: exit_of(trade),
+            exit,
         })
     }
 
+    pub fn within_a_day(self) -> Self {
+        Self {
+            until: Some(self.exit.map_or(self.entry_date, |exit| exit.date)),
+            ..self
+        }
+    }
+
     pub fn held_on(&self, date: Date) -> bool {
-        self.entry_date <= date && self.exit.is_none_or(|exit| exit.date >= date)
+        self.entry_date <= date && self.until.is_none_or(|until| until >= date)
     }
 
     pub fn carried_past(&self, date: Date) -> bool {
-        self.entry_date <= date && self.exit.is_none_or(|exit| exit.date > date)
+        self.entry_date <= date && self.until.is_none_or(|until| until > date)
     }
 
     pub fn is_option(&self) -> bool {
@@ -113,10 +133,7 @@ impl Holding {
     }
 
     pub fn expiry(&self) -> Option<Date> {
-        match &self.contract {
-            Contract::Option { expiry, .. } => Some(*expiry),
-            Contract::Quoted { expiry, .. } => *expiry,
-        }
+        self.contract.expiry()
     }
 
     pub fn instrument(&self) -> InstrumentKind {

@@ -51,6 +51,9 @@ mod stock_option_tests;
 #[path = "../../../../tests/unit/core/exposure/unchanged.rs"]
 mod unchanged;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/unclosed.rs"]
+mod unclosed;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/unknowns.rs"]
 mod unknowns;
 #[cfg(test)]

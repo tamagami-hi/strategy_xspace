@@ -32,6 +32,7 @@ pub struct StoredView {
     pub days: Vec<ViewDay>,
     pub underlying: String,
     pub kind: UnderlyingKind,
+    pub within_a_day: bool,
     pub exchange: Exchange,
     pub share_scales: Vec<ScaledDays>,
 }
@@ -62,6 +63,7 @@ impl StoredView {
         trades.retain(|trade| !left_out.contains(&trade.trade_id));
         Ok(Self {
             kind,
+            within_a_day: record.is_within_a_day(),
             trades,
             days: read_table(&view.join(DAILY_FILE))?,
             underlying: record.underlying,
@@ -70,13 +72,13 @@ impl StoredView {
         })
     }
 
-    fn holdings(&self) -> Vec<Holding> {
-        let kind = self.kind;
-        let held = self
-            .trades
-            .iter()
-            .filter_map(|trade| Holding::of(trade, kind));
-        held.collect()
+    pub fn holdings(&self) -> Vec<Holding> {
+        let held = self.trades.iter();
+        let held = held.filter_map(|trade| Holding::of(trade, self.kind));
+        match self.within_a_day {
+            true => held.map(Holding::within_a_day).collect(),
+            false => held.collect(),
+        }
     }
 
     pub fn minute_days(&self, root: &Path) -> MinuteDays {

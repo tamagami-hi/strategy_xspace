@@ -241,8 +241,7 @@ fn beside_the_attribution_it_opens_a_day_the_attribution_leaves_and_changes_none
     let sessions = sessions();
     let attribution = Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,

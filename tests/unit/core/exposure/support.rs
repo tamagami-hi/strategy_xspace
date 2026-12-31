@@ -51,8 +51,7 @@ pub fn attribute_minutes(root: &Path, stored: &StoredView, sessions: &[SessionRo
     let (empty, rates) = (tempfile::tempdir().unwrap(), rates());
     let mut part = Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,
@@ -80,8 +79,7 @@ pub fn attribute_in(
 ) -> Read {
     let mut part = Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,
@@ -224,6 +222,7 @@ pub fn hand_view(trades: Vec<Trade>, days: Vec<ViewDay>) -> StoredView {
         days,
         underlying: "NIFTY".to_string(),
         kind: crate::exchange::UnderlyingKind::Index,
+        within_a_day: false,
         exchange: Exchange::Nse,
         share_scales: Vec::new(),
     }

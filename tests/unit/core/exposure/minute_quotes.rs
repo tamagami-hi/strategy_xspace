@@ -48,6 +48,7 @@ fn minute_view(trade: Trade, gross: i64) -> StoredView {
     StoredView {
         underlying: trade.underlying.clone(),
         kind: UnderlyingKind::Stock,
+        within_a_day: true,
         trades: vec![trade],
         days: vec![day],
         exchange: Exchange::Nse,
@@ -70,8 +71,7 @@ fn attribute(stored: &StoredView) -> Attributed {
     let sessions = with_equity_session();
     let mut part = Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,

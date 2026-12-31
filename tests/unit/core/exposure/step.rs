@@ -21,8 +21,7 @@ fn part<'a>(
 ) -> Attribution<'a> {
     Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,

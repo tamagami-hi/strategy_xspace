@@ -26,7 +26,7 @@ const MONDAY: Date = date!(2026 - 10 - 26);
 const TUESDAY: Date = date!(2026 - 10 - 27);
 const EXPIRY: Date = date!(2026 - 11 - 03);
 
-fn btst() -> Document {
+pub(super) fn btst() -> Document {
     edited(|doc| {
         doc["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": "09:16:00" });
         doc["parameters"] = json!({});

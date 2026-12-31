@@ -184,8 +184,7 @@ fn read_attribution(
 ) -> Result<(), String> {
     let part = Attribution::new(Given {
         view: &request.view_name,
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,

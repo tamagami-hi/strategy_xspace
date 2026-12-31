@@ -115,6 +115,7 @@ impl Leg {
             entry_price: 10_000,
             entry_fill: trade,
             exit: None,
+            until: self.expiry(),
         }
     }
 

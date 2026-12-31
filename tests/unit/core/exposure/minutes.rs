@@ -82,8 +82,7 @@ fn attribute_on(
 ) -> (Attributed, Vec<Date>) {
     let mut part = Attribution::new(Given {
         view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
+        holdings: stored.holdings(),
         days: &stored.days,
         market: Market {
             exchange: stored.exchange,

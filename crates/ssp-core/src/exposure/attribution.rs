@@ -12,9 +12,7 @@ use super::walk::DayPart;
 use crate::archive::chain::day::DayColumns;
 use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
-use crate::exchange::UnderlyingKind;
 use crate::results::ResultsError;
-use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::tables::rate_in_force;
 use std::collections::{BTreeMap, BTreeSet};
@@ -42,8 +40,7 @@ pub struct Attributed {
 
 pub struct Given<'a> {
     pub view: &'a str,
-    pub kind: UnderlyingKind,
-    pub trades: &'a [Trade],
+    pub holdings: Vec<Holding>,
     pub days: &'a [ViewDay],
     pub market: Market<'a>,
     pub candle_folder: bool,
@@ -51,7 +48,6 @@ pub struct Given<'a> {
 
 pub struct Attribution<'a> {
     given: Given<'a>,
-    holdings: Vec<Holding>,
     carried: BTreeMap<u32, Carried>,
     carried_from: Option<Date>,
     rows: BTreeMap<Date, AttributionRow>,
@@ -138,16 +134,9 @@ fn day_row(day: &ViewDay, closed: &[(u32, Closed)]) -> AttributionRow {
 
 impl<'a> Attribution<'a> {
     pub fn new(given: Given<'a>) -> Self {
-        let kind = given.kind;
-        let holdings = given
-            .trades
-            .iter()
-            .filter_map(|trade| Holding::of(trade, kind))
-            .collect();
         let minute_dates = minute_dates(given.days);
         let mut attribution = Self {
             given,
-            holdings,
             carried: BTreeMap::new(),
             carried_from: None,
             rows: BTreeMap::new(),
@@ -160,11 +149,14 @@ impl<'a> Attribution<'a> {
     }
 
     fn holds(&self, date: Date) -> bool {
-        self.holdings.iter().any(|holding| holding.held_on(date))
+        self.given
+            .holdings
+            .iter()
+            .any(|holding| holding.held_on(date))
     }
 
     fn has_rate(&self, date: Date) -> bool {
-        let options = self.holdings.iter().filter(|h| h.is_option());
+        let options = self.given.holdings.iter().filter(|h| h.is_option());
         let needed = options.into_iter().any(|holding| holding.held_on(date));
         !needed || rate_in_force(self.given.market.rates, date).is_some()
     }
@@ -197,6 +189,7 @@ impl<'a> Attribution<'a> {
                 && self.has_rate(date)
                 && self.unopenable(date).is_none()
                 && self
+                    .given
                     .holdings
                     .iter()
                     .any(|holding| holding.carried_past(date) && holding.held_on(next.day.date))
@@ -252,7 +245,7 @@ impl<'a> Attribution<'a> {
     }
 
     fn rate_row(&self, date: Date) -> Option<i64> {
-        let options = self.holdings.iter().filter(|h| h.is_option());
+        let options = self.given.holdings.iter().filter(|h| h.is_option());
         let held = options.into_iter().any(|holding| holding.held_on(date));
         held.then(|| rate_in_force(self.given.market.rates, date))
             .flatten()
@@ -308,7 +301,12 @@ impl DayPart for Attribution<'_> {
         let Some(viewed) = self.view_day(date) else {
             return;
         };
-        let held: Vec<&Holding> = self.holdings.iter().filter(|h| h.held_on(date)).collect();
+        let held: Vec<&Holding> = self
+            .given
+            .holdings
+            .iter()
+            .filter(|h| h.held_on(date))
+            .collect();
         let window = match self.readable(day, &held) {
             Ok(window) => window,
             Err(why) => {
@@ -331,7 +329,7 @@ impl DayPart for Attribution<'_> {
             (window, basis),
         );
         for (trade, closed) in &read.closed {
-            let carried_on = self.holdings.iter().find(|h| h.trade == *trade);
+            let carried_on = self.given.holdings.iter().find(|h| h.trade == *trade);
             if carried_on.is_some_and(|holding| holding.carried_past(date)) {
                 self.carried.insert(*trade, closed.carried);
             }
