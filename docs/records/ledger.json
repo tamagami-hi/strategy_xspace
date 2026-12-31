@@ -16909,8 +16909,12 @@
         {
           "id": "37 The worth of an option by time and level: engine, check and route",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "1093c5d",
+          "also": [
+            "ed04c24",
+            "f330680"
+          ],
           "brief": "One search for the level a price needs; the table of worth by later time and index level; the check command that answers a file of cases; the route, which names the needed levels as not judged yet.",
           "paths": [
             "crates/ssp-core/src/whatif/**",
@@ -16919,17 +16923,20 @@
           "cites": [
             "UI-42"
           ],
+          "checked": "tip",
           "accept": [
             "a cell equals the price rule's own worth to the bit",
             "the row now names today's level",
             "prices after the minute replaced by nonsense change nothing",
             "the needed levels come as not judged yet"
-          ]
+          ],
+          "landedAt": "2026-12-31T00:10:52.441Z"
         },
         {
           "id": "38 The Table tab, live and typed, with Why's old table in it",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a7eee99",
           "also": [],
           "brief": "The tab between Basis and Dictionary: tables added, folded and removed; live until a number is typed; time or volatility down the side; the split of a pressed cell.",
           "paths": [
@@ -16938,11 +16945,13 @@
           "cites": [
             "UI-42"
           ],
+          "checked": "tip",
           "accept": [
             "live by itself, a typed number is marked and one press goes back to live",
             "the needed level and its colour do not show before their test",
             "a journey walks the tab"
-          ]
+          ],
+          "landedAt": "2026-12-31T00:10:52.441Z"
         },
         {
           "id": "39 What if in two equal halves, every tab in the same frame",
