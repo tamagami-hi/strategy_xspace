@@ -16936,8 +16936,11 @@
           "id": "38 The Table tab, live and typed, with Why's old table in it",
           "track": "whatif",
           "status": "landed",
-          "commit": "a7eee99",
-          "also": [],
+          "commit": "bf8098d",
+          "also": [
+            "5a0dcc4",
+            "a7eee99"
+          ],
           "brief": "The tab between Basis and Dictionary: tables added, folded and removed; live until a number is typed; time or volatility down the side; the split of a pressed cell.",
           "paths": [
             "ui/src/**"
@@ -16973,6 +16976,159 @@
             "every tab fits its frame without a sideways scroll"
           ],
           "landedAt": "2026-12-30T19:20:35.984Z"
+        },
+        {
+          "id": "101 the line that warns when the straddle's band has missed too often",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "f70ab13",
+          "also": [
+            "2a673cc"
+          ],
+          "brief": "The daily count also keeps whether the straddle at the money at 09:45 stood inside its band of 90 of 100 at 10:45, on days with 0 or 1 day left; the page warns in one line at 13 or fewer of the last 20. The same count for named open days comes first, so that the line is tried before it goes on the page. No price, path or band changes.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/**",
+            "ui/src/whatif/**",
+            "docs/plans/next/board/e34-what-if/**",
+            "docs/manual/what-if.md"
+          ],
+          "cites": [
+            "UI-45"
+          ],
+          "checked": "tip",
+          "accept": [
+            "13 of 20 brings the line, 14 of 20 does not",
+            "a replayed day reads only the days before it",
+            "fewer than 20 counted: no line, and Basis says how many",
+            "an older file of the count is still read",
+            "a locked day is refused by the count for named days"
+          ],
+          "landedAt": "2026-12-31T08:15:12.785Z"
+        },
+        {
+          "id": "104 the Chain's Real with every price that comes in",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "cecac2b",
+          "also": [],
+          "brief": "One choice Real in place of Live and Real.",
+          "paths": [
+            "ui/src/whatif/chain/**"
+          ],
+          "cites": [
+            "UI-46"
+          ],
+          "checked": "tip",
+          "accept": [
+            "two prices a second apart show without a reload",
+            "an earlier minute shows that minute"
+          ],
+          "landedAt": "2026-12-31T08:15:12.785Z"
+        },
+        {
+          "id": "105 Time for any strike's straddle, call or put",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "e198a7a",
+          "also": [],
+          "brief": "A strike and a side are chosen, as in the Table.",
+          "paths": [
+            "ui/src/whatif/**",
+            "crates/ssp-app/src/http/what_if/**"
+          ],
+          "cites": [
+            "UI-46"
+          ],
+          "checked": "tip",
+          "accept": [
+            "any listed strike answers for its straddle, call and put"
+          ],
+          "landedAt": "2026-12-31T08:15:12.785Z"
+        },
+        {
+          "id": "106 the Table live by the second, and counted from the price shown",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "8fa869e",
+          "also": [],
+          "brief": "Cells follow every price on a running day; the parts add up from Price now; worth now and time value of the pressed cell.",
+          "paths": [
+            "ui/src/whatif/table/**",
+            "crates/ssp-app/src/http/what_if/table.rs",
+            "crates/ssp-core/src/whatif/**"
+          ],
+          "cites": [
+            "UI-46"
+          ],
+          "checked": "tip",
+          "accept": [
+            "Price now plus the three parts is the cell, to the paisa",
+            "worth now plus time value is the cell",
+            "one answer's time is measured on the server"
+          ],
+          "landedAt": "2026-12-31T08:15:12.785Z"
+        },
+        {
+          "id": "40 A check of the ends after fast and after slow moves",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "99f1710",
+          "also": [],
+          "brief": "A part of check whatif paths, by name only: how many real ends lie outside the middle nine tenths after a sharp move, by how fast it was. It judges nothing and changes nothing.",
+          "paths": [
+            "crates/ssp-core/src/whatif/sharp.rs",
+            "crates/ssp-core/src/whatif/sharp_ends.rs"
+          ],
+          "checked": "tip",
+          "accept": [
+            "the rule for the locked year stands in market.md and in the report",
+            "run only when named"
+          ],
+          "landedAt": "2026-12-31T05:30:53.321Z"
+        },
+        {
+          "id": "102 the straddle at the money by the options' forward",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "67124e6",
+          "also": [],
+          "brief": "Paths, edges, cloud, ranked paths and the real candles of the ATM straddle take the listed strike nearest to that minute's forward instead of the index; a route of its own for the real day.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/**",
+            "ui/src/whatif/**"
+          ],
+          "cites": [
+            "ENG-60"
+          ],
+          "checked": "tip",
+          "accept": [
+            "paths and real candles name the strike by one rule",
+            "strategies, runs and the Chain's ATM row are untouched"
+          ],
+          "landedAt": "2026-12-31T08:15:12.785Z"
+        },
+        {
+          "id": "103 the paths to the price scale, one small chart a row",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "dcfba86",
+          "also": [],
+          "brief": "No strip between the last minute and the price scale; the column's charts one under the other, square, as wide as the column.",
+          "paths": [
+            "ui/src/whatif/**",
+            "ui/src/styles/whatIf*.css"
+          ],
+          "cites": [
+            "UI-46"
+          ],
+          "checked": "tip",
+          "accept": [
+            "no strip at 1366 and 2000 in each split",
+            "square at every width of the divider"
+          ],
+          "landedAt": "2026-12-31T08:15:12.785Z"
         },
         {
           "id": "36 The close",

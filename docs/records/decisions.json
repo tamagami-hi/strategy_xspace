@@ -9323,6 +9323,102 @@
         "agent": "Opus 5.6",
         "at": "2026-12-30T20:42:28.984Z"
       }
+    },
+    {
+      "id": "UI-45",
+      "group": "plans",
+      "text": "**What if: one line that warns when the straddle's band has missed too often lately** (2026-12-31). (1) The daily count (T25) also keeps, for each day with 0 or 1 day left, whether the straddle at the money at 09:45 stood inside its band of 90 of 100 an hour later, at 10:45: one count a day. (2) When 13 or fewer of the last 20 such days were inside, the page says so in one line beside the prices, on days with 0 or 1 day left. Only days before the one on the screen are read. (3) With fewer than 20 days counted the line does not stand, and Basis says how many are counted. (4) It changes no price, no path and no band, and nothing is tuned on it; 13 and 20 are fixed before any count is read. (5) The engine can make the same count for named open days, so that the line is tried on them before it goes on the page. No locked day is read for it.",
+      "since": "2026-12-31",
+      "status": "built 2026-12-31 (2a673cc7, f70ab130)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-31T08:16:19.729Z",
+      "said": "\"Yes, build it\", on 31 December 2026, to the question whether that one warning line shall be built on the What if page, asked with: \"The warning line would appear when the straddle has landed outside its band too often in the last 20 days with 0 or 1 day left. It changes no price, and I'd recommend it.\"",
+      "via": {
+        "session": "23b627be-450b-4ac9-8834-d49872bfc203",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "one count a day, 09:45 to 10:45, days with 0 or 1 day left",
+        "13 or fewer of the last 20 brings the line; 14 or more does not",
+        "a replayed day reads only days before it",
+        "fewer than 20 counted: no line, and Basis says how many",
+        "no price, path or band changes",
+        "the count can be made for named open days, and a locked day is refused"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/watch*.rs",
+        "crates/ssp-app/src/jobs/watched_days.rs",
+        "ui/src/whatif/**"
+      ]
+    },
+    {
+      "id": "ENG-60",
+      "group": "engine",
+      "text": "**What if's at-the-money straddle takes the listed strike nearest to the forward, on the paths and on the real day alike** (2026-12-31). Since E34:82 it took the strike nearest to the index. Options are priced from the forward, so with a forward well above the index the call and the put at that strike do not cost alike, and every change of strike made the drawn straddle jump without anything having happened. The strike still rolls at every minute and is still a listed pair that can be traded. The three lines, the edges, the cloud, the ranked paths and the real candles of this chart all use it, each minute its own forward. The at-the-money strike of the app's strategies, runs and Chain stays the one nearest to the index. No path, volatility or price changes.",
+      "since": "2026-12-31",
+      "status": "built 2026-12-31 (67124e66)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-31T08:15:54.078Z",
+      "said": "\"also in the chart the straddle paths are drawn way too randomly, check the difference between them now and what Tuesdays work had left us with. and check which once draws more accurately and then rework the paths done for the straddle. straddle paths have way too Sharpe ups and downs. paths are way too violent.\" (31 December 2026). The strike by the forward is the agent's choice after the check they asked for.",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "a path whose index crosses halfway between two strikes while its forward does not keeps its strike",
+        "the real candles and the paths of one minute name a strike by the same rule",
+        "a strike of one's own is untouched",
+        "strategies, runs and the Chain's ATM row are untouched"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/price/rolling.rs",
+        "crates/ssp-app/src/replay/whatif/**"
+      ],
+      "statusVia": {
+        "session": "23b627be-450b-4ac9-8834-d49872bfc203",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-31T08:15:54.078Z"
+      }
+    },
+    {
+      "id": "UI-46",
+      "group": "plans",
+      "text": "**What if: the page after the operator's look of 31 December** (2026-12-31). (1) On every chart the paths end at the price scale: no empty strip between the last minute and the strike numbers. (2) The charts in the right-hand column are square, one under the other, each as wide as the column. (3) The Chain has one choice, Real, for the market's own prices, in place of Live and Real; on a running day it changes with every price that comes in, and at an earlier minute it shows that minute. (4) The Time tab can be asked for any listed strike: its straddle, its call or its put. (5) The Table changes with every price that comes in on a running day. A cell's difference is counted from the price shown as \"Price now\", and the pressed cell also says how much of the price is worth now and how much is time value.",
+      "since": "2026-12-31",
+      "status": "built 2026-12-31 (dcfba86a, cecac2b9, e198a7a0, 8fa869eb)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-31T08:15:54.910Z",
+      "said": "\"make the charts fir you can see there is a gap between where the strike numbers are written and the paths end , and the chart besides iton the right side it doesn't fit. i wanted the charts on the right to be square and fit width of the right panel.\" \"the chain tab has live and real, but both are the same thing, one updates once a minute and one is directly from the web socket. keep the real one but make it update every time as the data comes in from the ws.\" \"in the time page add more like not just the straddle at atm, but any strikes straddle and ce or pe.\" \"can we update the table as the data comes in from web-socket, and if i click on the current straddle, it doesn't have any time value, check whether it calculating correctly or not.\" (31 December 2026)",
+      "via": {
+        "session": "08d23315-3ceb-427e-bcd2-f7c77e36e027",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "no strip between the last minute and the price scale at 1366 and 2000, in each split",
+        "column charts are as wide as the column and square at every width of the divider",
+        "one button Real; two prices a second apart show without a reload",
+        "Time answers for any listed strike's straddle, call and put",
+        "Price now plus the three parts is the cell, to the paisa",
+        "worth now plus time value is the cell"
+      ],
+      "paths": [
+        "ui/src/whatif/**",
+        "ui/src/styles/whatIf*.css",
+        "crates/ssp-app/src/http/what_if/**"
+      ],
+      "statusVia": {
+        "session": "23b627be-450b-4ac9-8834-d49872bfc203",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-31T08:15:54.910Z"
+      }
     }
   ],
   "replaced": [
@@ -9850,6 +9946,13 @@
       "was": "**The What if page after the operator's look of 30 December** (2026-12-30). (1) Live data can be pressed only while the market's session runs; outside it the button is visibly shut and says when it opens. (2) Only the drawing area of a chart keeps its dark ground without a grid. Everything else on the page, the panels, the charts' heads, the right column and its tabs, has the theme's own colours as on every other page (this takes back that part of UI-38). (3) No notice stands inside a chart: a chart shows its name, its values and its switches. What the notices say stays on the page, outside the charts. (4) A chart in the right column is a square as wide as the column. (5) Below the last one stands a plus sign to add another, in the middle of the column.",
       "replaced": "2026-12-29, by UI-40",
       "why": "the operator added a sixth point a few minutes later: the words as a tab beside Basis"
+    },
+    {
+      "id": "UI-45",
+      "group": "plans",
+      "was": "**What if: one line that warns when the straddle's band has missed too often lately** (2026-12-31). (1) The daily count (T25) also keeps, for each day with 0 or 1 day left, whether the straddle at the money at 09:45 stood inside its band of 90 of 100 an hour later, at 10:45: one count a day. (2) When 13 or fewer of the last 20 such days were inside, the page says so in one line beside the prices, on days with 0 or 1 day left. Only days before the one on the screen are read. (3) With fewer than 20 days counted the line does not stand, and Basis says how many are counted. (4) It changes no price, no path and no band, and nothing is tuned on it; 13 and 20 are fixed before any count is read. (5) The engine can make the same count for named open days, so that the line is tried on them before it goes on the page. No locked day is read for it.",
+      "replaced": "2026-12-31, by UI-45",
+      "why": "Only the quoted question is reworded in the record, without a name in it; nothing that was decided changes."
     }
   ]
 }
