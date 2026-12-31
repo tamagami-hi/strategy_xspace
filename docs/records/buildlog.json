@@ -5223,6 +5223,54 @@
       "open": [
         "not on live yet: it goes there with the next release, on the operator's word"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E38",
+      "title": "The profit split counts time by the market's clock",
+      "date": "2026-12-31",
+      "markdown": "",
+      "commits": [
+        "9521070c3",
+        "91cbf9802",
+        "9f5f09a59"
+      ],
+      "built": "On NIFTY the profit split takes time from what What if's clock takes of the usual move left, and volatility is what is left over; steps that begin on the expiry day, days without a clock and every other underlying stay by the calendar. A trade that never closed ends with its day in an intraday run, else with its contract's expiry, so it no longer hides every later day. The page says by what the time was counted and offers an older NIFTY split again.",
+      "verified": [
+        {
+          "what": "the landing's suites on beonedge: page, Rust and Python",
+          "check": "the landing of 91cbf980",
+          "totals": {
+            "python": 2162,
+            "exit": 0
+          }
+        },
+        {
+          "what": "six NIFTY runs on the test stack: profit, delta, gamma, the prices filled at and the unread part unchanged",
+          "check": "docs/engine/reports/2026-12-31/e38-test-stack.md",
+          "totals": {
+            "days_same": 3015,
+            "days_different": 0,
+            "lost_days_known_again": 1396
+          }
+        },
+        {
+          "what": "BANKNIFTY and BANKEX the same to the paisa on the same data",
+          "check": "docs/engine/reports/2026-12-31/e38-test-stack.md",
+          "totals": {
+            "days_same": 4008,
+            "days_different": 0
+          }
+        }
+      ],
+      "decided": [
+        "ANA-45: on NIFTY the profit split tells time from volatility by the market's clock"
+      ],
+      "open": [
+        "not on live: release 1.12.0 still counts by the calendar and still loses the days behind a trade that never closed",
+        "the charts of direction held and movement held draw nothing for a run that closes the same day (older than this)",
+        "the test stack's tables hold no NSE index hours before October 2018, so its clock learns from fewer early days than the trial's"
+      ]
     }
   ]
 }

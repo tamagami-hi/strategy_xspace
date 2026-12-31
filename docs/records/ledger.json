@@ -17709,6 +17709,26 @@
             "the parts and the residual still add to the gross exactly"
           ],
           "landedAt": "2026-12-31T15:22:45.233Z"
+        },
+        {
+          "id": "3 on real runs on the test server, the old split beside the new one",
+          "track": "main",
+          "status": "landed",
+          "commit": "9f5f09a",
+          "also": [],
+          "brief": "Finished runs of the test server have their split made again on the new version: NIFTY by day and over nights beside the split stored before, and BANKNIFTY and BANKEX beside the old way of counting on the same data. The results page is looked at.",
+          "paths": [
+            "docs/engine/reports/2026-12-31/e38-test-stack.md"
+          ],
+          "covers": [
+            "real"
+          ],
+          "accept": [
+            "profit, delta, gamma, the prices filled at and the unread part are the same on every day known before",
+            "every day of the other indices is the same to the paisa",
+            "the page says by what the time was counted and offers an older NIFTY split again"
+          ],
+          "landedAt": "2026-12-31T15:52:12.487Z"
         }
       ]
     }
