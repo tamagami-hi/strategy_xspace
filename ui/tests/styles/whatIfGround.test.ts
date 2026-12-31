@@ -91,12 +91,12 @@ describe('a chart of the column', () => {
 
   it('is followed by the plus in the middle of the column', () => {
     expect(of('whatIfCharts.module.css .add')('justify-self')).toBe('center')
-    expect(of('whatIfCharts.module.css .list > .add')('grid-column')).toBe('1 / -1')
   })
 
-  it('has one beside it where the half is so wide that a square would be higher than the window', () => {
+  it('stands under the one before it, at every width of the column', () => {
+    expect(of('whatIfCharts.module.css .list')('grid-template-columns')).toBe('minmax(0, 1fr)')
     const css = readFileSync(join(STYLES, 'whatIfCharts.module.css'), 'utf8')
-    expect(css).toMatch(/@container column \(min-width: 40rem\) \{\s*\.list \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+    expect(css).not.toMatch(/@container column/)
   })
 })
 

@@ -4,7 +4,6 @@ import { originOf } from '../../replay/charts/candles'
 import { daySlots } from '../../replay/charts/dayFrame'
 
 const SECOND_MS = 1000
-const ROOM_AFTER_CLOSE = 0.02
 
 export interface DayClock {
   origin: number
@@ -22,10 +21,8 @@ function lead(width: number) {
 
 export function dayClock({ first_ts, last_ts }: Pick<ReplayGrid, 'first_ts' | 'last_ts'>, width: number): DayClock {
   const origin = originOf(first_ts)
-  const day = daySlots(origin, last_ts, width)
-  const last = day.at(-1) ?? origin
-  const room = Array.from({ length: Math.ceil(day.length * ROOM_AFTER_CLOSE) }, (_, at) => last + (at + 1) * width * SECOND_MS)
-  return { origin, width, last, closes: last_ts, slots: [...day, ...room] }
+  const slots = daySlots(origin, last_ts, width)
+  return { origin, width, last: slots.at(-1) ?? origin, closes: last_ts, slots }
 }
 
 export function minuteOf(time: number, { width, last }: DayClock): number | null {

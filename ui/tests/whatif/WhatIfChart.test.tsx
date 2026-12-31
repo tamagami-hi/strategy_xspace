@@ -15,11 +15,11 @@ describe('a chart of What if', () => {
     vi.restoreAllMocks()
   })
 
-  it('draws the real price up to the replay and frames the whole day, with room after the close for the names', () => {
+  it('draws the real price up to the replay and frames the whole day, which ends at the price scale', () => {
     shown()
     const chart = chartOf(NAME)
     expect(chart.data().map(({ time, close }) => [time, close])).toEqual([1, 2, 3].map((minute) => [chartTime(closeOf(minute - 1)), 100 + minute / 100]))
-    expect(chart.times().length).toBeGreaterThan(DAY)
+    expect(chart.times()).toHaveLength(DAY)
     expect(chart.scale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: chart.times().length - 1 })
   })
 

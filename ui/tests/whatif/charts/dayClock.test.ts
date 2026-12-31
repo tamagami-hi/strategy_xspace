@@ -1,19 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { chartTime } from '../../../src/charts/chartTime'
 import { dayClock, minuteOf, placeIn, tsOf } from '../../../src/whatif/charts/dayClock'
-import { MINUTE, OPEN, closeOf } from '../madePicture'
+import { OPEN, closeOf } from '../madePicture'
 
 const CANDLES = { first_ts: closeOf(1), last_ts: closeOf(375), seconds: 375, gaps: [], step_seconds: 60 }
 const SECONDS = { first_ts: OPEN + 1_000, last_ts: closeOf(375), seconds: 22_500, gaps: [] }
 
 describe("the day's clock of a chart", () => {
-  it('has a place for every bar of the day, and empty places after the close for the names', () => {
+  it('has a place for every bar of the day and none after the close, so the paths end at the price scale', () => {
     const clock = dayClock(CANDLES, 60)
     expect([clock.origin, clock.width, clock.last]).toEqual([OPEN, 60, closeOf(374)])
-    expect(clock.slots.slice(0, 375)).toEqual(Array.from({ length: 375 }, (_, at) => closeOf(at)))
-    expect(clock.slots.length).toBeGreaterThan(375)
-    expect(clock.slots.length).toBeLessThan(375 + 30)
-    expect(clock.slots.every((slot, at) => at === 0 || slot - clock.slots[at - 1] === MINUTE)).toBe(true)
+    expect(clock.slots).toEqual(Array.from({ length: 375 }, (_, at) => closeOf(at)))
+    expect(dayClock(CANDLES, 300).slots).toHaveLength(75)
   })
 
   it("reads a bar pointed at as the minute it ends on, and a second as itself", () => {
@@ -22,7 +20,7 @@ describe("the day's clock of a chart", () => {
     expect(minuteOf(chartTime(OPEN + 7_000), dayClock(SECONDS, 1))).toBe(OPEN + 7_000)
   })
 
-  it('reads no minute in the empty places after the close', () => {
+  it('reads no minute after the close', () => {
     const clock = dayClock(CANDLES, 60)
     expect(minuteOf(chartTime(closeOf(374)), clock)).toBe(closeOf(375))
     expect(minuteOf(chartTime(closeOf(375)), clock)).toBeNull()

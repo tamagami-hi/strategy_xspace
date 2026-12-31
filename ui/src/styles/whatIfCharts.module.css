@@ -110,14 +110,6 @@
   justify-self: stretch;
   aspect-ratio: 1;
 }
-@container column (min-width: 40rem) {
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .list > .add {
-    grid-column: 1 / -1;
-  }
-}
 .split[data-stacked='true'] .card[data-big='false'] {
   max-height: 20rem;
 }
