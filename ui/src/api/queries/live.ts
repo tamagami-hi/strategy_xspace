@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { type QueryClient, QueryObserver, type QueryObserverResult, queryOptions, useQuery } from '@tanstack/react-query'
 import { getJson } from '../client'
 import type { LiveChain, LiveStatus } from '../types/live'
 
@@ -20,11 +20,25 @@ function isQuiet(chain: LiveChain | undefined) {
   return chain !== undefined && (chain.ts === null || chain.now_ts - chain.ts > QUIET_AFTER_MS)
 }
 
-export function useLiveChain(underlying: string, isShown: boolean) {
-  return useQuery({
+function liveChainOf(underlying: string) {
+  return queryOptions({
     queryKey: ['live', 'chain', underlying],
     queryFn: () => getJson<LiveChain>(`/api/v1/live/chain?underlying=${encodeURIComponent(underlying)}`),
-    enabled: isShown,
     refetchInterval: ({ state }) => (isQuiet(state.data) ? WHILE_QUIET_MS : EVERY_SECOND_MS),
+  })
+}
+
+export function useLiveChain(underlying: string, isShown: boolean) {
+  return useQuery({ ...liveChainOf(underlying), enabled: isShown })
+}
+
+export function watchLiveChain(client: QueryClient, underlying: string, onChain: (chain: LiveChain | null) => void) {
+  let told: LiveChain | null = null
+  return new QueryObserver(client, liveChainOf(underlying)).subscribe(({ data, dataUpdatedAt }: QueryObserverResult<LiveChain>) => {
+    const chain = data !== undefined && Date.now() - dataUpdatedAt <= QUIET_AFTER_MS ? data : null
+    if (chain !== told) {
+      told = chain
+      onChain(chain)
+    }
   })
 }

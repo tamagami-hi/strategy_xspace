@@ -41,7 +41,7 @@ function minuteAt(series: DaySeries, at: number, step: number): Candle | null {
   }
 }
 
-function merged(bar: Candle, minute: Candle): Candle {
+export function merged(bar: Candle, minute: Candle): Candle {
   return {
     ...bar,
     high: Math.max(bar.high, minute.high),

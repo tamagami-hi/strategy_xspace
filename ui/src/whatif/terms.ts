@@ -1,6 +1,7 @@
 export type Term = readonly [term: string, meaning: string]
 
 const PATHS: Term = ['Paths', 'Ways the rest of the day could go, 2,000 of them. Each follows the index of one past day from this minute on, brought to the size expected today; days with a similar India VIX are taken more often. None of them is a forecast.']
+const LAST_CANDLE: Term = ['Last candle', 'On a running day the candle of the minute still going on: it follows the newest price about once a second, while the paths wait for the next whole minute.']
 const CLOUD: Term = ['Cloud', 'All paths together. Darker means more paths pass there.']
 const BAND: Term = ['Band', 'The two outer thin lines. At any minute 98 of 100 paths lie between them.']
 const MIDDLE: Term = ['Middle', 'At each minute half of the paths are above it and half below.']
@@ -27,7 +28,7 @@ const PIVOT: Term = ['Pivot, R1 to R3, S1 to S3', 'Levels computed from the high
 const TURN: Term = ['Turn', 'A hard move that takes back at least three quarters of itself.']
 
 export const DICTIONARY: readonly (readonly [tab: string, terms: readonly Term[]])[] = [
-  ['Charts', [PATHS, CLOUD, BAND, MIDDLE, NORMAL, EXTREMES, CLOSEST, ATM, STRADDLE, SETTLEMENT, IV, INDIA_VIX, PIVOT]],
+  ['Charts', [PATHS, LAST_CANDLE, CLOUD, BAND, MIDDLE, NORMAL, EXTREMES, CLOSEST, ATM, STRADDLE, SETTLEMENT, IV, INDIA_VIX, PIVOT]],
   ['Lines', [AVERAGE_GAP]],
   ['Chain', [SPREAD]],
   ['Why', [SMILE, DELTA, GAMMA, VEGA, THETA]],

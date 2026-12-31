@@ -276,8 +276,11 @@ test('live data follows the market once a minute, ends by itself and leads to th
     server.day.second = second
     await server.tell()
   }
-  await page.waitForTimeout(700)
-  expect(pictures()).toBe(before)
+  const chains = () => server.count(/^GET .*\/live\/chain\?underlying=NIFTY$/)
+  const followed = chains()
+  await expect(chart(page, 'NIFTY spot').getByText(/^\d\d:\d\d:\d\d$/), 'the price of now is told with its second').toBeVisible()
+  await expect.poll(chains, { message: 'the last candle follows the market' }).toBeGreaterThanOrEqual(followed + 2)
+  expect(pictures(), 'and no path is drawn for it').toBe(before)
   await server.goOn(1)
   await expect.poll(pictures).toBe(before + 1)
 
@@ -289,7 +292,6 @@ test('live data follows the market once a minute, ends by itself and leads to th
   await expect(page.getByRole('radio', { name: 'Real', exact: true })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Live', exact: true })).toHaveCount(0)
   await expect(page.getByRole('table', { name: 'Option chain of the market now' })).toBeVisible()
-  const chains = () => server.count(/^GET .*\/live\/chain\?underlying=NIFTY$/)
   const asked = chains()
   await expect.poll(chains, { message: 'the chain moves every second' }).toBeGreaterThanOrEqual(asked + 2)
   await page.getByRole('tab', { name: 'Charts', exact: true }).click()

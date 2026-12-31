@@ -20,6 +20,7 @@ import { type Seen, type SeenHolder, type WhatIfPane, createWhatIfPane } from '.
 import { lifted } from './lifted'
 import { liveNote } from './live/liveDay'
 import type { Switches } from './switches'
+import { useMarketNow } from './useMarketNow'
 import { useRealSeries } from './useRealSeries'
 
 type Listener = (minute: number | null) => void
@@ -123,6 +124,7 @@ function DrawnChart(props: DrawnProps) {
     pane.current?.drawReal({ key, series: day.data, position, until, step })
     readout.write()
   }, [key, day.data, position, until, step, clock])
+  useMarketNow(pane, chart, readout.write)
   useEffect(() => {
     pane.current?.drawPaths(shown)
     readout.write()

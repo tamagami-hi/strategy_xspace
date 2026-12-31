@@ -28,7 +28,7 @@ describe('the dictionary', () => {
 
   it('leaves out no word', () => {
     expect(wordsOf('Charts')).toEqual(
-      ['Paths', 'Cloud', 'Band', 'Middle', 'Normal', 'Upper extreme / Lower extreme', 'Closest paths', 'ATM', 'Straddle', 'Settlement', 'IV', 'India VIX', 'Pivot, R1 to R3, S1 to S3'],
+      ['Paths', 'Last candle', 'Cloud', 'Band', 'Middle', 'Normal', 'Upper extreme / Lower extreme', 'Closest paths', 'ATM', 'Straddle', 'Settlement', 'IV', 'India VIX', 'Pivot, R1 to R3, S1 to S3'],
     )
     expect(wordsOf('Why')).toEqual(['Smile', 'Delta', 'Gamma', 'Vega', 'Theta'])
     expect(['Lines', 'Chain', 'Time', 'Turns'].flatMap(wordsOf)).toEqual(['Average gap', 'Spread', 'Time value', 'Turn'])

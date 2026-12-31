@@ -194,11 +194,11 @@ export class MadeDay {
       now_ts: ts,
       ts,
       from: 'line',
-      expiry: '2026-12-29',
-      index_paise: ATM + 1_000 + 5 * this.asks,
+      expiry: SETTING.expiry,
+      index_paise: spotAt(this.minute) + 5 * this.asks,
       vix_x100: 1_250,
       at_the_money_paise: ATM,
-      strikes: at.map((away) => ({ strike_paise: ATM + away * STEP, ce: price(10_000 - away * 2_000 + 5 * this.asks), pe: price(10_000 + away * 2_000 - 5 * this.asks) })),
+      strikes: at.map((away) => ({ strike_paise: ATM + away * STEP, ce: price(levelAt('ce', this.minute) - away * 500 + 5 * this.asks), pe: price(levelAt('pe', this.minute) + away * 500 - 5 * this.asks) })),
     }
   }
 

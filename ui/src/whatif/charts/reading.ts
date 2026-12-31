@@ -12,11 +12,18 @@ import type { Strikes } from './strikes'
 const APART = '  '
 const UNBROKEN = '\u00a0'
 
+export interface PriceOfNow {
+  heard: number
+  strike: number | null
+  candle: Candle
+}
+
 export interface RealPrice {
   candles: readonly Candle[]
   strikes: Strikes
   position: number
   bars: boolean
+  now?: PriceOfNow | null
 }
 
 export interface NamedLine extends TimedLevels {
@@ -37,10 +44,9 @@ function edgesText({ lower, upper }: PathEdges, at: number) {
   return `${levelText(lower[at])} to ${levelText(upper[at])}`
 }
 
-function candleText({ start, open, high, low, close }: Candle, { bars, strikes }: RealPrice) {
+function candleText({ start, open, high, low, close }: Candle, { bars, strikes }: RealPrice, strike = strikes.get(start) ?? null) {
   const prices = bars ? [`O ${priceText(open)}`, `H ${priceText(high)}`, `L ${priceText(low)}`, `C ${priceText(close)}`] : [priceText(close)]
-  const strike = strikes.get(start)
-  return [...prices, ...(strike === undefined ? [] : [`strike ${strikeText(strike)}`])].join(APART)
+  return [...prices, ...(strike === null ? [] : [`strike ${strikeText(strike)}`])].join(APART)
 }
 
 function candleAt(minute: number, { origin, width }: DayClock, candles: readonly Candle[]) {
@@ -86,7 +92,10 @@ export function toldAt(
   drawing: Drawing | null,
   beside: readonly NamedLine[] = [],
 ): Told {
-  const { candles, position } = day
+  const { candles, position, now = null } = day
+  if (minute === null && now !== null) {
+    return { when: istSeconds(now.heard), real: candleText(now.candle, day, now.strike), paths: '' }
+  }
   if (minute === null) {
     const newest = candles.findLast(({ start }) => start <= candleStart(position, clock.origin, clock.width))
     return newest === undefined

@@ -47,7 +47,7 @@ export interface FakePrimitive {
   autoscaleInfo?: () => { priceRange: { minValue: number; maxValue: number } } | null
 }
 
-function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0, changed = () => {}) {
+function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 0, changed = () => {}, popped: (count: number) => void = () => {}) {
   let data: Datum[] = []
   let lines: PriceLine[] = []
   let primitives: FakePrimitive[] = []
@@ -71,6 +71,12 @@ function fakeSeries(kind: string, options: Record<string, unknown> = {}, pane = 
       }
       data = last?.time === datum.time ? [...data.slice(0, -1), datum] : [...data, datum]
       changed()
+    }),
+    pop: vi.fn((count: number) => {
+      const taken = data.slice(-count).reverse()
+      data = data.slice(0, -count)
+      popped(taken.length)
+      return taken
     }),
     applyOptions: vi.fn(),
     primitives: () => primitives,
@@ -229,7 +235,9 @@ function fakeChart(box: HTMLElement, options: object) {
     axisWidth: () => held.axis,
     minimumAxis: () => held.minimum,
     addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {
-      const made = fakeSeries(kind, options, pane, changed)
+      const made = fakeSeries(kind, options, pane, changed, (count) => {
+        held.shown = held.shown && { from: held.shown.from - count, to: held.shown.to - count }
+      })
       if (held.series === null && kind !== 'histogram') {
         held.series = made
       } else {

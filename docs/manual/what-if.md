@@ -8,7 +8,7 @@ Every signed-in user sees it. It sends no order, tests no strategy and stores no
 
 ## What is real and what is drawn
 
-**The candles are the real market. Everything else is drawn.** The candles end at the picture's minute, the last whole minute the page knows, and there the paths begin. A **path** is one drawn way of the index from that minute to the close, minute by minute. No path lies over the minutes that the market has already drawn, and no path is a forecast.
+**The candles are the real market. Everything else is drawn.** The candles end at the picture's minute, the last whole minute the page knows, and there the paths begin. On a running day one more candle stands after it, that of the minute still going on. A **path** is one drawn way of the index from that minute to the close, minute by minute. No path lies over the minutes that the market has already drawn, and no path is a forecast.
 
 **The page never knows a later price.** A picture is made from the day up to its minute and from days before that day, and from nothing else. On a past day you see what really came by letting the clock run, or at once with the switch **The whole real day** in the tab Lines. That switch only draws the real day beside the paths; it never reaches them.
 
@@ -178,7 +178,7 @@ The table does not say how likely a level is. Which level a price would need at 
 
 ## A running day
 
-Press **Live data** between the opening and the close of a session. The option chain moves with the market every second. **A picture is made once a minute,** when a whole minute has ended, and its paths begin there.
+Press **Live data** between the opening and the close of a session. The option chain moves with the market every second. **A picture is made once a minute,** when a whole minute has ended, and its paths begin there. Between two pictures the last candle of the index, India VIX, a straddle, a call or a put follows the newest price about once a second, and the paths stay where they are.
 
 The line at the top says where the prices come from, the app's own line to the exchange or the recorder's file, and how old the last one is. If the line breaks, it says so with the reason, and the picture that stands is the last one that could be drawn; a new one is tried with every whole minute. A minute without a price stays missing and is never filled with the price before it. With too many missing, nothing is drawn.
 
