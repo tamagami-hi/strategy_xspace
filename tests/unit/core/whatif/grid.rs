@@ -14,7 +14,6 @@ fn asked(legs: &[Contract], down: Down) -> Asked {
         legs: legs.to_vec(),
         levels: LEVELS.to_vec(),
         wanted: 420.0,
-        seen_ago: 40.0,
         down,
     }
 }
@@ -75,17 +74,21 @@ fn every_cell_stands_in_the_column_of_its_level_and_time_eats_near_the_strike() 
 }
 
 #[test]
-fn the_row_of_now_asks_the_rule_for_the_minutes_since_the_price_was_seen() {
+fn the_row_of_now_asks_the_rule_for_a_quarter_of_an_hour_whatever_price_is_looked_for() {
     here_by(&ByMinutes, (&Handed::fell(1), LATER), |here, _| {
-        let rows = here.grid(&asked(&[PUT], BY_TIME)).unwrap();
         let when = When::At {
             second: here.second(),
-            minutes: 40.0,
+            minutes: 15.0,
         };
         let there = here.worth(&[PUT], (LEVELS[0], when), Volatility::AS_IT_GOES);
-        assert_eq!(rows[0].cells[0].unwrap().worth, there.unwrap());
-        let level = here.needs(&[PUT], 420.0, (when, Volatility::AS_IT_GOES), Way::Fall);
-        assert_eq!(rows[0].needs, [Some(level), None]);
+        for wanted in [420.0, 300.0] {
+            let mut asked = asked(&[PUT], BY_TIME);
+            asked.wanted = wanted;
+            let rows = here.grid(&asked).unwrap();
+            assert_eq!(rows[0].cells[0].unwrap().worth, there.unwrap());
+            let level = here.needs(&[PUT], wanted, (when, Volatility::AS_IT_GOES), Way::Fall);
+            assert_eq!(rows[0].needs, [Some(level), None]);
+        }
     });
 }
 

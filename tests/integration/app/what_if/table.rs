@@ -156,14 +156,16 @@ async fn what_is_typed_takes_the_place_of_the_market_and_the_rest_goes_on_follow
     let ago = number(&nearest["now"]["ts"]) - number(&nearest["highest"]["ts"]);
     assert!(ago > 60 * 60 * 1_000, "seen long before a quarter ago");
     let wanted = number(&nearest["wanted_paise"]);
-    let same = format!("contract=atm_straddle&wanted={wanted}");
-    let same = held.table(&id, &same).await;
     let now = |table: &Value| row(table, 0)["paise"].clone();
-    assert_ne!(
-        now(&same),
-        now(&nearest),
-        "a typed price was seen a quarter ago"
-    );
+    for typed in [wanted, wanted + 5_000] {
+        let typed = format!("contract=atm_straddle&wanted={typed}");
+        let typed = held.table(&id, &typed).await;
+        assert_eq!(
+            now(&typed),
+            now(&nearest),
+            "a price that somebody looks for changes no price of now"
+        );
+    }
 
     let level = number(&market["levels_paise"][EACH_SIDE + 1]);
     let at = (ends(EARLY) + 15 * 60) * 1_000;

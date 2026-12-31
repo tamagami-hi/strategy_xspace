@@ -27,7 +27,6 @@ use ssp_core::whatif::peak::{Reached, Untold};
 use ssp_core::whatif::price::Contract;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::steps::Steps;
-use ssp_core::whatif::typed::A_QUARTER;
 use uuid::Uuid;
 
 const PAISE: f64 = 100.0;
@@ -235,14 +234,11 @@ impl Table<'_> {
         };
         let seen = self.seen.highest;
         let wanted = asked.wanted.or(seen.map(|seen| seen.paise)).or(price);
-        let since = seen.filter(|_| asked.wanted.is_none());
-        let since = since.and_then(|seen| place.second.checked_sub(seen.second));
         let grid_asked = |wanted: i64| -> Result<grid::Asked, ApiError> {
             Ok(grid::Asked {
                 legs: self.legs.to_vec(),
                 levels: levels.iter().map(|paise| *paise as f64 / PAISE).collect(),
                 wanted: wanted as f64 / PAISE,
-                seen_ago: since.map_or(A_QUARTER, |since| (since / MINUTE) as f64),
                 down: asked.down()?,
             })
         };

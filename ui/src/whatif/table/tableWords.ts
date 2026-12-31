@@ -30,7 +30,7 @@ export const NOT_TOLD = '?'
 export const NOT_JUDGED: WhatIfReason = 'level_not_judged_yet'
 
 export function ruleText(underlying: string) {
-  return `What an option is worth if ${underlying} stands there at that time. By our price rule, not how likely it is.`
+  return `What an option is worth if ${underlying} stands there at that time. By our price rule, not how likely it is. "Now" counts the move as made in a quarter of an hour.`
 }
 
 export function wrongText(wrong: Wrong, underlying: string) {

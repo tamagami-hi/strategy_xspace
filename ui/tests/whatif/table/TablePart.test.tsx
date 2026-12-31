@@ -52,7 +52,7 @@ beforeEach(() => dropKept('whatif'))
 describe('the tab Table', () => {
   it('begins with the straddle nearest to the index, says whose price it is, and asks once', async () => {
     const { asked } = open()
-    expect(screen.getByText('What an option is worth if NIFTY stands there at that time. By our price rule, not how likely it is.')).toBeVisible()
+    expect(screen.getByText('What an option is worth if NIFTY stands there at that time. By our price rule, not how likely it is. "Now" counts the move as made in a quarter of an hour.')).toBeVisible()
     expect(await screen.findByText('At 162.40 the market counts with a volatility of 13.1%. Price to see: its highest since 9:30, at 09:47.')).toBeVisible()
     expect(asked).toEqual([{ contract: 'straddle:2000000', step: '10000', version: '1' }])
     expect(['NIFTY', 'Price now', 'Time', 'Price to see'].map((name) => (card().getByLabelText(name) as HTMLInputElement).value)).toEqual(['20004.5', '162.40', '13:30', '188.90'])

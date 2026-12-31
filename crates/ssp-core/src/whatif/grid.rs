@@ -4,6 +4,7 @@ use crate::whatif::needed::ways_of;
 use crate::whatif::peak::Untold;
 use crate::whatif::price::Contract;
 use crate::whatif::spot::MINUTE;
+use crate::whatif::typed::A_QUARTER;
 
 pub const AHEAD: [u64; 6] = [0, 15, 30, 60, 90, 120];
 pub const TIMES: [f64; 7] = [0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0];
@@ -27,7 +28,6 @@ pub struct Asked {
     pub legs: Vec<Contract>,
     pub levels: Vec<f64>,
     pub wanted: f64,
-    pub seen_ago: f64,
     pub down: Down,
 }
 
@@ -129,7 +129,7 @@ impl Here<'_> {
         let rows = AHEAD.into_iter().filter(|ahead| self.is_there(*ahead));
         let rows = rows.map(|ahead| {
             let volatility = volatility(self.second() + ahead * MINUTE);
-            self.row(asked, (self.at(ahead, asked.seen_ago), volatility), None)
+            self.row(asked, (self.at(ahead, A_QUARTER), volatility), None)
         });
         let last = (When::Settled, Volatility::AS_IT_GOES);
         let last = std::iter::once_with(|| self.row(asked, last, None));
@@ -140,7 +140,7 @@ impl Here<'_> {
         if !self.is_there(later) {
             return Err(Untold::TooLate);
         }
-        let when = self.at(later, asked.seen_ago);
+        let when = self.at(later, A_QUARTER);
         let row = |times: f64| {
             let volatility = Volatility::ByTheRule { times };
             self.row(asked, (when, volatility), Some(times))

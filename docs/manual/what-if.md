@@ -161,7 +161,7 @@ How many of the 2,000 paths fall hard and come back, or rise hard and fall back,
 What an option is worth **if** the index stands at a level at a time. Each table is for one straddle, call or put. It goes along with the replay or, on a running day, with the market, and the plus buttons below add more of them.
 
 - **Down the side** stand nine levels of the index, with their distance from now. The one nearest to the index has the accent's colour.
-- **Across** go now, the next 15, 30, 60, 90 and 120 minutes, and the end, which is the settlement. On the day of the expiry there is none after 15:00, because the last half hour is already part of the settlement. Where there is less room, some of the times are left out.
+- **Across** go now, the next 15, 30, 60, 90 and 120 minutes, and the end, which is the settlement. On the day of the expiry there is none after 15:00, because the last half hour is already part of the settlement. **Now** counts the move as made in a quarter of an hour, since the index does not stand elsewhere at once. Where there is less room, some of the times are left out.
 - **The colours** say less than now or more than now, and get deeper with the distance.
 - **Press a cell** to see how much of its change comes from the index's way, from time and from volatility, and what one lot gains or loses. Charges and spread are left out.
 - **A question mark** stands where the rule does not say what the option is worth. The reason stands below the table.
