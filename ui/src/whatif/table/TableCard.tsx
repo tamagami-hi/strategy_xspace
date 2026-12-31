@@ -5,13 +5,15 @@ import { ReadFailure } from '../../components/ReadFailure'
 import { strikeText } from '../../format/strike'
 import type { ReplaySession } from '../../replay/useReplaySession'
 import styles from '../../styles/whatIfTable.module.css'
+import { OptionChoice } from '../OptionChoice'
+import { SIDES } from '../sides'
 import { useSettled } from '../useSettled'
 import { CellSplit } from './CellSplit'
 import { TableChoices } from './TableChoices'
 import { TableFacts } from './TableFacts'
 import { WorthGrid } from './WorthGrid'
-import { type Card, type Down, FIRST_PRESSED, type Side, askedOf, isTyped } from './cards'
-import { SIDES, countsWith, exactText, priceToSee, refusedText, wrongText } from './tableWords'
+import { type Card, type Down, FIRST_PRESSED, askedOf, isTyped } from './cards'
+import { countsWith, exactText, priceToSee, refusedText, wrongText } from './tableWords'
 import { useTable } from './useTables'
 
 const PAISE = 100
@@ -85,20 +87,13 @@ export function TableCard({
   return (
     <article className={styles.card} aria-label={named}>
       <div className={styles.bar}>
-        <select aria-label="Strike" value={card.strike} onChange={(event) => other({ strike: Number(event.target.value) })}>
-          {(strikes.includes(card.strike) ? strikes : [card.strike, ...strikes]).map((each) => (
-            <option key={each} value={each}>
-              {strikeText(each)}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Option" value={card.side} onChange={(event) => other({ side: event.target.value as Side })}>
-          {Object.entries(SIDES).map(([side, name]) => (
-            <option key={side} value={side}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <OptionChoice
+          strikes={strikes.includes(card.strike) ? strikes : [card.strike, ...strikes]}
+          strike={String(card.strike)}
+          side={card.side}
+          onStrike={(strike) => other({ strike: Number(strike) })}
+          onSide={(side) => other({ side })}
+        />
         {!card.isOpen && <strong>{exactText(answer?.now.price_paise ?? null)}</strong>}
         <span className={styles.end}>
           {isTyped(card) ? (

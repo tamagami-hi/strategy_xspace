@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
@@ -15,6 +15,7 @@ import { PEAK, PICTURE } from './answers'
 import { CLOSE, MINUTE, THREE, TIME, TRUSTED, partProps, readingPath } from './timeAnswers'
 
 const PUT = 'pe:2000000'
+const CALL = 'ce:2000000'
 const STRADDLE = 'atm_straddle'
 const LATER = THREE + MINUTE
 
@@ -57,18 +58,34 @@ describe('the tab Time', () => {
     expect(paths(sent)).toEqual([readingPath(STRADDLE, THREE)])
   })
 
-  it('offers the straddle, the two at the money and each option with a chart, and nothing else', async () => {
-    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE), [`GET ${readingPath(PUT, THREE)}`]: answer(PUT) }, { shown: ['spot', 'vix', 'atm_iv', PUT, 'pe:1990000', 'straddle:2000000', 'iv:pe:2000000', 'futures_gap'] })
-    const choice = screen.getByRole('combobox', { name: 'For' })
-    expect([...choice.querySelectorAll('option')].map((each) => each.textContent)).toEqual([
-      'NIFTY ATM straddle',
-      'NIFTY 20,000 CE',
-      'NIFTY 20,000 PE',
-      'NIFTY 19,900 PE',
-    ])
+  it('offers every listed strike as a straddle, a call or a put, and the money first', async () => {
+    const [low, call] = ['straddle:1990000', 'ce:1990000']
+    const { sent } = open({
+      [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE),
+      [`GET ${readingPath(low, THREE)}`]: answer(low, { strike_paise: 1_990_000 }),
+      [`GET ${readingPath(call, THREE)}`]: answer(call),
+      [`GET ${readingPath(CALL, THREE)}`]: answer(CALL),
+    })
+    const [strike, option] = ['Strike', 'Option'].map((name) => within(screen.getByRole('group', { name: 'For' })).getByRole('combobox', { name }))
+    const names = (choice: HTMLElement) => [...choice.querySelectorAll('option')].map((each) => each.textContent)
+    expect(names(strike)).toEqual(['At the money', '19,900', '19,950', '20,000', '20,050', '20,100'])
+    expect(names(option)).toEqual(['straddle', 'call', 'put'])
     expect(await screen.findByText('held at 25,000')).toBeVisible()
-    await userEvent.selectOptions(choice, PUT)
+    await userEvent.selectOptions(strike, '19,900')
     expect(screen.queryByText(/^held at/)).toBeNull()
+    await waitFor(() => expect(paths(sent)).toHaveLength(2))
+    await userEvent.selectOptions(option, 'call')
+    await waitFor(() => expect(paths(sent)).toHaveLength(3))
+    await userEvent.selectOptions(strike, 'At the money')
+    expect(await screen.findByText('held at 20,000')).toBeVisible()
+    await waitFor(() => expect(paths(sent)).toEqual([STRADDLE, low, call, CALL].map((contract) => readingPath(contract, THREE))))
+  })
+
+  it('goes back to the money where the strike kept from another day is not listed', async () => {
+    writeKept('whatif:option', { side: 'pe', strike: 1_500_000 })
+    const { sent } = open({ [`GET ${readingPath(PUT, THREE)}`]: answer(PUT) })
+    expect(await screen.findByText('held at 20,000')).toBeVisible()
+    expect(paths(sent)).toEqual([readingPath(PUT, THREE)])
   })
 
   it('names the strike the reading was priced for, never the one the setting stood at', async () => {
@@ -84,7 +101,7 @@ describe('the tab Time', () => {
       [`GET ${readingPath(PUT, THREE)}`]: answer(PUT),
       [`GET ${readingPath(PUT, THREE + 5 * MINUTE)}`]: answer(PUT, { ts: THREE + 5 * MINUTE }),
     })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Option' }), 'put')
     await screen.findByText(/Point at a minute/)
     act(() => {
       for (let at = 1; at <= 5; at += 1) {
@@ -160,7 +177,7 @@ describe('the tab Time', () => {
     const failed = json({ error: { code: 'internal', message: 'the server stumbled', details: [] } }, 500)
     open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE), [`GET ${readingPath(PUT, THREE)}`]: failed })
     await screen.findByText(/^₹64\.60 is/)
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Option' }), 'put')
     expect(await screen.findByRole('alert')).toHaveTextContent('What time takes could not be read: the server stumbled')
     expect(screen.queryByText(/^₹64\.60 is/)).not.toBeInTheDocument()
   })
@@ -170,7 +187,7 @@ describe('the tab Time', () => {
     const NAMES = [`Lines of ${PUT}`, 'Lines of spot']
     const lines = () => NAMES.map((name) => screen.getByLabelText(name).textContent)
 
-    beforeEach(() => writeKept('whatif:contract', PUT))
+    beforeEach(() => writeKept('whatif:option', { side: 'pe', strike: 2_000_000 }))
 
     it("draws the peak into the contract's chart and the level it takes into the spot's", async () => {
       open({ [`GET ${readingPath(PUT, THREE)}`]: answer(PUT, { peak: FELL, missing: {} }) })

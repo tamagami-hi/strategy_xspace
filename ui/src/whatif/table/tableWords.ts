@@ -3,7 +3,7 @@ import type { WhatIfReason } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
 import { UNKNOWN } from '../../format/unknown'
 import { reasonWords } from '../reasonWords'
-import type { Shows, Side, Wrong } from './cards'
+import type { Shows, Wrong } from './cards'
 
 const PAISE = 100
 const PERCENT = 100
@@ -25,7 +25,6 @@ const REFUSED: Partial<Record<WhatIfReason, string>> = {
   too_late: 'So late the table does not reach. Choose an earlier minute.',
 }
 
-export const SIDES: Record<Side, string> = { straddle: 'straddle', ce: 'call', pe: 'put' }
 export const NOT_TOLD = '?'
 export const NOT_JUDGED: WhatIfReason = 'level_not_judged_yet'
 

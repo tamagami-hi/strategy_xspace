@@ -1,9 +1,23 @@
 import type { WhatIfSetting } from '../api/types/whatif'
 import { useKept } from '../pages/shell/kept'
 import { sourceName } from '../replay/charts/source'
+import type { ReplaySession } from '../replay/useReplaySession'
+import type { Side } from './sides'
+
+export interface Chosen {
+  side: Side
+  strike: number | null
+}
 
 export const STRADDLE = 'atm_straddle'
 const OPTION = /^(ce|pe):(\d+)$/
+const AT_A_STRIKE = /^(?:straddle|ce|pe):(\d+)$/
+const FIRST: Chosen = { side: 'straddle', strike: null }
+const NO_STRIKES: readonly number[] = []
+
+export function isStraddle(contract: string) {
+  return contract === STRADDLE || contract.startsWith('straddle:')
+}
 
 export function contractName(contract: string, underlying: string) {
   const [, side, strike] = OPTION.exec(contract) ?? []
@@ -12,7 +26,7 @@ export function contractName(contract: string, underlying: string) {
 }
 
 export function strikeOf(contract: string, { strikes }: Pick<WhatIfSetting, 'strikes'>) {
-  const [, , strike] = OPTION.exec(contract) ?? []
+  const [, strike] = AT_A_STRIKE.exec(contract) ?? []
   return strike === undefined ? strikes.at_the_money_paise : Number(strike)
 }
 
@@ -22,8 +36,12 @@ export function offeredContracts({ strikes }: Pick<WhatIfSetting, 'strikes'>, sh
   return [...new Set([STRADDLE, ...atTheMoney, ...shown.filter((key) => OPTION.test(key))])]
 }
 
-export function useContract(setting: Pick<WhatIfSetting, 'strikes'>, shown: readonly string[]) {
-  const [kept, choose] = useKept('whatif:contract', STRADDLE)
-  const offered = offeredContracts(setting, shown)
-  return { contract: offered.includes(kept) ? kept : STRADDLE, offered, choose }
+export function useContract({ chain }: Pick<ReplaySession, 'chain'>, setting: Pick<WhatIfSetting, 'strikes'>) {
+  const [kept, onChosen] = useKept<Chosen>('whatif:option', FIRST)
+  const strikes = chain?.strikes ?? NO_STRIKES
+  const strike = kept.strike !== null && strikes.includes(kept.strike) ? kept.strike : null
+  const held = strike ?? setting.strikes.at_the_money_paise
+  const side = held === null ? FIRST.side : kept.side
+  const contract = strike === null && side === FIRST.side ? STRADDLE : `${side}:${held}`
+  return { contract, choice: { chosen: { side, strike }, held, strikes, onChosen } }
 }

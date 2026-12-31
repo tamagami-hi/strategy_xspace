@@ -5,7 +5,7 @@ import { PARTS } from '../../../src/pages/whatif/parts'
 import { pointer } from '../../../src/whatif/pointer'
 import { PICTURE } from '../answers'
 import { MINUTE, PROVEN, THREE } from '../timeAnswers'
-import { PUT, openWhy } from './whyPage'
+import { openWhy } from './whyPage'
 
 const STRADDLE = 'atm_straddle'
 const lines = (asked: readonly { line: string }[]) => asked.map(({ line }) => line).toSorted()
@@ -23,7 +23,8 @@ describe('the tab Why', () => {
       'Priced in against what came',
       'The smile',
     ])
-    expect(screen.getByRole('combobox', { name: 'For' })).toHaveValue(STRADDLE)
+    expect(screen.getByRole('combobox', { name: 'Strike' })).toHaveDisplayValue('At the money')
+    expect(screen.getByRole('combobox', { name: 'Option' })).toHaveDisplayValue('straddle')
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked()
   })
 
@@ -31,8 +32,8 @@ describe('the tab Why', () => {
     openWhy({ normal: { strike_paise: 2_010_000 } })
     expect(screen.queryByText(/^held at/)).toBeNull()
     expect(await screen.findByText('held at 20,100')).toBeVisible()
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
-    expect(screen.queryByText(/^held at/)).toBeNull()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Option' }), 'put')
+    expect(screen.getByText('held at 20,000')).toBeVisible()
   })
 
   it('asks what came once a line, and once more for a minute pointed at', async () => {
@@ -92,7 +93,7 @@ describe('the tab Why', () => {
 
   it('foretells nothing, on any part', async () => {
     openWhy({}, { offer: PROVEN })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Option' }), 'put')
     await within(await screen.findByRole('region', { name: 'Why the price moved' })).findAllByRole('listitem')
     expect(document.body.textContent).not.toMatch(/likel|chance|probab|will /i)
   })

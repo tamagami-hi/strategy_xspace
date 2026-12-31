@@ -1,6 +1,6 @@
 import { istDate } from '../../format/time'
+import type { Side } from '../sides'
 
-export type Side = 'straddle' | 'ce' | 'pe'
 export type Shows = 'worth' | 'change' | 'buyer' | 'seller'
 export type Down = 'time' | 'volatility'
 export type Figure = 'index' | 'price' | 'at' | 'wanted'

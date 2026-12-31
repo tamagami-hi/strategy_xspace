@@ -47,8 +47,8 @@ function AtBothEnds({ reading: { range, missing } }: { reading: ReadingAnswer })
   )
 }
 
-export function WhyPart({ session, offer, setting, picture, shown }: WhatIfPartProps) {
-  const { contract, offered: contracts, choose: chooseContract } = useContract(setting, shown)
+export function WhyPart({ session, offer, setting, picture }: WhatIfPartProps) {
+  const { contract, choice } = useContract(session, setting)
   const { line, offered, choose } = useLine(setting)
   const pointed = usePointed()
   const { isInView, watch } = useInView()
@@ -58,7 +58,7 @@ export function WhyPart({ session, offer, setting, picture, shown }: WhatIfPartP
   const [mark = null] = trustNote(trustOf(offer.marks, { kind: 'ce' }))
   return (
     <div ref={watch} className={styles.part}>
-      <ContractChoice contract={contract} offered={contracts} underlying={session.underlying} reading={reading} onContract={chooseContract} />
+      <ContractChoice {...choice} contract={contract} reading={reading} />
       <LineChoice line={line} offered={offered} onLine={choose} />
       {picture === null && <p className={styles.held}>Why a price moved is read with the first picture.</p>}
       {picture && minute && <ReadAt line={line} minute={minute} picture={picture} trust={pricesTrustText(offer)} />}

@@ -1,10 +1,11 @@
 import { replayStore } from '../../replay/replayStore'
 import styles from '../../styles/whatIfTable.module.css'
 import type { WhatIfPartProps } from '../part'
+import { SIDES, type Side } from '../sides'
 import { useInView } from '../useInView'
 import { TableCard } from './TableCard'
-import { type Side, nearestStrike } from './cards'
-import { SIDES, ruleText } from './tableWords'
+import { nearestStrike } from './cards'
+import { ruleText } from './tableWords'
 import { useTables } from './useTables'
 
 const NO_STRIKES: readonly number[] = []

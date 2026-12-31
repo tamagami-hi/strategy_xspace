@@ -5,7 +5,7 @@ import { istDate, istTime } from '../format/time'
 import { known } from '../format/unknown'
 import { whyMissing } from './reasonWords'
 import { onDay, pointsText } from './timeWords'
-import { STRADDLE, strikeOf } from './useContract'
+import { isStraddle, strikeOf } from './useContract'
 
 const BACK_BY_TIME = 'worth_at_the_peak_s_level.by_time_paise'
 
@@ -38,7 +38,7 @@ export function whyWithheld({ way, missing }: PeakSince, contract: string): stri
   if (reason !== 'peak_not_judged_yet') {
     return null
   }
-  return contract === STRADDLE
+  return isStraddle(contract)
     ? 'What it takes to see the peak again is not shown: no straddle has been held against real premiums after a fast move.'
     : `What it takes to see the peak again is not shown yet: it has not been held against real premiums after fast ${moves}.`
 }

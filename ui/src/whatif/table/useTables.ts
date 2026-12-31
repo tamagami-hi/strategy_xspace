@@ -1,8 +1,9 @@
 import type { WhatIfSetting } from '../../api/types/whatif'
 import type { TableAnswer } from '../../api/types/whatifTable'
 import { useKept } from '../../pages/shell/kept'
+import type { Side } from '../sides'
 import { useAnswer } from '../useAnswer'
-import { type Asked, type Card, type Side, newCard } from './cards'
+import { type Asked, type Card, newCard } from './cards'
 
 interface Tables {
   next: number

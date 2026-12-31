@@ -10,6 +10,7 @@ export const OPENS = CLOSE - 375 * MINUTE
 export const NEXT_MORNING = 1678938600000
 export const EXPIRY = 1678960800000
 export const REPLAY = 'r1'
+export const STRIKES = [1_990_000, 1_995_000, 2_000_000, 2_005_000, 2_010_000]
 
 const QUARTER: Horizon = { by: 'minutes', by_ts: THREE + 15 * MINUTE }
 
@@ -54,7 +55,7 @@ export const PROVEN: WhatIfOffer = { ...OFFER, marks: { ...OFFER.marks, paths: t
 
 export function partProps(changed: Partial<WhatIfPartProps> = {}): WhatIfPartProps {
   return {
-    session: { id: REPLAY, underlying: 'NIFTY', date: SETTING.day, grid: { first_ts: OPENS + MINUTE, last_ts: CLOSE } } as WhatIfPartProps['session'],
+    session: { id: REPLAY, underlying: 'NIFTY', date: SETTING.day, grid: { first_ts: OPENS + MINUTE, last_ts: CLOSE }, chain: { strikes: STRIKES } } as WhatIfPartProps['session'],
     offer: OFFER,
     setting: SETTING,
     live: null,

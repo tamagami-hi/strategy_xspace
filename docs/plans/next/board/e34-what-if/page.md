@@ -96,7 +96,7 @@ India VIX may be added like any other: the real one only. **No path is drawn on 
 - **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day it is not shown ([measure.md](measure.md#the-pass-marks)).
 - **The table** of index moves against volatility moves, every cell priced.
 
-**Time.** Three parts, for the contract chosen:
+**Time.** For the contract chosen, as in the tab Table: a strike and what stands there, a straddle, a call or a put (E34:105). The first strike of the list is "At the money", with the strike it is held at beside it; below it stands every listed strike. **Why** has the same choice, and the two tabs share it. Three parts:
 
 - **What time alone takes** ([measure.md](measure.md#what-time-alone-takes)): its price split into worth now and time value; what goes in the next 15 and 60 minutes, by 15:00 and by the expiry, and with 1 day left by today's close and by tomorrow's 09:20; in rupees, for a lot and as a share of the time value. Always beside it the other side: the move, up and down, that makes it good. In the contract's chart a thin dashed line, "if nothing moves"; along each line of the picture, time's part so far. All of it for one contract or the at-the-money straddle, never for a whole strategy: that is the second stage.
 - **The Greeks** (T41), a small table for the picture's minute and for each line at the pointer's minute.

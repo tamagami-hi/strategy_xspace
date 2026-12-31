@@ -93,7 +93,7 @@ The price of an option has two parts. One is what it would pay if it settled at 
 - **Several days before the expiry an hour takes little,** and a change of volatility can weigh more than the hour.
 - **The further a strike is from the index,** the more its price hangs on volatility and the less on the clock.
 
-The tab **Time** gives it for the contract you choose: what goes in the next 15 and 60 minutes, by 15:00 and by the expiry (on the day before, by today's close and by tomorrow's start too), if the index is then where it is now. Beside each stands the move, up or down, that makes it good: it gives the money back to whoever bought, and takes it from whoever sold. Parts of the day in which this did not fit real premiums are not shown, and the page says so.
+The tab **Time** gives it for the option you choose, at any listed strike, as a straddle, a call or a put: what goes in the next 15 and 60 minutes, by 15:00 and by the expiry (on the day before, by today's close and by tomorrow's start too), if the index is then where it is now. Beside each stands the move, up or down, that makes it good: it gives the money back to whoever bought, and takes it from whoever sold. Parts of the day in which this did not fit real premiums are not shown, and the page says so.
 
 **The Greeks** stand below: what the contract gains or loses for a small move, with time and with volatility. They are counted for the next hour, by how much the market usually moves in it. The Replay page counts by the wall clock, so its theta is another number.
 

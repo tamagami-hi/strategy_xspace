@@ -1,35 +1,36 @@
 import type { ReadingAnswer } from '../api/types/whatif'
 import { strikeText } from '../format/strike'
 import styles from '../styles/whatIfTime.module.css'
-import { STRADDLE, contractName } from './useContract'
+import { OptionChoice } from './OptionChoice'
+import { type Chosen, STRADDLE } from './useContract'
 
-export function ContractChoice({
-  contract,
-  offered,
-  underlying,
-  reading,
-  onContract,
-}: {
+const AT_THE_MONEY = 'at the money'
+
+interface ContractChoiceProps {
+  chosen: Chosen
   contract: string
-  offered: readonly string[]
-  underlying: string
+  held: number | null
+  strikes: readonly number[]
   reading: ReadingAnswer | undefined
-  onContract: (contract: string) => void
-}) {
-  const held = reading?.contract === STRADDLE ? reading.strike_paise : null
+  onChosen: (chosen: Chosen) => void
+}
+
+export function ContractChoice({ chosen, contract, held, strikes, reading, onChosen }: ContractChoiceProps) {
+  const { strike, side } = chosen
+  const at = contract !== STRADDLE ? held : reading?.contract === STRADDLE ? reading.strike_paise : null
   return (
-    <>
-      <label className={styles.choice}>
-        <span>For</span>
-        <select value={contract} onChange={(event) => onContract(event.target.value)}>
-          {offered.map((each) => (
-            <option key={each} value={each}>
-              {contractName(each, underlying)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {contract === STRADDLE && held !== null && <small>{`held at ${strikeText(held)}`}</small>}
-    </>
+    <div role="group" aria-label="For" className={styles.choice}>
+      <span>For</span>
+      <OptionChoice
+        strikes={strikes}
+        strike={String(strike ?? AT_THE_MONEY)}
+        side={side}
+        onStrike={(each) => onChosen({ side, strike: each === AT_THE_MONEY ? null : Number(each) })}
+        onSide={(each) => onChosen({ side: each, strike })}
+      >
+        <option value={AT_THE_MONEY}>At the money</option>
+      </OptionChoice>
+      {strike === null && at !== null && <small>{`held at ${strikeText(at)}`}</small>}
+    </div>
   )
 }

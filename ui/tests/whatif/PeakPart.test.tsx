@@ -192,6 +192,7 @@ describe('the peak after a fast move', () => {
   it.each([
     [AT_THE_MONEY_THEN, true],
     ['pe:2472500', true],
+    ['straddle:2472500', true],
     [HIGHER, false],
     ['atm_straddle', false],
   ])('says of %s that it comes back only if the index does: %s', (contract, isSaid) => {
@@ -213,8 +214,8 @@ describe('the peak after a fast move', () => {
     expect(part()).not.toHaveTextContent(/has gone|another|must be at/)
   })
 
-  it('says of a straddle that none has been tested, whatever its side has passed', () => {
-    shown(withheld('peak_not_judged_yet'), 'atm_straddle')
+  it.each(['atm_straddle', 'straddle:2470000'])('says of a straddle that none has been tested, whatever its side has passed (%s)', (contract) => {
+    shown(withheld('peak_not_judged_yet'), contract)
     expect(part()).toHaveTextContent('What it takes to see the peak again is not shown: no straddle has been held against real premiums after a fast move.')
     expect(part()).not.toHaveTextContent(/fast falls|not shown yet|\d/)
   })

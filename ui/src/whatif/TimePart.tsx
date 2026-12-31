@@ -54,8 +54,8 @@ function useLevels(reading: ReadingAnswer | undefined, picture: PictureAnswer | 
   useEffect(() => () => chartLevels.drop(OWNER), [])
 }
 
-export function TimePart({ session, offer, setting, picture, shown }: WhatIfPartProps) {
-  const { contract, offered, choose } = useContract(setting, shown)
+export function TimePart({ session, offer, setting, picture }: WhatIfPartProps) {
+  const { contract, choice } = useContract(session, setting)
   const minute = minuteOnTheLines(usePointed(), picture)
   const asked = picture && { replay: session.id, version: picture.version, line: 'normal' as const, ts: minute ?? picture.minute_ts, contract }
   const query = useReading(asked)
@@ -63,7 +63,7 @@ export function TimePart({ session, offer, setting, picture, shown }: WhatIfPart
   useLevels(reading, picture)
   return (
     <div className={styles.part}>
-      <ContractChoice contract={contract} offered={offered} underlying={session.underlying} reading={reading} onContract={choose} />
+      <ContractChoice {...choice} contract={contract} reading={reading} />
       {picture === null && <p className={styles.held}>What time takes is read with the first picture.</p>}
       <ReadFailure what="What time takes" query={query} />
       {reading && (
