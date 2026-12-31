@@ -10,7 +10,7 @@ use crate::replay::whatif::shelf::View;
 use serde_json::{Map, Value, json};
 use ssp_core::whatif::cloud::Edges;
 use ssp_core::whatif::lines::{Reached, Row, row};
-use ssp_core::whatif::picture::{LINES, near_the_index};
+use ssp_core::whatif::picture::{LINES, near_the_forward};
 use ssp_core::whatif::pivots::{Pivots, to_the_step};
 use ssp_core::whatif::price::shown_paise;
 use ssp_core::whatif::spot::MINUTE;
@@ -227,7 +227,7 @@ fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
     if of == Of::Spot {
         let straddle = found(Of::HeldStraddle).and_then(|chart| chart.as_deref().ok());
         held["tables"] = json!(tables(picture.known.second(), chart, straddle));
-        held["held_strike_paise"] = json!(near_the_index(&picture.known).map(to_paise));
+        held["held_strike_paise"] = json!(near_the_forward(&picture.known).map(to_paise));
         match &setting.start.pivots {
             Some(levels) => held["pivots"] = pivots(picture, levels),
             None => {

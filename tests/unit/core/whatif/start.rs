@@ -305,3 +305,80 @@ fn the_week_of_a_day_whose_question_passed_is_lent_to_its_start() {
     let start = held.asked(Asks::ToStart(&passed), (RUNNING, RUNNING_EXPIRY));
     assert_eq!(start.unwrap().day.date, RUNNING);
 }
+
+#[derive(Clone, Copy)]
+struct Apart {
+    index: Option<f64>,
+    forward: f64,
+    pairs: bool,
+}
+
+impl PlayedDay for Apart {
+    fn date(&self) -> Date {
+        DAY
+    }
+
+    fn expiry(&self) -> Option<Date> {
+        Some(EXPIRY)
+    }
+
+    fn opened(&self, _: u64) -> Option<f64> {
+        None
+    }
+
+    fn closes(&self, _: u64) -> Closes {
+        Closes {
+            index: self.index,
+            vix: None,
+        }
+    }
+
+    fn traded(&self, open: u64, ends: u64) -> Option<Prices> {
+        let strikes: Vec<f64> = (0..=40).map(|at| 24_000.0 + 50.0 * f64::from(at)).collect();
+        let each = |sign: f64| {
+            let worth = |strike: &f64| (sign * (self.forward - strike)).max(0.0) + 50.0;
+            strikes.iter().map(|strike| Some(worth(strike))).collect()
+        };
+        let puts: Vec<Option<f64>> = each(-1.0);
+        let puts = puts.into_iter().map(|put| put.filter(|_| self.pairs));
+        let told = Prices {
+            calls: each(1.0),
+            puts: puts.collect(),
+            strikes: strikes.clone(),
+        };
+        (open + MINUTE <= ends).then_some(told)
+    }
+}
+
+#[test]
+fn the_money_is_at_the_options_forward_and_at_the_index_while_its_average_is_taken() {
+    let held = Held::new();
+    let start = held.start(DAY, EXPIRY).unwrap();
+    let day = |index: f64, forward: f64| Apart {
+        index: Some(index),
+        forward,
+        pairs: true,
+    };
+    let at = |day: &Apart, minute: u64| start.money(day, ends(minute));
+    assert_eq!(at(&day(25_010.0, 25_056.0), 100), Some(2_505_000));
+    assert_eq!(at(&day(25_010.0, 25_014.0), 100), Some(2_500_000));
+    assert_eq!(at(&day(25_040.0, 24_990.0), 100), Some(2_500_000));
+    let known = day(25_010.0, 25_056.0);
+    let first = ends(1) - 55;
+    assert_eq!(start.money(&known, first), Some(2_505_000));
+    let after_the_index = Apart {
+        index: None,
+        ..known
+    };
+    assert_eq!(at(&after_the_index, 370), Some(2_505_000));
+    let one_sided = Apart {
+        pairs: false,
+        ..known
+    };
+    assert_eq!(at(&one_sided, 100), None);
+    let expiry = date!(2026 - 07 - 28);
+    let last = held.start(expiry, expiry).unwrap();
+    let (from, _) = last.timed.clock.window().unwrap();
+    let found = [from, from + 60].map(|second| last.money(&known, second));
+    assert_eq!(found, [Some(2_505_000), Some(2_500_000)]);
+}

@@ -4,6 +4,7 @@ mod offer;
 mod picture;
 mod ranked;
 mod reading;
+mod real;
 mod setting;
 mod share;
 mod table;
@@ -38,6 +39,7 @@ use uuid::Uuid;
 pub use chain::chain;
 pub use offer::offer;
 pub use reading::reading;
+pub use real::real;
 pub use share::share;
 pub use table::table;
 

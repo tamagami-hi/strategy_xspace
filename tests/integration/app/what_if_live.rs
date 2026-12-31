@@ -215,7 +215,12 @@ async fn the_running_day_is_followed_minute_by_minute_under_one_id() {
         .on(Method::PUT, (bob, &other), "/what-if", json!({}))
         .await;
     assert_eq!(theirs.body["seed"], set.body["seed"]);
-    for path in ["/what-if/picture?of=spot,atm_straddle", "/series?of=spot"] {
+    for path in [
+        "/what-if/picture?of=spot,atm_straddle",
+        "/what-if/real?of=atm_straddle",
+        "/what-if/real?of=atm_iv",
+        "/series?of=spot",
+    ] {
         let read = morning.on(Method::GET, on, path, Value::Null).await;
         assert_eq!(read.status, 200, "{path}: {}", read.text);
     }

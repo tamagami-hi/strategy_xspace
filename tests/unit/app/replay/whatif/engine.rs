@@ -53,7 +53,7 @@ fn a_picture_holds_two_thousand_paths_and_its_charts_are_read_along_the_same_thr
     let strike = strikes()[24];
     assert_eq!(strike, OPENS_AT);
     let near = [Of::Call(strike), Of::Put(strike)];
-    let money = (near_the_index(&picture.known).unwrap() * 100.0) as i64;
+    let money = (near_the_forward(&picture.known).unwrap() * 100.0) as i64;
     let money = [Of::Call(money), Of::Put(money)];
     let asked = [&[Of::Spot, Of::HeldStraddle], &near[..], &money[..]].concat();
     let found = charts(&ready.installed, &setting, &picture, &asked);
@@ -91,7 +91,7 @@ fn a_straddle_s_extremes_are_sums_of_a_call_and_a_put_on_one_path() {
     let known = Arc::new(known_at(&ready, 200));
     let picture = draw(&ready.installed, &setting, known).unwrap();
     let on = (&*picture.known, &picture.paths);
-    let money = (near_the_index(&picture.known).unwrap() * 100.0) as i64;
+    let money = (near_the_forward(&picture.known).unwrap() * 100.0) as i64;
     let each = |of: Of| each_of(&ready.installed, &setting, on, of).unwrap();
     let (calls, puts) = (each(Of::Call(money)), each(Of::Put(money)));
     let asked = [Of::HeldStraddle, Of::Call(money), Of::Put(money)];

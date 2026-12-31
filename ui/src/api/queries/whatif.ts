@@ -1,6 +1,7 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { getJson } from '../client'
+import type { ReplaySeriesReply } from '../../replay/charts/daySeries'
 import type { KeptPicture, PictureAnswer, WhatIfAsked, WhatIfOffer, WhatIfSetting } from '../types/whatif'
 import { useSend } from './admin'
 
@@ -33,6 +34,10 @@ export function useKeepPicture() {
     ({ version }) => ({ version }),
     [],
   )
+}
+
+export function readAtTheMoney(id: string, of: 'atm_straddle' | 'atm_iv') {
+  return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/what-if/real?of=${of}`)
 }
 
 function readPicture(id: string, keys: readonly string[]) {

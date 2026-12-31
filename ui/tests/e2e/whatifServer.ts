@@ -151,6 +151,8 @@ export class MadeServer {
         return day.chain(Number(about.get('ts')))
       case 'GET made/what-if/reading':
         return day.reading(Number(about.get('ts')), about.get('contract') ?? '')
+      case 'GET made/what-if/real':
+        return day.series(about.get('of') ?? '', this.live.state !== 'live')
       case 'GET made/what-if/table':
         return day.table(about)
       case 'GET made/series':

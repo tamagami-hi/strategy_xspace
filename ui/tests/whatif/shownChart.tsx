@@ -7,6 +7,7 @@ import type { DaySeries } from '../../src/replay/charts/daySeries'
 import type { ReplaySession } from '../../src/replay/useReplaySession'
 import type { PictureAnswer } from '../../src/api/types/whatif'
 import { FIRST_SWITCHES } from '../../src/whatif/switches'
+import { realSeriesKey } from '../../src/whatif/useRealSeries'
 import { type ChartShown, WhatIfChart, type WhatIfChartProps } from '../../src/whatif/WhatIfChart'
 import { chartOf, resetCharts } from '../replay/lightweightCharts'
 import { type Painted, recorder, stubCanvas } from './canvas'
@@ -50,9 +51,8 @@ export function shown(chart: Partial<ChartShown> = {}, picture: PictureAnswer | 
   }
   const page = (next: Partial<ChartShown>, drawn: PictureAnswer | null, more: Extra) => {
     const asked = { ...CHART, ...next }
-    const { kind } = asked.source
     if (series !== null) {
-      client.setQueryData(['replay', SESSION.id, 'series', 'strike' in asked.source ? `${kind} ${asked.source.strike}` : kind], series)
+      client.setQueryData(realSeriesKey(SESSION.id, asked.source), series)
     }
     return (
       <QueryClientProvider client={client}>

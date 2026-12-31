@@ -63,25 +63,31 @@ pub fn iv_of(snapshot: &Snapshot<'_>, of: IvOf, pricing: Pricing<'_>) -> Result<
         let own = own_greeks(&priced?, snapshot, side, position);
         own.map(|own| own.greeks.iv)
     };
-    let iv = match of {
-        IvOf::Atm => {
-            let atm = snapshot.atm_or_why().map_err(NoAtm::code)?;
-            let call = side_iv(Side::Call, atm).map_err(Unknown::code)?;
-            let put = side_iv(Side::Put, atm).map_err(Unknown::code)?;
-            (call + put) / 2.0
-        }
-        IvOf::Option { side, strike } => {
-            let position = snapshot
-                .strikes()
-                .binary_search(&strike)
-                .map_err(|_| NO_STRIKE)?;
-            side_iv(side, position).map_err(Unknown::code)?
-        }
+    let both = |place| {
+        let call = side_iv(Side::Call, place).map_err(Unknown::code)?;
+        let put = side_iv(Side::Put, place).map_err(Unknown::code)?;
+        Ok((call + put) / 2.0)
     };
-    Ok(iv)
+    let place = |strike: i64| {
+        let place = snapshot.strikes().binary_search(&strike);
+        place.map_err(|_| NO_STRIKE)
+    };
+    match of {
+        IvOf::Atm => both(snapshot.atm_or_why().map_err(NoAtm::code)?),
+        IvOf::Both { strike } => both(place(strike.ok_or(NoAtm::NoSpot.code())?)?),
+        IvOf::Option { side, strike } => side_iv(side, place(strike)?).map_err(Unknown::code),
+    }
 }
 
 pub fn iv_points(path: DayColumns, of: IvOf, pricing: Pricing<'_>) -> Vec<IvPoint> {
+    iv_points_by(path, |_| of, pricing)
+}
+
+pub fn iv_points_by(
+    path: DayColumns,
+    of: impl Fn(usize) -> IvOf,
+    pricing: Pricing<'_>,
+) -> Vec<IvPoint> {
     let path = Arc::new(path);
     let mut view = View::new(Arc::clone(&path));
     if let Some(last) = path.len().checked_sub(1) {
@@ -90,11 +96,11 @@ pub fn iv_points(path: DayColumns, of: IvOf, pricing: Pricing<'_>) -> Vec<IvPoin
     (0..path.len())
         .map(|at| match view.at(path.second(at)) {
             Some(snapshot) => {
-                let atm = snapshot.atm().map(|position| snapshot.strikes()[position]);
+                let of = of(at);
                 let iv = iv_of(&snapshot, of, pricing);
                 (
                     iv.map(|iv| (iv * HUNDREDTHS_OF_A_PERCENT).round() as i64),
-                    atm,
+                    of.strike(&snapshot),
                 )
             }
             None => (Err(NO_FRAME), None),

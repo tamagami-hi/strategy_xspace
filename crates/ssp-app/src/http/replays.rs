@@ -38,7 +38,7 @@ mod alerts;
 mod book;
 mod candle_lines;
 mod candle_open;
-mod iv;
+pub(crate) mod iv;
 mod leg_rules;
 mod live_open;
 mod margin;

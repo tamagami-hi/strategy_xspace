@@ -3,6 +3,7 @@ pub mod drawer;
 pub mod engine;
 pub mod installed;
 mod kept;
+pub mod money;
 pub mod onward;
 pub mod setting;
 pub mod shares_held;

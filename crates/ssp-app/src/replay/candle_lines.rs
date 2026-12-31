@@ -1,4 +1,4 @@
-use crate::replay::candle_bars::{NO_FRAME, PATH_ORDER, bars, closes, iv_points};
+use crate::replay::candle_bars::{NO_FRAME, PATH_ORDER, bars, closes, iv_points_by};
 use crate::replay::candle_series::{is_stock, stamped};
 use crate::replay::iv::{IvOf, iv_asked};
 use crate::replay::series::Refused;
@@ -58,16 +58,24 @@ pub fn candle_vwap_view(day: &CandleReplayDay, asked: VwapAsked) -> Value {
 }
 
 pub fn candle_iv_view(day: &CandleReplayDay, of: IvOf, pricing: Pricing<'_>) -> Value {
+    candle_iv_view_by(day, |_| of, pricing)
+}
+
+pub fn candle_iv_view_by(
+    day: &CandleReplayDay,
+    of: impl Fn(usize) -> IvOf,
+    pricing: Pricing<'_>,
+) -> Value {
     let points = day.path_columns(PATH_ORDER).map_or_else(
         || vec![(Err(NO_FRAME), None); day.len() * POINTS],
-        |path| iv_points(path, of, pricing),
+        |path| iv_points_by(path, |at| of(at / POINTS), pricing),
     );
     let ivs: Vec<Option<i64>> = points.iter().map(|(iv, _)| iv.ok()).collect();
     let at_close = closes(&points);
     let unknown: Vec<Option<&str>> = at_close.iter().map(|(iv, _)| iv.err()).collect();
     let mut answer = bars(&ivs);
     answer["unknown"] = json!(unknown);
-    if of == IvOf::Atm {
+    if !matches!(of(0), IvOf::Option { .. }) {
         let strikes: Vec<Option<i64>> = at_close.iter().map(|(_, atm)| *atm).collect();
         answer["strike"] = json!(strikes);
     }

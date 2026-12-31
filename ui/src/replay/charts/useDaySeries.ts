@@ -14,7 +14,7 @@ async function securityRead({ date, grid }: ReplaySession, security: Instrument)
   return securitySeries(await readSeries(asked), field)
 }
 
-async function read(session: ReplaySession, source: ChartSource): Promise<DaySeries> {
+export async function readDaySeries(session: ReplaySession, source: ChartSource): Promise<DaySeries> {
   if (source.kind === 'security' || source.kind === 'future') {
     return securityRead(session, source.security)
   }
@@ -34,7 +34,7 @@ async function read(session: ReplaySession, source: ChartSource): Promise<DaySer
 export function useDaySeries(session: ReplaySession, source: ChartSource) {
   return useQuery({
     queryKey: ['replay', session.id, 'series', sourceKey(source)],
-    queryFn: () => read(session, source),
+    queryFn: () => readDaySeries(session, source),
     enabled: readsServerSeries(source),
     staleTime: Number.POSITIVE_INFINITY,
   })

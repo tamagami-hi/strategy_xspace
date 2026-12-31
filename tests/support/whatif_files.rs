@@ -161,6 +161,7 @@ pub struct Made<'a> {
     pub vix: fn(usize) -> i64,
     pub saved: Option<[f64; 2]>,
     pub closes: &'a [(Side, i64, i64)],
+    pub ahead: i64,
 }
 
 impl<'a> Made<'a> {
@@ -170,6 +171,7 @@ impl<'a> Made<'a> {
             vix: |_| VIX,
             saved: None,
             closes: &[],
+            ahead: 0,
         }
     }
 
@@ -188,7 +190,12 @@ impl<'a> Made<'a> {
             .number(OPENS_AT);
         let frames = self.levels.windows(2).enumerate().map(|(minute, two)| {
             let of = |side| {
-                let mut closes = premiums(expiry, side, two[1], ends_on(date, minute as u64 + 1));
+                let mut closes = premiums(
+                    expiry,
+                    side,
+                    two[1] + self.ahead,
+                    ends_on(date, minute as u64 + 1),
+                );
                 for (_, strike, close) in self.closes.iter().filter(|own| own.0 == side) {
                     closes[strikes().binary_search(strike).unwrap()] = *close;
                 }
@@ -227,7 +234,7 @@ impl<'a> Made<'a> {
                 (closes - 30, two[0] + 700, began),
                 (closes - 1, two[1], ended),
             ];
-            within.map(|at| wire(expiry, at, closes, volume))
+            within.map(|at| wire((expiry, self.ahead), at, closes, volume))
         });
         write(&archive.join("INDICES/NIFTY"), date, header, frames);
     }
@@ -237,10 +244,15 @@ pub fn write_chain(candles: &Path, levels: &[i64]) {
     Made::of(levels).write_chain(candles);
 }
 
-fn wire(expiry: Date, (second, level, vix): (u64, i64, i64), closes: u64, volume: i64) -> Bytes {
+fn wire(
+    (expiry, ahead): (Date, i64),
+    (second, level, vix): (u64, i64, i64),
+    closes: u64,
+    volume: i64,
+) -> Bytes {
     let wide = strikes().len();
     let side = |bytes: Bytes, side: Side| {
-        let premiums = premiums(expiry, side, level, closes);
+        let premiums = premiums(expiry, side, level + ahead, closes);
         (0..COLUMNS).fold(bytes, |bytes, column| match column {
             0 | 5 | 7 => bytes.numbers(&premiums),
             2 => bytes.numbers(&vec![volume; wide]),

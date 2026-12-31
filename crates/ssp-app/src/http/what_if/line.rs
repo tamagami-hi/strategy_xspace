@@ -14,7 +14,7 @@ use serde::Deserialize;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::paths::Paths;
-use ssp_core::whatif::picture::{LINES, near_the_index};
+use ssp_core::whatif::picture::{LINES, near_the_forward};
 use ssp_core::whatif::price::{Contract, Pricer, shown_paise};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
@@ -234,7 +234,7 @@ impl<'a> Read<'a> {
 pub(super) fn legs_of(known: &Known, name: &str) -> Result<Vec<Contract>, ApiError> {
     let not_one = || refused("contract", ONE_OF_CONTRACTS);
     if name == STRADDLE {
-        let strike = near_the_index(known).ok_or_else(not_one)?;
+        let strike = near_the_forward(known).ok_or_else(not_one)?;
         let of = |side| Contract { side, strike };
         return Ok(BOTH.map(of).to_vec());
     }

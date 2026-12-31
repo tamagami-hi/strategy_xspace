@@ -13,7 +13,17 @@ const HUNDREDTHS_OF_A_PERCENT: f64 = 10_000.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IvOf {
     Atm,
+    Both { strike: Option<i64> },
     Option { side: Side, strike: i64 },
+}
+
+impl IvOf {
+    pub(crate) fn strike(self, snapshot: &Snapshot<'_>) -> Option<i64> {
+        match self {
+            Self::Atm | Self::Option { .. } => atm_strike(snapshot),
+            Self::Both { strike } => strike,
+        }
+    }
 }
 
 pub struct Pricing<'a> {
@@ -35,6 +45,11 @@ fn iv_at(snapshot: &Snapshot<'_>, of: IvOf, pricing: &Pricing<'_>) -> Option<i64
     let priced = frame_pricing(snapshot, pricing.rates, pricing.sessions).ok()?;
     let iv = match of {
         IvOf::Atm => priced.atm_iv(snapshot)?,
+        IvOf::Both { strike } => {
+            let position = snapshot.strikes().binary_search(&strike?).ok()?;
+            let iv = |side| Some(priced.greeks(snapshot, side, position).ok()?.iv);
+            (iv(Side::Call)? + iv(Side::Put)?) / 2.0
+        }
         IvOf::Option { side, strike } => {
             let position = snapshot.strikes().binary_search(&strike).ok()?;
             priced.greeks(snapshot, side, position).ok()?.iv
@@ -48,6 +63,10 @@ fn atm_strike(snapshot: &Snapshot<'_>) -> Option<i64> {
 }
 
 pub fn iv_view(quotes: DayColumns, of: IvOf, pricing: &Pricing<'_>) -> Value {
+    iv_view_by(quotes, |_| of, pricing)
+}
+
+pub fn iv_view_by(quotes: DayColumns, of: impl Fn(u64) -> IvOf, pricing: &Pricing<'_>) -> Value {
     if quotes.is_empty() {
         return json!({ "from_ts": null, "after": [], "value": [] });
     }
@@ -61,11 +80,12 @@ pub fn iv_view(quotes: DayColumns, of: IvOf, pricing: &Pricing<'_>) -> Value {
     let snapshots: Vec<Snapshot<'_>> = view.captured().collect();
     let value: Vec<Option<i64>> = snapshots
         .iter()
-        .map(|snapshot| iv_at(snapshot, of, pricing))
+        .map(|snapshot| iv_at(snapshot, of(snapshot.second()), pricing))
         .collect();
     let mut answer = json!({ "from_ts": first * MILLIS, "after": after, "value": value });
-    if of == IvOf::Atm {
-        let strikes: Vec<Option<i64>> = snapshots.iter().map(atm_strike).collect();
+    if !matches!(of(first), IvOf::Option { .. }) {
+        let strike = |snapshot: &Snapshot<'_>| of(snapshot.second()).strike(snapshot);
+        let strikes: Vec<Option<i64>> = snapshots.iter().map(strike).collect();
         answer["strike"] = json!(strikes);
     }
     answer

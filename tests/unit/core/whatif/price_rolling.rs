@@ -13,7 +13,7 @@ const DICE: Dice = Dice {
 };
 
 #[test]
-fn the_strike_is_the_listed_one_nearest_to_the_index_and_of_two_as_near_the_lower() {
+fn the_strike_is_the_listed_one_nearest_to_a_level_and_of_two_as_near_the_lower() {
     let listed = in_paise(&[24_900.0, 24_950.0, 25_000.0]);
     assert_eq!(listed, [2_490_000, 2_495_000, 2_500_000]);
     let at = |index: f64| nearest_listed(&listed, index);
@@ -41,10 +41,11 @@ fn on_every_path_and_minute_it_is_the_call_and_the_put_at_that_path_s_own_strike
         let each = listed.iter().map(|strike| (*strike as i64, of(*strike)));
         let each: BTreeMap<i64, [Vec<f32>; 2]> = each.collect();
         let paise = in_paise(listed);
-        let (mut strikes, mut off) = (Vec::new(), 0);
+        let (mut strikes, mut off, mut apart) = (Vec::new(), 0, 0);
         for (at, found) in rolling.iter().enumerate() {
             let spot = f64::from(drawn.spot(at / 53)[at % 53]);
-            let Some(strike) = nearest_listed(&paise, spot) else {
+            let forward = spot * pricer.carried(at % 53, at / 53);
+            let Some(strike) = nearest_listed(&paise, forward) else {
                 assert!(found.is_nan(), "{at}");
                 off += 1;
                 continue;
@@ -52,8 +53,10 @@ fn on_every_path_and_minute_it_is_the_call_and_the_put_at_that_path_s_own_strike
             let [calls, puts] = &each[&(strike as i64)];
             assert_eq!(*found, calls[at] + puts[at], "{at}");
             strikes.push(strike as i64);
+            apart += usize::from(nearest_listed(&paise, spot) != Some(strike));
         }
         assert!(off < strikes.len() / 10, "{off}");
+        assert_eq!(apart > strikes.len() / 2, days_left == 1, "{apart}");
         strikes.sort_unstable();
         strikes.dedup();
         assert!(strikes.len() > 3, "{strikes:?}");
@@ -78,6 +81,48 @@ fn a_straddle_is_its_call_and_its_put_of_the_same_strike_to_the_last_bit() {
             assert_eq!((both.beyond, both.unpriced), (call.beyond, call.unpriced));
         }
     }
+}
+
+#[test]
+fn where_a_path_changes_its_strike_the_straddle_hardly_jumps() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let drawn = paths(&known, &behind, &RULE, DICE).unwrap();
+    let pricer = Pricer::new(&known, &behind, &drawn, &RULE).unwrap();
+    let paise = in_paise(&known.prices().strikes);
+    let each = known.prices().strikes.iter();
+    let each = each.map(|strike| (*strike as i64, pricer.straddle(*strike).values));
+    let each: BTreeMap<i64, Vec<f32>> = each.collect();
+    let jump = |carries: bool| {
+        let mut jumps = Vec::new();
+        for path in 0..53 {
+            let strike = |minute: usize| {
+                let spot = f64::from(drawn.spot(minute)[path]);
+                let by = if carries {
+                    pricer.carried(path, minute)
+                } else {
+                    1.0
+                };
+                nearest_listed(&paise, spot * by).map(|strike| strike as i64)
+            };
+            for minute in 1..300 {
+                let (Some(before), Some(now)) = (strike(minute - 1), strike(minute)) else {
+                    continue;
+                };
+                if before != now {
+                    let at = minute * 53 + path;
+                    jumps.push((each[&now][at] - each[&before][at]).abs());
+                }
+            }
+        }
+        assert!(jumps.len() > 100, "{}", jumps.len());
+        jumps.iter().sum::<f32>() / jumps.len() as f32
+    };
+    let (by_the_forward, by_the_index) = (jump(true), jump(false));
+    assert!(
+        by_the_forward < by_the_index / 4.0,
+        "{by_the_forward} {by_the_index}"
+    );
 }
 
 fn searched(listed: &[i64], index: f64) -> u64 {
@@ -167,7 +212,7 @@ fn over_a_whole_day_of_two_thousand_paths_every_price_is_that_of_the_whole_searc
         for listed in [every, &uneven] {
             let paise = in_paise(listed);
             let whole = pricer.each_sum([Side::Call, Side::Put], |_, stand| {
-                nearest_listed(&paise, stand.spot).unwrap_or(f64::NAN)
+                nearest_listed(&paise, pricer.forward(stand)).unwrap_or(f64::NAN)
             });
             assert_eq!(whole.len(), 345 * 2_000);
             assert!(whole.iter().any(|value| !value.is_nan()));

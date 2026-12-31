@@ -1,6 +1,7 @@
 use crate::candles::chain::ChainFrame;
 use crate::tables::SessionRow;
 use crate::whatif::behind::{Behind, Form};
+use crate::whatif::cut::{Prices, implied_forward};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::events::{Earlier, Entered};
 use crate::whatif::ground::Ground;
@@ -11,7 +12,8 @@ use crate::whatif::looking::{Folders, IndexLent, days_before};
 use crate::whatif::past_table::PastTable;
 use crate::whatif::pivots::Pivots;
 use crate::whatif::played::PlayedDay;
-use crate::whatif::spot::Hours;
+use crate::whatif::price::{in_paise, nearest_listed};
+use crate::whatif::spot::{Hours, MINUTE};
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -118,6 +120,24 @@ impl Start {
             evening: self.evening,
         };
         Known::at(day, second, before)?.held_well_enough()
+    }
+
+    fn forward(&self, day: &impl PlayedDay, prices: &Prices, second: u64) -> Option<f64> {
+        let averaged = self.timed.clock.window();
+        if averaged.is_some_and(|(from, _)| second > from) {
+            return day.closes(second).index;
+        }
+        let grown = (self.timed.rate() * self.timed.years(second)).exp();
+        implied_forward(prices, grown).map(|implied| implied.forward)
+    }
+
+    pub fn money(&self, day: &impl PlayedDay, second: u64) -> Option<i64> {
+        let open = self.timed.hours.open.min(second.checked_sub(MINUTE)?);
+        let prices = day.traded(open, second)?;
+        let forward = self.forward(day, &prices, second)?;
+        let listed = in_paise(&prices.strikes);
+        let strike = nearest_listed(&listed, forward)?;
+        in_paise(&[strike]).first().copied()
     }
 
     pub fn judged(&self, frames: &[ChainFrame]) -> Result<Judged, NoDay> {

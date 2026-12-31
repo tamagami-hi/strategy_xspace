@@ -42,6 +42,23 @@ fn asked_for_are_the_two_at_the_money_and_two_strikes_out_on_either_side() {
 }
 
 #[test]
+fn the_strike_at_the_money_stands_by_the_forward_and_not_by_the_index() {
+    let Play { world, mut today } = play(1);
+    today.ahead = 1.004;
+    let known = world.known(&today, 60);
+    let (index, forward) = (known.moment().index, known.cut().forward);
+    assert!(forward - index > 90.0, "{index} {forward}");
+    let nearest = |level: f64| {
+        let every = known.prices().strikes.iter().copied();
+        every.min_by(|a, b| (a - level).abs().total_cmp(&(b - level).abs()))
+    };
+    assert_eq!(near_the_forward(&known), nearest(forward));
+    assert_eq!(near_the_forward(&known), at_the_money(&known));
+    assert_eq!(near_the_index(&known), nearest(index));
+    assert_ne!(near_the_forward(&known), near_the_index(&known));
+}
+
+#[test]
 fn an_option_without_a_price_is_neither_at_the_money_nor_asked_for() {
     let (Play { world, today }, known, ..) = drawn(1);
     let near = at_the_money(&known).unwrap();

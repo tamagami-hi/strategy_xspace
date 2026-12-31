@@ -99,7 +99,8 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
     }
     let (forward, forward_gap) = match moment.settling {
         Settling::Whole => {
-            let implied = implied_forward(prices, moment).ok_or(NoCut::NoForward)?;
+            let growth = (moment.rate * moment.years).exp();
+            let implied = implied_forward(prices, growth).ok_or(NoCut::NoForward)?;
             (implied.forward, Some(implied.gap))
         }
         Settling::Part { .. } => (moment.index, None),
@@ -156,8 +157,7 @@ pub(super) struct Implied {
     pub(super) strikes: usize,
 }
 
-pub(super) fn implied_forward(prices: &Prices, moment: Moment) -> Option<Implied> {
-    let growth = (moment.rate * moment.years).exp();
+pub(super) fn implied_forward(prices: &Prices, growth: f64) -> Option<Implied> {
     let mut traded: Vec<(f64, f64)> = prices
         .strikes
         .iter()

@@ -130,6 +130,10 @@ impl Timed {
         years(second, self.expires)
     }
 
+    pub fn rate(&self) -> f64 {
+        self.rate
+    }
+
     pub fn standing(&self, cut: &Cut, second: u64) -> Moment {
         self.standing_at(cut, cut.moment.index, second)
     }

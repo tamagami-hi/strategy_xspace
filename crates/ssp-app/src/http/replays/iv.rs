@@ -27,6 +27,15 @@ pub(super) async fn iv_series(
     date: Date,
     of: IvOf,
 ) -> Result<Value, ApiError> {
+    let view = move |quotes, pricing: &Pricing<'_>| iv_view(quotes, of, pricing);
+    quotes_read(state, (underlying, date), view).await
+}
+
+pub(crate) async fn quotes_read(
+    state: &AppState,
+    (underlying, date): (Underlying, Date),
+    view: impl FnOnce(DayColumns, &Pricing<'_>) -> Value + Send + 'static,
+) -> Result<Value, ApiError> {
     let source = source_of(underlying);
     scan_holding(state, underlying.name(), date, &source).await?;
     let pool = state.pool()?;
@@ -52,12 +61,12 @@ pub(super) async fn iv_series(
             rates: &rates,
             sessions: &sessions,
         };
-        Ok(iv_view(day, of, &pricing))
+        Ok(view(day, &pricing))
     })
     .await?
 }
 
-pub(super) async fn read_alone<T: Send + 'static>(
+pub(crate) async fn read_alone<T: Send + 'static>(
     read: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, ApiError> {
     let turn = Arc::clone(&IV_READS)

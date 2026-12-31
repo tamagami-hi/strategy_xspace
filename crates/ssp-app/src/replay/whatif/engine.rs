@@ -9,7 +9,7 @@ use ssp_core::whatif::how_many::dice_at;
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
 use ssp_core::whatif::paths::{Paths, paths};
-use ssp_core::whatif::picture::near_the_index;
+use ssp_core::whatif::picture::near_the_forward;
 use ssp_core::whatif::price::{Contract, Priced, Pricer};
 use ssp_core::whatif::priced::{Expected, NotPriced, expected};
 use ssp_core::whatif::rule::InYear;
@@ -270,7 +270,7 @@ impl<'a> On<'a> {
                 self.premium(|pricer| pricer.straddle(strike))
             }
             Of::HeldStraddle => {
-                let strike = near_the_index(self.known).ok_or(NO_STRIKE)?;
+                let strike = near_the_forward(self.known).ok_or(NO_STRIKE)?;
                 self.premium(|pricer| pricer.straddle(strike))
             }
             Of::AtmStraddle => {

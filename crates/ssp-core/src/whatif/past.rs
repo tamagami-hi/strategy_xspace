@@ -122,7 +122,8 @@ impl DayHeld<'_> {
 }
 
 pub fn forward_gap(prices: &Prices, moment: Moment) -> Result<f64, &'static str> {
-    let implied = implied_forward(prices, moment).ok_or("no_forward")?;
+    let implied =
+        implied_forward(prices, (moment.rate * moment.years).exp()).ok_or("no_forward")?;
     if implied.strikes < LEAST_STRIKES {
         return Err("few_strikes");
     }

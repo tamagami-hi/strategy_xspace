@@ -7,7 +7,6 @@ import { FitButton } from '../replay/charts/PaneTools'
 import type { PaneLook, Style } from '../replay/charts/layouts'
 import { floorOf } from '../replay/charts/priceFloor'
 import { type ChartSource, sourceKey } from '../replay/charts/source'
-import { useDaySeries } from '../replay/charts/useDaySeries'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/whatIfCloud.module.css'
 import { closestLines, endedAt } from './charts/closest'
@@ -21,6 +20,7 @@ import { type Seen, type SeenHolder, type WhatIfPane, createWhatIfPane } from '.
 import { lifted } from './lifted'
 import { liveNote } from './live/liveDay'
 import type { Switches } from './switches'
+import { useRealSeries } from './useRealSeries'
 
 type Listener = (minute: number | null) => void
 
@@ -77,7 +77,7 @@ function DrawnChart(props: DrawnProps) {
   const theme = useChartTheme()
   const readout = useReadout(pane)
   const dragged = useDragged(isWhole, () => setWhole(false))
-  const day = useDaySeries(session, source)
+  const day = useRealSeries(session, source)
   const { key, step, clock, shown } = usePaths(props)
   const until = switches.realDay ? session.grid.last_ts : position
 

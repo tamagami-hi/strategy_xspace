@@ -55,6 +55,11 @@ pub fn near_the_index(known: &Known) -> Option<f64> {
     nearest_listed(&listed, known.moment().index)
 }
 
+pub fn near_the_forward(known: &Known) -> Option<f64> {
+    let listed = in_paise(&known.prices().strikes);
+    nearest_listed(&listed, known.cut().forward)
+}
+
 pub fn further_out(known: &Known, side: Side, out: f64) -> Option<Contract> {
     let sign = match side {
         Side::Put => -1.0,

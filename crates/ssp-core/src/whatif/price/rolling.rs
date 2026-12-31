@@ -5,9 +5,11 @@ use std::ops::RangeInclusive;
 
 const PAISE: f64 = 100.0;
 
-pub fn nearest_listed(strikes: &[i64], index: f64) -> Option<f64> {
-    let spot = (index * PAISE).round();
-    let place = spot.is_finite().then(|| atm_of(strikes, spot as i64).ok());
+pub fn nearest_listed(strikes: &[i64], level: f64) -> Option<f64> {
+    let level = (level * PAISE).round();
+    let place = level
+        .is_finite()
+        .then(|| atm_of(strikes, level as i64).ok());
     Some(strikes[place??] as f64 / PAISE)
 }
 
@@ -38,10 +40,10 @@ impl Nearest {
         }
     }
 
-    pub(super) fn near(&self, held: &mut usize, index: f64) -> f64 {
-        let twice = ((index * PAISE).round() as i64).saturating_mul(2);
+    pub(super) fn near(&self, held: &mut usize, level: f64) -> f64 {
+        let twice = ((level * PAISE).round() as i64).saturating_mul(2);
         let is_within = self.reach.as_ref().is_some_and(|of| of.contains(&twice));
-        if index.is_nan() || !is_within {
+        if level.is_nan() || !is_within {
             return f64::NAN;
         }
         while self.halfway.get(*held).is_some_and(|half| *half < twice) {
@@ -59,7 +61,7 @@ impl Pricer<'_> {
         let nearest = Nearest::of(&in_paise(listed));
         let mut held = vec![0; self.paths.count];
         self.each_sum([Side::Call, Side::Put], |path, stand| {
-            nearest.near(&mut held[path], stand.spot)
+            nearest.near(&mut held[path], self.forward(stand))
         })
     }
 }
