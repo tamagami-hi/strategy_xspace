@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Explained } from '../../../src/api/types/whatifEvents'
 import { BUDGET, FEW, LAST_HOUR, RBI } from '../../whatif/events/cases'
-import { START, THE_OFFER, pictureOf, settle, startAndDraw, stateAt } from './desk'
+import { LINK, START, THE_OFFER, begun, pictureOf, settle, startAndDraw, stateAt, visit } from './desk'
 
 vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInChart'))
 
@@ -78,6 +78,34 @@ describe('a warning in the row above the charts', () => {
     pictures.reply = (keys) => Response.json({ ...pictureOf(keys, 3, 2), explained: [] })
     await say(stateAt(2, { version: 3 }))
     expect(screen.queryByRole('button', { name: FEW_BUTTON })).not.toBeInTheDocument()
+  })
+})
+
+describe('the line on the band of the straddle', () => {
+  const LINE = /^Careful: the straddle left its band on 7 of the last 20 days$/
+  const WHOLE = /^Careful: on 7 of the last 20 days with 0 or 1 day left, the straddle stood outside its band an hour later\./
+
+  async function counted(day: string) {
+    const after_each_day = [{ day, counted: 20, inside: 13, warns: true }]
+    const watch = { ...THE_OFFER.watch, straddle_band: { last_days: 20, after_each_day } }
+    const started = await begun(visit(LINK, {}, { ...THE_OFFER, watch }))
+    await started.say(stateAt(0))
+  }
+
+  it('stands above the charts and opens Basis, where the whole of it stands first', async () => {
+    await counted('2021-01-29')
+    const line = standing().getByRole('button', { name: LINE })
+    expect(line).toHaveAttribute('title', expect.stringMatching(WHOLE))
+    expect(screen.getByText('Tried on open days, not yet on unseen ones').nextElementSibling).toBe(line)
+    await userEvent.click(line)
+    expect(screen.getByRole('tab', { name: 'Basis' })).toHaveAttribute('aria-selected', 'true')
+    const whole = screen.getByText(WHOLE)
+    expect(whole.parentElement?.firstElementChild).toBe(whole)
+  })
+
+  it('is not there on the day itself that was counted', async () => {
+    await counted('2021-02-01')
+    expect(standing().queryByRole('button', { name: LINE })).not.toBeInTheDocument()
   })
 })
 

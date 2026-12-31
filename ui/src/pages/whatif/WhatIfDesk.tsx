@@ -26,7 +26,7 @@ import { Divider, SHARE_VARIABLE } from '../../whatif/Divider'
 import { PlacedChart } from '../../whatif/PlacedChart'
 import type { BegunWhatIf } from '../../whatif/begun'
 import { Announcements } from '../../whatif/events/Announcements'
-import { ShortWarnings } from '../../whatif/events/ShortWarnings'
+import { BandLine, ShortWarnings } from '../../whatif/events/ShortWarnings'
 import { blockGoal } from '../../whatif/events/blockGoal'
 import { askedCharts, contentOfKey, namedCharts } from '../../whatif/contents'
 import { usePivotLines } from '../../whatif/pivots'
@@ -168,7 +168,17 @@ export function WhatIfDesk({
         <LayoutPicker layout={list.layout} offered={BIG_LAYOUTS} onLayout={list.lay} />
         <FullScreen of={page} onRefused={refusal.onRefused} isSmall />
       </div>
-      <StatusLine {...{ state, noSpot, live, picture }} ts={position} marks={offer.marks} warnings={<ShortWarnings picture={picture} onExplain={explain} />}>
+      <StatusLine
+        {...{ state, noSpot, live, picture }}
+        ts={position}
+        marks={offer.marks}
+        warnings={
+          <>
+            <BandLine {...{ offer, setting }} onExplain={() => open(BASIS)} />
+            <ShortWarnings picture={picture} onExplain={explain} />
+          </>
+        }
+      >
         {!isEnded && <KeepPicture picture={picture} {...keeping} />}
       </StatusLine>
       <Announcements picture={picture} position={position} after={after} onExplain={explain} />

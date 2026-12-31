@@ -14,11 +14,13 @@ use serde_json::{Map, Value, json};
 use ssp_core::exchange::UnderlyingKind;
 use ssp_core::results::ResultsError;
 use ssp_core::tables::{InstrumentKind, LotSizeRow};
+use ssp_core::whatif::band_file::band_file;
 use ssp_core::whatif::form::{Form, Kind, Shape};
 use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::judge::FIRST_START;
 use ssp_core::whatif::paths_report::clock;
 use ssp_core::whatif::seen::ENDS;
+use ssp_core::whatif::straddle_band::{BandDay, LAST_DAYS, after_each_day};
 use ssp_core::whatif::watch::WATCHED_FROM;
 use ssp_core::whatif::watch_file::{Counted, Record, read_watched, record, watch_file};
 use std::collections::{BTreeMap, BTreeSet};
@@ -125,6 +127,37 @@ fn counted(ends: &[Counted; ENDS.len()]) -> Value {
     Value::Object(each.collect())
 }
 
+fn band_view(of: Option<(&Path, &Installed)>) -> Value {
+    let read = of.map(|(data, installed)| {
+        let file = band_file(data, installed.ground.index());
+        let rows: Vec<BandDay> = read_watched(&file).map_err(|error| (file, error))?;
+        Ok::<_, (PathBuf, ResultsError)>(after_each_day(&rows, &installed.version()))
+    });
+    let (days, reason) = match read.transpose() {
+        Ok(days) => (days.unwrap_or_default(), None),
+        Err((file, error)) => {
+            tracing::warn!("what if: {}: {error}", file.display());
+            (Vec::new(), Some(UNREAD))
+        }
+    };
+    let days = days.iter().map(|(day, last)| {
+        json!({
+            "day": day.to_string(),
+            "counted": last.counted,
+            "inside": last.inside,
+            "warns": last.warns(),
+        })
+    });
+    let mut band = json!({
+        "last_days": LAST_DAYS,
+        "after_each_day": days.collect::<Vec<Value>>(),
+    });
+    if let Some(reason) = reason {
+        band["reason"] = json!(reason);
+    }
+    band
+}
+
 fn watch_view(data: Option<&Path>, installed: Option<&Installed>) -> Value {
     let read = data.zip(installed).map(|(data, installed)| {
         let file = watch_file(data, installed.ground.index());
@@ -146,6 +179,7 @@ fn watch_view(data: Option<&Path>, installed: Option<&Installed>) -> Value {
         "days": found.days,
         "closed_outside": found.closed_outside,
         "starts": starts.collect::<Map<String, Value>>(),
+        "straddle_band": band_view(data.zip(installed)),
     });
     if let Some(reason) = reason {
         watch["reason"] = json!(reason);
@@ -272,3 +306,7 @@ pub async fn offer(
         "missing": missing,
     })))
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/http/what_if_offer.rs"]
+mod tests;

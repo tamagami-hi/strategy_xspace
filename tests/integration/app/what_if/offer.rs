@@ -47,6 +47,7 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
                 "days": 0,
                 "closed_outside": 0,
                 "starts": {},
+                "straddle_band": {"last_days": 20, "after_each_day": []},
                 "reason": "not_opened_yet",
             }),
         ),

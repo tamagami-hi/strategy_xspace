@@ -206,6 +206,7 @@ The tab **Basis** tells what stands behind the picture you see: the events of th
 - **A start before 09:45:** how lively today is rests there on few minutes, so one quiet minute narrows the cloud more than it does later in the day, and one lively minute widens it more. India VIX counts from 09:30 on; until then the page takes the one of the evening before, because the first minutes of a day move it too much.
 - **Budget day, RBI day, the count of an election:** the paths do not know what is announced. Look at the earlier ones that the tab lists.
 - **The last hour of an expiry day:** nothing vouches for the prices drawn there.
+- **The straddle's band:** on each day with 0 or 1 day left the server counts whether the straddle at the money at 09:45 stood inside its band of 90 of 100 paths an hour later. A band that is right holds it on about 18 of 20 such days. When it held on 13 or fewer of the last 20, a line above the charts begins with "Careful", on days with 0 or 1 day left. The bands may then be too narrow or too high just now; no price, path or band is changed by it. Basis tells the count, and how many days are counted while there are fewer than 20. Only days before the one on the screen count.
 
 ## How to judge it
 

@@ -44,6 +44,19 @@ export interface WhatIfNote {
   words: string
 }
 
+export interface BandAfter {
+  day: string
+  counted: number
+  inside: number
+  warns: boolean
+}
+
+export interface StraddleBand {
+  last_days: number
+  after_each_day: readonly BandAfter[]
+  reason?: WhatIfReason
+}
+
 export interface WhatIfOffer {
   underlying: string
   rule: WhatIfRule | null
@@ -62,7 +75,7 @@ export interface WhatIfOffer {
   }
   named_days: readonly { day: string; words: string; reason?: DayRefusedReason }[]
   events_entered: Readonly<Record<string, boolean>>
-  watch: { since: string; days: number; closed_outside: number; reason?: WhatIfReason }
+  watch: { since: string; days: number; closed_outside: number; reason?: WhatIfReason; straddle_band?: StraddleBand }
   spreads: { days: { fast_fall: number; fast_rise: number } } | null
   lot_sizes: readonly { from: string; units: number }[]
   notes: readonly WhatIfNote[]

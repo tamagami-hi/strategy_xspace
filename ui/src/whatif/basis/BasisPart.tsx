@@ -8,6 +8,7 @@ import type { WhatIfPartProps } from '../part'
 import { whyClosestEnd } from '../charts/closest'
 import { notesOf } from '../charts/picture'
 import { notesOn, otherNotes } from '../laidNotes'
+import { bandText, bandWarning } from '../straddleBand'
 import { trustText } from '../turnWords'
 import {
   type Verdict,
@@ -80,11 +81,12 @@ function PastDays({ session, setting, picture }: Pick<WhatIfPartProps, 'session'
   )
 }
 
-function Tested({ offer }: { offer: WhatIfOffer }) {
+function Tested({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSetting }) {
   const spreads = spreadsText(offer)
   const record = recordText(offer)
+  const band = bandText(offer, setting)
   const rows = testedRows(offer)
-  if (rows.length === 0 && record === null && spreads === null) {
+  if (rows.length === 0 && record === null && band === null && spreads === null) {
     return null
   }
   return (
@@ -100,6 +102,7 @@ function Tested({ offer }: { offer: WhatIfOffer }) {
         </Table>
       )}
       {record !== null && <p>{record}</p>}
+      {band !== null && <p>{band}</p>}
       {spreads !== null && <p>{spreads}</p>}
     </Block>
   )
@@ -163,12 +166,13 @@ export function BasisPart({ session, offer, setting, picture, charts }: WhatIfPa
   const isHaltExplained = picture?.explained?.some(({ kind }) => kind === 'halt') ?? false
   return (
     <div className={styles.part}>
+      <Held words={bandWarning(offer, setting)?.whole ?? null} />
       <EventBlocks session={session} offer={offer} setting={setting} picture={picture} />
       <Held words={eventsText(offer, setting)} />
       <Held words={trustText(offer)} />
       <ChartNotes {...{ charts, picture, offer, setting }} />
       <PastDays {...{ session, setting, picture }} />
-      <Tested offer={offer} />
+      <Tested offer={offer} setting={setting} />
       <Laid {...{ charts, offer, setting }} />
       <VixGroups offer={offer} setting={setting} />
       {picture !== null && !isHaltExplained && (

@@ -187,6 +187,33 @@ describe('what has been tested', () => {
     shown(offerWith({ watch: { since: '2026-09-01', days: 80, closed_outside: 1 } }))
     expect(part('What has been tested')).toHaveTextContent('Since 1 September 2026: 80 days, the real price closed outside the edges on 1.')
   })
+
+  it("counts the days of the straddle's band, and warns above all else when it missed too often", () => {
+    const banded = (inside: number, warns: boolean, days_left = 1) => {
+      const straddle_band = { last_days: 20, after_each_day: [{ day: '2023-03-14', counted: 20, inside, warns }] }
+      return { ...offerWith({ watch: { ...OFFER.watch, straddle_band } }), ...settingWith({ days_left }) }
+    }
+    const view = shown(banded(18, false))
+    expect(part('What has been tested')).toHaveTextContent('The straddle stood inside its band an hour later on 18 of the last 20 days')
+    expect(screen.queryByText(/^Careful/)).not.toBeInTheDocument()
+    view.unmount()
+    const warned = shown(banded(13, true))
+    expect(warned.container.firstElementChild?.firstElementChild).toHaveTextContent(/^Careful: on 7 of the last 20 days with 0 or 1 day left/)
+    expect(part('What has been tested')).toHaveTextContent('on 13 of the last 20 days')
+    warned.unmount()
+    shown(banded(13, true, 3))
+    expect(screen.queryByText(/^Careful/)).not.toBeInTheDocument()
+    expect(part('What has been tested')).toHaveTextContent('on 13 of the last 20 days')
+  })
+
+  it("has a place for the straddle's band where nothing else was tested", () => {
+    const nothing = { marks: { ...OFFER.marks, time_alone: [] }, spreads: null }
+    const view = shown(offerWith(nothing))
+    expect(screen.queryByRole('region', { name: 'What has been tested' })).not.toBeInTheDocument()
+    view.unmount()
+    shown(offerWith({ ...nothing, watch: { ...OFFER.watch, straddle_band: { last_days: 20, after_each_day: [] } } }))
+    expect(part('What has been tested')).toHaveTextContent(/^What has been testedThe straddle's band: 0 of 20 days counted so far\.$/)
+  })
 })
 
 describe('the groups of India VIX', () => {

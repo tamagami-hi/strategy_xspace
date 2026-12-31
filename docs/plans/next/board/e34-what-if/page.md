@@ -122,6 +122,8 @@ The page's sentences, so that they are the same everywhere:
 | --- | --- |
 | gates B and C are not passed | "Tried on open days, not yet on unseen ones", once, in the line above the charts; once one has failed, "The paths have not passed their test" or "The options' prices have not passed their test" in its place |
 | a note is laid beside the rule | its words, in the tab Basis, under the name of each chart it is about or, where there is none, with what it is about, on days with as many days left |
+| the straddle lay outside its band on 7 or more of the last 20 counted days, on a day with 0 or 1 day left (UI-45) | "Careful: the straddle left its band on 8 of the last 20 days", in the line above the charts, so beside the prices of every tab; a press opens Basis, where the whole of it stands first: "Careful: on 8 of the last 20 days with 0 or 1 day left, the straddle stood outside its band an hour later. The bands may be too narrow or too high just now." |
+| in Basis, the straddle's band | "The straddle's band: 6 of 20 days counted so far.", then "The straddle stood inside its band an hour later on 17 of the last 20 days with 0 or 1 day left." Only days before the one on the screen count |
 | always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
 | the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
 | the group has few days | "Few days: this rests on 93 past days." |
