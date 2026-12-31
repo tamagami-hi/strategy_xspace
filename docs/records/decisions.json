@@ -9419,6 +9419,40 @@
         "agent": "Opus 5.6",
         "at": "2026-12-31T08:15:54.910Z"
       }
+    },
+    {
+      "id": "UI-47",
+      "group": "plans",
+      "text": "**What if: on a running day the charts' own price moves with the market, and the paths stay drawn by the minute** (2026-12-31). (1) On the charts of the index, India VIX, a straddle, a call and a put, the running minute stands as a candle of its own that follows the newest price about once a second, and the price written at the scale follows it. (2) The paths, the cloud, the edges and the ranked lines change once a minute, as before, and nothing of them moves with a price inside the minute. (3) When the minute has ended, the server's own candle takes the place of the one that was forming. (4) Where the market gives no fresh price, the chart stands at the last finished minute; no price is carried on. (5) The volatility charts stay by the minute, since a volatility is worked out and not traded. Past days and replays do not change.",
+      "since": "2026-12-31",
+      "status": "built 2026-12-31 (bf863a3e)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-31T09:29:56.312Z",
+      "said": "\"one more thing that i would like to change in the charts there i see the spot there but i would also like them to be updated with the web socket, the paths should get drawn as per min just the value for the spots should be updated in the chart as well.\" (31 December 2026). That it covers the straddle, the options and India VIX too, and that volatility stays by the minute, is the agent's reading.",
+      "via": {
+        "session": "23b627be-450b-4ac9-8834-d49872bfc203",
+        "track": "main",
+        "agent": "Opus 5.6"
+      },
+      "accept": [
+        "two prices a second apart move the last candle and the price at the scale without a reload",
+        "paths, cloud, edges and ranked lines are the same before and after such a price",
+        "at the minute's end the server's candle stands there, once",
+        "a price older than a minute, or none, moves nothing",
+        "the view does not jump: scale and place stay while the price is in sight",
+        "all charts together ask the server once a second, not once each",
+        "a past day and a replay are untouched"
+      ],
+      "paths": [
+        "ui/src/whatif/**"
+      ],
+      "statusVia": {
+        "session": "23b627be-450b-4ac9-8834-d49872bfc203",
+        "track": "main",
+        "agent": "Opus 5.6",
+        "at": "2026-12-31T09:29:56.312Z"
+      }
     }
   ],
   "replaced": [

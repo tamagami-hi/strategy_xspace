@@ -17131,6 +17131,27 @@
           "landedAt": "2026-12-31T08:15:12.785Z"
         },
         {
+          "id": "107 the charts' own price by the second, the paths by the minute",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "bf863a3",
+          "also": [],
+          "brief": "On a running day the running minute is a forming candle fed by the live chain's one answer a second; paths, cloud and edges stay by the minute.",
+          "paths": [
+            "ui/src/whatif/**"
+          ],
+          "cites": [
+            "UI-47"
+          ],
+          "checked": "tip",
+          "accept": [
+            "two prices a second apart move the last candle and the price at the scale",
+            "no path, cloud or edge is drawn anew by a price inside the minute",
+            "one request a second for all charts together"
+          ],
+          "landedAt": "2026-12-31T09:29:44.168Z"
+        },
+        {
           "id": "36 The close",
           "track": "main",
           "status": "planned",
