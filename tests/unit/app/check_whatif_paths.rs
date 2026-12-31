@@ -129,6 +129,28 @@ fn the_ends_after_sharp_moves_are_asked_every_quarter_of_an_hour_and_by_name() {
 }
 
 #[test]
+fn the_straddle_s_band_is_counted_once_a_day_where_its_prices_are_judged_and_by_name() {
+    let ready = Ready::new();
+    let asked = PathsArgs {
+        parts: vec![Part::StraddleBand, Part::Prices],
+        ..asks(&ready, "band", 1)
+    };
+    let (code, said) = judged_paths(&asked, &small()).unwrap();
+    assert_eq!(code, 0, "{said}");
+    let report = ready.place.json("band/paths.json");
+    let told = &report["the_straddles_band"];
+    let days = told["days"].as_array().unwrap();
+    let priced = report["starts"]["09:45"]["prices"]["days"]
+        .as_u64()
+        .unwrap();
+    assert!(priced > 0, "{told}");
+    assert_eq!(days.len() as u64, priced);
+    assert_eq!(told["asked_from"], json!(["09:45"]));
+    let last = told["last_days"].as_u64().unwrap();
+    assert_eq!((last, &days[0]["the_line_stands"]), (20, &json!(false)));
+}
+
+#[test]
 fn a_shut_day_is_never_read_for_a_try() {
     let ready = Ready::new();
     let shut = PathsArgs {

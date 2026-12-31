@@ -536,6 +536,22 @@ After a new candle day enters the past, `market_scan` works out for it, from 09:
 
 Tests: a day is counted once a start; a changed rule starts a new count under its version; the errors are those of the measuring code; a locked day's file is never read; a torn chain is left out and comes in when it is whole; a scan that stops adds nothing. Control: the lock left out.
 
+### The straddle's band, day by day
+
+Decided by the operator on 31 December 2026 (UI-45): one line on the page that warns when the straddle's band has missed too often lately. The page told every day the same, however its prices had done lately. The count is made first and the line after it.
+
+**The count** (`straddle_band.rs`, `band_file.rs`): one a day, on days with 0 or 1 day left.
+
+- **From 09:45 alone,** for the starts of one day hang together. The straddle at the money at that minute, its strike held; its real price at 10:45, both legs traded in that very minute; and whether that lies inside the band of 90 of 100 paths told at 09:45. It is where [T20](#t20-marks-b-and-c-and-the-timing)'s test of the prices puts the straddle after 60 minutes, to the last path.
+- **The picture is the page's own,** as for T25, and so are its days, its version and its lock: `market_scan` writes `/app/data/whatif/straddle/<UNDERLYING>.parquet`, `ssp_schema` 1, one row a day and version: the days left, who made the candles, the fingerprint of the chain's file, how many paths lay below the real price and how many there were. It is a file of its own, so an older release goes on reading and writing `whatif/watch/`, and a day that such a release counted gets its straddle at the next scan.
+- **A day without the straddle at the start or without its price an hour later is counted nowhere,** nor one with more days left; its row says why (`refused`).
+
+**The line** stands when 13 or fewer of the last 20 counted days lie inside, and only on a day that has 0 or 1 day left itself. It reads the days before the one on the screen, in a replay too. With fewer than 20 counted there is no line. A right band lies inside on 18 of 20, so by luck alone the line comes in about 4 of 100 years **[p]**. **Nothing is tuned on the count,** and no price, path or band changes by it. 13 and 20 are not moved to make the line fit.
+
+**The same count on open days:** the part `straddle_band` of `check whatif paths`, which is run only when it is named. A locked day is refused as everywhere. It tells each day with the 20 before it and whether the line would have stood, all days as one season, and each year by itself with 20 days of its own. What the line has to do there was written down before the count was read.
+
+Tests: the count is that of the prices' test, on both kinds of day; a row is the picture's own, reckoned a second time; a leg missing at 10:45 leaves the day out and one missing a minute beside it does not; the band's edges; 13 and 14 of 20, 19 days, and an old miss that has dropped out; another version begins at nothing; a day is counted once, a file an older release wrote goes on, and a torn file is left as it is. Controls: the day itself among its 20, the ends of the hour moved by a minute.
+
 ### T34: over the nights
 
 Paths go on after the close to the expiry: a night's gap from past nights of the same kind (ordinary, weekend, holiday: a weekend's gap is 1.4 times an ordinary night's), scaled by India VIX, the height moved by the night's dial and its own part from the same past night; then the next day's runs. The chain reopens at 09:20, the first five minutes not priced. The page gains an end: this close, or the expiry. Marks B and C at the next day's 09:45 and close, over the days with 1 day left; the local session runs them, and it goes live only if they pass. An event is in the day, not in the night before: the nights before nine Budget days and 23 RBI days were ordinary. If the smile's bend grows with the day ([T52](measure.md#the-bend-grows-as-the-time-left-runs-out)), a drawn line steps down at the open, where that growth is dropped at once: how far the bend really falls over a night is this task's to find, with a form of its own.

@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::judging::{VARIANTS, WITH_A_LIKE_MORNING};
+use crate::whatif::luck::Stands;
 use crate::whatif::pin::PinSeen;
 use crate::whatif::ranges::tests::days;
 use crate::whatif::seen::AShare;
@@ -173,6 +174,36 @@ fn the_ends_after_sharp_moves_are_told_by_name_alone_and_judge_nothing() {
     );
     assert!(named.get("gate").is_none());
     assert!(told(&[Part::Marks]).get("after_sharp_moves").is_none());
+}
+
+#[test]
+fn the_straddle_s_band_is_told_by_name_alone_and_judges_nothing() {
+    let mut held = found(|_| 1.0);
+    let band = Part::from_name("straddle_band").unwrap();
+    assert!(!Part::ALL.contains(&band));
+    for day in held.iter_mut() {
+        if let Ok(parts) = &mut day.found {
+            parts.band = Some(BandSeen {
+                date: day.date,
+                from: DECIDES,
+                days_left: 0,
+                found: Ok(Stands {
+                    under: 0,
+                    alike: 0,
+                    of: 2_000,
+                }),
+            });
+        }
+    }
+    let told = |parts: &[Part]| judged(&held, parts).json;
+    let named = told(&[band]);
+    let all = &named["the_straddles_band"]["all_days_as_one_season"];
+    assert_eq!(
+        (&all["days"], &all["the_line_stands_on"]),
+        (&json!(300), &json!(280))
+    );
+    assert!(named.get("gate").is_none());
+    assert!(told(&[Part::Marks]).get("the_straddles_band").is_none());
 }
 
 #[test]

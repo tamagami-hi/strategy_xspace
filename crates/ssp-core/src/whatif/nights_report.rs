@@ -1,10 +1,14 @@
 use crate::whatif::choice::CHOSEN_ON;
+use crate::whatif::judging::Answered;
 use crate::whatif::mark::{Mark, Named, edges, ranges};
 use crate::whatif::night_heights_report::night_heights_json;
 use crate::whatif::nights_seen::{ENDS, FORMS, FormSeen, NightSeen, RIVALS, SEEDS};
+use crate::whatif::parts::Parts;
 use crate::whatif::past_day::NightKind;
 use crate::whatif::paths::over_night::NightForm;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+use time::Date;
 
 const ALL: &str = "all_nights";
 const JUDGES: usize = 0;
@@ -176,6 +180,26 @@ pub fn nights_json(seen: &[NightSeen]) -> Value {
         "india_vix_kept_against_the_real_one_at_09_30": vix_told(&all),
         "height_at_the_money": night_heights_json(seen),
     })
+}
+
+pub fn nights_told(found: &[Answered<Parts>]) -> Value {
+    let asked = |day: &Answered<Parts>| Some((day.date, day.found.as_ref().ok()?.night.clone()?));
+    let nights: Vec<(Date, Result<NightSeen, &'static str>)> =
+        found.iter().filter_map(asked).collect();
+    let mut left_out: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for (date, why) in nights
+        .iter()
+        .filter_map(|(date, night)| Some((date, night.as_ref().err()?)))
+    {
+        left_out.entry(why).or_default().push(date.to_string());
+    }
+    let seen: Vec<NightSeen> = nights
+        .into_iter()
+        .filter_map(|(_, night)| night.ok())
+        .collect();
+    let mut told = nights_json(&seen);
+    told["left_out"] = json!(left_out);
+    told
 }
 
 #[cfg(test)]

@@ -142,14 +142,14 @@ pub fn watch_file(data: &Path, index: Index) -> PathBuf {
     data.join(WATCH_FOLDER).join(file)
 }
 
-pub fn read_watched(path: &Path) -> Result<Vec<Watched>, ResultsError> {
+pub fn read_watched<T: Table>(path: &Path) -> Result<Vec<T>, ResultsError> {
     match path.exists() {
         true => read_table(path),
         false => Ok(Vec::new()),
     }
 }
 
-pub fn write_watched(path: &Path, rows: &[Watched]) -> Result<(), MarketError> {
+pub fn write_watched<T: Table>(path: &Path, rows: &[T]) -> Result<(), MarketError> {
     replace(path, rows)
 }
 

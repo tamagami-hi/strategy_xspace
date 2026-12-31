@@ -41,6 +41,14 @@ impl Scanned {
     fn rows(&self) -> Vec<Watched> {
         read_watched(&self.file()).unwrap()
     }
+
+    fn band(&self) -> std::path::PathBuf {
+        band_file(self.data.path(), self.ready.installed.ground.index())
+    }
+
+    fn straddles(&self) -> Vec<BandDay> {
+        read_watched(&self.band()).unwrap()
+    }
 }
 
 fn names(days: &[(Date, Date)]) -> Value {
@@ -129,5 +137,47 @@ fn a_scan_that_stops_adds_nothing_and_a_torn_file_is_left_as_it_is() {
     std::fs::write(scanned.file(), b"torn").unwrap();
     let told = scanned.again();
     assert!(told["error"].as_str().unwrap().contains("NIFTY.parquet"));
+    assert_eq!(told["straddle_band"]["days"], json!(5));
     assert_eq!(std::fs::read(scanned.file()).unwrap(), b"torn");
+}
+
+#[test]
+fn the_straddle_is_counted_once_a_day_on_the_last_two_days_and_the_others_say_why_not() {
+    let scanned = Scanned::new();
+    std::fs::write(scanned.chain(LOCKED), b"no option of it is ever read").unwrap();
+    let told = &scanned.again()["straddle_band"];
+    assert_eq!((&told["added"], &told["days"]), (&names(&LATER), &json!(5)));
+    let held = scanned.straddles();
+    let days: Vec<(Date, bool)> = held
+        .iter()
+        .map(|row| (row.date, row.found.is_ok()))
+        .collect();
+    let near = |(date, expiry): &(Date, Date)| (*date, (*expiry - *date).whole_days() <= 1);
+    assert_eq!(days, LATER.iter().map(near).collect::<Vec<(Date, bool)>>());
+    assert!(days.iter().any(|(_, is_counted)| !is_counted));
+    let version = scanned.ready.installed.version();
+    assert!(held.iter().all(|row| row.under.version == version));
+    let again = &scanned.again()["straddle_band"];
+    assert_eq!((&again["added"], &again["days"]), (&json!([]), &json!(5)));
+    assert_eq!(scanned.straddles(), held);
+}
+
+#[test]
+fn a_file_that_an_older_release_wrote_goes_on_and_its_days_get_their_straddle() {
+    let scanned = Scanned::new();
+    scanned.again();
+    let (rows, straddles) = (scanned.rows(), scanned.straddles());
+    std::fs::remove_file(scanned.band()).unwrap();
+    let told = scanned.again();
+    assert_eq!((&told["added"], &told["days"]), (&json!([]), &json!(5)));
+    assert_eq!(told["straddle_band"]["added"], names(&LATER));
+    assert_eq!((scanned.rows(), scanned.straddles()), (rows, straddles));
+
+    std::fs::write(scanned.band(), b"torn").unwrap();
+    std::fs::remove_file(scanned.file()).unwrap();
+    let told = scanned.again();
+    assert_eq!(told["days"], json!(5));
+    let error = told["straddle_band"]["error"].as_str().unwrap();
+    assert!(error.contains("straddle/NIFTY.parquet"), "{error}");
+    assert_eq!(std::fs::read(scanned.band()).unwrap(), b"torn");
 }

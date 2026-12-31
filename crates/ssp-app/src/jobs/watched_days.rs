@@ -4,14 +4,22 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
+use ssp_core::candles::chain::ChainFrame;
 use ssp_core::candles::replay_day::CandleReplayDay;
+use ssp_core::results::table::Table;
+use ssp_core::whatif::band_file::band_file;
+use ssp_core::whatif::days::Index;
+use ssp_core::whatif::errors::Dialled;
+use ssp_core::whatif::ground::Ground;
 use ssp_core::whatif::measure::LeftOut;
 use ssp_core::whatif::played::PlayedDay;
 use ssp_core::whatif::report::reasons;
+use ssp_core::whatif::start::Start;
+use ssp_core::whatif::straddle_band::{BandDay, band_day};
 use ssp_core::whatif::watch::{Under, Watched, chain_sha256, is_watched, watched};
 use ssp_core::whatif::watch_file::{read_watched, watch_file, write_watched};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use time::Date;
@@ -45,6 +53,63 @@ fn failed(error: String) -> Value {
     json!({ "error": error })
 }
 
+struct ADay<'a> {
+    day: &'a CandleReplayDay,
+    frames: &'a [ChainFrame],
+    start: &'a Start,
+    of: (Index, &'a dyn Dialled),
+    under: &'a Under,
+}
+
+trait Counts: Table {
+    const NAME: &'static str;
+    fn file(data: &Path, index: Index) -> PathBuf;
+    fn when(&self) -> (Date, u16);
+    fn under(&self) -> &Under;
+    fn count(of: &ADay<'_>) -> Result<Vec<Self>, String>;
+}
+
+impl Counts for Watched {
+    const NAME: &'static str = "what if";
+
+    fn file(data: &Path, index: Index) -> PathBuf {
+        watch_file(data, index)
+    }
+
+    fn when(&self) -> (Date, u16) {
+        (self.date, self.start)
+    }
+
+    fn under(&self) -> &Under {
+        &self.under
+    }
+
+    fn count(of: &ADay<'_>) -> Result<Vec<Self>, String> {
+        let found = watched((of.day, of.frames), of.start, of.of, of.under);
+        found.map_err(|why| why.name().to_string())
+    }
+}
+
+impl Counts for BandDay {
+    const NAME: &'static str = "the straddle's band";
+
+    fn file(data: &Path, index: Index) -> PathBuf {
+        band_file(data, index)
+    }
+
+    fn when(&self) -> (Date, u16) {
+        (self.date, 0)
+    }
+
+    fn under(&self) -> &Under {
+        &self.under
+    }
+
+    fn count(of: &ADay<'_>) -> Result<Vec<Self>, String> {
+        Ok(vec![band_day(of.day, of.start, of.of, of.under)])
+    }
+}
+
 #[derive(Debug, Default)]
 struct Held {
     days: usize,
@@ -53,13 +118,25 @@ struct Held {
     written_again: Vec<Date>,
 }
 
-pub fn write(data: &Path, of: (&Installed, &Rows), stop: &AtomicBool) -> Value {
+pub fn write(data: &Path, (installed, rows): (&Installed, &Rows), stop: &AtomicBool) -> Value {
+    let ground = match installed.as_it_stands(rows) {
+        Err(error) => return failed(error),
+        Ok(ground) => ground,
+    };
+    let of = (installed, rows, &ground);
+    let mut told = told::<Watched>(data, of, stop);
+    told["straddle_band"] = self::told::<BandDay>(data, of, stop);
+    told
+}
+
+fn told<T: Counts>(data: &Path, of: (&Installed, &Rows, &Ground), stop: &AtomicBool) -> Value {
     let days = |dates: &[Date]| -> Vec<String> { dates.iter().map(Date::to_string).collect() };
-    match held(data, of, stop) {
+    match held::<T>(data, of, stop) {
         Err(error) => failed(error),
         Ok(held) => {
             tracing::info!(
-                "market_scan: what if was held against {} days, {} of them new",
+                "market_scan: {} was held against {} days, {} of them new",
+                T::NAME,
                 held.days,
                 held.added.len()
             );
@@ -74,21 +151,20 @@ pub fn write(data: &Path, of: (&Installed, &Rows), stop: &AtomicBool) -> Value {
     }
 }
 
-fn held(
+fn held<T: Counts>(
     data: &Path,
-    (installed, rows): (&Installed, &Rows),
+    (installed, rows, ground): (&Installed, &Rows, &Ground),
     stop: &AtomicBool,
 ) -> Result<Held, String> {
-    let path = watch_file(data, installed.ground.index());
+    let path = T::file(data, installed.ground.index());
     let named = |error: String| format!("{}: {error}", path.display());
-    let mut all = read_watched(&path).map_err(|error| named(error.to_string()))?;
+    let mut all: Vec<T> = read_watched(&path).map_err(|error| named(error.to_string()))?;
     let version = installed.version();
-    let its = all.iter().filter(|row| row.under.version == version);
+    let its = all.iter().filter(|row| row.under().version == version);
     let counted: BTreeMap<Date, String> = its
-        .map(|row| (row.date, row.under.sha256.clone()))
+        .map(|row| (row.when().0, row.under().sha256.clone()))
         .collect();
-    let ground = installed.as_it_stands(rows)?;
-    let open = |date: &&Date| is_watched(**date) && installed.refuses(&ground, **date).is_none();
+    let open = |date: &&Date| is_watched(**date) && installed.refuses(ground, **date).is_none();
     let mut found = Held {
         days: counted.len(),
         ..Held::default()
@@ -109,7 +185,7 @@ fn held(
             Err(why) => found.left_out.push((*date, why)),
             Ok(day) => {
                 all.extend(day);
-                all.sort_by_key(|row| (row.date, row.start));
+                all.sort_by_key(T::when);
                 write_watched(&path, &all).map_err(|error| error.to_string())?;
                 found.added.push(*date);
                 found.days += 1;
@@ -119,11 +195,11 @@ fn held(
     Ok(found)
 }
 
-fn one_day(
+fn one_day<T: Counts>(
     (installed, rows): (&Installed, &Rows),
     date: Date,
     (version, sha256): (&str, String),
-) -> Result<Vec<Watched>, String> {
+) -> Result<Vec<T>, String> {
     let index = installed.ground.index();
     let underlying = Underlying::from_name(index.name()).ok_or(NO_RULE)?;
     let read = CandleReplayDay::open_index_read(&installed.candles, underlying, date, &LAST_PRICES);
@@ -138,13 +214,13 @@ fn one_day(
         source: chain.header.source,
         sha256,
     };
-    let found = watched(
-        (&day, &chain.reading.frames),
-        &start,
-        (index, &dialled),
-        &under,
-    );
-    found.map_err(|why| why.name().to_string())
+    T::count(&ADay {
+        day: &day,
+        frames: &chain.reading.frames,
+        start: &start,
+        of: (index, &dialled),
+        under: &under,
+    })
 }
 
 #[cfg(test)]

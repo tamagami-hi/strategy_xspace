@@ -55,11 +55,11 @@ impl PricedSeen {
     }
 }
 
-fn ticks(rupees: f64) -> f64 {
+pub(super) fn ticks(rupees: f64) -> f64 {
     (rupees * TICKS_IN_A_RUPEE).round().max(1.0)
 }
 
-fn drawn(prices: &[f32], (paths, minute): (&Columns<'_>, usize)) -> Vec<f64> {
+pub(super) fn drawn(prices: &[f32], (paths, minute): (&Columns<'_>, usize)) -> Vec<f64> {
     let index = paths.at(minute);
     let of = |(path, index): (usize, &f32)| {
         let at = |minute: usize| prices[minute * paths.paths() + path];
@@ -154,7 +154,7 @@ fn real<D: PlayedDay>(
     Real { minutes, ticks }
 }
 
-fn on_the_paths(pricer: &Pricer<'_>, legs: &[Contract]) -> Vec<f32> {
+pub(super) fn on_the_paths(pricer: &Pricer<'_>, legs: &[Contract]) -> Vec<f32> {
     let mut sum: Vec<f32> = Vec::new();
     for contract in legs {
         let priced = pricer.contract(*contract).values;

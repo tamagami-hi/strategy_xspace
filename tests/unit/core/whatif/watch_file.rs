@@ -50,12 +50,12 @@ fn what_was_watched_is_read_back_as_it_was_written() {
     let root = TempDir::new().unwrap();
     let path = watch_file(root.path(), Index::Nifty);
     assert!(path.ends_with("whatif/watch/NIFTY.parquet"));
-    assert_eq!(read_watched(&path).unwrap(), Vec::new());
+    assert!(read_watched::<Watched>(&path).unwrap().is_empty());
     let rows = vec![row(FIRST, 30, "one", 5), refused(NEXT, "one")];
     write_watched(&path, &rows).unwrap();
-    assert_eq!(read_watched(&path).unwrap(), rows);
+    assert_eq!(read_watched::<Watched>(&path).unwrap(), rows);
     std::fs::write(&path, b"torn").unwrap();
-    assert!(read_watched(&path).is_err());
+    assert!(read_watched::<Watched>(&path).is_err());
 }
 
 #[test]

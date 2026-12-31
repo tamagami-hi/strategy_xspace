@@ -1,3 +1,4 @@
+use crate::whatif::band_report::band_json;
 use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
 use crate::whatif::breaks::{BreaksSeen, breaks_json};
 use crate::whatif::by_kind::{kinds_json, levels_json, said_of_the_levels};
@@ -10,8 +11,7 @@ use crate::whatif::judging::{Answered, BEFORE_THE_FIRST, DECIDES, every_start};
 use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::last_hour::{LastHourSeen, last_hour_json};
 use crate::whatif::mark::Mark;
-use crate::whatif::nights_report::nights_json;
-use crate::whatif::nights_seen::NightSeen;
+use crate::whatif::nights_report::nights_told;
 use crate::whatif::own_part::{OwnPartSeen, own_part_json};
 use crate::whatif::parts::{Part, Parts, RealDaysSeen};
 use crate::whatif::pays::{PaysSeen, pays_json};
@@ -31,13 +31,13 @@ use crate::whatif::shock_timing_report::timing_json;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
 use crate::whatif::stacks::{StacksSeen, stacks_json};
 use crate::whatif::stays::{StaysSeen, stays_json};
+use crate::whatif::straddle_band::BandSeen;
 use crate::whatif::swap::{SwapSeen, swap_json};
 use crate::whatif::ten::TenSeen;
 use crate::whatif::ten_marks::ten_json;
 use crate::whatif::waking::waking_json;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
-use time::Date;
 
 pub const NOT_CHOSEN_ON: [i32; 3] = [2023, 2025, 2026];
 const GIVEN: [(Part, &str, [usize; 5]); 2] = [
@@ -188,26 +188,6 @@ impl AllDays<'_> {
     }
 }
 
-fn nights_told(all: &AllDays<'_>) -> Value {
-    let asked = |day: &Answered<Parts>| Some((day.date, day.found.as_ref().ok()?.night.clone()?));
-    let nights: Vec<(Date, Result<NightSeen, &'static str>)> =
-        all.found.iter().filter_map(asked).collect();
-    let mut left_out: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for (date, why) in nights
-        .iter()
-        .filter_map(|(date, night)| Some((date, night.as_ref().err()?)))
-    {
-        left_out.entry(why).or_default().push(date.to_string());
-    }
-    let seen: Vec<NightSeen> = nights
-        .into_iter()
-        .filter_map(|(_, night)| night.ok())
-        .collect();
-    let mut told = nights_json(&seen);
-    told["left_out"] = json!(left_out);
-    told
-}
-
 pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     let all = AllDays { found, asked };
     let every = all.marks(DECIDES, |_| true);
@@ -312,7 +292,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         );
     }
     if asked.contains(&Part::Nights) {
-        json.insert("over_the_night".to_string(), nights_told(&all));
+        json.insert("over_the_night".to_string(), nights_told(found));
     }
     if asked.contains(&Part::RightTool) {
         let days: Vec<&RightToolSeen> = all
@@ -332,6 +312,10 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     if asked.contains(&Part::SharpMoves) {
         let sharp: Vec<SharpSeen> = all.every(|parts| parts.sharp.as_ref());
         json.insert("after_sharp_moves".to_string(), sharp_json(&sharp));
+    }
+    if asked.contains(&Part::StraddleBand) {
+        let days: Vec<BandSeen> = all.every(|parts| parts.band.as_ref());
+        json.insert("the_straddles_band".to_string(), band_json(&days));
     }
     if asked.contains(&Part::RealDays) {
         let days: Vec<RealDaysSeen> = all.every(|parts| parts.real_days.as_ref());

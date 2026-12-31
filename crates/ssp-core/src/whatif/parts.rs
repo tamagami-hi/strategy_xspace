@@ -31,6 +31,7 @@ use crate::whatif::smiles::Smiles;
 use crate::whatif::spot::Hours;
 use crate::whatif::stacks::{StacksSeen, stacks_seen};
 use crate::whatif::stays::{STAYS_FROM, StaysSeen, stays_seen};
+use crate::whatif::straddle_band::{BAND_FROM, BandSeen, band_seen};
 use crate::whatif::swap::{SwapSeen, swap_seen};
 use crate::whatif::ten::{KeptPicture, TenSeen, ten_seen};
 use crate::whatif::width::{WidthSeen, width_seen};
@@ -64,6 +65,7 @@ pub enum Part {
     ShockTiming,
     EarlyStarts,
     SharpMoves,
+    StraddleBand,
 }
 
 impl Part {
@@ -115,6 +117,7 @@ impl Part {
             Self::ShockTiming => "shock_timing",
             Self::EarlyStarts => "early_starts",
             Self::SharpMoves => "sharp_moves",
+            Self::StraddleBand => "straddle_band",
         }
     }
 
@@ -127,6 +130,7 @@ impl Part {
             Self::PricesLater,
             Self::EarlyStarts,
             Self::SharpMoves,
+            Self::StraddleBand,
         ];
         let mut every = Self::ALL.into_iter().chain(by_name);
         every.find(|part| part.name() == name)
@@ -152,6 +156,7 @@ impl Part {
             }
             Self::EarlyStarts => BEFORE_THE_FIRST.to_vec(),
             Self::SharpMoves => sharp_starts(),
+            Self::StraddleBand => vec![BAND_FROM],
             Self::Stays => STAYS_FROM.to_vec(),
             Self::Given => LEARNS_AT.to_vec(),
             Self::GivenBetween => BETWEEN.to_vec(),
@@ -194,6 +199,7 @@ pub struct Parts {
     pub right_tool: Option<RightToolSeen>,
     pub timing: Option<TimingSeen>,
     pub sharp: Option<SharpSeen>,
+    pub band: Option<BandSeen>,
 }
 
 #[derive(Default)]
@@ -231,6 +237,9 @@ impl Day {
         }
         if asks(Part::SharpMoves) {
             parts.sharp = sharp_seen(start);
+        }
+        if asks(Part::StraddleBand) {
+            parts.band = band_seen(start);
         }
         if asks(Part::Reached) {
             parts.reached = reached_seen(start);
