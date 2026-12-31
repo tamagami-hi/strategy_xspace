@@ -143,7 +143,7 @@ It is learned from past hours in which the share went that way, together with al
 The option chain at the minute you point at, on a line you choose: each price with its price at the start. Press a price to add its chart.
 
 - **The spread,** the gap between what a buyer pays and a seller gets, is left out at first. Choose it as measured, or 3 or 10 times as wide.
-- On a running day the tab opens on **Live**, the market's own prices, moving every second.
+- On a running day the tab opens on **Real**, the market's own prices, moving every second. Point at an earlier minute in a chart and Real shows the prices of that minute, until the pointer leaves the chart.
 - "Beyond the last strike that traded at the start" marks a price that rests on no trade.
 
 ## Why

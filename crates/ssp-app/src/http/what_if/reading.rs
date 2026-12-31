@@ -346,6 +346,7 @@ pub async fn reading(
         version: asked.version,
     };
     let drawn = drawn(&state, &signed, (id, &place)).await?;
+    let drawn = drawn.since_the_picture()?;
     let lots = tables::lot_sizes(state.pool()?).await;
     let lots = lots.map_err(ApiError::internal)?;
     let contract = asked.contract;

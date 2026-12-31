@@ -14,10 +14,11 @@ export const SIDE_NAMES: Record<Side, string> = { ce: 'CE', pe: 'PE' }
 export const BEYOND_MARK = '†'
 export const BEYOND = `${BEYOND_MARK} Beyond the last strike that traded at the start.`
 export const PRESS = 'A press on a price adds its chart.'
+export const THE_START = 'the start'
 const SIDES: readonly Side[] = ['ce', 'pe']
 const AROUND = 10
 const NAMED_AT_MOST = 4
-const FIELD_WORDS: Record<Field, string> = { price: UNKNOWN, at_the_start: `${UNKNOWN} at the start`, iv: 'without an IV', spread: 'without a known spread' }
+const FIELD_WORDS: Record<Field, string> = { price: UNKNOWN, at_the_start: UNKNOWN, iv: 'without an IV', spread: 'without a known spread' }
 
 export function chainName(line: WhatIfLineName) {
   return `Option chain on ${line === 'real' ? 'the real day' : `the ${line} line`}`
@@ -61,7 +62,8 @@ function isUnknown(price: ChainPrice, field: Field) {
   return valueOf(price, field) === null && (field !== 'spread' || price.price_paise !== null)
 }
 
-function unknownIn(strikes: readonly Strike[], field: Field) {
+function unknownIn(strikes: readonly Strike[], field: Field, beside: string) {
+  const words = field === 'at_the_start' ? `${UNKNOWN} at ${beside}` : FIELD_WORDS[field]
   const absent = strikes.flatMap((row) =>
     SIDES.filter((side) => isUnknown(row[side], field)).map((side) => ({
       name: optionName(row.strike_paise, side),
@@ -69,13 +71,13 @@ function unknownIn(strikes: readonly Strike[], field: Field) {
     })),
   )
   return [...new Set(absent.map(({ reason }) => reason))].map(
-    (reason) => `${listed(absent.filter((each) => each.reason === reason).map(({ name }) => name))} ${FIELD_WORDS[field]}: ${reason}.`,
+    (reason) => `${listed(absent.filter((each) => each.reason === reason).map(({ name }) => name))} ${words}: ${reason}.`,
   )
 }
 
-export function unknownNotes(strikes: readonly Strike[], { isWide, hasSpread }: { isWide: boolean; hasSpread: boolean }) {
+export function unknownNotes(strikes: readonly Strike[], { isWide, hasSpread, beside }: { isWide: boolean; hasSpread: boolean; beside: string }) {
   const fields: Field[] = ['price', 'at_the_start', ...(isWide ? ['iv' as const] : []), ...(hasSpread ? ['spread' as const] : [])]
-  return fields.flatMap((field) => unknownIn(strikes, field))
+  return fields.flatMap((field) => unknownIn(strikes, field, beside))
 }
 
 function hasOne(strikes: readonly Strike[], isIt: (price: ChainPrice) => boolean) {

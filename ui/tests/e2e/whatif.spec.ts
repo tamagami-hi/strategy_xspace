@@ -286,7 +286,8 @@ test('live data follows the market once a minute, ends by itself and leads to th
   expect(server.count(/^PUT .*\/what-if$/)).toBe(1)
 
   await page.getByRole('tab', { name: 'Chain', exact: true }).click()
-  await expect(page.getByRole('radio', { name: 'Live', exact: true })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Real', exact: true })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Live', exact: true })).toHaveCount(0)
   await expect(page.getByRole('table', { name: 'Option chain of the market now' })).toBeVisible()
   const chains = () => server.count(/^GET .*\/live\/chain\?underlying=NIFTY$/)
   const asked = chains()

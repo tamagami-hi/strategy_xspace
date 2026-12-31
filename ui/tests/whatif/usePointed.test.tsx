@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pointer } from '../../src/whatif/pointer'
-import { usePointed } from '../../src/whatif/usePointed'
+import { usePointed, usePointing } from '../../src/whatif/usePointed'
 import { MINUTE, THREE } from './timeAnswers'
 
 function told() {
@@ -63,5 +63,20 @@ describe('the minute last pointed at', () => {
     view.unmount()
     wait(1000)
     expect(told().view.result.current).toBeNull()
+  })
+})
+
+describe('the minute that is pointed at', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('is none again once the pointer has left the chart', () => {
+    const { result } = renderHook(usePointing)
+    pointer.put(THREE)
+    wait(0)
+    expect(result.current).toBe(THREE)
+    pointer.put(null)
+    wait(334)
+    expect(result.current).toBeNull()
   })
 })

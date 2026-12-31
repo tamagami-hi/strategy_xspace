@@ -9,7 +9,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::whatif::engine::{Picture, contract_of, pricer, rule_of};
 use crate::replay::whatif::installed::{Desk, Installed};
 use crate::replay::whatif::shelf::Shown;
-use crate::replay::whatif::{Real, RealAsked, There};
+use crate::replay::whatif::{Real, RealAsked, There, first_start};
 use serde::Deserialize;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::whatif::known::{Known, NotKnown};
@@ -27,7 +27,8 @@ use uuid::Uuid;
 const ONE_OF_LINES: &str = "lower, normal, upper, real, or added when a line is";
 const ONE_OF_CONTRACTS: &str =
     "atm_straddle, or ce:, pe: or straddle: with a strike of the day's chain in paise";
-const A_MINUTE_OF_IT: &str = "a minute of the picture";
+const A_MINUTE_OF_IT: &str =
+    "a minute of the picture, or on the real line of the chain one that has passed since 09:20";
 pub(super) const REAL: &str = "real";
 pub(super) const MOVED: &str = "a newer picture has been drawn: read it again";
 const NOT_PRICED: &str = "the picture has no prices";
@@ -47,6 +48,7 @@ pub(super) struct Drawn {
     pub shown: Shown,
     pub line: Option<usize>,
     pub minute: usize,
+    second: u64,
     handle: Arc<Handle>,
 }
 
@@ -72,6 +74,7 @@ pub(super) struct Read<'a> {
     pub real: &'a Real,
     pub rule: InYear<'a>,
     pub minute: usize,
+    second: u64,
 }
 
 pub(super) fn to_paise(rupees: f64) -> i64 {
@@ -98,20 +101,36 @@ pub(super) async fn drawn(
     {
         return Err(ApiError::what_if_moved(MOVED));
     }
-    let since = asked.ts.checked_sub(shown.picture.known.second() * MILLIS);
-    let since = since.filter(|since| since.is_multiple_of(MINUTE * MILLIS));
-    let minute = since.map(|since| (since / (MINUTE * MILLIS)) as usize);
-    let minute = minute.filter(|minute| *minute < shown.picture.paths.minutes());
+    let known = shown.picture.known.as_ref();
+    let not_one = || refused("ts", A_MINUTE_OF_IT);
+    let whole = asked.ts.is_multiple_of(MILLIS).then_some(asked.ts / MILLIS);
+    let second = whole.ok_or_else(not_one)?;
+    let (now, first) = (known.second(), first_start(known.hours()));
+    let is_whole = second.abs_diff(now).is_multiple_of(MINUTE);
+    let has_passed = line.is_none() && (first..now).contains(&second);
+    let minute = (second.saturating_sub(now) / MINUTE) as usize;
+    let is_ahead = second >= now && minute < shown.picture.paths.minutes();
+    if !(is_whole && (has_passed || is_ahead)) {
+        return Err(not_one());
+    }
     Ok(Drawn {
         desk: desk_of(state, &handle.watched).await?,
         line,
-        minute: minute.ok_or_else(|| refused("ts", A_MINUTE_OF_IT))?,
+        minute,
+        second,
         shown,
         handle,
     })
 }
 
 impl Drawn {
+    pub fn since_the_picture(self) -> Result<Self, ApiError> {
+        match self.second < self.shown.picture.known.second() {
+            true => Err(refused("ts", A_MINUTE_OF_IT)),
+            false => Ok(self),
+        }
+    }
+
     pub async fn read<T: Send + 'static>(
         self,
         legs: Vec<Contract>,
@@ -120,7 +139,7 @@ impl Drawn {
         let asked = RealAsked {
             desk: Arc::clone(&self.desk),
             shown: self.shown.clone(),
-            second: self.shown.picture.known.second() + self.minute as u64 * MINUTE,
+            second: self.second,
             legs,
         };
         let real = self.handle.real(asked).await.map_err(answered)?;
@@ -158,6 +177,7 @@ impl Drawn {
                 real: &real,
                 rule,
                 minute: self.minute,
+                second: self.second,
                 installed,
                 shown,
                 picture,
@@ -227,7 +247,7 @@ impl<'a> Read<'a> {
     }
 
     pub fn ts(&self) -> u64 {
-        (self.known.second() + self.minute as u64 * MINUTE) * MILLIS
+        self.second * MILLIS
     }
 }
 

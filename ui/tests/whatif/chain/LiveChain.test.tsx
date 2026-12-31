@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LiveChain, LiveQuote } from '../../../src/api/types/live'
 import type { WhatIfPartProps } from '../../../src/whatif/part'
-import { json } from '../../pages/admin/serve'
-import { partProps, THREE } from '../timeAnswers'
+import { pointer } from '../../../src/whatif/pointer'
+import { held, json } from '../../pages/admin/serve'
+import { CHAIN as ON_A_LINE, PICTURE } from '../answers'
+import { MINUTE, OPENS, partProps, THREE } from '../timeAnswers'
 import { chainAt, chainPath, openChain } from './chainPage'
 
 const NOW = 1_798_432_030_000
@@ -36,8 +38,8 @@ function chain(changed: Partial<LiveChain> = {}): LiveChain {
   }
 }
 
-function openLive(told: () => LiveChain, props: Partial<WhatIfPartProps> = {}, isSeen = true) {
-  return openChain({ ...NORMAL, [CHAIN]: () => json(told())(undefined) }, { session: RUNNING, ...props }, isSeen)
+function openLive(told: () => LiveChain, props: Partial<WhatIfPartProps> = {}, isSeen = true, more: Parameters<typeof openChain>[0] = {}) {
+  return openChain({ ...NORMAL, [CHAIN]: () => json(told())(undefined), ...more }, { session: RUNNING, ...props }, isSeen)
 }
 
 function after(ms: number) {
@@ -58,7 +60,8 @@ describe('the chain of the market now', () => {
   it("opens on the market's own prices while the day runs, before there is a picture too", async () => {
     const { sent } = openLive(chain, { picture: null })
     expect(await screen.findByRole('table', { name: NAME })).toBeVisible()
-    expect(screen.getByRole('radio', { name: 'Live' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Real' })).toBeChecked()
+    expect(screen.queryByRole('radio', { name: 'Live' })).toBeNull()
     expect(sent.map(({ path }) => path)).toEqual(['/api/v1/live/chain?underlying=NIFTY'])
     expect(cells('26,000')).toEqual(['99.50', '90.50'])
     expect(screen.getByText('At 09:57:10 the index stands at 26,012.35 and India VIX at 12.50.')).toBeVisible()
@@ -151,16 +154,49 @@ describe('the chain of the market now', () => {
     const asked = sent.length
     await after(3_000)
     expect(sent).toHaveLength(asked)
-    await userEvent.click(screen.getByRole('radio', { name: 'Live' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Real' }))
     expect(await screen.findByRole('table', { name: NAME })).toBeVisible()
+  })
+
+  it('shows an earlier minute while the pointer is on it, and the market again when it leaves', async () => {
+    const now = THREE + 2 * MINUTE
+    const [earlier, first] = [chainPath('real', THREE - 60 * MINUTE, 3), chainPath('real', OPENS + 5 * MINUTE, 3)]
+    const there = held()
+    const { sent } = openLive(chain, { picture: { ...PICTURE, version: 3, minute_ts: now } }, true, {
+      [`GET ${earlier}`]: there.route,
+      [`GET ${first}`]: chainAt('real', OPENS + 5 * MINUTE, { version: 3 }),
+    })
+    await screen.findByRole('table', { name: NAME })
+    act(() => pointer.put(THREE - 60 * MINUTE))
+    await waitFor(() => expect(sent.at(-1)?.path).toBe(earlier))
+    expect(screen.getByRole('table', { name: NAME })).toBeVisible()
+    act(() => there.answer({ ...ON_A_LINE, line: 'real', ts: THREE - 60 * MINUTE, version: 3 }))
+    expect(await screen.findByRole('table', { name: 'Option chain on the real day' })).toBeVisible()
+    expect(screen.getByRole('radio', { name: 'Real' })).toBeChecked()
+    expect(screen.getByText(/^At 14:00 the index stands at/)).toBeVisible()
+    expect(screen.getByText('In small type below each price: the price at 15:02.')).toBeVisible()
+    act(() => pointer.put(null))
+    expect(await screen.findByRole('table', { name: NAME })).toBeVisible()
+    for (const minute of [now, now + 5 * MINUTE, OPENS + 4 * MINUTE]) {
+      act(() => pointer.put(minute))
+      await after(700)
+      expect(screen.getByRole('table', { name: NAME })).toBeVisible()
+    }
+    act(() => pointer.put(OPENS + 5 * MINUTE))
+    expect(await screen.findByRole('table', { name: 'Option chain on the real day' })).toBeVisible()
+    expect(sent.map(({ path }) => path).filter((path) => path.includes('what-if'))).toEqual([earlier, first])
   })
 
   it.each([
     ['a past day', undefined],
     ['a snapshot', { snapshot: true, what_if: null }],
-  ])('is not offered on %s', async (_, live) => {
-    openLive(chain, { session: { ...RUNNING, live } })
+  ])('is not asked for on %s, on the real day neither', async (_, live) => {
+    const real = chainPath('real', THREE)
+    const { sent } = openLive(chain, { session: { ...RUNNING, live } }, true, { [`GET ${real}`]: chainAt('real', THREE) })
     expect(await screen.findByRole('table', { name: 'Option chain on the normal line' })).toBeVisible()
-    expect(screen.queryByRole('radio', { name: 'Live' })).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Real' }))
+    expect(await screen.findByRole('table', { name: 'Option chain on the real day' })).toBeVisible()
+    expect(sent.map(({ path }) => path)).toEqual([chainPath('normal', THREE), real])
   })
 })

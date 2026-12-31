@@ -756,6 +756,7 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
 - `spread_paise` is **the whole spread,** so a buyer pays half of it more and a seller gets half of it less: the one measured on past days for an option at that distance, on that side of the money, with that time left and at that speed of the index, times `spread`, in steps of 5 paise and never below them. `spread_days` is on how many past days that figure rests.
 - With `spread=0` both are `null` and nothing is missing. Otherwise a `null` has its reason under `missing.spread_paise`: `no_day_measured` where no past day had a quote for such an option, or no table is installed; `no_price` where the option has none; `a_traded_price` on the real day, whose prices are trades and no middles.
 - The offer's `spreads.days` are read from the same table; without one `spreads` is `null` with `no_day_measured`.
+- **On the real day** `ts` may be any minute that has passed since 09:20, also one before the picture (E34:104): the prices are the trades of that minute, and `at_the_start_paise` stays the price at the picture's own minute, which is then the later one. On a drawn line, and for a `reading`, `ts` is a minute of the picture, anything else is `400`.
 - A strike that never traded before the start is not in the list.
 
 ## The real day at the money

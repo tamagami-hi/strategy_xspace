@@ -12,6 +12,7 @@ import { tradedAt } from './spreadWords'
 interface Shape {
   isWide: boolean
   hasSpread: boolean
+  beside: string
 }
 
 function Spread({ price }: { price: ChainPrice }) {
@@ -29,7 +30,7 @@ function Spread({ price }: { price: ChainPrice }) {
   )
 }
 
-function PriceCell({ row, side, isWide, hasSpread, ...pressing }: { row: Strike; side: Side } & Shape & Pressing) {
+function PriceCell({ row, side, isWide, hasSpread, beside, ...pressing }: { row: Strike; side: Side } & Shape & Pressing) {
   const { price_paise: paise, at_the_start_paise: start, beyond_traded_strikes: isBeyond } = row[side]
   return (
     <td>
@@ -40,7 +41,7 @@ function PriceCell({ row, side, isWide, hasSpread, ...pressing }: { row: Strike;
       )}
       {isBeyond && <sup>{BEYOND_MARK}</sup>}
       {hasSpread && paise !== null && <Spread price={row[side]} />}
-      {!isWide && <small>{hasSpread ? `start ${premiumText(start)}` : premiumText(start)}</small>}
+      {!isWide && <small>{hasSpread ? `${beside.replace('the ', '')} ${premiumText(start)}` : premiumText(start)}</small>}
     </td>
   )
 }
@@ -72,8 +73,9 @@ function Row({ row, isAtm, ...rest }: { row: Strike; isAtm: boolean } & Shape & 
   )
 }
 
-function Head({ isWide }: { isWide: boolean }) {
+function Head({ isWide, beside }: Pick<Shape, 'isWide' | 'beside'>) {
   const across = isWide ? 3 : 1
+  const start = `At ${beside}`
   return (
     <thead>
       <tr>
@@ -89,7 +91,7 @@ function Head({ isWide }: { isWide: boolean }) {
       </tr>
       {isWide && (
         <tr>
-          {['IV', 'At the start', 'Price', 'Price', 'At the start', 'IV'].map((name, at) => (
+          {['IV', start, 'Price', 'Price', start, 'IV'].map((name, at) => (
             <th key={at} scope="col">
               {name}
             </th>
@@ -103,7 +105,7 @@ function Head({ isWide }: { isWide: boolean }) {
 export function PriceTable({ chain, rows, ...rest }: { chain: ChainAnswer; rows: readonly Strike[] } & Shape & Pressing) {
   return (
     <table className={styles.chain} aria-label={chainName(chain.line)}>
-      <Head isWide={rest.isWide} />
+      <Head isWide={rest.isWide} beside={rest.beside} />
       <tbody>
         {rows.map((row) => (
           <Row key={row.strike_paise} row={row} isAtm={row.strike_paise === chain.at_the_money_paise} {...rest} />
