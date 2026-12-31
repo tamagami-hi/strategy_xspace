@@ -5,7 +5,9 @@ use super::minutes::{
     NO_CANDLE_FOLDER, NO_MINUTE_FILE, NOT_IN_CHAIN_FILE, listed, minute_dates, not_opened_reason,
 };
 use super::read::ReadBasis;
-use super::rows::{AttributionRecord, AttributionRow, BookRow, CONVENTION, RateRead, TIME_BASIS};
+use super::rows::{
+    AttributionRecord, AttributionRow, BY_THE_CALENDAR, BY_THE_CLOCK, BookRow, CONVENTION, RateRead,
+};
 use super::step::ViewPart;
 use super::stored::write_attribution;
 use super::walk::DayPart;
@@ -36,6 +38,7 @@ pub struct Attributed {
     pub book: Vec<BookRow>,
     pub record: AttributionRecord,
     pub reads_minutes: bool,
+    pub by_the_calendar: BTreeSet<Date>,
 }
 
 pub struct Given<'a> {
@@ -54,6 +57,7 @@ pub struct Attribution<'a> {
     book: Vec<BookRow>,
     opening: Vec<Date>,
     minute_dates: BTreeSet<Date>,
+    by_the_clock: BTreeMap<Date, bool>,
 }
 
 fn rounded(paise: f64) -> Option<i64> {
@@ -143,6 +147,7 @@ impl<'a> Attribution<'a> {
             book: Vec::new(),
             opening: Vec::new(),
             minute_dates,
+            by_the_clock: BTreeMap::new(),
         };
         attribution.plan();
         attribution
@@ -252,6 +257,13 @@ impl<'a> Attribution<'a> {
             .map(|row| row.id)
     }
 
+    fn time_basis(&self) -> &'static str {
+        match self.by_the_clock.values().any(|told| *told) {
+            true => BY_THE_CLOCK,
+            false => BY_THE_CALENDAR,
+        }
+    }
+
     fn record(&self) -> AttributionRecord {
         let rows = self.rows.values();
         let used: BTreeSet<i64> = rows.filter_map(|row| row.risk_free_rate_id).collect();
@@ -263,7 +275,7 @@ impl<'a> Attribution<'a> {
             view: self.given.view.to_string(),
             step_seconds: self.given.market.step_seconds,
             convention: CONVENTION.to_string(),
-            time_basis: TIME_BASIS.to_string(),
+            time_basis: self.time_basis().to_string(),
             days_held: self.rows.len() as u32,
             days_read: self.rows.len() as u32 - unknown,
             days_unknown: unknown,
@@ -276,8 +288,10 @@ impl<'a> Attribution<'a> {
         let record = self.record();
         let on_minutes = |date: &Date| self.minute_dates.contains(date);
         let reads_minutes = self.rows.keys().any(on_minutes);
+        let by_the_calendar = self.by_the_clock.into_iter().filter(|(_, told)| !told);
         Attributed {
             reads_minutes,
+            by_the_calendar: by_the_calendar.map(|(date, _)| date).collect(),
             rows: self.rows.into_values().collect(),
             book: self.book,
             record,
@@ -337,6 +351,7 @@ impl DayPart for Attribution<'_> {
         if !viewed.kept {
             return;
         }
+        self.by_the_clock.insert(date, read.by_the_clock);
         let mut row = day_row(viewed, &read.closed);
         row.risk_free_rate_id = self.rate_row(date);
         self.rows.insert(date, row);

@@ -118,6 +118,7 @@ pub fn read_steps(
                     rates: &rows.rates,
                     sessions: &rows.sessions,
                     step_seconds: *step,
+                    time: None,
                 },
                 candle_folder: false,
             })

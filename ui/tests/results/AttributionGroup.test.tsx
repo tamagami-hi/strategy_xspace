@@ -5,7 +5,7 @@ import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { DAY, DETAIL } from './fixtures'
 import { drawn, resetCharts } from './plotting'
-import { RUN, runRoutes, viewRoutes } from './serveRun'
+import { RUN, runRoutes, VERSION, version, viewRoutes } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -28,6 +28,9 @@ const DONE = {
 }
 const STACK = { data: [{ type: 'bar', x: ['2026-10-26'], y: [5120.25] }], layout: { title: { text: 'Stack' } } }
 const MADE_BEFORE = /^This split was made before the volatility of candle days was always our own/
+const TIME_BEFORE = /This split was made when time was counted by the calendar alone/
+const BY_THE_CLOCK = /^Time is counted by how much NIFTY usually moves in each stretch/
+const AGAIN = 'Work out the profit split'
 const NO_RATE = 'every held day with an option needs the risk-free rate in force'
 
 function item(patch: object) {
@@ -42,7 +45,7 @@ const REPORT = {
     'attribution.delta': item({ value: -1_250.5 }),
     'attribution.gamma': item({ value: -3_400 }),
     'attribution.theta': item({ value: 5_120.25 }),
-    'attribution.vega': item({ needs: NO_RATE, n: 1 }),
+    'attribution.vega': item({ needs: NO_RATE, n: 1, params: { time_by: { market_clock: 2 } } }),
     'attribution.execution': item({ value: -80 }),
     'attribution.residual': item({ value: 12 }),
     'attribution.unread': item({ value: 0 }),
@@ -172,6 +175,43 @@ describe("where the profit came from", () => {
     expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} })
   })
 
+  it.each([
+    ['by the clock', { market_clock: 2 }, BY_THE_CLOCK],
+    ['by the clock but for the first days', { market_clock: 2, calendar: 3 }, /On 3 days it goes by the calendar: within an expiry day, and where that is not known/],
+    ['by the calendar', { calendar: 2 }, /^Time is counted by the calendar, a night like trading hours/],
+  ])('says that the time was counted %s, and offers nothing', async (_, time_by, said) => {
+    const vega = item({ value: 40, params: { time_by } })
+    const report = { ...REPORT, items: { ...REPORT.items, 'attribution.vega': vega } }
+    const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(report) })
+    const found = await group()
+    expect(await within(found).findByText(said)).toBeVisible()
+    expect(within(found).queryByRole('button', { name: AGAIN })).toBeNull()
+  })
+
+  it('offers to make a split again whose time went by the calendar alone, once also where its volatility was older', async () => {
+    const asked = async (params: object) => {
+      const report = { ...REPORT, items: { ...REPORT.items, 'attribution.vega': item({ value: 40, params }) } }
+      const { group, view } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(report) })
+      const found = await group()
+      expect(await within(found).findByText(TIME_BEFORE)).toBeVisible()
+      expect(within(found).getAllByRole('button', { name: AGAIN })).toHaveLength(1)
+      view.unmount()
+    }
+    await asked({})
+    await asked({ sources: { minutes: 2 } })
+  })
+
+  it('offers nothing for an older split of another index, whose time still goes by the calendar', async () => {
+    const other = version('intraday')
+    const spec = { ...other.spec, underlying: { type: 'index', name: 'BANKNIFTY' } }
+    const report = json({ ...REPORT, items: { ...REPORT.items, 'attribution.vega': item({ value: 40 }) } })
+    const { group } = opened({ [VERSION]: json({ ...other, spec }), [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: report })
+    const found = await group()
+    expect(await within(found).findByText(/^Time is counted by the calendar, a night like trading hours/)).toBeVisible()
+    expect(within(found).queryByText(TIME_BEFORE)).toBeNull()
+    expect(within(found).queryByRole('button', { name: AGAIN })).toBeNull()
+  })
+
   it('names in words why the days of the report are unknown', async () => {
     const said = { unknown_days: { no_risk_free_rate: 397, no_market_data: 1 } }
     const unknown = item({ n: 0, params: { reason: '398 days are unknown', ...said } })
@@ -240,6 +280,7 @@ const KEPT_ROW = {
   risk_free_rate_id: 7,
   unknown: null,
   source: 'seconds',
+  time_by: 'market_clock',
 }
 const DAYS_TABLE = {
   name: 'attribution_days',
@@ -250,6 +291,7 @@ const DAYS_TABLE = {
   ],
 }
 const SECONDS_TABLE = { ...DAYS_TABLE, rows: DAYS_TABLE.rows.map((row) => ({ ...row, source: 'seconds' })) }
+const OLDER_ROWS = SECONDS_TABLE.rows.map((row) => Object.fromEntries(Object.entries(row).filter(([name]) => name !== 'time_by')))
 const ADJUSTED_DAYS = [
   { ...DAY, date: '2026-10-19' },
   { ...DAY, date: '2026-10-20', kept: false, removed_by: 'dte' },
@@ -292,6 +334,37 @@ describe("an adjustment's profit split", () => {
     }
     const { group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
     expect(await within(await group()).findByText(said)).toBeVisible()
+  })
+
+  it.each([
+    ['says by what the time of its own days was counted', SECONDS_TABLE.rows, BY_THE_CLOCK, 0],
+    ['offers to make an older split again', OLDER_ROWS, TIME_BEFORE, 1],
+  ])('%s without reading the report', async (_, rows, said, buttons) => {
+    const adjusted = {
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}/daily?adjustment=a1`]: json({ view: 'a1', days: ADJUSTED_DAYS }),
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json({ ...DAYS_TABLE, rows }),
+    }
+    const { sent, group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
+    const found = await group()
+    expect(await within(found).findByText(said)).toBeVisible()
+    expect(within(found).queryAllByRole('button', { name: AGAIN })).toHaveLength(buttons)
+    expect(sent.some((each) => each.path === `${ATTRIBUTION}/report`)).toBe(false)
+  })
+
+  it('says nothing of the time and offers nothing when the adjustment keeps no day with a trade', async () => {
+    const adjusted = {
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}/daily?adjustment=a1`]: json({ view: 'a1', days: ADJUSTED_DAYS.map((day) => ({ ...day, kept: false })) }),
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json(SECONDS_TABLE),
+    }
+    const { group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
+    const found = await group()
+    expect(await within(found).findByText(/kept to this view's 0 days/)).toBeInTheDocument()
+    expect(within(found).queryByText(/Time is counted|time was counted/)).toBeNull()
+    expect(within(found).queryByRole('button', { name: AGAIN })).toBeNull()
   })
 
   it("names why the adjustment's days are unknown when no day was read", async () => {

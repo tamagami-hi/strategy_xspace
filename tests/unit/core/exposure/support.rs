@@ -58,6 +58,7 @@ pub fn attribute_minutes(root: &Path, stored: &StoredView, sessions: &[SessionRo
             rates: &rates,
             sessions,
             step_seconds: STEP_SECONDS,
+            time: None,
         },
         candle_folder: true,
     });
@@ -86,6 +87,7 @@ pub fn attribute_in(
             rates,
             sessions,
             step_seconds: STEP_SECONDS,
+            time: None,
         },
         candle_folder: false,
     });

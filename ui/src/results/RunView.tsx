@@ -3,6 +3,7 @@ import { isFirstRead } from '../api/queries/firstRead'
 import { type Access, useAdjustments, useDaily, useMetrics } from '../api/queries/results'
 import { useVersion } from '../api/queries/runs'
 import type { Applied, RunDetail } from '../api/types'
+import type { SetupSpec } from '../api/types/runs'
 import { Drawer } from '../components/Drawer'
 import { ReadFailure } from '../components/ReadFailure'
 import { Reserved } from '../components/Reserved'
@@ -48,6 +49,10 @@ function viewTitle(view: string, settings: string | null) {
   return `An adjustment: ${settings ?? view}`
 }
 
+function indexOf(underlying: SetupSpec['underlying'] | undefined): string | undefined {
+  return underlying?.type === 'index' ? underlying.name : undefined
+}
+
 function familyTrials(applied: Applied | null, adjustments: number): FamilyTrials {
   const known = applied?.metrics.family_trials
   return known === undefined ? { count: 1 + adjustments, exact: false } : { count: known, exact: true }
@@ -72,6 +77,7 @@ export function useRunView(detail: RunDetail, access: Access) {
     adjusting,
     view: chosen ?? detail.current_adjustment_id ?? 'base',
     strategyType: version.data?.spec.strategy_type.type ?? null,
+    underlying: indexOf(version.data?.spec.underlying),
     trials: familyTrials(applied, adjustments.data?.items.length ?? 0),
     show(next: string) {
       setKept(null)
@@ -223,7 +229,13 @@ export function RunView({ state }: { state: RunViewState }) {
             run={detail.id}
             view={view}
             charts={charts}
-            attribution={{ ...asked, adjustment: charts.adjustment, attribution: attributionOf(analysesOf(detail, null, applied)), days }}
+            attribution={{
+              ...asked,
+              underlying: state.underlying,
+              adjustment: charts.adjustment,
+              attribution: attributionOf(analysesOf(detail, null, applied)),
+              days,
+            }}
           />
         )}
         {tab === 'risk' && <RiskTab metrics={shown} days={days} basis={basis} charts={charts} />}

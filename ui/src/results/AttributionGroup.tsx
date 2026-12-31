@@ -9,8 +9,8 @@ import styles from '../styles/results.module.css'
 import { figureLine, figureTitle, itemLabel } from './analysisLabels'
 import { valueText } from './analysisValues'
 import { unknownDaysText } from './attributionUnknown'
-import { MinutesIv } from './MinutesIv'
-import { type Read, ReadBody, type ReadView } from './ReadGroup'
+import { ReadBody, type ReadView } from './ReadGroup'
+import { SplitNotes, type SplitRead, TimeNote, timeOfRows } from './SplitNotes'
 import { TileGrid, type TileView } from './Tiles'
 import { ChartCard } from './ChartCard'
 import { FigureBody } from './AnalysisView'
@@ -40,6 +40,7 @@ const ABOUT =
   'The same read says what each stop or target that opened new legs made against holding on.'
 
 export interface AttributionView extends ReadView {
+  underlying: string | undefined
   attribution: RunAnalysis | null
   days: DayRow[] | undefined
 }
@@ -75,7 +76,7 @@ function heldOnTile(report: Pick<AnalysisReport, 'items'>): TileView | null {
   return { label: itemLabel(HOLDING), value: valueText(HOLDING, item), tone, sample }
 }
 
-function AttributionTiles({ id, read }: { id: string; read: Read }) {
+function AttributionTiles({ id, read }: { id: string; read: SplitRead }) {
   const report = useReport(id)
   const analysis = useAnalysis(id)
   const found = report.data
@@ -90,7 +91,7 @@ function AttributionTiles({ id, read }: { id: string; read: Read }) {
       <TileGrid label="Where the profit came from" views={PARTS.map((name) => tileOf(name, found))} />
       <TileGrid label="How much was read" views={SHARES.map((name) => tileOf(name, found))} />
       {why && <p className={styles.unverified}>{why}</p>}
-      <MinutesIv id={id} read={read} />
+      <SplitNotes id={id} read={read} />
       {held && <TileGrid label="Adjustments against holding on" views={[held]} />}
       {figures.length > 0 && (
         <div className={styles.figures}>
@@ -116,7 +117,7 @@ function OpenLink({ id }: { id: string }) {
   )
 }
 
-function KeptTiles({ id, days, read }: { id: string; days: DayRow[] | undefined; read: Read }) {
+function KeptTiles({ id, days, read }: { id: string; days: DayRow[] | undefined; read: SplitRead }) {
   const table = useTable(id, DAYS_TABLE)
   if (table.data === undefined || days === undefined) {
     return table.error ? <ReadFailure what="The profit split" query={table} /> : <p className={styles.note}>Reading the profit split…</p>
@@ -124,13 +125,14 @@ function KeptTiles({ id, days, read }: { id: string; days: DayRow[] | undefined;
   const report = { items: keptItems(table.data.rows, days) }
   const rows = keptRows(table.data.rows, days)
   const kept = counted(rows.length, 'days')
+  const time = timeOfRows(table.data.rows, rows)
   const why = unknownDaysText(report.items[`${ATTRIBUTION}.delta`])
   return (
     <>
       <TileGrid label="Where the profit came from" views={KEPT_PARTS.map((name) => tileOf(name, report))} />
       <TileGrid label="How much was read" views={KEPT_SHARES.map((name) => tileOf(name, report))} />
       {why && <p className={styles.unverified}>{why}</p>}
-      {rows.some((row) => row.source === MINUTES) && <MinutesIv id={id} read={read} />}
+      {rows.some((row) => row.source === MINUTES) ? <SplitNotes id={id} read={read} time={time} /> : <TimeNote read={read} time={time} />}
       <p className={styles.note}>
         The run's profit split, worked out once on its base view and kept to this view's {kept} with a trade open; its
         slippage percentage and charges are not in it. <OpenLink id={id} /> for the base view's tables and charts.
@@ -141,7 +143,8 @@ function KeptTiles({ id, days, read }: { id: string; days: DayRow[] | undefined;
 
 export function AttributionGroup(view: AttributionView) {
   const kept = view.adjustment !== null
-  const read: Read = {
+  const read: SplitRead = {
+    underlying: view.underlying,
     view: { ...view, adjustment: null },
     kind: ATTRIBUTION,
     what: SPLIT,

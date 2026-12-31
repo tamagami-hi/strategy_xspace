@@ -14,7 +14,8 @@ pub const ATTRIBUTION_FILE: &str = "attribution.parquet";
 pub const BOOK_FILE: &str = "book.parquet";
 pub const RECORD_FILE: &str = "attribution.json";
 pub const CONVENTION: &str = "sticky_strike";
-pub const TIME_BASIS: &str = "calendar";
+pub const BY_THE_CALENDAR: &str = "calendar";
+pub const BY_THE_CLOCK: &str = "market_clock";
 pub const FILL: &str = "fill";
 pub const DAY_END: &str = "day_end";
 

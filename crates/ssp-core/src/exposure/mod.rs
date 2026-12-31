@@ -4,6 +4,7 @@ pub mod day;
 pub mod held_on;
 pub mod holding;
 pub mod leg;
+pub mod market_time;
 pub mod minute_quotes;
 pub mod minutes;
 pub mod read;

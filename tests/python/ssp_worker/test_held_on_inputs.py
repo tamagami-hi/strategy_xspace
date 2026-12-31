@@ -1,5 +1,6 @@
 import json
 import shutil
+from datetime import date
 
 import pyarrow.parquet as pq
 import pytest
@@ -69,3 +70,25 @@ def test_a_split_s_own_file_says_whose_iv_its_minutes_are_on(attributed):
         marked = {"ssp_schema": "2"} | noted
         pq.write_table(split.replace_schema_metadata(marked), path)
         assert read_attributed(attributed).attribution.minutes_iv == read
+
+
+@pytest.mark.parametrize(
+    ("noted", "time_by", "days"),
+    [
+        ({}, None, frozenset()),
+        ({"time_by": "market_clock"}, "market_clock", frozenset()),
+        (
+            {"time_by": "market_clock", "calendar_days": "2026-10-26,2026-10-28"},
+            "market_clock",
+            frozenset({date(2026, 10, 26), date(2026, 10, 28)}),
+        ),
+    ],
+)
+def test_a_split_s_own_file_says_by_what_its_time_was_told(
+    attributed, noted, time_by, days
+):
+    path = attributed / DAYS_FILE
+    split = pq.read_table(path)
+    pq.write_table(split.replace_schema_metadata({"ssp_schema": "2"} | noted), path)
+    read = read_attributed(attributed).attribution
+    assert (read.time_by, read.calendar_days) == (time_by, days)

@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import pyarrow as pa
@@ -43,7 +44,9 @@ BOOK_ROW = (
 DAYS_FILE = "view/attribution.parquet"
 BOOK_FILE = "view/book.parquet"
 RECORD_FILE = "view/attribution.json"
-MINUTES_IV = b"minutes_iv"
+MINUTES_IV = "minutes_iv"
+TIME_BY = "time_by"
+CALENDAR_DAYS = "calendar_days"
 RECORD = (
     "view",
     "step_seconds",
@@ -57,9 +60,17 @@ RECORD = (
 )
 
 
-def minutes_iv_of(path: Path) -> str | None:
-    noted = (pq.read_metadata(path).metadata or {}).get(MINUTES_IV)
-    return None if noted is None else noted.decode()
+def notes_of(path: Path) -> dict:
+    noted = pq.read_metadata(path).metadata or {}
+    return {
+        key: noted[key.encode()].decode()
+        for key in (MINUTES_IV, TIME_BY, CALENDAR_DAYS)
+        if key.encode() in noted
+    }
+
+
+def days_in(noted: str | None) -> frozenset[date]:
+    return frozenset(date.fromisoformat(day) for day in (noted or "").split(",") if day)
 
 
 def read_attributed(folder: Path, market: dict | None = None) -> View:
@@ -74,5 +85,13 @@ def read_attributed(folder: Path, market: dict | None = None) -> View:
         (RECORD_FILE, RECORD),
         {DAYS_FILE: ATTRIBUTION, BOOK_FILE: BOOK_ROW},
     )
-    found = Attribution(days, book, record, minutes_iv_of(folder / DAYS_FILE))
+    notes = notes_of(folder / DAYS_FILE)
+    found = Attribution(
+        days,
+        book,
+        record,
+        minutes_iv=notes.get(MINUTES_IV),
+        time_by=notes.get(TIME_BY),
+        calendar_days=days_in(notes.get(CALENDAR_DAYS)),
+    )
     return replace(view, attribution=found, hashes=hashes)

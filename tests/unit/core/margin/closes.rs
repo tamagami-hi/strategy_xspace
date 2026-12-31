@@ -196,6 +196,7 @@ fn exposure_close(legs: &[Leg], sessions: &[SessionRow], date: Date) -> u64 {
         rates: &[],
         sessions,
         step_seconds: 60,
+        time: None,
     };
     window_of(&market, &held, date).unwrap().close
 }

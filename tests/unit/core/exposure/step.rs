@@ -28,6 +28,7 @@ fn part<'a>(
             rates,
             sessions,
             step_seconds: STEP_SECONDS,
+            time: None,
         },
         candle_folder: false,
     })

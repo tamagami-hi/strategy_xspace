@@ -1,6 +1,7 @@
 use ssp_core::exposure::held_on::row::HeldOnRow;
 use ssp_core::exposure::rows::{
-    AttributionRecord, AttributionRow, BookRow, CONVENTION, DAY_END, FILL, RateRead, TIME_BASIS,
+    AttributionRecord, AttributionRow, BY_THE_CALENDAR, BookRow, CONVENTION, DAY_END, FILL,
+    RateRead,
 };
 use time::macros::date;
 
@@ -81,7 +82,7 @@ pub fn record() -> AttributionRecord {
         view: "base".to_string(),
         step_seconds: 300,
         convention: CONVENTION.to_string(),
-        time_basis: TIME_BASIS.to_string(),
+        time_basis: BY_THE_CALENDAR.to_string(),
         days_held: 2,
         days_read: 1,
         days_unknown: 1,

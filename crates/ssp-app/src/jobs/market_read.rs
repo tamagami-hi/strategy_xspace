@@ -13,6 +13,7 @@ use ssp_core::exposure::both::Both;
 use ssp_core::exposure::day::Market;
 use ssp_core::exposure::held_on::run::HeldOnRun;
 use ssp_core::exposure::held_on::{HeldOn, HeldOnGiven};
+use ssp_core::exposure::market_time::MarketTime;
 use ssp_core::exposure::step::{Place, read_market};
 use ssp_core::exposure::stored::StoredView;
 use ssp_core::margin::rows::MarginRecord;
@@ -23,6 +24,8 @@ use ssp_core::smile::part::{self as smile, SmileDays};
 use ssp_core::span::folder::{SpanFolder, TABLES_FOLDER};
 use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
+use ssp_core::whatif::clock::LeastDays;
+use ssp_core::whatif::held::Tables;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -176,12 +179,26 @@ fn read_smile(
     read_market(part, place, progress, stop).map_err(text)
 }
 
+fn market_time(request: &Request, stored: &StoredView) -> Option<MarketTime> {
+    let candles = request.candles.as_deref()?;
+    let tables = Tables {
+        sessions: &request.sessions,
+        rates: &request.rates,
+        holidays: &request.holidays,
+        admin_sha256: "",
+    };
+    let read = MarketTime::of_a_run(stored, candles, (tables, LeastDays::PLAN))?;
+    let read = read.inspect_err(|why| tracing::warn!("attribution: by the calendar: {why}"));
+    read.ok()
+}
+
 fn read_attribution(
     request: &Request,
     stored: &StoredView,
     progress: &mut dyn FnMut(usize, usize),
     stop: &AtomicBool,
 ) -> Result<(), String> {
+    let time = market_time(request, stored);
     let part = Attribution::new(Given {
         view: &request.view_name,
         holdings: stored.holdings(),
@@ -191,6 +208,7 @@ fn read_attribution(
             rates: &request.rates,
             sessions: &request.sessions,
             step_seconds: STEP_SECONDS,
+            time: time.as_ref(),
         },
         candle_folder: request.candles.is_some(),
     });

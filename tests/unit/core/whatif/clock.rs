@@ -330,3 +330,36 @@ fn a_past_day_keeps_the_moves_it_knows_and_no_others() {
     assert_eq!(kind, NightKind::Ordinary);
     near(gap, (100.0_f64 / 99.0).ln());
 }
+
+#[test]
+fn the_move_kept_is_the_root_of_what_the_clock_leaves_and_runs_on_from_step_to_step() {
+    let days = [date!(2023 - 03 - 02), date!(2023 - 03 - 03)];
+    let clock = clock(three(), &days).unwrap();
+    let at = |day: usize, time| unix_second(days[day], time);
+    let [first, evening, morning] = [at(0, time!(10:00)), at(0, time!(15:30)), at(1, time!(9:15))];
+    let left = |second| clock.left(second);
+    near(
+        clock.move_kept(first, evening).powi(2),
+        left(evening) / left(first),
+    );
+    let two = clock.move_kept(first, evening) * clock.move_kept(evening, morning);
+    near(two, clock.move_kept(first, morning));
+    near(clock.move_kept(first, first), 1.0);
+}
+
+#[test]
+fn inside_the_settlement_s_mean_only_the_part_still_open_can_move() {
+    let expiry = date!(2023 - 03 - 02);
+    let clock = clock(three(), &[expiry]).unwrap();
+    let at = |time| unix_second(expiry, time);
+    let [opens, half, ends] = [time!(15:00), time!(15:15), time!(15:30)].map(at);
+    let kept = clock.move_kept(opens, half);
+    near(kept.powi(2), 0.25 * clock.left(half) / clock.left(opens));
+    near(clock.move_kept(opens, ends), 0.0);
+    near(clock.move_kept(ends, ends + 600), 1.0);
+    let noon = at(time!(12:00));
+    near(
+        clock.move_kept(noon, opens) * kept,
+        clock.move_kept(noon, half),
+    );
+}

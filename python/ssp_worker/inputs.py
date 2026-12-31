@@ -127,6 +127,8 @@ class Attribution:
     book: pa.Table
     record: dict
     minutes_iv: str | None = None
+    time_by: str | None = None
+    calendar_days: frozenset[date] = frozenset()
 
 
 @dataclass(frozen=True)

@@ -89,6 +89,7 @@ fn attribute_on(
             rates,
             sessions,
             step_seconds: STEP_SECONDS,
+            time: None,
         },
         candle_folder: candles.is_some(),
     });

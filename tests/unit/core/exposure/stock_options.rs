@@ -64,6 +64,7 @@ fn attributed(stored: &StoredView) -> Attributed {
             rates: &rates,
             sessions: &sessions,
             step_seconds: STEP_SECONDS,
+            time: None,
         },
         candle_folder: true,
     });

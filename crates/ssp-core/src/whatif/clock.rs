@@ -289,6 +289,25 @@ impl Clock {
         })
     }
 
+    fn of_the_settlement(&self, second: u64) -> f64 {
+        let within = self.window.filter(|(opens, _)| second > *opens);
+        let share = within.map_or(1.0, |(opens, ends)| {
+            ends.saturating_sub(second) as f64 / (ends - opens) as f64
+        });
+        match share > 0.0 {
+            true => share.powi(2) * self.left(second),
+            false => 0.0,
+        }
+    }
+
+    pub fn move_kept(&self, from: u64, to: u64) -> f64 {
+        let whole = self.of_the_settlement(from);
+        match whole > 0.0 {
+            true => (self.of_the_settlement(to) / whole).sqrt(),
+            false => 1.0,
+        }
+    }
+
     pub fn between(&self, from: u64, to: u64) -> f64 {
         self.weighed(from, to, |_, _| 1.0)
     }

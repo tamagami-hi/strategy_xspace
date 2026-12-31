@@ -1,5 +1,6 @@
 use super::holding::Holding;
 use super::leg::{Carried, Closed, LegDay};
+use super::market_time::{LegClocks, MarketTime};
 use super::read::{ReadBasis, closing_value, frame_second, pricing_at, read_contract};
 use super::rows::{BookRow, DAY_END, FILL};
 use crate::clock::sources::SourceDays;
@@ -24,11 +25,13 @@ pub struct Market<'a> {
     pub rates: &'a [RiskFreeRateRow],
     pub sessions: &'a [SessionRow],
     pub step_seconds: u64,
+    pub time: Option<&'a MarketTime>,
 }
 
 pub struct DayRead {
     pub closed: Vec<(u32, Closed)>,
     pub book: Vec<BookRow>,
+    pub by_the_clock: bool,
 }
 
 pub fn window_of(market: &Market<'_>, held: &[&Holding], date: Date) -> Option<Window> {
@@ -164,9 +167,19 @@ pub fn read_day(
 ) -> DayRead {
     let date = day.date();
     let mut view = View::new(Arc::clone(day));
+    let time = market.time;
+    let clocks = time.and_then(|time| time.of_the_legs(date, held, carried));
+    let mut clocks = clocks.unwrap_or_default();
+    let by_the_clock = clocks.values().any(LegClocks::tells);
     let mut legs: Vec<LegDay<'_>> = held
         .iter()
-        .map(|holding| LegDay::open(holding, date, carried.remove(&holding.trade)))
+        .map(|holding| {
+            let (before, clocks) = (
+                carried.remove(&holding.trade),
+                clocks.remove(&holding.trade),
+            );
+            LegDay::open(holding, date, before, clocks)
+        })
         .collect();
     let mut book = Vec::new();
     for second in read_seconds(held, date, window, market.step_seconds) {
@@ -198,5 +211,9 @@ pub fn read_day(
         .into_iter()
         .map(|leg| (leg.holding.trade, close_leg(&mut view, leg, date, window)))
         .collect();
-    DayRead { closed, book }
+    DayRead {
+        closed,
+        book,
+        by_the_clock,
+    }
 }

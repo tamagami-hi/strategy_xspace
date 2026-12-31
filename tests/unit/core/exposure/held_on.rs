@@ -248,6 +248,7 @@ fn beside_the_attribution_it_opens_a_day_the_attribution_leaves_and_changes_none
             rates: &[],
             sessions: &sessions,
             step_seconds: STEP_SECONDS,
+            time: None,
         },
         candle_folder: false,
     });

@@ -1,5 +1,7 @@
 use super::holding::Holding;
+use super::market_time::LegClocks;
 use super::read::Read;
+use crate::whatif::clock::Clock;
 use time::Date;
 
 const PAISE_PER_RUPEE: f64 = 100.0;
@@ -56,6 +58,17 @@ pub fn step(from: &Read, to: &Read, signed_quantity: f64) -> Parts {
     }
 }
 
+pub fn step_by_the_clock(from: &Read, to: &Read, signed_quantity: f64, clock: &Clock) -> Parts {
+    let a_volatility = signed_quantity * PAISE_PER_RUPEE * from.vega * POINTS;
+    let kept = clock.move_kept(from.second, to.second);
+    let years = (to.years / from.years).sqrt();
+    Parts {
+        theta: a_volatility * from.sigma * (kept - 1.0),
+        vega: a_volatility * (to.sigma * years - from.sigma * kept),
+        ..step(from, to, signed_quantity)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Carried {
     pub value: Option<i64>,
@@ -77,6 +90,7 @@ pub struct Closed {
 pub struct LegDay<'h> {
     pub holding: &'h Holding,
     pub now: Option<Read>,
+    clocks: Option<LegClocks>,
     entered_today: bool,
     start: Option<f64>,
     from: Option<Read>,
@@ -87,7 +101,12 @@ pub struct LegDay<'h> {
 }
 
 impl<'h> LegDay<'h> {
-    pub fn open(holding: &'h Holding, date: Date, carried: Option<Carried>) -> Self {
+    pub fn open(
+        holding: &'h Holding,
+        date: Date,
+        carried: Option<Carried>,
+        clocks: Option<LegClocks>,
+    ) -> Self {
         let entered_today = holding.entry_date == date;
         let (start, from, gap) = match (entered_today, carried) {
             (true, _) => (Some(holding.entry_price as f64), None, Gap::Unread),
@@ -105,6 +124,7 @@ impl<'h> LegDay<'h> {
         Self {
             holding,
             now: None,
+            clocks,
             entered_today,
             start,
             from,
@@ -112,6 +132,15 @@ impl<'h> LegDay<'h> {
             reads: 0,
             reads_unknown: 0,
             longest_step: 0,
+        }
+    }
+
+    fn moved(&self, from: &Read, to: &Read) -> Parts {
+        let quantity = self.holding.signed_quantity;
+        let clocks = self.clocks.as_ref();
+        match clocks.and_then(|clocks| clocks.from(from.second)) {
+            Some(clock) => step_by_the_clock(from, to, quantity, clock),
+            None => step(from, to, quantity),
         }
     }
 
@@ -125,7 +154,7 @@ impl<'h> LegDay<'h> {
         self.reads += 1;
         match self.from {
             Some(from) => {
-                let moved = step(&from, &read, self.holding.signed_quantity);
+                let moved = self.moved(&from, &read);
                 self.parts.add(&moved);
                 self.longest_step = self.longest_step.max(read.second - from.second);
             }

@@ -45,6 +45,12 @@ METHOD = {
     "charges": "the view's charges, below gross",
     "net_pnl": "gross less the percentage and the charges",
 }
+BY_THE_CLOCK_METHOD = {
+    "theta": "Σ s·q·ν·σ·(what the market's clock leaves of the usual move − 1) over each "
+    "step that begins before the expiry day; else Σ s·q·Θ·days, calendar time",
+    "vega": "Σ s·q·ν·(what each strike's own IV did beyond the market's clock) over each "
+    "step that begins before the expiry day; else Σ s·q·ν·Δσ",
+}
 SHARE_METHOD = "Σ|residual| over Σ|gross|, the days read"
 COVERAGE_METHOD = "complete reads over reads made"
 NO_ROWS = "the book held nothing on a kept day"
@@ -55,6 +61,9 @@ SOURCE = "source"
 MINUTES = "minutes"
 SECONDS = "seconds"
 FROM_CANDLES = "candles"
+TIME_BY = "time_by"
+BY_THE_CLOCK = "market_clock"
+BY_THE_CALENDAR = "calendar"
 
 
 def attribution_of(view: View):
@@ -110,6 +119,27 @@ def counted(sources: list, minutes_iv: str | None) -> dict:
     return {"sources": found} | ({"minutes_iv": minutes_iv} if noted else {})
 
 
+def told_by(attribution, rows: list[dict]) -> list:
+    if attribution.time_by is None:
+        return [None] * len(rows)
+    by_calendar = attribution.time_by == BY_THE_CALENDAR
+    return [
+        None
+        if row["unknown"] is not None
+        else BY_THE_CALENDAR
+        if by_calendar or row["date"] in attribution.calendar_days
+        else BY_THE_CLOCK
+        for row in rows
+    ]
+
+
+def timed(attribution, told: list) -> dict:
+    if attribution.time_by is None:
+        return {}
+    known = [by for by in told if by is not None]
+    return {TIME_BY: {by: known.count(by) for by in sorted(set(known))}}
+
+
 def params_of(record: dict, rows: list[dict]) -> dict:
     unknown = reasons(rows)
     params = {
@@ -129,13 +159,19 @@ def held_reading(kept: int, held: int) -> dict:
     return {"reading": f"{said}; a day that held nothing has no row"}
 
 
+def method_of(part: str, params: dict) -> str:
+    by_the_clock = BY_THE_CLOCK in params.get(TIME_BY, {})
+    return (BY_THE_CLOCK_METHOD if by_the_clock else METHOD).get(part, METHOD[part])
+
+
 def total_item(rows: list[dict], part: str, params: dict) -> dict:
     values = [row[part] for row in rows]
     known = [value for value in values if value is not None]
     every_day = len(known) == len(values) and len(values) > 0
     value = sum(known) / PAISE_PER_RUPEE if every_day else None
     reason = NO_ROWS if not rows else f"{len(values) - len(known)} days are unknown"
-    return item(value, len(known), "₹", METHOD[part], explained(params, value, reason))
+    said = explained(params, value, reason)
+    return item(value, len(known), "₹", method_of(part, params), said)
 
 
 def pct_item(view: View, rows: list[dict], params: dict) -> dict:
@@ -228,6 +264,8 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     sources = sources_of(view, rows)
     params = params_of(attribution.record, rows)
     params |= counted(sources, attribution.minutes_iv)
+    told = told_by(attribution, rows)
+    params |= timed(attribution, told)
     params |= held_reading(view.record["kept_days"], len(rows))
     items = {f"{NAME}.{part}": total_item(rows, part, params) for part in TOTALS}
     items[PCT_SLIPPAGE] = pct_item(view, rows, params)
@@ -238,7 +276,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         tables={
             DAYS: attribution.days.append_column(
                 SOURCE, pa.array(sources, pa.string())
-            ),
+            ).append_column(TIME_BY, pa.array(told, pa.string())),
             BOOK: attribution.book,
         },
         figures=drawn(

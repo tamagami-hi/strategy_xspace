@@ -19,6 +19,7 @@ use crate::results::trades::{TRADES_FILE, Trade};
 use crate::results::view::ViewDay;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use time::Date;
 
 const COLUMNS: [Column; 3] = [
     Column::Price(PriceField::Ltp),
@@ -49,6 +50,8 @@ pub enum StoredError {
 
 pub const MINUTES_IV: &str = "minutes_iv";
 pub const MINUTES_IV_OWN: &str = "own";
+pub const TIME_BY: &str = "time_by";
+pub const CALENDAR_DAYS: &str = "calendar_days";
 pub const NO_KIND: &str = "run.json's strategy document names no underlying type, index or stock, \
     so its trades cannot be told an index's from a stock's";
 
@@ -81,6 +84,10 @@ impl StoredView {
         }
     }
 
+    pub fn holds_an_option(&self) -> bool {
+        self.trades.iter().any(|trade| trade.option_type.is_some())
+    }
+
     pub fn minute_days(&self, root: &Path) -> MinuteDays {
         let holdings = self.holdings();
         MinuteDays {
@@ -91,7 +98,7 @@ impl StoredView {
                 UnderlyingKind::Stock => Underlying::of_tradingsymbol(&self.underlying),
             },
             kind: self.kind,
-            options: holdings.iter().any(Holding::is_option),
+            options: self.holds_an_option(),
             quoted: quoted_of(&holdings),
             dates: minute_dates(&self.days),
             share_scales: self.share_scales.clone(),
@@ -134,10 +141,16 @@ impl StoredView {
 }
 
 pub fn write_attribution(view: &Path, attributed: &Attributed) -> Result<(), ResultsError> {
-    let note = attributed
-        .reads_minutes
-        .then_some((MINUTES_IV, MINUTES_IV_OWN));
-    write_table_noting(&view.join(ATTRIBUTION_FILE), &attributed.rows, note)?;
+    let days = attributed.by_the_calendar.iter().map(Date::to_string);
+    let days = days.collect::<Vec<String>>().join(",");
+    let mut notes = vec![(TIME_BY, attributed.record.time_basis.as_str())];
+    if !days.is_empty() {
+        notes.push((CALENDAR_DAYS, &days));
+    }
+    if attributed.reads_minutes {
+        notes.push((MINUTES_IV, MINUTES_IV_OWN));
+    }
+    write_table_noting(&view.join(ATTRIBUTION_FILE), &attributed.rows, &notes)?;
     write_table(&view.join(BOOK_FILE), &attributed.book)?;
     write_json(&view.join(RECORD_FILE), &attributed.record)
 }
