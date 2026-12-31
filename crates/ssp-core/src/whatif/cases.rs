@@ -8,11 +8,11 @@ use crate::whatif::here::{Here, Volatility, When};
 use crate::whatif::known::Known;
 use crate::whatif::level_marks::Asked;
 use crate::whatif::needed::ways_of;
-use crate::whatif::peak::Untold;
+use crate::whatif::peak::{Untold, paise};
 use crate::whatif::price::Contract;
 use crate::whatif::spot::MINUTE;
 use crate::whatif::steps::Steps;
-use crate::whatif::typed::A_QUARTER;
+use crate::whatif::typed::{A_QUARTER, Trade};
 use std::str::FromStr;
 use time::Date;
 
@@ -115,6 +115,9 @@ impl Case {
             dialled,
         });
         let legs = self.legs();
+        let price = |leg: &Contract| known.prices().price(leg.side, leg.strike);
+        let trade = Trade::of(legs.iter().map(|leg| price(leg).map(paise)));
+        let here = here.at_the_market(&legs, (trade, None)).here;
         let since = self.seen.map(|seen| ((self.second - seen) / MINUTE) as f64);
         let since = since.unwrap_or(A_QUARTER);
         let is_there = |ahead: u64| here.is_there(ahead);
@@ -139,13 +142,10 @@ impl Case {
                 true => worth(level, here.at(*ahead, since)),
             });
         }
-        let traded = legs
-            .iter()
-            .map(|leg| known.prices().price(leg.side, leg.strike));
         Told {
             index: here.index(),
             days_left: known.day().days_left,
-            traded: traded.sum(),
+            traded: legs.iter().map(price).sum(),
             worth_now: here.worth_now(&legs),
             levels: AHEAD.map(levels),
             came,

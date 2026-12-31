@@ -124,7 +124,7 @@ pub struct Peaks<'a> {
     chains: Vec<(u64, Prices)>,
 }
 
-fn paise(rupees: f64) -> i64 {
+pub(super) fn paise(rupees: f64) -> i64 {
     (rupees * PAISE).round() as i64
 }
 

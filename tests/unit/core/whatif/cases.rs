@@ -2,6 +2,7 @@ use super::*;
 use crate::whatif::behind::tests::RULE;
 use crate::whatif::between::tests::ByMinutes;
 use crate::whatif::handed::{CALL, Handed, LATER, PUT};
+use crate::whatif::here::tests::here;
 use time::macros::{date, time};
 
 const DAY: Date = date!(2026 - 02 - 04);
@@ -114,6 +115,31 @@ fn a_level_that_came_is_priced_by_the_rule_and_the_needed_level_gives_the_wanted
     let price = |at: usize| again.came[at].unwrap().unwrap();
     assert!((price(0) - 700.0).abs() < 1e-6 && (price(2) - 700.0).abs() < 1e-6);
     assert_eq!(again.came[1], None);
+}
+
+#[test]
+fn it_begins_at_the_trades_of_its_own_minute_and_by_the_rule_where_they_are_no_answer() {
+    let fell = |put: Option<f64>| Handed::fell(1).with(LATER, PUT, put);
+    let quiet = answer(&Handed::fell(1), LATER, &case(Asked::Put, 420.0));
+    let usual = quiet.traded.unwrap();
+    for asked in [Asked::Put, Asked::Straddle] {
+        for dearer in [-1.5, 6.0] {
+            let day = fell(Some(usual + dearer));
+            let traded = answer(&day, LATER, &case(asked, 420.0)).traded.unwrap();
+            let told = answer(&day, LATER, &case(asked, traded));
+            assert!((told.worth_now.unwrap() - traded).abs() < 0.006);
+            if asked == Asked::Put {
+                let level = told.levels[0][0].unwrap().unwrap();
+                assert!((level - told.index).abs() < 0.02, "{level}");
+            }
+        }
+    }
+    for put in [None, Some(20_000.0)] {
+        let day = fell(put);
+        let told = answer(&day, LATER, &case(Asked::Put, 420.0));
+        let ruled = here(&day, LATER, |now, _| now.worth_now(&[PUT]).unwrap());
+        assert_eq!((told.traded, told.worth_now), (put, Ok(ruled)));
+    }
 }
 
 #[test]
