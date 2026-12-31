@@ -7,6 +7,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::replays::{answered, refused, session_of};
+use crate::replay::day::Watched;
 use crate::replay::grid::MILLIS;
 use crate::replay::whatif::RealAsked;
 use crate::replay::whatif::engine::rule_of;
@@ -17,15 +18,16 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
+use ssp_core::whatif::at_the_market::Last;
 use ssp_core::whatif::form::Way;
 use ssp_core::whatif::grid::{self, Down, Goes, LATER, Row};
 use ssp_core::whatif::here::Here;
-use ssp_core::whatif::highest::Seen;
+use ssp_core::whatif::highest::{FIRST_QUARTER, Seen};
 use ssp_core::whatif::known::Known;
 use ssp_core::whatif::level_marks::{self, JUDGED_AT, Says};
 use ssp_core::whatif::peak::{Reached, Untold};
 use ssp_core::whatif::price::Contract;
-use ssp_core::whatif::spot::MINUTE;
+use ssp_core::whatif::spot::{Hours, MINUTE};
 use ssp_core::whatif::steps::Steps;
 use uuid::Uuid;
 
@@ -59,6 +61,7 @@ pub struct TableAsked {
     pub later: Option<u64>,
     pub volatility: Option<f64>,
     pub within: Option<u64>,
+    pub live: Option<bool>,
 }
 
 struct Place {
@@ -72,6 +75,7 @@ struct Table<'a> {
     desk: &'a Desk,
     legs: &'a [Contract],
     seen: Seen,
+    last: Option<Last>,
     lots: &'a [LotSizeRow],
 }
 
@@ -116,8 +120,8 @@ impl TableAsked {
         self.down().map(|_| ())
     }
 
-    fn place(&self, known: &Known) -> Result<Place, ApiError> {
-        let (index, now, hours) = (known.moment().index, known.second(), known.hours());
+    fn place(&self, here: &Here<'_>, hours: Hours) -> Result<Place, ApiError> {
+        let (index, now) = (here.index(), here.second());
         let level = self.index.map(|paise| paise as f64 / PAISE);
         if level.is_some_and(|level| !(0.5 * index..=2.0 * index).contains(&level)) {
             return Err(refused("index", A_LEVEL));
@@ -181,7 +185,7 @@ impl Table<'_> {
         each.collect()
     }
 
-    fn row(&self, row: &Row, (now, worth_now): (u64, i64)) -> Value {
+    fn row(&self, row: &Row, (now, price): (u64, i64)) -> Value {
         let ahead = (row.second - now) / MINUTE;
         let cells = |of: &dyn Fn(&grid::Cell) -> i64| {
             let cells = row.cells.iter().map(|cell| cell.as_ref().ok().map(of));
@@ -202,7 +206,7 @@ impl Table<'_> {
             "paise": cells(&paise),
             "index_paise": cells(&index),
             "time_paise": cells(&time),
-            "volatility_paise": cells(&|cell| paise(cell) - worth_now - index(cell) - time(cell)),
+            "volatility_paise": cells(&|cell| paise(cell) - price - index(cell) - time(cell)),
             "missing": missing.collect::<Vec<Option<&str>>>(),
             "needs": self.needs(row, now),
         })
@@ -212,27 +216,32 @@ impl Table<'_> {
         let (known, installed) = (self.known(), &self.desk.installed);
         let rule = rule_of(installed, known);
         let rule = rule.map_err(|why| not_started(why.name(), NOT_PRICED))?;
-        let place = asked.place(known)?;
         let here = Here::now(Steps {
             known,
             behind: &self.shown.setting.start.behind,
             dialled: &rule,
         });
+        let market = here.at_the_market(self.legs, (self.seen.now, self.last));
+        let here = &market.here;
+        let place = asked.place(here, known.hours())?;
         let step = asked.step.unwrap_or(USUAL_STEP);
         let middle = (to_paise(place.index) as f64 / step as f64).round() as i64;
         let levels = (middle - EACH_SIDE..=middle + EACH_SIDE).map(|at| at * step);
         let levels: Vec<i64> = levels.collect();
-        let stands = self.stands(&here, (&place, asked.price));
+        let stands = self.stands(here, (&place, asked.price));
         let worth = stands.as_ref().map_err(|why| *why);
         let worth = worth.and_then(|stands| stands.worth_now(self.legs));
-        let worth_now = worth.ok().map(in_steps);
-        let traded = self.seen.now.filter(|_| place.is_the_market_s);
-        let (price, price_is) = match (asked.price, traded) {
+        let (price, price_is) = match (asked.price, market.price) {
             (Some(price), _) => (Some(price), "typed"),
-            (None, Some(traded)) => (Some(traded), "traded"),
-            (None, None) => (worth_now, "by_the_rule"),
+            (None, Some(traded)) if place.is_the_market_s => (Some(traded), "traded"),
+            _ => (worth.ok().map(in_steps), "by_the_rule"),
         };
-        let seen = self.seen.highest;
+        let traded = market.traded.filter(|_| place.is_the_market_s);
+        let half_past_nine = known.hours().open + FIRST_QUARTER;
+        let seen = self
+            .last
+            .map_or(self.seen, |last| self.seen.and(last, half_past_nine));
+        let (seen, higher_before) = (seen.highest, seen.higher_before);
         let wanted = asked.wanted.or(seen.map(|seen| seen.paise)).or(price);
         let grid_asked = |wanted: i64| -> Result<grid::Asked, ApiError> {
             Ok(grid::Asked {
@@ -250,9 +259,9 @@ impl Table<'_> {
         let yearly = stands.as_ref().ok().zip(self.legs.first());
         let yearly = yearly.and_then(|(stands, leg)| stands.yearly_now(leg.strike));
         let missing = rows.as_ref().err().map(|why| why.name());
-        let rows = rows.ok().zip(worth_now).map(|(rows, worth_now)| {
+        let rows = rows.ok().zip(price).map(|(rows, price)| {
             let rows = rows.iter();
-            let rows = rows.map(|row| self.row(row, (place.second, worth_now)));
+            let rows = rows.map(|row| self.row(row, (place.second, price)));
             rows.collect::<Vec<Value>>()
         });
         let day = known.day();
@@ -270,12 +279,12 @@ impl Table<'_> {
                 "index_paise": to_paise(place.index),
                 "price_paise": price,
                 "price_is": price_is,
-                "worth_paise": worth_now,
+                "last_trade_paise": traded,
                 "iv": yearly.map(to_millionths),
             },
             "wanted_paise": wanted,
             "highest": reached(seen),
-            "higher_before_half_past_nine": reached(self.seen.higher_before),
+            "higher_before_half_past_nine": reached(higher_before),
             "levels_paise": levels,
             "nearest": EACH_SIDE,
             "rows": rows,
@@ -301,7 +310,15 @@ pub async fn table(
     {
         return Err(moved());
     }
-    let legs = legs_of(&shown.picture.known, &asked.contract)?;
+    let known = &shown.picture.known;
+    let legs = legs_of(known, &asked.contract)?;
+    let last = match (&handle.watched, asked.live) {
+        (Watched::Index(underlying), Some(true)) => {
+            let quotes = state.live.quotes(*underlying);
+            quotes.and_then(|(_, quotes)| Last::of(&quotes, known, &legs))
+        }
+        _ => None,
+    };
     let desk = desk_of(&state, &handle.watched).await?;
     let lots = tables::lot_sizes(state.pool()?).await;
     let lots = lots.map_err(ApiError::internal)?;
@@ -319,6 +336,7 @@ pub async fn table(
             desk: &desk,
             legs: &legs,
             seen,
+            last,
             lots: &lots,
         };
         table.told(&asked)

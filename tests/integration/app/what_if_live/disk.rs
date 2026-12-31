@@ -1,4 +1,4 @@
-use crate::live_file::record_until;
+use crate::live_file::{record_frames, record_until};
 use crate::whatif_days::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY};
 use crate::whatif_world::World;
 use std::path::PathBuf;
@@ -45,6 +45,12 @@ impl Disk {
     pub(super) fn record_until(&self, minute: usize) {
         let from = (self.world.archive(), self.day);
         record_until((&from.0, from.1), &self.at("running"), minute);
+    }
+
+    pub(super) fn record_frames_after(&self, minute: usize, frames: usize) {
+        let from = (self.world.archive(), self.day);
+        let until = (minute, frames);
+        record_frames((&from.0, from.1), &self.at("running"), until);
     }
 
     pub(super) fn archive_the_day(&self) {

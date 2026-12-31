@@ -78,7 +78,7 @@ export function TableCard({
   const now = askedOf(card, { replay: session.id, version: picture.version, dayTs: picture.minute_ts })
   const wrong = 'wrong' in now ? now.wrong : null
   const asked = wrong === null ? askedOf(settled, { replay: session.id, version: picture.version, dayTs: picture.minute_ts }) : null
-  const query = useTable({ replay: session.id, card, asked, isSeen })
+  const query = useTable({ replay: session.id, card, asked, isRunning: live?.snapshot === false, isSeen })
   const answer = query.data
   const market = live === undefined ? 'with the replay' : 'live'
   const strikes = chain?.strikes ?? []

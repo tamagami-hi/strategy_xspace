@@ -5,6 +5,10 @@ import type { Side } from '../sides'
 import { useAnswer } from '../useAnswer'
 import { type Asked, type Card, newCard } from './cards'
 
+const EVERY_SECOND_MS = 1_000
+const WHILE_QUIET_MS = 10_000
+const QUIET_AFTER_MS = 60_000
+
 interface Tables {
   next: number
   cards: readonly Card[]
@@ -26,7 +30,11 @@ export function useTables(replay: string, setting: Pick<WhatIfSetting, 'strikes'
   }
 }
 
-export function useTable({ replay, card, asked, isSeen }: { replay: string; card: Card; asked: Asked | null; isSeen: boolean }) {
-  const path = asked !== null && 'path' in asked ? asked.path : null
-  return useAnswer<TableAnswer>(path === null ? null : { path, subject: `${replay} ${card.id} ${card.side}:${card.strike} ${card.down}` }, isSeen)
+function onceASecond(last: TableAnswer | undefined) {
+  return last !== undefined && Date.now() - last.now.ts > QUIET_AFTER_MS ? WHILE_QUIET_MS : EVERY_SECOND_MS
+}
+
+export function useTable({ replay, card, asked, isRunning, isSeen }: { replay: string; card: Card; asked: Asked | null; isRunning: boolean; isSeen: boolean }) {
+  const path = asked !== null && 'path' in asked ? `${asked.path}${isRunning ? '&live=true' : ''}` : null
+  return useAnswer<TableAnswer>(path === null ? null : { path, subject: `${replay} ${card.id} ${card.side}:${card.strike} ${card.down}` }, isSeen, isRunning ? onceASecond : undefined)
 }

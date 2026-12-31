@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, countsWith, neededText, priceToSee, refusedText, roomOf, columnName, signedText, toneOf, pointsText } from '../../../src/whatif/table/tableWords'
-import { MINUTE, NOW, SETTLEMENT, TABLE, rowOf } from './answeredTable'
+import { cellText, countsWith, madeOf, neededText, priceToSee, refusedText, roomOf, columnName, signedText, toneOf, pointsText } from '../../../src/whatif/table/tableWords'
+import { MINUTE, NOW, OF_NOW, SETTLEMENT, TABLE, rowOf } from './answeredTable'
 
 const CELL = { paise: 14_735, worth: 16_235, units: 50 }
 
@@ -52,7 +52,25 @@ describe('the words of the table', () => {
   it('says what the market counts with, and when it is our rule that counts', () => {
     expect(countsWith(TABLE)).toBe('At 162.40 the market counts with a volatility of 13.1%.')
     const ruled = { ...TABLE, now: { ...TABLE.now, price_is: 'by_the_rule' as const } }
-    expect(countsWith(ruled)).toBe('By our rule it costs 162.40 there, with a volatility of 13.1%.')
+    expect(countsWith({ ...ruled, now: { ...ruled.now, last_trade_paise: null } })).toBe('By our rule it costs 162.40 there, with a volatility of 13.1%.')
+    expect(countsWith({ ...ruled, now: { ...ruled.now, last_trade_paise: 500 } })).toBe('Its last trade, 5.00, does not fit the other prices, so the table counts by our rule: it costs 162.40, with a volatility of 13.1%.')
+  })
+
+  it.each([
+    ['straddle:2000000', 0, 0, '241.55 = 200.00 worth now + 41.55 time value'],
+    ['straddle:2000000', 2, 8, '227.10 = 200.00 worth then + 27.10 time value'],
+    ['ce:2000000', 0, 0, '241.55 = 0.00 worth now + 241.55 time value'],
+    ['ce:1970000', 0, 4, '161.45 = 300.00 worth now − 138.55 time value'],
+    ['pe:2000000', 1, 2, '182.40 = 100.00 worth then + 82.40 time value'],
+    ['pe:2000000', 0, 6, '178.25 = 0.00 worth now + 178.25 time value'],
+  ])('says what the price of a cell is made of: %s, column %i, level %i', (contract, column, level, words) => {
+    const answer = { ...TABLE, contract, strike_paise: Number(contract.split(':')[1]) }
+    expect(madeOf(answer, TABLE.rows?.[column] ?? OF_NOW, level)).toBe(words)
+  })
+
+  it('says it neither of what the option pays at the end nor of a cell that is not known', () => {
+    expect(madeOf(TABLE, SETTLEMENT, 0)).toBeNull()
+    expect(madeOf(TABLE, rowOf({ paise: [null] }), 0)).toBeNull()
   })
 
   it('says where the price to see comes from', () => {

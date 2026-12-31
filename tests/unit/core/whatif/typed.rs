@@ -77,6 +77,66 @@ fn the_smile_through_a_typed_price_or_at_a_typed_place_is_the_one_that_its_own_p
 }
 
 #[test]
+fn a_trade_in_the_money_says_where_the_index_stands_and_not_how_lively_it_is() {
+    let trade = |price: f64| Trade::of([Some((price * 100.0).round() as i64)]).unwrap();
+    here(&Handed::fell(1), LATER, |now, _| {
+        assert!(PUT.strike > now.cut.forward + 100.0);
+        let (own, at_once) = (now.worth_now(&[PUT]).unwrap(), PUT.strike - now.cut.forward);
+        let smile = |here: &Here<'_>| (here.cut.height, here.cut.tilt, here.cut.curve);
+        let far = now.worth_now(&[FAR_PUT]).unwrap();
+        for price in [own + 3.0, own - 1.0, at_once - 4.0] {
+            let traded = now.traded_at(&[PUT], trade(price)).unwrap();
+            let gap = price - own;
+            let found = traded.worth_now(&[PUT]).unwrap();
+            assert!((found - price).abs() < 0.006, "{found} {price}");
+            assert_eq!(smile(&traded), smile(&now));
+            let moved = traded.worth_now(&[FAR_PUT]).unwrap() - far;
+            assert!(moved * gap > 0.0 && moved.abs() < gap.abs() / 2.0);
+        }
+        let refused = now.costing(&[PUT], at_once - 4.0);
+        assert_eq!(refused.err(), Some(Untold::LessThanItPays));
+    });
+}
+
+#[test]
+fn a_trade_out_of_the_money_moves_the_whole_smile_as_a_typed_price_does() {
+    here(&Handed::fell(1), LATER, |now, _| {
+        let paise = (now.worth_now(&[CALL]).unwrap() * 100.0) as i64 + 700;
+        let traded = Trade::of([Some(paise)]).unwrap();
+        let traded = now.traded_at(&[CALL], traded).unwrap();
+        let typed = now.costing(&[CALL], paise as f64 / 100.0).unwrap();
+        for strike in [24_600.0, 25_000.0] {
+            assert_eq!(traded.yearly_now(strike), typed.yearly_now(strike));
+        }
+    });
+}
+
+#[test]
+fn the_two_trades_of_a_straddle_are_both_met_whichever_stands_first() {
+    here(&Handed::fell(1), LATER, |now, _| {
+        for legs in [[CALL, PUT], [PUT, CALL]] {
+            for dearer in [[900, 900], [-400, 650], [0, -30]] {
+                let own = |leg: Contract| (now.worth_now(&[leg]).unwrap() * 100.0) as i64;
+                let paise = [own(legs[0]) + dearer[0], own(legs[1]) + dearer[1]];
+                let traded = Trade::of(paise.map(Some)).unwrap();
+                assert_eq!(traded.paise, paise[0] + paise[1]);
+                let traded = now.traded_at(&legs, traded).unwrap();
+                for (leg, paise) in legs.into_iter().zip(paise) {
+                    let found = traded.worth_now(&[leg]).unwrap() * 100.0;
+                    assert!((found - paise as f64).abs() < 1e-3, "{found} {paise}");
+                }
+            }
+        }
+    });
+}
+
+#[test]
+fn a_leg_that_did_not_trade_makes_no_trade() {
+    assert_eq!(Trade::of([Some(5), None]), None);
+    assert_eq!(Trade::of([]), None);
+}
+
+#[test]
 fn a_price_that_no_volatility_gives_is_refused_and_says_why() {
     let of = |price: f64| {
         here(&Handed::fell(1), LATER, |now, _| {

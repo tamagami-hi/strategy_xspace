@@ -158,17 +158,19 @@ How many of the 2,000 paths fall hard and come back, or rise hard and fall back,
 
 ## Table
 
-What an option is worth **if** the index stands at a level at a time. Each table is for one straddle, call or put. It goes along with the replay or, on a running day, with the market, and the plus buttons below add more of them.
+What an option is worth **if** the index stands at a level at a time. Each table is for one straddle, call or put. It goes along with the replay, minute by minute. On a running day it follows every price of the market, once a second. The plus buttons below add more tables.
 
 - **Down the side** stand nine levels of the index, with their distance from now. The one nearest to the index has the accent's colour.
 - **Across** go now, the next 15, 30, 60, 90 and 120 minutes, and the end, which is the settlement. On the day of the expiry there is none after 15:00, because the last half hour is already part of the settlement. **Now** counts the move as made in a quarter of an hour, since the index does not stand elsewhere at once. Where there is less room, some of the times are left out.
 - **The colours** say less than now or more than now, and get deeper with the distance.
-- **Press a cell** to see how much of its change comes from the index's way, from time and from volatility, and what one lot gains or loses. Charges and spread are left out.
+- **Press a cell** to see what its price is made of: what the option would pay with the index there ("worth now", for a later time "worth then"), and the time value on top. Below it stands how much of the change comes from the index's way, from time and from volatility: **Price now** and these three add up to the cell. In the column **now** no time has passed, so time has no part there. Last comes what one lot gains or loses. Charges and spread are left out.
 - **A question mark** stands where the rule does not say what the option is worth. The reason stands below the table.
 
 **Type a figure** into one of the four fields and it takes the place of the market's, while the others go on following it: where the index stands, what the option costs, the time, and the price you want to see again. If you type only a level or a time, our price rule says what the option costs there. It was measured up to 3 percent away and 135 minutes ahead; beyond that the page asks you for a price too. **Back to live** lets all of them follow again.
 
 **The price to see** is the highest one since 9:30. A higher price of the first quarter of an hour is offered beside it, because the first minutes trade seldom.
+
+**The table begins at the last trade** of the option, the same as **Price now**. If that trade cannot fit the other prices of the moment, it begins at our rule's price and says so.
 
 Under **Choices** you set how far the levels lie apart, whether the cells show the worth, the change or rupees for one lot, and whether volatility goes as our rule expects or to a level of your own. The switch **Volatility** puts volatility across in place of time: from 0.8 to 2 times what it is, at this minute or later.
 

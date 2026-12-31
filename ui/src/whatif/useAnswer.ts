@@ -13,7 +13,7 @@ export function hasMovedOn(error: Error | null) {
   return error instanceof ApiError && error.code === MOVED
 }
 
-export function useAnswer<Answer>(asked: Asked | null, isSeen = true) {
+export function useAnswer<Answer>(asked: Asked | null, isSeen = true, againAfter?: (last: Answer | undefined) => number) {
   const path = asked?.path ?? null
   const subject = asked?.subject ?? null
   const [last, setLast] = useState<{ subject: string | null; answer: Answer } | null>(null)
@@ -22,6 +22,7 @@ export function useAnswer<Answer>(asked: Asked | null, isSeen = true) {
     queryFn: () => getJson<Answer>(path ?? ''),
     enabled: path !== null && isSeen,
     staleTime: Number.POSITIVE_INFINITY,
+    refetchInterval: ({ state }) => againAfter?.(state.data) ?? false,
   })
   useEffect(() => {
     if (data !== undefined) {

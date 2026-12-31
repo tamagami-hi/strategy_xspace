@@ -821,7 +821,7 @@ The answer has the form of the replay's own `series` for the same name, `from_ts
   "strike_paise": 2000000,
   "days_left": 1,
   "lot_units": 50,
-  "now": {"ts": 1678867200000, "index_paise": 2000455, "price_paise": 16240, "price_is": "traded", "worth_paise": 16235, "iv": 0.131402},
+  "now": {"ts": 1678867200000, "index_paise": 2000455, "price_paise": 16240, "price_is": "traded", "last_trade_paise": 16240, "iv": 0.131402},
   "wanted_paise": 18890,
   "highest": {"paise": 18890, "ts": 1678853820000},
   "higher_before_half_past_nine": {"paise": 19420, "ts": 1678852080000},
@@ -837,7 +837,7 @@ The answer has the form of the replay's own `series` for the same name, `from_ts
       "paise": [23890, 20775, 18240, 16540, 15835, 16180, 17530, 19775, 22710],
       "index_paise": [7980, 4850, 2290, 560, -160, 195, 1560, 3820, 6775],
       "time_paise": [-265, -285, -300, -310, -310, -305, -295, -280, -265],
-      "volatility_paise": [-60, -25, 15, 55, 70, 55, 30, 0, -35],
+      "volatility_paise": [-65, -30, 10, 50, 65, 50, 25, -5, -40],
       "missing": [null, null, null, null, null, null, null, null, null],
       "needs": [
         {"way": "below", "paise": null, "missing": "level_not_judged_yet"},
@@ -853,8 +853,9 @@ The answer has the form of the replay's own `series` for the same name, `from_ts
 - `contract` is `ce:`, `pe:` or `straddle:` with a strike of the day's chain in paise, or `atm_straddle`. A reading takes `straddle:` as well.
 - `step` is `5000`, `10000` (left out) or `20000` paise: nine levels that far apart around the one nearest to `now.index_paise`, whose place is `nearest`.
 - **The rows** are now and 15, 30, 60, 90 and 120 minutes later, as far as they lie before 15:00 on an expiry day and before the close on others, and at the end the settlement. Its columns are the average of the index over the last 30 minutes, and its cells what the option pays; `minutes` and `iv` are `null` there. `iv` is the option's own yearly volatility in that row while the index stands.
-- **What makes a cell:** `now.worth_paise` and the three parts of a cell add up to it: the index's way, time and the option's own volatility, the smile's part within the last.
-- `now.price_is` is `traded` (both legs in this very minute), `typed`, or `by_the_rule` where neither is there. The cells count from `worth_paise`, which stands a few paise beside a traded price.
+- **What makes a cell:** `now.price_paise` and the three parts of a cell add up to it, to the paisa: the index's way, time and the option's own volatility, the smile's part within the last.
+- `now.price_is` is `traded` (every leg in this very minute), `typed`, or `by_the_rule`. The table begins at that price (E34:106). A trade out of the money says how lively the market prices: the smile moves in proportion until the option costs it, as for a typed price. A trade in the money says next to nothing of that, for its price hangs on the forward: the forward moves until the option costs it, and the smile stays as it was read. A straddle has a trade of each kind, so each of its legs costs what it traded at. A trade that fits neither way is passed over: `price_is` is then `by_the_rule` and `last_trade_paise` holds the trade, so that the page can say so. `last_trade_paise` is `null` where nothing traded in the minute, and where the index or the time is typed.
+- **With `live=true`** on the running day it stands at the last second that came in, between two pictures too: `now.ts`, `now.index_paise` and the last prices of its options, each heard within the last minute, on the smile of the last picture. `version` and `minute_ts` stay the picture's, and `highest` counts the last price too. No smile is read anew for it. Where a price is not there the rule carries the picture's price to where the index stands. The page asks once a second while the day runs, every ten seconds once the prices have stopped for a minute. Without fresher prices than the picture's, and on any other day, `live` changes nothing.
 - `highest` is the highest price after half past nine and the end of its minute; `higher_before_half_past_nine` is there only where the first quarter saw a higher one. `wanted_paise` is what was asked for with `wanted`, else `highest`.
 - **Typed figures** take the place of the market's, each by itself: `index` and `price` in paise, `at` a minute of this day, `wanted` in paise. A price moves the whole smile in proportion until the option costs it. A level or a time without a price is reached by the rule, so not further than 3% or 135 minutes.
 - **Volatility** goes as the rule tells, or with `volatility` and `within` (15, 30, 60 or 120 minutes) from today's to that yearly level along the market's clock, and then stays. With `side=volatility` the rows are 0.8 to 2 times the rule's volatility (`times`) at one minute, `later` 0, 30, 60 or 120 minutes from now.

@@ -91,12 +91,13 @@ async fn the_table_says_what_an_option_is_worth_by_time_and_level_and_no_level_t
         let minutes: Vec<&Value> = rows.iter().map(|row| &row["minutes"]).collect();
         let wanted = [json!(0), json!(15), json!(30), json!(60), Value::Null];
         assert_eq!(minutes, wanted.iter().collect::<Vec<_>>());
-        let worth = number(&table["now"]["worth_paise"]);
+        let price = number(&table["now"]["price_paise"]);
+        assert_eq!(table["now"]["last_trade_paise"], json!(price));
         for row in rows {
             for at in 0..levels.len() {
                 let part = |name: &str| number(&row[name][at]);
                 let parts = ["index_paise", "time_paise", "volatility_paise"].map(part);
-                assert_eq!(worth + parts.iter().sum::<i64>(), part("paise"), "{row}");
+                assert_eq!(price + parts.iter().sum::<i64>(), part("paise"), "{row}");
             }
             let needs = row["needs"].as_array().unwrap();
             assert_eq!(needs.len(), if side == "straddle" { 2 } else { 1 });
@@ -133,7 +134,7 @@ async fn what_is_typed_takes_the_place_of_the_market_and_the_rest_goes_on_follow
     let of = format!("contract=straddle:{OPENS_AT}");
     let market = held.table(&id, &of).await;
     let (worth, index) = (
-        number(&market["now"]["worth_paise"]),
+        number(&market["now"]["price_paise"]),
         number(&market["now"]["index_paise"]),
     );
     let dearer = held
@@ -178,7 +179,7 @@ async fn what_is_typed_takes_the_place_of_the_market_and_the_rest_goes_on_follow
     );
     assert_eq!(elsewhere["now"]["price_is"], "by_the_rule");
     let cell = number(&row(&market, 15)["paise"][EACH_SIDE + 1]);
-    assert_eq!(elsewhere["now"]["worth_paise"], json!(cell));
+    assert_eq!(elsewhere["now"]["price_paise"], json!(cell));
 
     let far = index + index / 20;
     let refused = held.table(&id, &format!("{of}&index={far}")).await;
@@ -191,7 +192,7 @@ async fn what_is_typed_takes_the_place_of_the_market_and_the_rest_goes_on_follow
         .table(&id, &format!("{of}&index={far}&price={price}"))
         .await;
     assert_eq!(
-        (&priced["missing"], &priced["now"]["worth_paise"]),
+        (&priced["missing"], &priced["now"]["price_paise"]),
         (&Value::Null, &json!(price))
     );
     let cheap = held

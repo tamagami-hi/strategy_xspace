@@ -37,7 +37,7 @@ export interface TableAnswer {
     index_paise: number
     price_paise: WhatIfPaise
     price_is: 'traded' | 'typed' | 'by_the_rule'
-    worth_paise: WhatIfPaise
+    last_trade_paise: WhatIfPaise
     iv: number | null
   }
   wanted_paise: WhatIfPaise

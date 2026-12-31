@@ -26,7 +26,11 @@ fn the_highest_price_is_looked_for_after_half_past_nine_and_the_first_of_two_ali
         .with(100, PUT, 800.0)
         .with(LATER, PUT, 300.5);
     let (seen, open) = seen(&day, LATER, &[PUT]);
-    assert_eq!(seen.now, Some(30_050));
+    let traded = Trade {
+        paise: 30_050,
+        first_paise: 30_050,
+    };
+    assert_eq!(seen.now, Some(traded));
     assert_eq!(seen.highest, Some(at(open, 16, 80_000)));
     assert_eq!(seen.higher_before, Some(at(open, 15, 90_000)));
 }
@@ -50,6 +54,22 @@ fn a_straddle_counts_only_the_minutes_in_which_both_have_a_price() {
     let (seen, open) = seen(&day, LATER, &[CALL, PUT]);
     assert_eq!(seen.highest, Some(at(open, 70, 90_025)));
     assert_eq!(seen.now, None);
+}
+
+#[test]
+fn the_trade_of_now_keeps_the_first_leg_s_own_price() {
+    let day = Handed::fell(1)
+        .with(LATER, PUT, 300.5)
+        .with(LATER, CALL, 100.0);
+    let now = |legs: [Contract; 2]| seen(&day, LATER, &legs).0.now;
+    let both = |first_paise| {
+        Some(Trade {
+            paise: 40_050,
+            first_paise,
+        })
+    };
+    assert_eq!(now([CALL, PUT]), both(10_000));
+    assert_eq!(now([PUT, CALL]), both(30_050));
 }
 
 #[test]

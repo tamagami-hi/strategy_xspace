@@ -140,6 +140,26 @@ export function columnName({ is_settlement, ts, times, iv, minutes }: WorthRow, 
   return [istTime(ts), aheadText(minutes ?? 0)]
 }
 
+export function columnKey({ minutes, times }: WorthRow) {
+  return `${minutes ?? 'end'} ${times ?? ''}`
+}
+
+function paysAt(contract: string, strike: number, level: number) {
+  const call = contract.startsWith('pe') ? 0 : Math.max(0, level - strike)
+  const put = contract.startsWith('ce') ? 0 : Math.max(0, strike - level)
+  return call + put
+}
+
+export function madeOf({ contract, strike_paise: strike, levels_paise: levels }: TableAnswer, { is_settlement, minutes, paise }: WorthRow, at: number) {
+  const worth = paise[at] ?? null
+  if (is_settlement || worth === null || strike === null) {
+    return null
+  }
+  const pays = paysAt(contract, strike, levels[at])
+  const time = worth - pays
+  return `${exactText(worth)} = ${exactText(pays)} worth ${minutes === 0 ? 'now' : 'then'} ${time < 0 ? MINUS : '+'} ${exactText(Math.abs(time))} time value`
+}
+
 export function whenText({ is_settlement, ts }: WorthRow) {
   return is_settlement ? 'at the settlement' : `at ${istTime(ts)}`
 }
@@ -148,8 +168,11 @@ export function refusedText(reason: WhatIfReason) {
   return REFUSED[reason] ?? `The table is not known: ${reasonWords(reason)}.`
 }
 
-export function countsWith({ now: { price_paise: price, price_is, iv } }: TableAnswer) {
+export function countsWith({ now: { price_paise: price, price_is, last_trade_paise: last, iv } }: TableAnswer) {
   const with_ = `a volatility of ${ivText(iv)}`
+  if (price_is === 'by_the_rule' && last !== null) {
+    return `Its last trade, ${exactText(last)}, does not fit the other prices, so the table counts by our rule: it costs ${exactText(price)}, with ${with_}.`
+  }
   return price_is === 'by_the_rule' ? `By our rule it costs ${exactText(price)} there, with ${with_}.` : `At ${exactText(price)} the market counts with ${with_}.`
 }
 

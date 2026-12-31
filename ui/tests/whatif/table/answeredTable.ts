@@ -7,10 +7,10 @@ const NEEDS = [
   { way: 'above', paise: null, missing: 'level_not_judged_yet' },
 ] as const
 const NONE = [null, null, null, null, null, null, null, null, null]
-const WORTH = 16_235
+const PRICE = 16_240
 const INDEX = [7980, 4850, 2290, 560, -160, 195, 1560, 3820, 6775]
 const TIMED = [-265, -285, -300, -310, -310, -305, -295, -280, -265]
-const HOT = [-60, -25, 15, 55, 70, 55, 30, 0, -35]
+const HOT = [-65, -30, 10, 50, 65, 50, 25, -5, -40]
 
 export function rowOf(more: Partial<WorthRow> = {}): WorthRow {
   return {
@@ -19,7 +19,7 @@ export function rowOf(more: Partial<WorthRow> = {}): WorthRow {
     minutes: 30,
     times: null,
     iv: 0.132015,
-    paise: INDEX.map((part, at) => WORTH + part + TIMED[at] + HOT[at]),
+    paise: INDEX.map((part, at) => PRICE + part + TIMED[at] + HOT[at]),
     index_paise: INDEX,
     time_paise: TIMED,
     volatility_paise: HOT,
@@ -33,6 +33,7 @@ function ahead(minutes: number) {
   return rowOf({ minutes, ts: NOW + minutes * MINUTE })
 }
 
+export const OF_NOW = rowOf({ minutes: 0, ts: NOW, time_paise: INDEX.map(() => 0), paise: INDEX.map((part, at) => PRICE + part + HOT[at]) })
 export const SETTLEMENT = rowOf({ is_settlement: true, minutes: null, iv: null, ts: Date.parse('2023-03-16T15:30:00+05:30') })
 
 export const TABLE: TableAnswer = {
@@ -42,12 +43,12 @@ export const TABLE: TableAnswer = {
   strike_paise: 2_000_000,
   days_left: 1,
   lot_units: 50,
-  now: { ts: NOW, index_paise: 2_000_455, price_paise: 16_240, price_is: 'traded', worth_paise: WORTH, iv: 0.131402 },
+  now: { ts: NOW, index_paise: 2_000_455, price_paise: PRICE, price_is: 'traded', last_trade_paise: PRICE, iv: 0.131402 },
   wanted_paise: 18_890,
   highest: { paise: 18_890, ts: 1678853820000 },
   higher_before_half_past_nine: null,
   levels_paise: [1_980_000, 1_985_000, 1_990_000, 1_995_000, 2_000_000, 2_005_000, 2_010_000, 2_015_000, 2_020_000],
   nearest: 4,
-  rows: [ahead(0), ahead(15), ahead(30), ahead(60), ahead(90), SETTLEMENT],
+  rows: [OF_NOW, ahead(15), ahead(30), ahead(60), ahead(90), SETTLEMENT],
   missing: null,
 }

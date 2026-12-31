@@ -2,7 +2,7 @@ import type { NeededLevel, TableAnswer, WorthRow } from '../../api/types/whatifT
 import styles from '../../styles/whatIfTable.module.css'
 import { reasonWords } from '../reasonWords'
 import type { Card } from './cards'
-import { NOT_JUDGED, NOT_TOLD, cellText, columnName, exactText, isALot, levelText, neededText, pointsText, roomOf, signedText, toneOf, whenText } from './tableWords'
+import { NOT_JUDGED, NOT_TOLD, cellText, columnKey, columnName, exactText, isALot, levelText, neededText, pointsText, roomOf, signedText, toneOf, whenText } from './tableWords'
 
 type Rows = readonly WorthRow[]
 
@@ -31,7 +31,7 @@ function Needed({ rows, wanted, roomFor }: { rows: Rows; wanted: number | null; 
           <small>needs</small>
         </th>
         {rows.map((row) => (
-          <td key={`${row.ts} ${row.times ?? ''}`} data-room={roomFor(row)}>
+          <td key={columnKey(row)} data-room={roomFor(row)}>
             {row.needs.map((each) => (
               <span key={each.way} title={each.missing === null ? undefined : reasonWords(each.missing)}>
                 {neededText(each)}
@@ -63,7 +63,7 @@ export function WorthGrid({ answer, rows, card, underlying, onPress }: { answer:
             {rows.map((row) => {
               const [name, small] = columnName(row, daysLeft)
               return (
-                <th key={`${row.ts} ${row.times ?? ''}`} scope="col" data-room={roomFor(row)}>
+                <th key={columnKey(row)} scope="col" data-room={roomFor(row)}>
                   {name}
                   <small>{small}</small>
                 </th>
@@ -80,16 +80,16 @@ export function WorthGrid({ answer, rows, card, underlying, onPress }: { answer:
               </th>
               {rows.map((row, place) => {
                 const paise = row.paise[at] ?? null
-                const text = cellText(card.show, { paise, worth: now.worth_paise, units })
+                const text = cellText(card.show, { paise, worth: now.price_paise, units })
                 const from = at - nearest
                 return (
-                  <td key={`${row.ts} ${row.times ?? ''}`} data-room={roomFor(row)}>
+                  <td key={columnKey(row)} data-room={roomFor(row)}>
                     <button
                       type="button"
                       aria-pressed={place === chosen && from === card.pressed[1]}
                       aria-label={`${underlying} at ${levelText(level)} ${whenText(row)}: ${text === NOT_TOLD ? 'not known' : text}`}
                       title={paise === null ? reasonWords(row.missing[at] ?? undefined) : exactText(paise)}
-                      data-tone={isBack({ row, paise, at, answer }) ? 'back' : toneOf(paise, now.worth_paise)}
+                      data-tone={isBack({ row, paise, at, answer }) ? 'back' : toneOf(paise, now.price_paise)}
                       onClick={() => onPress([place, from])}
                     >
                       {text}

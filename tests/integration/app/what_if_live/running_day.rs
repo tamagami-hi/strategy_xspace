@@ -120,3 +120,55 @@ async fn a_live_start_in_the_first_five_minutes_is_too_early_and_the_fifth_is_dr
     assert_eq!(set.body["minute_ts"], json!(ends_on(DAY, 5) * 1_000));
     morning.app.stop().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_table_follows_every_price_that_comes_in_between_two_pictures() {
+    let morning = Morning::at(LATE).await;
+    morning.once_held(LATE).await;
+    let ann = &morning.ann;
+    let id = morning.open(ann).await["replay_id"].clone();
+    let on = (ann, id.as_str().unwrap());
+    let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
+    assert_eq!(set.status, 200, "{}", set.text);
+    let strike = set.body["strikes"]["at_the_money_paise"].as_i64().unwrap();
+    let of = format!("/what-if/table?contract=straddle:{strike}");
+    let read = async |path: String| {
+        let read = morning.on(Method::GET, on, &path, Value::Null).await;
+        assert_eq!(read.status, 200, "{path}: {}", read.text);
+        read.body
+    };
+    let still = read(of.clone()).await;
+    morning.disk.record_frames_after(LATE, 1);
+    let mut looks = Looks::begun();
+    let moved = loop {
+        let table = read(format!("{of}&live=true")).await;
+        if table["now"]["ts"] != still["now"]["ts"] {
+            break table;
+        }
+        looks.wait(table["now"].clone()).await;
+    };
+    let path = "/api/v1/live/chain?underlying=NIFTY";
+    let chain = morning.app.call(Method::GET, path, ann, None).await.body;
+    let mut strikes = chain["strikes"].as_array().unwrap().iter();
+    let row = strikes.find(|row| row["strike_paise"] == json!(strike));
+    let price = |side: &str| row.unwrap()[side]["price_paise"].as_i64().unwrap();
+    let now = &moved["now"];
+    assert_eq!(
+        (&now["ts"], &now["index_paise"]),
+        (&chain["ts"], &chain["index_paise"])
+    );
+    assert_eq!(now["price_paise"], json!(price("ce") + price("pe")));
+    assert_eq!(now["price_is"], "traded");
+    for name in ["version", "minute_ts"] {
+        assert_eq!(moved[name], still[name], "{name}");
+    }
+    let quarter = |table: &Value| table["rows"][1]["ts"].as_u64().unwrap();
+    let later = now["ts"].as_u64().unwrap() + 15 * 60 * 1_000;
+    assert_eq!(quarter(&moved), later);
+    let again = read(of.clone()).await;
+    assert_eq!(again["now"], still["now"], "only where it is asked for");
+    let typed = read(format!("{of}&live=true&price=30000")).await;
+    assert_eq!(typed["now"]["price_is"], "typed");
+    assert_eq!(typed["now"]["ts"], now["ts"]);
+    morning.app.stop().await;
+}

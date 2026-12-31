@@ -344,6 +344,10 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+.split dd[data-said] {
+  display: block;
+  font-weight: 400;
+}
 .split p {
   color: var(--color-text-2);
 }

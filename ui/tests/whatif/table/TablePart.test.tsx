@@ -1,14 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TableAnswer, WorthRow } from '../../../src/api/types/whatifTable'
 import { dropKept } from '../../../src/pages/shell/kept'
 import type { WhatIfPartProps } from '../../../src/whatif/part'
 import { TablePart } from '../../../src/whatif/table/TablePart'
 import { stubIntersections } from '../intersection'
 import { partProps } from '../timeAnswers'
-import { SETTLEMENT, TABLE, rowOf } from './answeredTable'
+import { NOW, SETTLEMENT, TABLE, rowOf } from './answeredTable'
 
 const CHAIN = { expiry: '2023-03-16', strikes: [1_990_000, 1_995_000, 2_000_000, 2_005_000, 2_010_000] }
 const PASSED = [{ way: 'below', paise: 1_962_340, missing: null }, { way: 'above', paise: null, missing: 'level_not_good_enough' }] as const
@@ -101,12 +101,104 @@ describe('the tab Table', () => {
   it('splits the pressed cell into its three parts and tells what one lot gains', async () => {
     open()
     const split = within(await screen.findByRole('region', { name: 'The pressed cell' }))
-    expect(split.getByText('NIFTY at 20,000 at 14:30: 158, 4 less than now')).toBeVisible()
+    expect(split.getByText('NIFTY at 20,000 at 14:30: 158, 4.1 less than now')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'NIFTY at 19,800 at 14:00: 239' }))
     expect(split.getByText('NIFTY at 19,800 at 14:00: 239, 77 more than now')).toBeVisible()
-    expect(split.getAllByRole('definition').map((each) => each.textContent)).toEqual(['+80', '−2.7', '−0.6'])
-    expect(split.getByText('One lot of each: buyer +₹3,828, seller −₹3,828. Charges and spread are left out.')).toBeVisible()
+    expect(split.getAllByRole('definition').map((each) => each.textContent)).toEqual(['+80', '−2.7', '−0.7'])
+    expect(split.getByText('238.90 = 200.00 worth then + 38.90 time value')).toBeVisible()
+    expect(split.getByText('One lot of each: buyer +₹3,825, seller −₹3,825. Charges and spread are left out.')).toBeVisible()
     expect(screen.getByRole('button', { pressed: true, name: /^NIFTY at/ })).toHaveAccessibleName('NIFTY at 19,800 at 14:00: 239')
+  })
+})
+
+describe('the column of now', () => {
+  it('says that no time has passed, and that the price now and the other parts are the cell', async () => {
+    open()
+    const split = within(await screen.findByRole('region', { name: 'The pressed cell' }))
+    await userEvent.click(screen.getByRole('button', { name: 'NIFTY at 19,800 at 13:30: 242' }))
+    expect(split.getAllByRole('definition').map((each) => each.textContent)).toEqual(['+80', 'no time has passed', '−0.7'])
+    expect(split.getByText('241.55 = 200.00 worth now + 41.55 time value')).toBeVisible()
+  })
+})
+
+describe('on a running day', () => {
+  const RUNNING = { ...partProps().session, live: { snapshot: false, what_if: null } }
+
+  function after(ms: number) {
+    return act(() => vi.advanceTimersByTimeAsync(ms))
+  }
+
+  function following() {
+    let second = 0
+    const answer = (asked: Asked) => {
+      const ts = NOW + second * 1_000
+      const price = asked.price === undefined ? 16_240 + 10 * second : Number(asked.price)
+      const rows = (TABLE.rows ?? []).map((row) => ({ ...row, ts: row.ts + second * 1_000 }))
+      return { rows, now: { ...TABLE.now, ts, price_paise: price } }
+    }
+    return { answer, move: (to: number) => (second = to) }
+  }
+
+  beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW }))
+  afterEach(() => void vi.useRealTimers())
+
+  it('follows every price once a second, and keeps the button that is being pressed', async () => {
+    const { answer, move } = following()
+    const { asked } = open(answer, { session: RUNNING })
+    const cell = await screen.findByRole('button', { name: 'NIFTY at 19,800 at 14:00: 239' })
+    expect(asked).toEqual([{ contract: 'straddle:2000000', step: '10000', version: '1', live: 'true' }])
+    for (const second of [1, 2, 3]) {
+      move(second)
+      await after(1_000)
+      await waitFor(() => expect(card().getByLabelText('Price now')).toHaveValue((16_240 + 10 * second) / 100))
+      expect(asked.length).toBeGreaterThan(second)
+      expect(asked.length).toBeLessThanOrEqual(2 + (Date.now() - NOW) / 1_000)
+    }
+    expect(cell).toBeInTheDocument()
+    expect(card().getByText('live')).toBeVisible()
+  })
+
+  it('moves no figure under the hand that types it, and goes on with the others', async () => {
+    const { answer, move } = following()
+    const { asked } = open(answer, { session: RUNNING })
+    await screen.findByRole('table')
+    const field = card().getByLabelText('Price now')
+    fireEvent.focus(field)
+    move(1)
+    await after(1_000)
+    await waitFor(() => expect(asked.length).toBeGreaterThan(1))
+    expect(field).toHaveValue(162.4)
+    fireEvent.blur(field)
+    expect(field).toHaveValue(162.5)
+    await type('Price now', '210')
+    await after(500)
+    await waitFor(() => expect(asked.at(-1)).toMatchObject({ price: '21000', live: 'true' }))
+  })
+
+  it('asks less often once the prices have stopped for a minute, and not at all out of sight', async () => {
+    const { answer } = following()
+    const { asked, seen } = open(answer, { session: RUNNING })
+    await screen.findByRole('table')
+    await after(61_000)
+    const many = asked.length
+    await after(9_000)
+    expect(asked.length - many).toBeLessThanOrEqual(1)
+    await after(20_000)
+    expect(asked.length - many).toBeGreaterThanOrEqual(2)
+    act(() => seen.show(() => false))
+    const last = asked.length
+    await after(30_000)
+    expect(asked).toHaveLength(last)
+  })
+
+  it.each([
+    ['a past day', undefined],
+    ['a snapshot', { snapshot: true, what_if: null }],
+  ])('and only there: %s is asked once', async (_, live) => {
+    const { asked } = open(undefined, { session: { ...RUNNING, live } })
+    await screen.findByRole('table')
+    await after(5_000)
+    expect(asked).toEqual([{ contract: 'straddle:2000000', step: '10000', version: '1' }])
   })
 })
 
@@ -171,7 +263,7 @@ describe('the choices', () => {
     expect(screen.queryByLabelText('Levels apart')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Choices' }))
     await userEvent.selectOptions(screen.getByLabelText('Cells show'), 'seller')
-    expect(screen.getByRole('button', { name: 'NIFTY at 19,800 at 14:00: −3,828' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'NIFTY at 19,800 at 14:00: −3,825' })).toBeVisible()
     await userEvent.selectOptions(screen.getByLabelText('Levels apart'), '5000')
     await userEvent.selectOptions(screen.getByLabelText('Volatility'), 'own')
     await userEvent.selectOptions(screen.getByLabelText('Reached within'), '30')

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { TableAnswer } from '../../api/types/whatifTable'
 import { istTime } from '../../format/time'
 import styles from '../../styles/whatIfTable.module.css'
@@ -31,6 +32,7 @@ export function TableFacts({
   onTyped: (typed: Typed) => void
 }) {
   const market = followed(answer)
+  const [held, setHeld] = useState<{ figure: Figure; text: string } | null>(null)
   const without = (figure: Figure) => Object.fromEntries(Object.entries(typed).filter(([each]) => each !== figure))
   const change = (figure: Figure, text: string) => onTyped(figure === 'at' && text === '' ? without(figure) : { ...typed, [figure]: text })
   const named: readonly (readonly [Figure, string])[] = [
@@ -46,10 +48,16 @@ export function TableFacts({
           {name}
           <input
             {...(figure === 'at' ? { type: 'time' } : { type: 'number', step: 'any', inputMode: 'decimal' as const })}
-            value={typed[figure] ?? market[figure]}
+            value={typed[figure] ?? (held?.figure === figure ? held.text : market[figure])}
             data-typed={typed[figure] !== undefined}
             onChange={(event) => change(figure, event.target.value)}
-            onBlur={(event) => event.target.value === '' && typed[figure] !== undefined && onTyped(without(figure))}
+            onFocus={() => setHeld({ figure, text: market[figure] })}
+            onBlur={(event) => {
+              setHeld(null)
+              if (event.target.value === '' && typed[figure] !== undefined) {
+                onTyped(without(figure))
+              }
+            }}
             {...(wrong === figure ? { 'aria-invalid': true, 'aria-describedby': wrongId } : {})}
           />
         </label>

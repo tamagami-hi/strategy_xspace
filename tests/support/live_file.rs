@@ -17,12 +17,20 @@ fn records(raw: &[u8]) -> Vec<&[u8]> {
     records
 }
 
-pub fn record_until((archive, day): (&Path, Date), running: &Path, minute: usize) {
+pub fn record_until(day: (&Path, Date), running: &Path, minute: usize) {
+    record_frames(day, running, (minute, 0));
+}
+
+pub fn record_frames(
+    (archive, day): (&Path, Date),
+    running: &Path,
+    (minute, more): (usize, usize),
+) {
     let folder = running.join("INDICES/NIFTY");
     std::fs::create_dir_all(&folder).unwrap();
     let held = std::fs::File::open(archive.join(format!("INDICES/NIFTY/{day}.bin.zst"))).unwrap();
     let raw = zstd::decode_all(held).unwrap();
-    let kept = HEADER + FRAMES_A_MINUTE * minute + 1;
+    let kept = HEADER + FRAMES_A_MINUTE * minute + 1 + more;
     let raw = records(&raw)[..kept].concat();
     let path = folder.join(format!("{day}.bin"));
     let mut options = std::fs::OpenOptions::new();
