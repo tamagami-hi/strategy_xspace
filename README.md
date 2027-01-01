@@ -55,21 +55,25 @@ No path reads a minute's close before the minute has ended. On candles an order 
 | **Two kinds of data** | One-second snapshots for detail within the minute, FYERS candles at 1 to 60 minutes for long history, or a hybrid run that takes seconds where the archive holds them and candles elsewhere. |
 | **Fills and costs** | Fills at the next second's touch with a chosen delay, at the same touch or at the last traded price; on candles at the next bar's open under a chosen path. A slippage percentage of the premium on top. Every Indian charge (STT, exchange, SEBI, stamp duty, IPFT, GST) and the brokerage plan you choose, from dated admin tables. The SPAN margin a run's positions would have blocked, from the exchange's published parameters. |
 | **Days to expiry** | Calendar DTE, or session DTE counted over trading days with the exchange holiday list. |
-| **Results** | Net P&L, win rate, profit factor, drawdown, Sharpe, expectancy and charges; the equity curve with its fills; breakdowns by weekday, DTE, month and regime. A number that cannot be known says why, rather than showing a guess. |
+| **Results** | Six tabs in plain words: Summary, Trades, When it works, Risk and confidence, Costs and margin, and All figures. Net P&L, win rate, profit factor, drawdown, Sharpe, expectancy and charges; the equity curve with its fills; breakdowns by weekday, DTE, month and regime; how much of the profit came from the underlying's move, from volatility and from time. A number that cannot be known says why, rather than showing a guess. |
 | **Adjust without rerunning** | Change a finished run's DTE set, weekdays, VIX range, regimes, excluded dates or slippage and see the result at once. Each setting tried is counted as a trial, so the search stays visible. |
 | **Is the edge real?** | Parameter sweeps run in parallel, walk-forward windows, a locked hold-out, the deflated Sharpe ratio, the probability of backtest overfitting (CSCV and CPCV), bootstrap and Monte Carlo intervals, worked out by the engine and the [Python worker](python/ssp_worker/) after every run. |
 | **Replay and simulator** | Watch a day of a run replayed at 1x to 60x with its chain, positions, levels and P&L, or place legs by hand on a recorded day and watch the book's payoff, Greeks and margin. |
-| **Accounts and sharing** | Each user's strategies and results are their own; a result is shared read-only and a strategy handed over as a copy. The admin keeps users, lot sizes (from Dhan's and NSE's files), charges, brokerage plans, holidays and the RBI repo rate. |
-| **Feed API** | A [separate service](docs/manual/feed-api.md) serves the archived data, up to a requested time, to other applications in JSON, CSV or Arrow. |
+| **Accounts and sharing** | Each user's strategies and results are their own; a result is shared read-only and a strategy handed over as a copy. The admin keeps users, lot sizes (from Dhan's and NSE's files), charges, brokerage plans, holidays, event days, splits, bonuses, rights issues and demergers, and the RBI repo rate. |
+| **Feed API** | A [separate service](docs/manual/feed-api.md) serves finished days, the archived seconds and the one-minute candles, to other applications in JSON, CSV or Arrow. |
+| **Ask Claude** | An [MCP server](docs/manual/claude.md) lets Claude read your strategies, runs, sweeps and market data and answer questions about them. It sees what you see, and it only reads. |
+| **What if** (being built, in no release yet) | Takes one minute of a past or the running day and draws 2,000 ways the index could go from there to the close, each following one real past day, with the prices of its options on every one. It [shows what an option would be worth](docs/manual/what-if.md) if the day went like that; it does not say which way comes. |
 
 ## Market data
 
 | Source | What it holds | Used for |
 | --- | --- | --- |
-| **tickvault archive**, one-second snapshots from July 2026 ([capture project](https://github.com/tamagami-hi/market_data_dwndr)) | Index option chains (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX): spot, India VIX and ATM ± 50 strikes of the nearest expiry with bid and ask. Index futures and F&O stocks with five-level depth. | Per-second runs, replays and the Feed API |
-| **FYERS one-minute candles**, a historical backfill kept current by a daily save | Index spots and India VIX, index and stock options and futures, NSE cash stocks | Candle runs at 1 to 60 minutes, over years before the archive begins |
+| **tickvault archive**, one-second snapshots ([capture project](https://github.com/tamagami-hi/market_data_dwndr)) | Since 1 September 2026, index option chains (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX): spot, India VIX and ATM ± 50 strikes of the nearest expiry with bid and ask. Since 23 July 2026, index futures and F&O stocks with five-level depth. | Per-second runs, replays and the Feed API |
+| **One-minute candles**, FYERS' history to the end of 2026, carried on from January 2027 by the capture project's [nightly Dhan job](https://github.com/tamagami-hi/market_data_dwndr#one-minute-candles-of-the-whole-market) | Index spots and India VIX, index and stock options and futures, NSE cash stocks | Candle runs at 1 to 60 minutes: stocks from 2018, NIFTY's weekly expiries from February 2019 |
 
-Prices are integer paise, so nothing is rounded. A missing price stays unknown: it is never carried forward or repaired. The archive is read-only, and a day exists for StrategySpace once its file is there.
+Prices are integer paise, so nothing is rounded. A missing price stays unknown: it is never carried forward or repaired. The one exception is named on the result: an exit whose contract never trades again that day takes its last traded price. The archive is read-only, and a day exists for StrategySpace once its file is there.
+
+A stock's old candles are adjusted for later splits while the strikes its options were written on are not. Around each split, bonus, rights issue or demerger the admin has confirmed, a run puts the share price back on the scale its options traded at.
 
 ## Architecture
 
@@ -77,7 +81,7 @@ Prices are integer paise, so nothing is rounded. A missing price stays unknown: 
 flowchart TD
     A["TickVault snapshots"] --> B["Columnar replay store"]
     B --> C["Rust simulation engine"]
-    D["FYERS historical candles"] --> C
+    D["One-minute candles"] --> C
     E["React strategy builder"] --> F["Axum application"]
     F -->|Run request| C
     F <--> G["PostgreSQL jobs and metadata"]
@@ -85,6 +89,7 @@ flowchart TD
     H --> I["Python analytics worker"]
     I --> J["Reports and charts"]
     B --> K["Feed API"]
+    D --> K
 ```
 
 The [replay store](crates/ssp-core/src/store/) trades extra preparation and disk space for smaller reads on repeated runs. A strategy can read the instruments it needs without decoding the entire option chain for every trial.
@@ -94,26 +99,26 @@ Rust writes [run results](crates/ssp-core/src/results/) to Parquet. The [Python 
 **Built to be trusted:**
 
 - **No look-ahead.** A decision at second *t* reads only what was visible at *t*; a candle's close becomes visible when its minute ends.
-- **No invented defaults.** A run that needs a lot size, charge rate or session the admin tables lack is refused, naming the missing row.
-- **No orders.** There are no broker credentials or order placement anywhere in the code.
+- **No invented defaults.** A run that needs a lot size, charge rate or session the admin tables lack is refused, naming the missing row. Dates before the first lot size or charge ever entered use that first one, and the run says so.
+- **No orders.** There is no order placement anywhere in the code. What connects to a broker reads prices and nothing else: the candle downloader, and What if on the running day.
 - **Bounded jobs.** Every run and analysis works inside its container's CPU and memory caps, so the server's live data capture is never disturbed.
 
 ## Languages and frameworks
 
 ### Languages
 
-Non-blank lines of every file in the repository, counted on 2026-12-19 (version 1.4.1). More than half of the code is tests.
+Non-blank lines of every file in the repository, counted on 2027-01-01 (after version 1.12.0, with What if as far as it is built). More than half of the code is tests.
 
 | Language | Share | Code | Tests | Where it is used |
 | --- | ---: | ---: | ---: | --- |
-| **Rust** 1.98, edition 2024 | 61.5% | 107,793 | 140,453 | The engine (`ssp-core`), the application service (`ssp-app`) and the Feed API (`ssp-feed`) |
-| **TypeScript** 7.0 | 22.2% | 40,837 | 48,626 | The dashboard (`ui/`), its unit tests and its Playwright journeys |
-| **Python** 3.13 | 11.3% | 17,842 | 27,581 | The analytics worker, the FYERS downloader, the test-stack driver and the fixture generators |
-| **CSS** | 1.8% | 7,079 | 0 | The dashboard's styles, in its dark and light themes |
-| **Shell** (Bash) | 1.7% | 5,003 | 1,981 | The release pipeline and local CI |
-| **JavaScript** (Node 24) | 1.2% | 2,671 | 1,981 | The SPAN-file and RBI repo-rate fetchers, and one-off study scripts in `docs/` |
-| **SQL** | 0.2% | 909 | 85 | The PostgreSQL migrations |
-| **HTML** | 0.2% | 831 | 0 | The dashboard shell and saved report pages |
+| **Rust** 1.98, edition 2024 | 66.2% | 173,689 | 221,805 | The engine (`ssp-core`), the application service (`ssp-app`) and the Feed API (`ssp-feed`) |
+| **TypeScript** 7.0 | 20.5% | 56,406 | 65,974 | The dashboard (`ui/`), its unit tests and its Playwright journeys |
+| **Python** 3.13 | 9.4% | 22,045 | 34,366 | The analytics worker, the FYERS downloader, the test-stack driver and the fixture generators |
+| **CSS** | 1.6% | 9,375 | 0 | The dashboard's styles, in its dark and light themes |
+| **Shell** (Bash) | 1.2% | 5,258 | 2,174 | The release pipeline and local CI |
+| **JavaScript** (Node 24) | 0.8% | 2,671 | 1,963 | The SPAN-file and RBI repo-rate fetchers, and one-off study scripts in `docs/` |
+| **SQL** | 0.2% | 1,065 | 92 | The PostgreSQL migrations |
+| **HTML** | 0.1% | 831 | 0 | The dashboard shell and saved report pages |
 
 ### Frameworks and libraries
 
@@ -121,7 +126,7 @@ Versions are the ones locked in `Cargo.lock`, `python/uv.lock` and `ui/package-l
 
 | Part | Built with |
 | --- | --- |
-| **Engine and services** (Rust) | [axum](https://github.com/tokio-rs/axum) 0.8 and tower-http on [tokio](https://tokio.rs) 1.54; [sqlx](https://github.com/launchbadge/sqlx) 0.9 for PostgreSQL and migrations; [Apache Arrow and Parquet](https://github.com/apache/arrow-rs) 60 for results; zstd and lz4 for the archive and the replay store; scoped threads for parallel sweeps; [blackscholes](https://crates.io/crates/blackscholes) 0.24 for its IV solver; argon2 for passwords and jsonwebtoken for the Cloudflare Access check; tracing for logs; [mimalloc](https://github.com/purpleKarrot/mimalloc-rs) as the app image's allocator |
+| **Engine and services** (Rust) | [axum](https://github.com/tokio-rs/axum) 0.8 and tower-http on [tokio](https://tokio.rs) 1.54; [sqlx](https://github.com/launchbadge/sqlx) 0.9 for PostgreSQL and migrations; [Apache Arrow and Parquet](https://github.com/apache/arrow-rs) 60 for results; zstd and lz4 for the archive and the replay store; scoped threads for parallel sweeps; [blackscholes](https://crates.io/crates/blackscholes) 0.24 for its IV solver; argon2 for passwords and jsonwebtoken for the Cloudflare Access check; [rmcp](https://github.com/modelcontextprotocol/rust-sdk) 3.17 for the MCP server and tokio-tungstenite for the live prices; tracing for logs; [mimalloc](https://github.com/purpleKarrot/mimalloc-rs) as the app image's allocator |
 | **Analytics worker** (Python) | [NumPy](https://numpy.org) 2.5, [Polars](https://pola.rs) 2.1, [PyArrow](https://arrow.apache.org/docs/python/) 26, [SciPy](https://scipy.org) 1.18, [statsmodels](https://www.statsmodels.org) 0.15 and [arch](https://github.com/bashtage/arch) 8.0 for the statistics; [Plotly](https://plotly.com/python/) 7.1 for charts; psycopg 3.3 for the job queue; managed with [uv](https://github.com/astral-sh/uv) |
 | **Dashboard** (TypeScript) | [React](https://react.dev) 19.3 with [TanStack](https://tanstack.com) Router, Query and Virtual; [lightweight-charts](https://github.com/tradingview/lightweight-charts) 5.2 for price charts and [Plotly.js](https://plotly.com/javascript/) 4.2 for analytics; marked for the in-app manuals; built with [Vite](https://vite.dev) 8.3 |
 | **Tests** | `cargo test` with cargo-llvm-cov; [pytest](https://pytest.org) 9.2 and [Ruff](https://github.com/astral-sh/ruff) 0.17; [Vitest](https://vitest.dev) 5.0 with Testing Library; [Playwright](https://playwright.dev) 1.64 for the end-to-end journeys; an 80% line-coverage gate on each language |
@@ -133,8 +138,9 @@ Versions are the ones locked in `Cargo.lock`, `python/uv.lock` and `ui/package-l
 ```
 crates/
   ssp-core/          the engine, a library: archive and candle readers, replay store, calendar,
-                     strategy spec, simulator, costs, margin, results, metrics, adjustments, validation
-  ssp-app/           the dashboard's service: accounts, jobs, runs, sweeps, replay, admin, check commands
+                     strategy spec, simulator, costs, margin, results, metrics, adjustments, validation, What if
+  ssp-app/           the dashboard's service: accounts, jobs, runs, sweeps, replay, admin, the MCP server,
+                     live prices, check commands
   ssp-feed/          the market data API
 python/ssp_worker/   the analytics worker: its supervisor, child and analyses
 ui/                  the dashboard
@@ -216,6 +222,8 @@ The full application requires PostgreSQL, the Rust services, the React dashboard
 | Run a strategy on candles | [Candle runs](docs/manual/expressions.md#in-an-ohlc-run) · [Strategy document](docs/manual/strategies.md) |
 | Search parameters without fooling yourself | [Sweeps, walk-forward and the hold-out](docs/manual/sweeps.md) |
 | Read historical data from another application | [Feed API](docs/manual/feed-api.md) · [Feed service](crates/ssp-feed/) |
+| Ask Claude about your runs | [Connect Claude](docs/manual/claude.md) |
+| See how the rest of a day could go | [What if](docs/manual/what-if.md) · [Its engine](crates/ssp-core/src/whatif/) |
 | Configure the services | [Environment template](config/env.example) · [Containers and deployment](docs/manual/containers-and-deployment.md) |
 
 ## Deployment
